@@ -1,7 +1,7 @@
 # Changelog
 
 ## 2026-12-02
-- Added **TW Strategy Lab** to Projects, Journey and the footer, and to the AI assistant facts.
+- Added **TW Strategy Lab** to Projects (with a case study), Journey and the footer, and to the AI assistant facts.
 
 ## 2026-11-10
 - Production moved to **GitHub Pages**: canonical, Open Graph, sitemap and README point to `black-tea666888.github.io/nick-lixiang/`.
