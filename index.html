@@ -897,8 +897,9 @@ const codeHTML=()=>{const en=cur==="en";return `<span class="k">const</span> lix
 <span class="p">// ${en?"say hi →":"打聲招呼 →"} lixiangsu6@gmail.com</span>`};
 const codeEl=document.getElementById("code");let typing=0;
 function typeCode(){const html=codeHTML();const id=++typing;if(reduce){codeEl.innerHTML=html;return}
-  const tmp=document.createElement("div");tmp.innerHTML=html;const full=tmp.textContent;let i=0;
-  (function step(){if(id!==typing)return;i+=LOWFX?10:2;
+  const tmp=document.createElement("div");tmp.innerHTML=html;const full=tmp.textContent;let i=0;const t0=performance.now();
+  setTimeout(()=>{if(id===typing&&i<full.length){typing++;codeEl.innerHTML=html}},3500);
+  (function step(){if(id!==typing)return;i=Math.max(i+(LOWFX?10:2),Math.floor((performance.now()-t0)/11));
     let n=0,out="";const walk=(node)=>{for(const c of node.childNodes){if(n>=i)break;if(c.nodeType===3){const t=c.textContent.slice(0,i-n);n+=t.length;out+=t.replace(/[<>&]/g,m=>({"<":"&lt;",">":"&gt;","&":"&amp;"}[m]))}else{out+=`<span class="${c.className}">`;walk(c);out+="</span>"}}};
     walk(tmp);codeEl.innerHTML=out+'<span class="caret"></span>';if(i<full.length)setTimeout(step,LOWFX?40:22)})()}
 const nav=document.getElementById("nav"),burger=document.getElementById("burger");
@@ -913,6 +914,8 @@ document.querySelectorAll("section[id]").forEach(s=>so.observe(s));
 document.querySelectorAll(".card").forEach(c=>c.addEventListener("pointermove",e=>{const r=c.getBoundingClientRect();c.style.setProperty("--mx",e.clientX-r.left+"px");c.style.setProperty("--my",e.clientY-r.top+"px")}));
 document.getElementById("copyMail").onclick=async e=>{const d=cur==="en"?en:zh;try{await navigator.clipboard.writeText("lixiangsu6@gmail.com");e.target.textContent=d.cpd}catch(_){e.target.textContent="lixiangsu6@gmail.com"}setTimeout(()=>e.target.textContent=d.cp,1600)};
 typeCode();
+addEventListener("pageshow",e=>{if(e.persisted){typing++;codeEl.innerHTML=codeHTML()}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){typing++;codeEl.innerHTML=codeHTML()}});
 const spot=document.getElementById("spot"),hdr=document.getElementById("top");
 hdr.addEventListener("pointermove",e=>{const r=hdr.getBoundingClientRect();spot.style.setProperty("--sx",e.clientX-r.left+"px");spot.style.setProperty("--sy",e.clientY-r.top+"px")});
 document.querySelectorAll(".tile").forEach(c=>c.addEventListener("pointermove",e=>{const r=c.getBoundingClientRect();c.style.setProperty("--mx",e.clientX-r.left+"px");c.style.setProperty("--my",e.clientY-r.top+"px")}));
