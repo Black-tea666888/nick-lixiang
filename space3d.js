@@ -126,12 +126,21 @@ function init() {
     for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, r = 49 + Math.random() * 6; v.set(Math.cos(a) * r, (Math.random() - 0.5) * 1.4, Math.sin(a) * r); q.setFromEuler(new THREE.Euler(Math.random() * 3, Math.random() * 3, Math.random() * 3)); const k = 0.4 + Math.random() * 1.4; sc.set(k, k * (0.6 + Math.random() * 0.6), k); M.compose(v, q, sc); belt.setMatrixAt(i, M); }
     const bp = new THREE.Object3D(); bp.add(belt); scene.add(bp); spin.push([bp, 0.012]); extras.belt = bp;
     const ceres = new THREE.Mesh(new THREE.SphereGeometry(0.9, 32, 24), new THREE.MeshStandardMaterial({ map: tex('moon.jpg'), color: 0xb8b0a6, roughness: 1 })); ceres.position.set(Math.cos(2.2) * 49.5, 0.3, Math.sin(2.2) * 49.5); ceres.userData = { id: 'ceres', r: 0.9 }; bp.add(ceres); T.ceres = ceres; small.push(ceres); addHit(ceres, 3);
-    const bh = new THREE.Mesh(new THREE.TorusGeometry(52, 3.5, 6, 64), new THREE.MeshBasicMaterial({ visible: false })); bh.rotation.x = Math.PI / 2; bp.add(bh); extras.beltHit = bh; }
+    const bh = new THREE.Mesh(new THREE.TorusGeometry(52, 3.5, 6, 64), new THREE.MeshBasicMaterial({ visible: false })); bh.rotation.x = Math.PI / 2; bp.add(bh); extras.beltHit = bh;
+    const field = new THREE.InstancedMesh(geo, belt.material, 46); field.visible = false; bp.add(field); extras.field = field;
+    extras.buildField = () => { const c = ceres.position.clone(), rad = c.clone().setY(0).normalize(), tan = new THREE.Vector3(-rad.z, 0, rad.x); const v2 = new THREE.Vector3();
+      for (let i = 0; i < 46; i++) { v2.copy(c).addScaledVector(rad, 1.6 + Math.random() * 9).addScaledVector(tan, -1.2 + Math.random() * 7).add(new THREE.Vector3(0, (Math.random() - 0.5) * 4, 0)); q.setFromEuler(new THREE.Euler(Math.random() * 3, Math.random() * 3, Math.random() * 3)); const k = 0.4 + Math.random() * 1.2; sc.set(k, k * 0.8, k); M.compose(v2, q, sc); field.setMatrixAt(i, M); }
+      field.instanceMatrix.needsUpdate = true; }; extras.buildField(); }
   // --- comet with a tail pointing away from the Sun
-  { const head = new THREE.Mesh(new THREE.SphereGeometry(0.6, 16, 12), new THREE.MeshBasicMaterial({ color: 0xdff6ff })); scene.add(head); head.userData = { id: 'comet', r: 0.6 }; T.comet = head; small.push(head); addHit(head, 4);
-    const n = LOW ? 70 : 160, tp = new Float32Array(n * 3), tail = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0x9fdcff, size: 0.9, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+  { const ng = new THREE.IcosahedronGeometry(0.6, 3), np = ng.attributes.position, nv = new THREE.Vector3();
+    for (let i = 0; i < np.count; i++) { nv.fromBufferAttribute(np, i); const k = 1 + 0.18 * Math.sin(nv.x * 7.1) * Math.cos(nv.y * 5.3) + 0.12 * Math.sin(nv.z * 9.7 + nv.x * 3) ; nv.multiplyScalar(k); nv.x *= 1.35; np.setXYZ(i, nv.x, nv.y, nv.z); }
+    ng.computeVertexNormals();
+    const head = new THREE.Mesh(ng, new THREE.MeshStandardMaterial({ color: 0x6b6560, roughness: 1, flatShading: true })); scene.add(head); head.userData = { id: 'comet', r: 1.5 };
+    const cc = document.createElement('canvas'); cc.width = cc.height = 128; const cg = cc.getContext('2d'); const cgr = cg.createRadialGradient(64, 64, 0, 64, 64, 64); cgr.addColorStop(0, 'rgba(220,245,255,0.55)'); cgr.addColorStop(0.35, 'rgba(150,215,255,0.18)'); cgr.addColorStop(1, 'rgba(120,200,255,0)'); cg.fillStyle = cgr; cg.fillRect(0, 0, 128, 128);
+    const coma = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cc), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); coma.scale.set(5, 5, 1); head.add(coma); T.comet = head; small.push(head); addHit(head, 4);
+    const n = LOW ? 70 : 160, tp = new Float32Array(n * 3), tail = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0x9fdcff, size: 1.6, map: coma.material.map, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }));
     tail.geometry.setAttribute('position', new THREE.BufferAttribute(tp, 3)); scene.add(tail); const off = Array.from({ length: n }, () => [Math.random(), (Math.random() - .5), (Math.random() - .5)]);
-    extras.comet = { head, tail }; extras.cometTick = (t) => { const a = t * 0.05, rx = 120, rz = 46; const x = Math.cos(a) * rx - 60, z = Math.sin(a) * rz; head.position.set(x, 6 + Math.sin(a) * 4, z);
+    extras.comet = { head, tail }; extras.cometTick = (t) => { const a = t * 0.05, rx = 120, rz = 46; const x = Math.cos(a) * rx - 60, z = Math.sin(a) * rz; head.position.set(x, 6 + Math.sin(a) * 4, z); head.rotation.y += 0.004;
       const away = head.position.clone().normalize(), len = 10 + 26 * Math.max(0, 1 - head.position.length() / 160);
       off.forEach(([u, j, k], i) => { const d = u * len, spread = u * 1.6; tp[i * 3] = head.position.x + away.x * d + j * spread; tp[i * 3 + 1] = head.position.y + away.y * d + k * spread; tp[i * 3 + 2] = head.position.z + away.z * d + (j - k) * spread; }); tail.geometry.attributes.position.needsUpdate = true; }; }
 
@@ -148,14 +157,17 @@ function init() {
     if (rh) { let o = rh.object; while (o && !(o.userData && o.userData.id)) o = o.parent; if (o) return o.userData.mesh || o; }
     const hs = ray.intersectObjects(bodies, false).sort((a, b) => a.object.geometry.parameters.radius - b.object.geometry.parameters.radius);
     if (hs[0]) return hs[0].object.userData.mesh || hs[0].object;
-    if (extras.belt.visible && ray.intersectObject(extras.beltHit, false).length) return T.ceres; return null; };
+    if (extras.belt.visible && !sel && ray.intersectObject(extras.beltHit, false).length) return T.ceres; return null; };
   const nameOf = (id) => PL[id][cur][0];
   let hoverEv = null; const hover = () => { const e = hoverEv; hoverEv = null; const o = pick(e); hoverObj = o; renderer.domElement.style.cursor = o ? 'pointer' : 'grab'; if (o && !sel) { const r = box.getBoundingClientRect(); label.textContent = nameOf(o.userData.id); label.style.transform = `translate(${e.clientX - r.left + 14}px,${e.clientY - r.top - 10}px)`; label.style.opacity = 1; } else label.style.opacity = 0; };
   renderer.domElement.addEventListener('pointermove', (e) => { hovering = true; if (!hoverEv) requestAnimationFrame(hover); hoverEv = e; });
   renderer.domElement.addEventListener('pointerleave', () => { label.style.opacity = 0; hovering = false; });
   let hovering = false; renderer.domElement.addEventListener('pointerenter', () => hovering = true);
   let down = null, hoverObj = null;
-  renderer.domElement.addEventListener('pointerdown', (e) => down = [e.clientX, e.clientY]);
+  let drag = null;
+  renderer.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; if (sel) { drag = [e.clientX, e.clientY]; renderer.domElement.style.cursor = 'grabbing'; } });
+  addEventListener('pointermove', (e) => { if (!drag || !sel) return; const dx = e.clientX - drag[0], dy = e.clientY - drag[1]; drag = [e.clientX, e.clientY]; const o = sel === T.comet ? sel : sel; o.rotation.y += dx * 0.01; o.rotation.x = Math.max(-1.2, Math.min(1.2, o.rotation.x + dy * 0.01)); });
+  addEventListener('pointerup', () => { if (drag) { drag = null; renderer.domElement.style.cursor = ''; } });
   renderer.domElement.addEventListener('pointerup', (e) => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; const o = pick(e); if (o && o !== sel) focus(o.userData.id === 'sun' ? sun : o); });
 
   // camera views
@@ -182,7 +194,7 @@ function init() {
     };
   }
   const overView = () => () => { const n = isNarrow(); return [new THREE.Vector3(n ? 0 : -60, n ? 170 : 115, n ? 260 : 205), new THREE.Vector3(n ? 0 : -60, 0, 0)]; };
-  const isolate = (m0) => { const m = m0 && m0.userData.parent ? planets[m0.userData.parent].mesh : m0; if (extras.belt) extras.belt.visible = !m0 || m0 === T.ceres; if (extras.sats) extras.sats.visible = !m0 || m0 === planets.earth.mesh; if (extras.comet) { extras.comet.head.visible = extras.comet.tail.visible = !m0 || m0 === T.comet; } for (const id in planets) { const q = planets[id]; const show = !m || q.mesh === m; q.mesh.visible = show; q.orbit.visible = !m; } sun.visible = !m || m === sun || true; };
+  const isolate = (m0) => { const m = m0 && m0.userData.parent ? planets[m0.userData.parent].mesh : m0; if (extras.belt) { extras.belt.visible = !m0 || m0 === T.ceres; extras.belt.children[0].visible = !m0; extras.field.visible = m0 === T.ceres; } if (extras.sats) extras.sats.visible = !m0 || m0 === planets.earth.mesh; if (extras.comet) { extras.comet.head.visible = extras.comet.tail.visible = !m0 || m0 === T.comet; } for (const id in planets) { const q = planets[id]; const show = !m || q.mesh === m; q.mesh.visible = show; q.orbit.visible = !m; } sun.visible = !m || m === sun || true; };
   function go(v, dur = 1800) { const [p1, t1] = v(); fly = { t0: performance.now(), dur, p0: camera.position.clone(), q0: controls.target.clone(), v }; view = v; }
   function focus(m) {
     sel = m; label.style.opacity = 0; box.classList.add('zoom'); controls.enabled = false;
