@@ -135,6 +135,19 @@ function init() {
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const lon = x / w * Math.PI * 2, lat = (0.5 - y / h) * Math.PI; d.set(-Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon)); const [rr, gg, bb] = fn(d); const k = (y * w + x) * 4; im.data[k] = rr; im.data[k + 1] = gg; im.data[k + 2] = bb; im.data[k + 3] = 255; }
     g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   const rockShapes = [11, 23, 37].map((sd) => rockGeo(0.22, 14, 10, (d) => { const n = fbm(d.x * 2 + sd, d.y * 2, d.z * 2, 3); return d.multiplyScalar(0.72 + n * 0.62).multiply(new THREE.Vector3(1.25, 0.85, 1)); }));
+  // --- give each named moon its own procedural look
+  { const W = LOW ? 256 : 512, H = W / 2, cl = (v) => Math.max(0, Math.min(255, v)), ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
+    const skin = (id, fn, shape) => { const m = T[id]; if (!m) return; const r = m.userData.r; m.geometry.dispose(); m.geometry = shape ? rockGeo(r, 48, 32, shape) : new THREE.SphereGeometry(r, 48, 32); m.material.dispose(); m.material = new THREE.MeshStandardMaterial({ roughness: 1, map: surfTex(W, H, fn) }); };
+    const cr1 = craters(60, 5, 0.03, 0.25), cr2 = craters(90, 9, 0.02, 0.2), cr3 = craters(30, 13, 0.05, 0.4);
+    skin('io', (d) => { const w = fbm(d.x * 2, d.y * 2, d.z * 2, 2) * 2, n = fbm(d.x * 4 + w, d.y * 4, d.z * 4, 5), sp = fbm(d.x * 9 + w, d.y * 9 + 3, d.z * 9, 4); let r = 225 + n * 25, g = 195 + n * 35, b = 85 + n * 40; const k1 = ss(0.58, 0.64, sp), k2 = ss(0.66, 0.7, sp), k3 = ss(0.38, 0.3, sp); r = mix(r, 235, k1); g = mix(g, 140, k1); b = mix(b, 60, k1); r = mix(r, 90, k2); g = mix(g, 45, k2); b = mix(b, 25, k2); r = mix(r, 245, k3); g = mix(g, 238, k3); b = mix(b, 200, k3); return [cl(r), cl(g), cl(b)]; });
+    skin('europa', (d) => { const n = fbm(d.x * 3, d.y * 3, d.z * 3, 4), l = Math.abs(Math.sin(d.x * 9 + fbm(d.x * 2, d.y * 2, d.z * 2) * 8)) * Math.abs(Math.sin(d.z * 7 + d.y * 5)); const k = ss(0.09, 0.03, l) * 0.85; const v = 215 + n * 30; return [cl(mix(v, 160, k)), cl(mix(v - 5, 100, k)), cl(mix(v - 18 + n * 10, 65, k))]; });
+    skin('ganymede', (d) => { const n = fbm(d.x * 3, d.y * 3, d.z * 3, 5), h = craterH(d, cr1); let v = mix(150, 95, ss(0.5, 0.44, fbm(d.x * 3 + 7, d.y * 3, d.z * 3, 5))) + n * 40 + h * 300; return [cl(v), cl(v * 0.95), cl(v * 0.88)]; });
+    skin('callisto', (d) => { const n = fbm(d.x * 6, d.y * 6, d.z * 6, 4), h = craterH(d, cr2); const v = 78 + n * 45 + h * 300; return [cl(v), cl(v * 0.92), cl(v * 0.82)]; });
+    skin('titan', (d) => { const n = fbm(d.x * 2, d.y * 2, d.z * 2, 3), v = 200 + n * 30 + d.y * 15; return [cl(v + 20), cl(v * 0.72), cl(v * 0.32)]; });
+    skin('triton', (d) => { const n = fbm(d.x * 8, d.y * 8, d.z * 8, 3), cap = d.y < -0.2; let v = 190 + n * 45; return cap ? [cl(v + 30), cl(v), cl(v - 10)] : [cl(v), cl(v - 25 + n * 20), cl(v - 30)]; });
+    const lump = (sd, sx) => (d) => { const n = fbm(d.x * 1.8 + sd, d.y * 1.8, d.z * 1.8, 3); const v = d.multiplyScalar(0.78 + n * 0.45 + craterH(d, cr3) * 0.5); v.x *= sx; return v; };
+    const rockFn = (d) => { const n = fbm(d.x * 7, d.y * 7, d.z * 7, 4), h = craterH(d, cr3); const v = 85 + n * 55 + h * 260; return [cl(v * 1.05), cl(v * 0.92), cl(v * 0.8)]; };
+    skin('phobos', rockFn, lump(2, 1.35)); skin('deimos', rockFn, lump(8, 1.2)); }
   // --- asteroid belt between Mars and Jupiter
   { const n = LOW ? 280 : 900, geo = rockShapes[0], belt = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0x8d8478, roughness: 1 }), n); const M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3();
     for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, r = 49 + Math.random() * 6; v.set(Math.cos(a) * r, (Math.random() - 0.5) * 1.4, Math.sin(a) * r); q.setFromEuler(new THREE.Euler(Math.random() * 3, Math.random() * 3, Math.random() * 3)); const k = 0.4 + Math.random() * 1.4; sc.set(k, k * (0.6 + Math.random() * 0.6), k); M.compose(v, q, sc); belt.setMatrixAt(i, M); }
@@ -207,7 +220,7 @@ function init() {
       let side;
       if (id === 'sun') side = new THREE.Vector3(0.2, 0.15, 1).normalize();
       else if (id === 'ceres') { side = p.clone().setY(0).normalize().negate(); side.y = 0.45; side.normalize(); }
-      else if (m.userData.out) { const out = p.clone().sub(planets[m.userData.parent].mesh.getWorldPosition(new THREE.Vector3())).normalize(); const perp = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), out).normalize(); side = out.multiplyScalar(0.8).add(perp.multiplyScalar(0.6)); side.y = 0.15; side.normalize(); }
+      else if (m.userData.out) { const out = p.clone().sub(planets[m.userData.parent].mesh.getWorldPosition(new THREE.Vector3())).normalize(), toSun = p.clone().normalize().negate(); side = toSun.multiplyScalar(0.85).add(out.multiplyScalar(0.55)); side.y = 0.2; side.normalize(); }
       else { const out = p.clone().normalize(); side = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), out).normalize(); side.add(out.multiplyScalar(-0.12)).normalize(); side.y = 0.08; side.normalize(); }
       const pos = p.clone().add(side.clone().multiplyScalar(D));
       const fwd = p.clone().sub(pos).normalize(), right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
