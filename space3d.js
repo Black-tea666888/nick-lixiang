@@ -45,7 +45,8 @@ function init() {
   scene.add(sky);
 
   // Sun
-  const sun = new THREE.Mesh(new THREE.SphereGeometry(10, SEG, SEG * 0.75), new THREE.MeshBasicMaterial({ map: tex('sun.jpg') }));
+  const sunMat = new THREE.MeshBasicMaterial({ color: 0xffa640 }); tl.load('tex/sun.jpg', (t) => { t.colorSpace = THREE.SRGBColorSpace; sunMat.map = t; sunMat.color.set(0xffffff); sunMat.needsUpdate = true; });
+  const sun = new THREE.Mesh(new THREE.SphereGeometry(10, SEG, SEG * 0.75), sunMat);
   sun.userData.id = 'sun'; scene.add(sun);
   const glowC = document.createElement('canvas'); glowC.width = glowC.height = 256;
   const g = glowC.getContext('2d'); const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
@@ -170,6 +171,7 @@ function init() {
       const D = r / (fill * halfH);
       let side;
       if (id === 'sun') side = new THREE.Vector3(0.2, 0.15, 1).normalize();
+      else if (id === 'ceres') { side = p.clone().setY(0).normalize().negate(); side.y = 0.45; side.normalize(); }
       else if (m.userData.out) { const out = p.clone().sub(planets[m.userData.parent].mesh.getWorldPosition(new THREE.Vector3())).normalize(); const perp = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), out).normalize(); side = out.multiplyScalar(0.8).add(perp.multiplyScalar(0.6)); side.y = 0.15; side.normalize(); }
       else { const out = p.clone().normalize(); side = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), out).normalize(); side.add(out.multiplyScalar(-0.12)).normalize(); side.y = 0.08; side.normalize(); }
       const pos = p.clone().add(side.clone().multiplyScalar(D));
