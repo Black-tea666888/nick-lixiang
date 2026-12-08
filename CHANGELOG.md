@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08
+- Added **GridSight** (satellite change monitoring for energy sites) to Projects with a case study; Earth Diff case study added earlier this week.
+- **Ask Lixiang** can now answer general questions (coding, AI, space, economics, language learning and more); facts about Lixiang still come only from the profile.
+- **Space**: asteroid belt (Ceres), comet and major moons are clickable; procedural cratered Ceres, two-lobed comet with jets, tumbling asteroids, distinct moon surfaces; drag to spin a zoomed body.
+- **Performance**: 3D code loads only near the space section, procedural textures paint in small slices, WebP Saturn ring, no hero layout shift. Lighthouse (local): mobile performance 39 → 97, desktop 68 → 100, accessibility 100.
+- Phones: the tech strip is a swipeable row; desktop marquee loops seamlessly.
+
 ## 2026-12-02
 - Added **TW Strategy Lab** to Projects (with a case study), Journey and the footer, and to the AI assistant facts.
 
