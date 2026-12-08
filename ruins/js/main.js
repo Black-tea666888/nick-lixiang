@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v382', items: ['手電筒調整：淺色地圖不再照出一片死白，貼近牆壁或物體時會自動變暗'] };
+const UPD = { v: 'v383', items: ['大逃殺不再顯示用不到的回收車方向；遊戲中的重置鈕不再擋住玩家名單，改放在右上角選單「卡住了？重新整理」'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3677,6 +3677,7 @@ function bind() {
   $('gomokuBtn').addEventListener('click', gmOpen);
   // 重置：重新整理，但停留在同一個頁面（能重新打開的頁面才還原，對局中的頁面回到大廳）
   const REOPEN = { scrMj: function () { mjOpen(); }, scrOrb: function () { orbOpen(); }, scr2048: function () { g2Open(); }, scrBj: function () { bjOpen(); }, scrChess: function () { chessOpen(); }, scrXq: function () { xqOpen(); } };
+  $('hudReload').addEventListener('click', function () { $('hardReset').click(); });
   $('hardReset').addEventListener('click', function () {
     const cur = SCREENS.filter(function (s) { const el = $(s); return el && !el.classList.contains('hide'); })[0];
     try { if (cur) sessionStorage.setItem('rr_restore', cur); } catch (e) {}
