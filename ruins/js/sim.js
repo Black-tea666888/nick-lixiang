@@ -607,6 +607,7 @@ Sim.prototype.startDay = function (day) {
     p.lk = null; p.lkCd = 0; p.lw = null;
     const sp = td ? mapCenterSpawn : null;   // 死守：出生在地圖正中間（最近的地板）
     p.alive = true; p.bag = []; p.x = (sp ? sp[0] : VAN[0]) + o[0]; p.z = (sp ? sp[1] : VAN[1]) + o[1]; p.yaw = -Math.PI * 0.75;
+    if (self.mode === 'race' && self.race) { const g = raceGrid(self.race.route, p.slot | 0); if (g) { p.x = g[0]; p.z = g[1]; p.yaw = g[2]; } }   // 賽車：站在起跑線上、面向賽道
     p.bombs = 99;   // 炸藥不限量（顯示成 ∞）
     p.run = p.loud = false; p.hp = maxHp(p); p.atkCd = 0; p.hurtT = 99; p.esc = false;
     p.clip = Math.round(GUNS[p.gun | 0].clip[hunt || br ? 1 : 0] * (hasAcc(p, 3) ? 1.5 : 1)); p.ammo = p.clip; p.gunCd = 0; p.reload = 0;   // 回收任務每天 6 發（擊中讓怪物暈 2.5 秒）；清剿行動彈匣 12 發、自動裝填
@@ -642,7 +643,7 @@ Sim.prototype.startDay = function (day) {
 };
 Sim.prototype.dayInfo = function () {
   const spawns = {};
-  this.players.forEach(function (p) { spawns[p.id] = [p.x, p.z]; });
+  this.players.forEach(function (p) { spawns[p.id] = self.mode === 'race' ? [p.x, p.z, p.yaw] : [p.x, p.z]; });
   return { t: 'day', map: this.map, mode: this.mode, base: this.baseStyle, day: this.day, quota: this.quota, time: this.time, monsters: this.monsters.length,
     items: this.items.map(function (i) { return [i.x, i.z, i.kind, i.value]; }), traps: this.traps || [], spawns: spawns, weather: this.weather || 0, zone: this.zone ? [this.zone.x, this.zone.z, this.zone.r0] : null };
 };
@@ -1422,6 +1423,14 @@ Sim.prototype.step = function (dt) {
 };
 
 /* 賽車：沿著地圖的固定環形路線（RACE_TRACKS）跑 3 圈，依完賽時間排名 */
+/* 起跑格位：第 0、1 格在起跑線左右，之後每兩格往後退一個路線點。回傳 [x, z, yaw, AI 下一個目標點, AI 起始圈數] */
+function raceGrid(route, slot) {
+  const M = route && route.length; if (!M) return null;
+  const row = Math.floor(slot / 2), side = slot % 2 ? 1 : -1;
+  const idx = (M - row % M) % M, a = route[idx], b = route[(idx + 1) % M];
+  let dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+  return [a[0] - dz * 0.8 * side, a[1] + dx * 0.8 * side, Math.atan2(-dx, -dz), (idx + 1) % M, row > 0 ? -1 : 0];
+}
 Sim.prototype._raceInit = function () {
   const tr = raceTrackOf(this.map);
   this.race = { t: 0, laps: 3, cps: tr.map(function (q) { return center(q[1], q[0]); }) };
@@ -1435,7 +1444,11 @@ Sim.prototype._raceInit = function () {
   }
   this.race.route = route;
   const nAi = this.raceAi === 0 ? 0 : Math.max(1, Math.min(6, this.raceAi || 3));   // AI 賽車數量（0 = 雙人對決沒有 AI；其餘 1～6，預設 3）
-  this.race.ai = Array.from({ length: nAi }, function (_, i) { const w = route[0] || [0, 0]; return { id: 'ai' + i, x: w[0] + i * 0.9, z: w[1], yaw: 0, k: 1, lap: 0, fin: 0, sp: 8.4 + i * 0.6 }; });
+  // AI 排在玩家後面的格位（玩家佔第 0、1 格），起點在起跑線後方，所以第一次過線不算一圈（lap 從 -1 起算）
+  this.race.ai = Array.from({ length: nAi }, function (_, i) {
+    const g = raceGrid(route, i + 2) || [route[0] ? route[0][0] : 0, route[0] ? route[0][1] : 0, 0];
+    return { id: 'ai' + i, x: g[0], z: g[1], yaw: g[2], k: g[3] || 1, lap: g[4] || 0, fin: 0, sp: 8.4 + i * 0.6 };
+  });
 };
 Sim.prototype._stepRace = function (dt, alive) {
   const R = this.race, self = this;

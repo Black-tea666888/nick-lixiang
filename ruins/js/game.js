@@ -271,11 +271,14 @@ function clearRaceAi() { raceAiCars.forEach(function (m) { scene.remove(m); }); 
 let raceTrackMesh = null;
 function buildRaceTrack(map) {
   if (raceTrackMesh) { scene.remove(raceTrackMesh); raceTrackMesh.traverse(function (o) { if (o.geometry) o.geometry.dispose(); }); raceTrackMesh = null; }
-  if (map < 0 || typeof MAPS === 'undefined' || !MAPS[map]) return;
-  const cells = raceTrackOf(map).map(function (q) { return [q[1], q[0]]; }), pts = [];
+  // MAPS、bfs、center 都在 sim.js 的 W 裡（game.js 讀不到 sim.js 的區域變數）
+  const MP = W.MAPS;
+  if (map < 0 || !MP || !MP[map]) return;
+  const tr = MP[map].track || (typeof RACE_TRACKS !== 'undefined' && RACE_TRACKS[map]) || [[1, 1]];
+  const cells = tr.map(function (q) { return [q[1], q[0]]; }), pts = [];
   for (let i = 0; i < cells.length; i++) {
-    const a = cells[i], b = cells[(i + 1) % cells.length], path = bfs(a[0], a[1], b[0], b[1]) || [a];
-    path.slice(0, -1).forEach(function (c) { pts.push(center(c[0], c[1])); });
+    const a = cells[i], b = cells[(i + 1) % cells.length], path = W.bfs(a[0], a[1], b[0], b[1]) || [a];
+    path.slice(0, -1).forEach(function (c) { pts.push(W.center(c[0], c[1])); });
   }
   if (pts.length < 2) return;
   const g = new THREE.Group();
@@ -287,26 +290,28 @@ function buildRaceTrack(map) {
     if (L < 0.01) continue;
     const rot = new THREE.Euler(-Math.PI / 2, Math.atan2(-dx, -dz), 0, 'YXZ');
     const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, nx = -dz / L, nz = dx / L;
-    const road = new THREE.Mesh(new THREE.PlaneGeometry(1.4, L + 0.2), asphalt);
-    road.rotation.copy(rot); road.position.set(mx, 0.02, mz); g.add(road);
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(2.6, L + 0.2), asphalt);
+    road.rotation.copy(rot); road.position.set(mx, 0.03, mz); g.add(road);
     // 路緣：左右兩側紅白交替
     [-1, 1].forEach(function (side) {
       const c = new THREE.Mesh(new THREE.PlaneGeometry(0.22, L + 0.2), (i % 2 === 0) ? curbR : curbW);
-      c.rotation.copy(rot); c.position.set(mx + nx * 0.8 * side, 0.025, mz + nz * 0.8 * side); g.add(c);
+      c.rotation.copy(rot); c.position.set(mx + nx * 1.4 * side, 0.035, mz + nz * 1.4 * side); g.add(c);
     });
     // 中線：虛線
     if (i % 4 < 2) {
       const d = new THREE.Mesh(new THREE.PlaneGeometry(0.1, L * 0.8), dash);
-      d.rotation.copy(rot); d.position.set(mx, 0.03, mz); g.add(d);
+      d.rotation.copy(rot); d.position.set(mx, 0.04, mz); g.add(d);
     }
   }
+  // 轉角補一塊方形路面，避免兩段直線之間露出地板
+  pts.forEach(function (p) { const c = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), asphalt); c.rotation.x = -Math.PI / 2; c.position.set(p[0], 0.028, p[1]); g.add(c); });
   // 終點格子旗
   const cv = document.createElement('canvas'); cv.width = 64; cv.height = 16;
   const cx = cv.getContext('2d');
   for (let x = 0; x < 8; x++) for (let y = 0; y < 2; y++) { cx.fillStyle = (x + y) % 2 ? '#111' : '#fff'; cx.fillRect(x * 8, y * 8, 8, 8); }
   const chk = new THREE.CanvasTexture(cv);
-  const fin = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.35), new THREE.MeshBasicMaterial({ map: chk, depthWrite: false, fog: false }));
-  fin.rotation.x = -Math.PI / 2; fin.position.set(pts[0][0], 0.04, pts[0][1]); g.add(fin);
+  const fin = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.6), new THREE.MeshBasicMaterial({ map: chk, fog: false }));
+  { const f0 = pts[0], f1 = pts[1 % pts.length]; fin.rotation.set(-Math.PI / 2, Math.atan2(-(f1[0] - f0[0]), -(f1[1] - f0[1])), 0, 'YXZ'); } fin.position.set(pts[0][0], 0.05, pts[0][1]); g.add(fin);
   // 彈跳台：沿路線隔一段放一個；靠牆的那幾個是近道（跳過牆），顏色跟地板很像，不容易發現
   raceRamps = [];
   for (let i = 9, k = 0; i < pts.length - 2; i += 14, k++) {
@@ -2717,7 +2722,7 @@ function updateMe(dt) {
   // 回收車光圈＝安全區：走進去提示一次，光圈變綠、會呼吸發亮
   if (vanRing && view.phase === 'play') {
     const inB = view.mode !== 'br' && me.alive && Math.hypot(me.x - W.VAN[0], me.z - W.VAN[1]) < (W.BASE_R || 1.85);
-    if (inB && !inBaseNow) toast('回到光圈：怪物打不到你，會慢慢回血', 'good');
+    if (inB && !inBaseNow && view.mode !== 'race') toast('回到光圈：怪物打不到你，會慢慢回血', 'good');
     inBaseNow = inB;
     const t = performance.now() / 1000; vanRing.material.color.setHex(inB ? 0x5fd37a : baseCol); vanRing.scale.setScalar(inB ? 1 + Math.sin(t * 4) * 0.03 : 1);
   }
@@ -2735,7 +2740,10 @@ function updateMe(dt) {
   const sk2 = shakeT * 0.22;
   if (view.mode === 'race') {   // 賽車：跟在車後面的追車視角（看得到自己的車）
     const ry = me.yaw + (me.slideAng || 0) * 0.5, sy2 = Math.sin(ry), cy2 = Math.cos(ry);
-    camera.position.set(me.x + sy2 * 5.2, 2.6, me.z + cy2 * 5.2);
+    // 鏡頭往車後拉，遇到牆就停在牆前（窄道或轉角時不會卡進牆裡只看到牆）
+    let back = 5.2;
+    for (let d = 0.6; d <= 5.2; d += 0.2) { const cx = me.x + sy2 * d, cz = me.z + cy2 * d; if (W.isWall(Math.floor(cx / W.CS), Math.floor(cz / W.CS))) { back = Math.max(0.6, d - 0.5); break; } }
+    camera.position.set(me.x + sy2 * back, 2.6 + (5.2 - back) * 0.35, me.z + cy2 * back);
     camera.lookAt(me.x - sy2 * 2, 0.9, me.z - cy2 * 2);
     if (gunMesh) gunMesh.visible = false;
   } else {
@@ -3118,9 +3126,9 @@ RR.Game = {
     view.mode = info.mode || 'coop'; document.body.classList.toggle('td', view.mode === 'td'); syncTowers([]); view.td = null;
     buildRaceTrack(view.mode === 'race' ? (info.map || 0) : -1);
     if (view.mode === 'race') { me.spd = 0; me.boostT = 0; me.charge = 0; me.slideAng = 0; me.drifting = false; me.item = null; me.ckX = null; me.hp = 100; me.nitro = 0; me.nitroT = 0; me.pauseT = 0; me.hitCd = 0; }
-    document.body.classList.toggle('hunt', view.mode === 'hunt'); document.body.classList.toggle('br', view.mode === 'br');
+    document.body.classList.toggle('hunt', view.mode === 'hunt'); document.body.classList.toggle('br', view.mode === 'br'); document.body.classList.toggle('race', view.mode === 'race');
     applyWeather(info.weather || 0); quakeT = 0; me.riding = false; rings.forEach(function (r) { scene.remove(r.mesh); }); rings.length = 0;
-    setTimeout(function () { if (canControl() && view.mode !== 'br') skillHint('你的技能'); }, info.weather ? 7000 : 3500);
+    setTimeout(function () { if (canControl() && view.mode !== 'br' && view.mode !== 'race') skillHint('你的技能'); }, info.weather ? 7000 : 3500);
     if (info.weather) setTimeout(function () { toast('今天的天氣：' + W.WEATHERS[info.weather] + ['', '（雨聲蓋過腳步，怪物比較聽不到你）', '（你和怪物都看不遠）', '（很暗，靠手電筒；怪物也看不遠）', '（能見度低，小地圖看不到怪物）'][info.weather]); }, 2600);
     view.zone = info.zone || null; view.zr = info.zone ? info.zone[2] : 0; outT = 0;
     if (zoneMesh) { scene.remove(zoneMesh); zoneMesh = null; }
@@ -3133,17 +3141,17 @@ RR.Game = {
     view.phase = 'play'; view.day = info.day; view.quota = info.quota; view.time = info.time; view.money = 0;
     view.players.forEach(function (p) {
       const s = info.spawns[p.id] || W.VAN;
-      p.alive = true; p.bagN = 0; p.flags = 0; p.x = p.tx = s[0]; p.z = p.tz = s[1]; p.yaw = p.tyaw = -Math.PI * 0.75;
+      p.alive = true; p.bagN = 0; p.flags = 0; p.x = p.tx = s[0]; p.z = p.tz = s[1]; p.yaw = p.tyaw = s[2] != null ? s[2] : -Math.PI * 0.75;
     });
     view.monsters.forEach(function (m) { m.group.visible = false; m.fresh = true; m.chase = false; });
     const sp = info.spawns[myId] || W.VAN;
-    me.x = sp[0]; me.z = sp[1]; me.yaw = -Math.PI * 0.75; me.pitch = 0; me.stam = 1; me.tired = false; me.alive = true; me.bagN = 0; me.running = false; me.y = 0; me.vy = 0; dashT = 0; dashCd = 0; me.hp = 100; atkT = 0; swingT = 0; hurtFlash = 0;
+    me.x = sp[0]; me.z = sp[1]; me.yaw = sp[2] != null ? sp[2] : -Math.PI * 0.75; me.pitch = 0; me.stam = 1; me.tired = false; me.alive = true; me.bagN = 0; me.running = false; me.y = 0; me.vy = 0; dashT = 0; dashCd = 0; me.hp = 100; atkT = 0; swingT = 0; hurtFlash = 0;
     $('hpBar').style.width = '100%';
     specId = null; beatT = 0; lastL = me;
     $('flash').style.opacity = 0; $('warn').style.opacity = 0; $('spec').classList.add('hide');
     Sfx.drone(true);
     updateHud();
-    toast(view.mode === 'td' ? '死守第 ' + info.day + ' 關：守住回收車！開槍打怪，按「塔」花 $100 蓋砲塔' : view.mode === 'br' ? '廢墟生存戰：活到最後！白圈外會扣血，補給箱：綠 急救、藍 護甲、紅 火力' : view.mode === 'hunt' ? '清剿第 ' + info.day + ' 關：用槍擊倒 ' + (info.quota / 50) + ' 隻怪物（每隻 $50）' : '第 ' + info.day + ' 天：把廢料帶回金色回收車，賺到 $' + info.quota);
+    toast(view.mode === 'race' ? '賽車：跑完 3 圈，沿著瀝青路面走，撞黃色箱子拿道具' : view.mode === 'td' ? '死守第 ' + info.day + ' 關：守住回收車！開槍打怪，按「塔」花 $100 蓋砲塔' : view.mode === 'br' ? '廢墟生存戰：活到最後！白圈外會扣血，補給箱：綠 急救、藍 護甲、紅 火力' : view.mode === 'hunt' ? '清剿第 ' + info.day + ' 關：用槍擊倒 ' + (info.quota / 50) + ' 隻怪物（每隻 $50）' : '第 ' + info.day + ' 天：把廢料帶回金色回收車，賺到 $' + info.quota);
     lockPointer();
   },
   onSnapshot: function (s) {

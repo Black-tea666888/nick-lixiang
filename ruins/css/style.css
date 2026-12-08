@@ -133,6 +133,10 @@ body.solo #rescue, body.solo #atk { display: none !important; }
 body.hunt .bagrow > b:first-of-type, body.hunt #pips, body.td .bagrow > b:first-of-type, body.td #pips { opacity: .35; }
 body.br .bagrow > b:first-of-type, body.br #pips, body.br #qbar { opacity: .3; }
 body.br #mini { top: 262px; }
+/* 賽車：不需要天數、背包、子彈、回收車箭頭與準星 */
+body.race #hudTop, body.race #compass, body.race #aim { display: none !important; }
+body.race #mini { top: 12px; }
+body.race #plist { left: auto; right: 12px; top: 120px; text-align: right; }
 #fpsBox { position: fixed; left: 8px; top: calc(env(safe-area-inset-top, 0px) + 70px); z-index: 30; font: 700 12px -apple-system, sans-serif; color: var(--haz); background: rgba(17,20,23,.85); padding: 2px 6px; border-radius: 2px; pointer-events: none; }
 
 /* 進度條、背包格、飄字、星等 */
