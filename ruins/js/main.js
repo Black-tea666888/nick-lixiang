@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v387', items: ['修正象棋、五子棋、四子連珠、康樂球標題被擠成直排：標題縮短、按鈕改為「電腦：開／關」'] };
+const UPD = { v: 'v388', items: ['休閒遊戲畫面更清爽：建立房間與輸入代碼收進「線上對戰」按鈕；跳關、彈珠直式時提示轉橫向'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1736,6 +1736,17 @@ function botToggle(g) {
   $(g + 'BotBtn').textContent = botLabel(g);
   BOT_RESTART[g]();
   mtoast(BOT[g] ? '已開電腦對手（你先下）' : '已切回同機雙人', 'info');
+}
+/* 各小遊戲的「建立房間／輸入代碼加入」預設收起來，只留一顆「線上對戰」，畫面上方不會被佔掉一大塊 */
+function netFoldInit() {
+  Array.prototype.forEach.call(document.querySelectorAll('.duoNet, .chessNet'), function (box) {
+    const host = box.querySelector(':scope > .btn[id$="Host"]'), join = box.querySelector(':scope > .row.join');
+    if (!host || !join) return;
+    const t = mk('button', 'btn netFoldBtn', '線上對戰 ▾'); t.type = 'button';
+    host.classList.add('netFold'); join.classList.add('netFold');
+    t.addEventListener('click', function () { const open = box.classList.toggle('netOpen'); t.textContent = open ? '線上對戰 ▴' : '線上對戰 ▾'; });
+    box.insertBefore(t, host);
+  });
 }
 function botBtnInit() {
   Object.keys(BOT_NEW_BTN).forEach(function (g) {
@@ -3725,7 +3736,7 @@ function bind() {
   $('c4Btn').addEventListener('click', c4Open);
   $('flightBtn').addEventListener('click', flOpen);
   $('pachiBtn').addEventListener('click', pcOpen);
-  botBtnInit();
+  botBtnInit(); netFoldInit();
   $('kangleBtn').addEventListener('click', kgOpen);
   $('kangleBack').addEventListener('click', function () { if (kgOnline()) kgS = null; duoLeave(); showMenu(); });
   $('kangleNew').addEventListener('click', kgNew);
