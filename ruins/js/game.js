@@ -490,7 +490,7 @@ function floatText(text, bad) {
   $('floats').appendChild(el); setTimeout(function () { el.remove(); }, 1350);
 }
 let ksN = 0, ksT = 0, uavT = 0, airCdT = 0;   // 連殺數、最後擊倒時間、無人機剩餘秒數、空襲冷卻
-let stepPh = 0, wasChase = false, scareAt = 0, shakeT = 0, jumpQ = false, dashQ = false, dashT = 0, dashCd = 0, dashDir = [0, 0];
+let stepPh = 0, torchK = 1, torchWall = 1, torchRayN = 0, torchRay = null, TORCH_C = { x: 0, y: 0 }, wasChase = false, scareAt = 0, shakeT = 0, jumpQ = false, dashQ = false, dashT = 0, dashCd = 0, dashDir = [0, 0];
 me.y = 0; me.vy = 0;
 // 提示訊息條：深色底板＋左側色條（warn 紅、good 綠、info 黃），時間依字數調整
 const WARN_RE = /用完|不夠|冷卻|不能|沒子彈|滿了|扣血|被抓|殺了|你被|危險|小心|闖進|發現你|地震|失敗|中斷/;
@@ -1086,7 +1086,7 @@ function buildLevel() {
   const hazeMat = function (c, k) { return litMat({ color: new THREE.Color(c).lerp(new THREE.Color(skyC), k == null ? 0.5 : k), fog: false }); };
   if (open && sk) { skyDome = makeSky(sk[0], sk[1]); skyDome.position.set(W.COLS * CS / 2, 0, W.ROWS * CS / 2); skyDome.renderOrder = -1; level.add(skyDome); }
   // 戶外沒設定手電筒亮度時用 0.2：白天開 2.2 的手電筒，靠近淺色牆會整片反白
-  torchBase = T.torch != null ? T.torch : open ? 0.2 : moody ? 3.4 : 2.2;
+  torchBase = T.torch != null ? T.torch : open ? 0.2 : moody ? 2.6 : 2.2;
   baseLight = { fog: scene.fog.density, fogC: skyC, amb: ambient ? ambient.intensity : 1, hemi: hemi ? hemi.intensity : 0.4, sun: sun ? sun.intensity : 0, torch: torchBase, open: open };
   const style = T.style || 'ruin', wallH = T.wallH || WH;
   const floorTex = style === 'space' ? makeSpaceFloorTex(T.floor) : (open || FLOOR_STYLES.indexOf(style) >= 0) && style !== 'city' ? makeFloorTex(style, T.floor) : makeTex(T.floor, '0,0,0', false); floorTex.repeat.set(COLS, ROWS);
@@ -2894,7 +2894,18 @@ function atmosphere(L, dt) {
   $('vig').style.opacity = (danger * danger * 0.9).toFixed(2);
   beatT -= dt;
   if (danger > 0.12 && beatT <= 0) { Sfx.tone(58, 0.16, 'sine', 0.1 + danger * 0.3, 38); beatT = 1.15 - danger * 0.8; }
-  torch.intensity = dist < 9 ? torchBase * (Math.random() < 0.25 ? 0.25 : 1) : torchBase;
+  // 貼近牆時手電筒自動變暗：沿視線往前找最近的牆，越近越暗，避免一整片白
+  // 用鏡頭正前方的射線找最近的東西（牆、建築、道具都算），每 5 幀測一次
+  if (--torchRayN <= 0 && level) {
+    torchRayN = 5;
+    if (!torchRay) { torchRay = new THREE.Raycaster(); torchRay.far = 2.6; }
+    torchRay.setFromCamera(TORCH_C, camera);
+    const hit = torchRay.intersectObject(level, true).filter(function (h) { return h.object.isMesh && !(h.object.material && h.object.material.transparent); })[0];
+    torchWall = hit ? 0.35 + 0.65 * Math.max(0, hit.distance - 0.3) / 2.3 : 1;
+  }
+  const wallK = torchWall;
+  torchK += (wallK - torchK) * Math.min(1, dt * 8);
+  torch.intensity = (dist < 9 ? torchBase * (Math.random() < 0.25 ? 0.25 : 1) : torchBase) * torchK;
   // 回收車方向
   const rel = Math.atan2(-(W.VAN[0] - L.x), -(W.VAN[1] - L.z)) - L.yaw;
   $('arrow').style.transform = 'rotate(' + (-rel).toFixed(3) + 'rad)';
