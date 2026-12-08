@@ -679,7 +679,8 @@ details.fold #missions, details.fold #accList, details.fold #gemList, details.fo
 .dw { width: 100%; max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "tabs" "board" "view" "foot" "note"; gap: 10px; align-content: start; }
 .dw > * { min-width: 0; }
 .dwTop { grid-area: top; display: flex; align-items: center; gap: 10px; }
-.dwTitle { flex: 1; min-width: 0; font-size: 22px; font-weight: 900; color: var(--chalk); text-shadow: 0 2px 0 rgba(0,0,0,.4); }
+.dwTop .btn { flex: none; width: auto; padding: 0 10px; white-space: nowrap; font-size: 14px; }
+.dwTitle { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 22px; font-weight: 900; color: var(--chalk); text-shadow: 0 2px 0 rgba(0,0,0,.4); }
 .dwCoin { cursor: default; }
 .dwTabs { grid-area: tabs; margin: 0; background: var(--kraft-l); }
 .dwTabs button { min-width: 58px; font-size: 13px; }
