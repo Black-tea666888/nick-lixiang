@@ -19,7 +19,20 @@ function ctx() {
   return ac;
 }
 
+let stepBuf = null;
 const Sfx = {
+  // 腳步聲：低通濾波的短雜音＋一點高頻摩擦，每步音高隨機一點，聽起來不會像機器
+  step: function (vol) {
+    const c = ctx(); if (!c) return;
+    try {
+      if (!stepBuf) { stepBuf = c.createBuffer(1, Math.floor(c.sampleRate * 0.12), c.sampleRate); const d = stepBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3); }
+      const t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+      s.buffer = stepBuf; s.playbackRate.value = 0.8 + Math.random() * 0.4;
+      f.type = 'lowpass'; f.frequency.value = 520 + Math.random() * 380;
+      g.gain.setValueAtTime((vol == null ? 0.22 : vol), t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+      s.connect(f); f.connect(g); g.connect(sfxGain); s.start(t); s.stop(t + 0.14);
+    } catch (e) {}
+  },
   unlock: ctx,
   setVolume: function (v) { if (ctx()) sfxGain.gain.value = v; },
   tone: function (freq, dur, type, vol, slideTo) {
@@ -190,7 +203,7 @@ const Music = (function () {
   const LEVEL = { off: 0, menu: 0.55, lobby: 0.6, calm: 0.7, tense: 0.85, chase: 1 };
   const CHORDS = [[110, 130.81, 164.81], [87.31, 110, 130.81], [98, 123.47, 146.83], [82.41, 103.83, 123.47]]; // Am F G E
   const BEAT = 60 / 76;
-  let mood = 'off', vol = 0.6, out = null, lpf = null, timer = null, step = 0, nextT = 0, noiseBuf = null;
+  let mood = 'off', vol = 0.6, out = null, lpf = null, verb = null, timer = null, step = 0, nextT = 0, noiseBuf = null;
 
   function ensure() {
     const c = ctx();
@@ -199,6 +212,13 @@ const Music = (function () {
       lpf = c.createBiquadFilter(); lpf.type = 'lowpass'; lpf.frequency.value = 2200;
       out = c.createGain(); out.gain.value = 0;
       lpf.connect(out); out.connect(master);
+      // 迴響：用衰減雜音做一個假的空間響應，讓恐怖環境音像在空曠廢墟裡
+      try {
+        const n = Math.floor(c.sampleRate * 2.6), ir = c.createBuffer(2, n, c.sampleRate);
+        for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.6); }
+        verb = c.createConvolver(); verb.buffer = ir; const vg = c.createGain(); vg.gain.value = 0.55;
+        lpf.connect(verb); verb.connect(vg); vg.connect(out);
+      } catch (e) { verb = null; }
       nextT = c.currentTime + 0.2;
       timer = setInterval(tick, 120);
     }
@@ -237,7 +257,27 @@ const Music = (function () {
       s.connect(f); f.connect(g); g.connect(out); s.start(t); s.stop(t + 0.1);
     } catch (e) {}
   }
+  // 金屬撞擊聲：遠處管線或鐵門被碰到的聲音（幾個不成和聲的正弦波疊在一起，慢慢衰減）
+  function clank(t, v) {
+    const base = 180 + Math.random() * 260;
+    [1, 2.76, 5.4, 8.93].forEach(function (k, i) { note(base * k, t, 2.2 - i * 0.4, 'sine', v / (i + 1), 0.005); });
+  }
+  // 遊戲中的恐怖配樂：低頻嗡鳴＋半音不協和長音，偶爾遠處金屬聲；緊張和追逐時加心跳低鼓
+  function horrorBar(n, t) {
+    const len = BEAT * 4, tense = mood === 'tense' || mood === 'chase', chase = mood === 'chase';
+    const root = [55, 51.91, 58.27, 49][n % 4];
+    note(root, t, len * 1.3, 'sawtooth', 0.05, 1.8); note(root * 1.5, t, len * 1.3, 'sine', 0.06, 2);
+    note(root * 2 * 1.0595, t + len * 0.25, len, 'triangle', tense ? 0.035 : 0.022, 1.5);   // 小二度，聽起來不安
+    if (Math.random() < (tense ? 0.55 : 0.35)) clank(t + Math.random() * len, tense ? 0.03 : 0.02);
+    if (Math.random() < 0.25) note(root * 8 * (Math.random() < 0.5 ? 1.0595 : 1.4142), t + Math.random() * len, len * 0.8, 'sine', 0.012, 1.2);   // 高音飄過
+    if (tense) for (let b = 0; b < 4; b++) { kick(t + b * BEAT); kick(t + b * BEAT + 0.22); }   // 心跳：咚咚
+    if (chase) {
+      for (let k = 0; k < 8; k++) note(root * 4 * (k % 2 ? 1.0595 : 1), t + k * len / 8, len / 8, 'sawtooth', 0.03, 0.01);
+      hat(t + BEAT * 1.5); hat(t + BEAT * 3.5);
+    }
+  }
   function bar(n, t) {
+    if (mood === 'calm' || mood === 'tense' || mood === 'chase') return horrorBar(n, t);
     const ch = CHORDS[n % 4], len = BEAT * 4;
     const tense = mood === 'tense' || mood === 'chase', chase = mood === 'chase';
     ch.forEach(function (f) { note(f, t, len * 2, 'triangle', 0.035, 2.5); note(f * 2, t, len * 2, 'triangle', 0.03, 2.5); });   // 鋪底音（加高八度，手機喇叭才聽得到）

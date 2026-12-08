@@ -490,7 +490,7 @@ function floatText(text, bad) {
   $('floats').appendChild(el); setTimeout(function () { el.remove(); }, 1350);
 }
 let ksN = 0, ksT = 0, uavT = 0, airCdT = 0;   // 連殺數、最後擊倒時間、無人機剩餘秒數、空襲冷卻
-let shakeT = 0, jumpQ = false, dashQ = false, dashT = 0, dashCd = 0, dashDir = [0, 0];
+let stepPh = 0, shakeT = 0, jumpQ = false, dashQ = false, dashT = 0, dashCd = 0, dashDir = [0, 0];
 me.y = 0; me.vy = 0;
 // 提示訊息條：深色底板＋左側色條（warn 紅、good 綠、info 黃），時間依字數調整
 const WARN_RE = /用完|不夠|冷卻|不能|沒子彈|滿了|扣血|被抓|殺了|你被|危險|小心|闖進|發現你|地震|失敗|中斷/;
@@ -2770,6 +2770,8 @@ function updateMe(dt) {
     if (gunMesh) gunMesh.visible = false;
   } else {
     if (gunMesh) gunMesh.visible = true;
+    // 腳步聲：鏡頭晃動每到最低點踩一步
+    { const ph = Math.floor(me.walkT * 2 / Math.PI); if (moving && me.vy === 0 && ph !== stepPh) Sfx.step(0.2); stepPh = ph; }
     camera.position.set(me.x + (Math.random() - 0.5) * sk2, 1.65 + me.y + (moving && me.vy === 0 ? Math.sin(me.walkT * 2) * 0.045 : 0) + (Math.random() - 0.5) * sk2, me.z + (Math.random() - 0.5) * sk2);
     camera.rotation.set(me.pitch, me.yaw, 0);
   }
