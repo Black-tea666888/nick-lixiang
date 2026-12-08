@@ -1067,11 +1067,13 @@ function buildLevel() {
   const COLS = W.COLS, ROWS = W.ROWS, MAP = W.MAP, T = W.theme, VAN = W.VAN;
   // 光線：室內也調亮；開放場景（海邊、城市、太空站）沒有天花板，有天空與陽光
   const open = !!T.open, br = T.bright || 1.5, sk = SKY[T.style], skyC = open ? (sk ? sk[1] : T.sky) : 0x0a0f0d;
-  scene.fog.density = open ? T.fog : T.fog * 0.45; scene.fog.color.setHex(skyC); scene.background.setHex(skyC);
+  scene.fog.density = open ? T.fog : T.fog * (raceLvl ? 0.45 : 0.7); scene.fog.color.setHex(skyC); scene.background.setHex(skyC);
   const ex = T.exp || 1;   // 每張地圖的曝光倍率（太亮的開放場景調低）
-  if (ambient) { ambient.color.setHex(T.amb); ambient.intensity = (open ? 0.42 : 0.78 * br) * ex; }
+  // 室內恐怖關卡：環境光壓低，讓手電筒成為主要光源，遠處沉進黑暗裡（賽車場地維持明亮）
+  const moody = !open && !raceLvl;
+  if (ambient) { ambient.color.setHex(T.amb); ambient.intensity = (open ? 0.42 : (moody ? 0.26 : 0.78) * br) * ex; }
   // 半球光：天空色從上照、地面色從下反射，開放地圖的明暗比較自然
-  if (hemi) { hemi.intensity = (open ? 0.55 : 0.38 * br) * ex; hemi.color.setHex(open && sk ? sk[0] : 0xcfd8e6).lerp(new THREE.Color(0xffffff), open ? 0.55 : 0); hemi.groundColor.set(open ? T.floor : '#3a3f3a').multiplyScalar(open ? 0.7 : 1); }
+  if (hemi) { hemi.intensity = (open ? 0.55 : (moody ? 0.14 : 0.38) * br) * ex; hemi.color.setHex(open && sk ? sk[0] : 0xcfd8e6).lerp(new THREE.Color(0xffffff), open ? 0.55 : 0); hemi.groundColor.set(open ? T.floor : '#3a3f3a').multiplyScalar(open ? 0.7 : 1); }
   if (sun) { sun.intensity = open ? ((T.sun || 0.5) + 0.12) * ex : 0; sun.color.setHex(T.style === 'park' || T.style === 'city' ? 0xffd2a0 : 0xfff2d8); }
   skyDome = null;
   // 戶外總亮度上限：環境光＋半球光＋陽光加起來不超過 1.05，淺色牆面才不會過曝
@@ -1084,7 +1086,7 @@ function buildLevel() {
   const hazeMat = function (c, k) { return litMat({ color: new THREE.Color(c).lerp(new THREE.Color(skyC), k == null ? 0.5 : k), fog: false }); };
   if (open && sk) { skyDome = makeSky(sk[0], sk[1]); skyDome.position.set(W.COLS * CS / 2, 0, W.ROWS * CS / 2); skyDome.renderOrder = -1; level.add(skyDome); }
   // 戶外沒設定手電筒亮度時用 0.2：白天開 2.2 的手電筒，靠近淺色牆會整片反白
-  torchBase = T.torch != null ? T.torch : open ? 0.2 : 2.2;
+  torchBase = T.torch != null ? T.torch : open ? 0.2 : moody ? 3.4 : 2.2;
   baseLight = { fog: scene.fog.density, fogC: skyC, amb: ambient ? ambient.intensity : 1, hemi: hemi ? hemi.intensity : 0.4, sun: sun ? sun.intensity : 0, torch: torchBase, open: open };
   const style = T.style || 'ruin', wallH = T.wallH || WH;
   const floorTex = style === 'space' ? makeSpaceFloorTex(T.floor) : (open || FLOOR_STYLES.indexOf(style) >= 0) && style !== 'city' ? makeFloorTex(style, T.floor) : makeTex(T.floor, '0,0,0', false); floorTex.repeat.set(COLS, ROWS);
@@ -2998,6 +3000,8 @@ RR.Game = {
     canvas = $('c');
     // 觸控裝置螢幕倍率高，反鋸齒的效益小、耗能大，所以關掉
     try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: !isTouchDev(), powerPreference: 'high-performance' }); } catch (e) { return false; }
+    // 電影色調映射：亮部不會一片死白、暗部保留層次，整體更接近主機遊戲的畫面
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
     applyQuality();
     try { maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()); } catch (e) {}
     scene = new THREE.Scene(); scene.background = new THREE.Color(0x000000);
