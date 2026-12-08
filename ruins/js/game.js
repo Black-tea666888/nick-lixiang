@@ -1062,7 +1062,7 @@ function buildLevel() {
     scene.remove(level);
     level.traverse(function (o) { if (o.geometry && !o.userData.keep) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
   }
-  const raceLvl = !!(typeof MAPS !== 'undefined' && MAPS[W.mapIndex] && MAPS[W.mapIndex].track);
+  const raceLvl = !!(W.MAPS && W.MAPS[W.mapIndex] && W.MAPS[W.mapIndex].track);   // MAPS 在 sim.js 的 W 裡，game.js 直接讀不到
   level = new THREE.Group(); lockerMeshes = []; builtMap = W.mapIndex; solids = []; wallIdx = {}; brokenVis = {}; cellInst = {}; brokenSave = {};
   const COLS = W.COLS, ROWS = W.ROWS, MAP = W.MAP, T = W.theme, VAN = W.VAN;
   // 光線：室內也調亮；開放場景（海邊、城市、太空站）沒有天花板，有天空與陽光
