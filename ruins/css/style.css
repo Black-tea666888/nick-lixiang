@@ -834,6 +834,9 @@ details.fold #missions, details.fold #accList, details.fold #gemList, details.fo
 #aim:not(.hide) { display: block; }
 #aim i, #aim b { position: absolute; background: rgba(255,255,255,.92); box-shadow: 0 0 0 1px rgba(0,0,0,.55); }
 #aim i { left: 10px; top: 0; width: 2px; height: 22px; }
+/* 命中怪物：準星轉紅並旋轉成 X */
+#aim.hitm { transform: rotate(45deg) scale(1.25); transition: transform .06s; }
+#aim.hitm i, #aim.hitm b { background: #ff3b3b; }
 #aim b { left: 0; top: 10px; width: 22px; height: 2px; }
 #aim::after { content: ''; position: absolute; left: 8px; top: 8px; width: 6px; height: 6px; border-radius: 50%; background: #ff4a3a; box-shadow: 0 0 0 1px rgba(0,0,0,.6); }
 #scope.on { background: #d8b24a; color: #1c1c1c; }
