@@ -217,7 +217,7 @@ function init() {
   const ease = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const isNarrow = () => narrow;
   function featureView(m) {
-    const id = m.userData.id, r = id === 'sun' ? 10 : m.userData.r * (id === 'saturn' ? 1.9 : 1);
+    const id = m.userData.id, r = id === 'sun' ? 10 : m.userData.r * (id === 'saturn' ? 2.2 : 1);
     return () => {
       const p = m.getWorldPosition(new THREE.Vector3());
       const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
