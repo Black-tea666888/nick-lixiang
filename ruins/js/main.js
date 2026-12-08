@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v373', items: ['賽車賽道改成瀝青路面、紅白路緣、中線虛線與格子終點旗（未實機確認畫面）'] };
+const UPD = { v: 'v374', items: ['修好賽車：賽道、道具箱、彈跳台以前根本沒顯示出來，現在看得到了；起跑會站在起跑線上面向賽道；鏡頭不再卡進牆裡；不再顯示主玩法的天數、背包、教學與提示'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1037,7 +1037,7 @@ function dispatch(msg) {
     case 'day':
       show(null); Game.setActive(true); Game.onDay(msg); chatOpen(false);
       // 新手教學只給主模式（組隊／單人／清剿／死守／生存）；休閒模式不跳出主模式的玩法說明
-      if (!ls('rr_tut') && HUB_CATS.main.indexOf(selMode()) >= 0) tutShow(0);
+      if (!ls('rr_tut') && S.gmode !== 'race' && HUB_CATS.main.indexOf(selMode()) >= 0) tutShow(0);
       break;
     case 's':
       Game.onSnapshot(msg);
