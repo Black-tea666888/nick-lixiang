@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v383', items: ['大逃殺不再顯示用不到的回收車方向；遊戲中的重置鈕不再擋住玩家名單，改放在右上角選單「卡住了？重新整理」'] };
+const UPD = { v: 'v384', items: ['第一次進大廳不再好幾個視窗疊在一起：先選地區，再顯示每日獎勵等訊息'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -70,7 +70,12 @@ function hubCounts() {
   });
 }   // 離開遊戲畫面時一起收起賽車計時
 let sayDone = null, askYes = null;
-function say(text, done) { $('msgText').textContent = text; $('msg').classList.remove('hide'); sayDone = done || null; }
+// 訊息排隊：同時只顯示一則；地區選擇等視窗開著時先等它關掉，不會好幾個彈窗疊在一起
+const sayQ = [];
+function sayBlocked() { const r = $('regionAsk'); return !$('msg').classList.contains('hide') || (r && !r.classList.contains('hide')); }
+function sayShow(text, done) { $('msgText').textContent = text; $('msg').classList.remove('hide'); sayDone = done || null; }
+function sayPump() { if (!sayQ.length) return; if (sayBlocked()) { setTimeout(sayPump, 400); return; } const m = sayQ.shift(); sayShow(m[0], m[1]); }
+function say(text, done) { if (sayBlocked()) { sayQ.push([text, done]); setTimeout(sayPump, 400); return; } sayShow(text, done); }
 function ask(text, onYes) { $('askText').textContent = text; askYes = onYes; $('askDlg').classList.remove('hide'); }
 function busy(on, text) { $('busyText').textContent = text || '請稍候…'; $('busy').classList.toggle('hide', !on); if (!on) $('busyCancel').classList.add('hide'); }
 // 配對伺服器（Render 免費方案閒置 15 分鐘會休眠，喚醒要 30～60 秒）：開遊戲就先叫醒，連線失敗時自動重試並判斷原因
@@ -3835,7 +3840,7 @@ function bind() {
   });
   $('confirmNo').addEventListener('click', function () { $('confirm').classList.add('hide'); });
   $('confirmYes').addEventListener('click', leave);
-  $('msgOk').addEventListener('click', function () { const f = sayDone; sayDone = null; $('msg').classList.add('hide'); if (f) f(); });
+  $('msgOk').addEventListener('click', function () { const f = sayDone; sayDone = null; $('msg').classList.add('hide'); if (f) f(); setTimeout(sayPump, 250); });
   $('askNo').addEventListener('click', function () { askYes = null; $('askDlg').classList.add('hide'); });
   $('askYes').addEventListener('click', function () { const f = askYes; askYes = null; $('askDlg').classList.add('hide'); if (f) f(); });
   $('qrClose').addEventListener('click', function () { $('qrBox').classList.add('hide'); });
