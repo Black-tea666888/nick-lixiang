@@ -1722,3 +1722,15 @@ p.note[id$="Code"]:empty, p.note[id$="NetNote"]:empty, p.note[id$="DuelNote"]:em
 .raceTrk canvas, .raceTrkRnd { width: 100%; aspect-ratio: 21 / 15; height: auto; display: block; border-radius: 3px; image-rendering: pixelated; }
 .raceTrkRnd { display: flex; align-items: center; justify-content: center; background: #2b2e34; color: #f2c94c; font-size: 26px; }
 .raceTrk.on { background: #f2c94c; box-shadow: 0 0 0 3px #1b1b1b inset; }
+
+/* 矮的橫式螢幕：跳關、彈珠的「線上對戰／重新開始」收到標題列右側，遊戲畫面撐滿剩下的高度 */
+@media (orientation: landscape) and (max-height: 520px) {
+  #scrPlat .cc, #scrMarble .cc { position: relative; }
+  #scrPlat .duoNet, #scrMarble .duoNet { position: absolute; top: 0; right: 0; z-index: 3; display: flex; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; width: auto; max-width: 70%; margin: 0; }
+  #scrPlat .duoNet .row, #scrMarble .duoNet .row { margin: 0; width: auto; }
+  #scrPlat .duoNet .btn, #scrMarble .duoNet .btn { min-height: 32px; padding: 0 10px; font-size: 13px; width: auto; }
+  #scrPlat .duoNet .note:empty, #scrMarble .duoNet .note:empty, #scrPlat .duoNet .chessStatus:empty, #scrMarble .duoNet .chessStatus:empty { display: none; }
+  #scrPlat .platHost, #scrMarble .platHost { height: calc(100dvh - 52px); }
+  #scrPlat .platCanvas { width: min(100vw - 170px, (100dvh - 64px) * 16 / 9); }
+  #scrMarble .marbleCanvas { width: auto; height: calc(100dvh - 64px); max-width: calc(100vw - 24px); }
+}
