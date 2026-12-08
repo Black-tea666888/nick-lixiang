@@ -1431,6 +1431,16 @@ function raceGrid(route, slot) {
   let dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
   return [a[0] - dz * 0.8 * side, a[1] + dx * 0.8 * side, Math.atan2(-dx, -dz), (idx + 1) % M, row > 0 ? -1 : 0];
 }
+/* 名次：已完賽的依完成時間排前面，其餘依「圈數＋這圈跑了多少」排 */
+Sim.prototype._raceRanks = function () {
+  const R = this.race, out = { _n: 0 }; if (!R) return out;
+  const nc = Math.max(1, (R.cps || []).length), nr = Math.max(1, (R.route || []).length), list = [];
+  this.players.forEach(function (p) { if (p.rc) list.push({ id: p.id, fin: p.rc.fin || 0, prog: p.rc.lap + ((p.rc.next - 1 + nc) % nc) / nc }); });
+  (R.ai || []).forEach(function (a) { list.push({ id: a.id, fin: a.fin || 0, prog: a.lap + ((a.k - 1 + nr) % nr) / nr }); });
+  list.sort(function (a, b) { if (a.fin && b.fin) return a.fin - b.fin; if (a.fin) return -1; if (b.fin) return 1; return b.prog - a.prog; });
+  list.forEach(function (x, i) { out[x.id] = i + 1; }); out._n = list.length;
+  return out;
+};
 Sim.prototype._raceInit = function () {
   const tr = raceTrackOf(this.map);
   this.race = { t: 0, laps: 3, cps: tr.map(function (q) { return center(q[1], q[0]); }) };
@@ -1497,7 +1507,7 @@ Sim.prototype.snapshot = function () {
     bp: this.boardPos ? [r2(this.boardPos[0]), r2(this.boardPos[1])] : null,
     tt: this.tt ? [this.tt.cells.map(function (c) { return c || '.'; }).join(''), this.tt.turn, this.tt.x, this.tt.o, this.tt.over, this.tt.winner] : null,
     m: this.monsters.map(function (m) { return [r2(m.x), r2(m.z), r2(m.rot), m.state === 'chase' ? 1 : 0, m.dead > 0 ? 0 : Math.max(1, Math.round(m.hp)), Math.round(m.sh || 0), m.maxHp || 100, m.shMax || MON_SH]; }),
-    race: this.race ? [Math.round(this.race.t * 10) / 10, this.race.laps, this.players.map(function (p) { return p.rc ? [p.id, p.rc.lap, p.rc.fin ? Math.round(p.rc.fin * 10) / 10 : 0] : [p.id, 0, 0]; }), this.race.ai.map(function (a) { return [a.id, r2(a.x), r2(a.z), r2(a.yaw), a.lap]; })] : undefined,
+    race: this.race ? [Math.round(this.race.t * 10) / 10, this.race.laps, (function (self) { const rk = self._raceRanks(); return self.players.map(function (p) { return p.rc ? [p.id, p.rc.lap, p.rc.fin ? Math.round(p.rc.fin * 10) / 10 : 0, rk[p.id] || 0, rk._n] : [p.id, 0, 0, 0, rk._n]; }); })(this), this.race.ai.map(function (a) { return [a.id, r2(a.x), r2(a.z), r2(a.yaw), a.lap]; })] : undefined,
     it: it };
 };
 
