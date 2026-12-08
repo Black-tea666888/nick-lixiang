@@ -87,6 +87,8 @@ Then open <http://localhost:8000>.
 
 ### 🪐 Interactive 3D solar system
 
+<img src="docs/preview-projects.png" alt="Projects section" width="760">
+
 <img src="docs/preview-space.png" alt="3D solar system section" width="760">
 
 ### 🧩 Skills
