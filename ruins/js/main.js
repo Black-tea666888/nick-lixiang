@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v385', items: ['選擇玩法卡片加上插圖；重整按鈕只在登入與選擇玩法畫面出現（不再蓋住返回鍵），大廳「更多」選單可重新整理；開始按鈕文字不再斷行'] };
+const UPD = { v: 'v386', items: ['休閒模式重新分頁：賽車・動作／卡牌・益智／棋盤遊戲，分類名稱與內容一致；21 點加上說明'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -2767,9 +2767,9 @@ function casSetOpen() {
 }
 // 休閒模式：遊戲分成三頁並排，可左右滑動切換頁面
 const CAS_PAGES = [
-  { n: '卡牌・麻將', m: ['card', 'mj', 'bj', 'rummi', 'ar', 'race'] },
-  { n: '棋盤遊戲', m: ['chess', 'xq', 'gomoku', 'c4', 'flight'] },
-  { n: '街機小遊戲', m: ['g2048', 'orb', 'pachi', 'plat', 'marble', 'kangle'] }
+  { n: '賽車・動作', m: ['race', 'ar', 'plat', 'marble', 'pachi', 'kangle'] },
+  { n: '卡牌・益智', m: ['card', 'mj', 'bj', 'rummi', 'g2048', 'orb'] },
+  { n: '棋盤遊戲', m: ['chess', 'xq', 'gomoku', 'c4', 'flight'] }
 ];
 let casOrig = null;   // 所有模式卡的原始順序（離開休閒模式時還原）
 function casPagesSync() {
