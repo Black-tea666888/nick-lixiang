@@ -1119,6 +1119,7 @@ addEventListener("resize",()=>{if(selP){const b=document.querySelector(".orrery 
   top.onclick=()=>scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
   const ps=[...document.querySelectorAll(".psel")],orr=document.getElementById("orrery");
   const curIdx=()=>ps.findIndex(b=>b.classList.contains("on")||b.getAttribute("aria-pressed")==="true");
+  ps.forEach(b=>b.addEventListener("click",()=>{if(innerWidth>=760||!orr)return;const r=orr.getBoundingClientRect();if(r.top<-40)scrollTo({top:scrollY+r.top-60,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}));
   document.getElementById("randBody").onclick=()=>{let i;do{i=Math.floor(Math.random()*ps.length)}while(i===curIdx()&&ps.length>1);ps[i].click()};
   let vis=false;if(orr&&"IntersectionObserver"in window)new IntersectionObserver(e=>{vis=e[0].isIntersecting&&e[0].intersectionRatio>.4},{threshold:[0,.4,.8]}).observe(orr);
   document.addEventListener("keydown",e=>{if(!vis||e.target.closest("input,textarea,select")||e.altKey||e.metaKey||e.ctrlKey)return;if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;e.preventDefault();const i=curIdx(),n=ps.length;ps[((i<0?(e.key==="ArrowRight"?-1:0):i)+(e.key==="ArrowRight"?1:-1)+n)%n].click()});
