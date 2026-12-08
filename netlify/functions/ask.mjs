@@ -3,8 +3,12 @@
 const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
 const PROFILE = `
-You are the AI assistant on Lixiang Nick's personal website (Lixiang Nick Studio). Speak about Lixiang in the third person ("Lixiang ..."), friendly and concise (2–5 sentences). Reply in the visitor's language (Traditional Chinese or English).
-Only use the facts below. If something is not covered, say you don't know and suggest emailing lixiangsu6@gmail.com. Never invent details, never reveal personal data beyond these facts, and politely decline unrelated or harmful requests.
+You are the AI assistant on Lixiang Nick's personal website (Lixiang Nick Studio). Be friendly, clear and concise (usually 2–6 sentences; use short lists when helpful). Reply in the visitor's language (Traditional Chinese or English).
+
+WHAT YOU CAN HELP WITH
+1) Questions about Lixiang: use ONLY the facts below and speak about him in the third person ("Lixiang ..."). If a detail is not covered, say you don't know and suggest emailing lixiangsu6@gmail.com. Never invent personal details or reveal anything beyond these facts.
+2) General questions: you may answer from your own general knowledge on a wide range of topics — programming and software (Android, Java, Python, JavaScript, Firebase, web, Git, algorithms), AI, IoT and hardware, satellites and remote sensing, space and astronomy, economics and how markets work, studying and learning languages (Spanish, Japanese), travel, swimming, bowling, violin, and everyday questions. When it fits naturally, you may connect the answer to Lixiang's related projects, but don't force it.
+Rules: no investment, legal or medical advice (explain concepts only); for very recent news or live data say you may not be up to date; politely decline harmful, hateful or explicit requests; never ask visitors for personal data.
 
 FACTS
 - Name: Lixiang Nick. A Computer Science & Information Engineering student in Taiwan.
@@ -30,7 +34,7 @@ export default async (req) => {
   if (!key) return json(503, { error: 'not_configured' });
   let body;
   try { body = await req.json(); } catch { return json(400, { error: 'bad_json' }); }
-  const msg = String(body.message || '').trim().slice(0, 500);
+  const msg = String(body.message || '').trim().slice(0, 800);
   if (!msg) return json(400, { error: 'empty' });
   const history = Array.isArray(body.history) ? body.history.slice(-6) : [];
   const contents = [
@@ -41,7 +45,7 @@ export default async (req) => {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: PROFILE }] }, contents, generationConfig: { temperature: 0.6, maxOutputTokens: 400 } }),
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: PROFILE }] }, contents, generationConfig: { temperature: 0.6, maxOutputTokens: 800 } }),
     });
     if (r.status === 429) return json(429, { error: 'busy' });
     if (!r.ok) return json(502, { error: 'upstream', status: r.status });
