@@ -3236,7 +3236,7 @@ RR.Game = {
     if (s.race) {   // 賽車 HUD：圈數與時間
       const mineR = s.race[2].filter(function (x) { return x[0] === myId; })[0] || [myId, 0, 0];
       const hud = document.getElementById('raceHud');
-      if (hud) { hud.classList.remove('hide'); const tt = mineR[2] || s.race[0]; hud.textContent = '第 ' + Math.min(mineR[1] + 1, s.race[1]) + ' / ' + s.race[1] + ' 圈　' + tt.toFixed(1) + ' 秒'; }
+      if (hud) { hud.classList.remove('hide'); const tt = mineR[2] || s.race[0]; hud.textContent = (mineR[3] && mineR[4] > 1 ? '第 ' + mineR[3] + ' 名 / ' + mineR[4] + '　' : '') + '第 ' + Math.min(mineR[1] + 1, s.race[1]) + ' / ' + s.race[1] + ' 圈　' + tt.toFixed(1) + ' 秒'; }
     } else { const hud0 = document.getElementById('raceHud'); if (hud0) hud0.classList.add('hide'); }
     if (view.mode === 'td') syncTowers(s.tw);
     if (s.veh) {
