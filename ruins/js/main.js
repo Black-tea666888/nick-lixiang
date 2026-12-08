@@ -1360,11 +1360,12 @@ function chessTapNet(i) {
 }
 function chessTap(i) {
   if (oppGate('chess')) return;
+  if (botMine('chess')) return;
   const C = RR.Chess, s = chessS, st = C.status(s);
   if (st.k === 'mate' || st.k === 'stale') return;
   if (chessNet.on) return chessTapNet(i);
   const hit = chessMoves.filter(function (m) { return m.to === i; });
-  if (hit.length) { chessS = C.apply(s, hit[0]); chessSel = -1; chessMoves = []; chessDraw(); return; }
+  if (hit.length) { chessS = C.apply(s, hit[0]); chessSel = -1; chessMoves = []; chessDraw(); botKick('chess'); return; }
   const p = s.b[i];
   if (p && C.color(p) === s.turn) { chessSel = i; chessMoves = C.legalMoves(s, i); }
   else { chessSel = -1; chessMoves = []; }
@@ -1377,13 +1378,14 @@ function xqOpen() { show('scrXq'); if (!xqS) xqS = RR.Xiangqi.start(); xqSel = -
 function xqNew() { if (duo.on && duo.g === 'xq') return duoNew(); xqS = RR.Xiangqi.start(); xqSel = -1; xqMoves = []; xqDraw(); }
 function xqTap(i) {
   if (oppGate('xq')) return;
+  if (botMine('xq')) return;
   const X = RR.Xiangqi, s = xqS, st = X.status(s);
   if (st.k === 'mate') return;
   const online = duo.on && duo.g === 'xq', mySide = online ? (duo.host ? DUO.xq.hostSide : DUO.xq.guestSide) : s.turn;
   const hit = xqMoves.filter(function (m) { return m.to === i; });
   if (hit.length) {
     if (online) { const from = hit[0].from; xqSel = -1; xqMoves = []; duoTap({ from: from, to: i }); xqDraw(); return; }
-    xqS = X.apply(s, hit[0]); xqSel = -1; xqMoves = []; xqDraw(); return;
+    xqS = X.apply(s, hit[0]); xqSel = -1; xqMoves = []; xqDraw(); botKick('xq'); return;
   }
   const p = s.b[i];
   if (p && X.color(p) === s.turn && X.color(p) === mySide) { xqSel = i; xqMoves = X.legalMoves(s, i); }
@@ -1619,7 +1621,117 @@ function oppReady(g) {
   if (g === 'chess') return chessNet.on && (!chessNet.host || !!chessNet.guest);
   return duo.on && duo.g === g && (!duo.host || !!duo.guest);
 }
-function oppGate(g) { if (oppReady(g)) return false; mtoast('請先建立或加入線上房間，對手加入後才能下', 'warn'); return true; }
+// 線上對戰：房主要等對手加入才能下；沒有連線時可以同機兩人輪流下，或開「電腦對手」
+function oppGate(g) {
+  if (oppReady(g)) return false;
+  const online = g === 'chess' ? chessNet.on : (duo.on && duo.g === g);
+  if (!online) return false;
+  mtoast('請先建立或加入線上房間，對手加入後才能下', 'warn'); return true;
+}
+/* 電腦對手：BOT[g] 開啟時，電腦下另一方（線上對戰時不生效） */
+const BOT = { gm: false, c4: false, xq: false, chess: false, kg: false };
+const BOT_SIDE = { gm: 'w', c4: 'y', xq: 'b', chess: 'b', kg: 1 };
+const BOT_NEW_BTN = { gm: 'gomokuNew', c4: 'c4New', xq: 'xqNew', chess: 'chessNew', kg: 'kangleNew' };
+const BOT_RESTART = { gm: function () { gmNew(); }, c4: function () { c4New(); }, xq: function () { xqNew(); }, chess: function () { chessNew(); }, kg: function () { kgNew(); } };
+const BOT_VAL_XQ = { K: 1000, A: 20, B: 20, N: 40, R: 90, C: 45, P: 10 };
+const BOT_VAL_CH = { K: 1000, Q: 90, R: 50, B: 33, N: 32, P: 10 };
+const BOT_BUSY = {};
+function botOn(g) { return !!BOT[g] && !(duo.on && duo.g === g) && !(g === 'chess' && chessNet.on); }
+function botTurn(g) { return g === 'gm' ? gmS.turn : g === 'c4' ? c4S.turn : g === 'xq' ? xqS.turn : g === 'chess' ? chessS.turn : kgS.turn; }
+function botOver(g) {
+  if (g === 'gm') { const k = RR.Gomoku.status(gmS).k; return k === 'win' || k === 'draw'; }
+  if (g === 'c4') { const k = RR.Connect4.status(c4S).k; return k === 'win' || k === 'draw'; }
+  if (g === 'xq') return RR.Xiangqi.status(xqS).k === 'mate';
+  if (g === 'chess') { const k = RR.Chess.status(chessS).k; return k === 'mate' || k === 'stale'; }
+  return !kgS || kgS.winner !== null || !!kgRaf;
+}
+function botMine(g) { return botOn(g) && !botOver(g) && botTurn(g) === BOT_SIDE[g]; }
+function botKick(g) {
+  if (!botMine(g) || BOT_BUSY[g]) return;
+  BOT_BUSY[g] = true;
+  setTimeout(function () { BOT_BUSY[g] = false; botMove(g); }, 450);
+}
+function botMove(g) {
+  if (!botMine(g)) return;
+  if (g === 'gm') { const i = botPickGm(gmS); const r = i >= 0 ? RR.Gomoku.move(gmS, i) : { ok: false }; if (r.ok) { gmS = r.state; gmDraw(); } return; }
+  if (g === 'c4') { const r = RR.Connect4.move(c4S, botPickC4(c4S)); if (r.ok) { c4S = r.state; c4Draw(); } return; }
+  if (g === 'xq') { const m = botBest(RR.Xiangqi, xqS, BOT_VAL_XQ); if (m) { xqS = RR.Xiangqi.apply(xqS, m); xqSel = -1; xqMoves = []; xqDraw(); } return; }
+  if (g === 'chess') { const m = botBest(RR.Chess, chessS, BOT_VAL_CH); if (m) { chessS = RR.Chess.apply(chessS, m); chessSel = -1; chessMoves = []; chessDraw(); } return; }
+  const mv = botPickKg(); if (mv) kgPlay(mv);
+}
+/* 象棋／象棋類：吃子價值高優先，能將死對方更優先，其餘隨機打散 */
+function botBest(lib, s, VAL) {
+  let best = null, bs = -1e18;
+  lib.legalMoves(s).forEach(function (m) {
+    const t = s.b[m.to];
+    let sc = t ? (VAL[t.toUpperCase()] || 0) * 10 : 0;
+    if (lib.status(lib.apply(s, m)).k === 'mate') sc += 1e6;
+    sc += Math.random() * 3;
+    if (sc > bs) { bs = sc; best = m; }
+  });
+  return best;
+}
+function botLine(b, N, i, side) {
+  const r0 = Math.floor(i / N), c0 = i % N; let tot = 0;
+  [[0, 1], [1, 0], [1, 1], [1, -1]].forEach(function (d) {
+    let n = 1;
+    [1, -1].forEach(function (k) {
+      let r = r0 + d[0] * k, c = c0 + d[1] * k;
+      while (r >= 0 && r < N && c >= 0 && c < N && b[r * N + c] === side) { n++; r += d[0] * k; c += d[1] * k; }
+    });
+    tot += Math.pow(8, Math.min(n, 5));
+  });
+  return tot;
+}
+function botPickGm(s) {
+  const N = RR.Gomoku.N, me = BOT_SIDE.gm, op = me === 'w' ? 'b' : 'w';
+  let best = -1, bs = -1e18;
+  for (let i = 0; i < N * N; i++) {
+    if (s.b[i]) continue;
+    const r0 = Math.floor(i / N), c0 = i % N;
+    const sc = botLine(s.b, N, i, me) + 0.9 * botLine(s.b, N, i, op) - (Math.abs(r0 - (N - 1) / 2) + Math.abs(c0 - (N - 1) / 2)) * 0.3 + Math.random();
+    if (sc > bs) { bs = sc; best = i; }
+  }
+  return best;
+}
+function botPickC4(s) {
+  const G = RR.Connect4; let best = -1, bs = -1e18;
+  for (let col = 0; col < G.COLS; col++) {
+    if (G.dropCell(s.b, col) < 0) continue;
+    let sc = (3 - Math.abs(col - 3)) * 2 + Math.random() * 0.5;
+    const mine = G.move(s, col); if (mine.ok && mine.state.win) sc += 1e6;
+    const theirs = G.move(Object.assign({}, s, { turn: 'r' }), col); if (theirs.ok && theirs.state.win) sc += 5e5;
+    if (sc > bs) { bs = sc; best = col; }
+  }
+  return best;
+}
+/* 康樂球：隨機試幾十種桿，用物理模擬挑進球最多、失分最少的那一桿 */
+function botPickKg() {
+  const C = RR.Carrom; let best = null, bs = -1e18;
+  for (let t = 0; t < 24; t++) {
+    const mv = { x: 60 + Math.random() * (C.W - 120), angle: (Math.random() - 0.5) * 1.2, power: 0.35 + Math.random() * 0.65 };
+    const res = C.shoot(kgS, mv.x, mv.angle, mv.power);
+    const sc = ((res.state.score[1] - kgS.score[1]) - (res.state.score[0] - kgS.score[0])) * 10 + Math.random() * 0.5;
+    if (sc > bs) { bs = sc; best = mv; }
+  }
+  return best;
+}
+function botLabel(g) { return '電腦對手：' + (BOT[g] ? '開' : '關'); }
+function botToggle(g) {
+  if ((duo.on && duo.g === g) || (g === 'chess' && chessNet.on)) { mtoast('線上對戰中不能開電腦對手', 'warn'); return; }
+  BOT[g] = !BOT[g];
+  $(g + 'BotBtn').textContent = botLabel(g);
+  BOT_RESTART[g]();
+  mtoast(BOT[g] ? '已開電腦對手（你先下）' : '已切回同機雙人', 'info');
+}
+function botBtnInit() {
+  Object.keys(BOT_NEW_BTN).forEach(function (g) {
+    const nb = $(BOT_NEW_BTN[g]); if (!nb) return;
+    const b = mk('button', 'btn', botLabel(g)); b.type = 'button'; b.id = g + 'BotBtn';
+    b.addEventListener('click', function () { botToggle(g); });
+    nb.parentNode.insertBefore(b, nb);
+  });
+}
 function duoNote(msg) {
   const c = DUO[duo.g]; if (!c) return;
   $(c.key + 'NetNote').textContent = msg || '';
@@ -1687,9 +1799,10 @@ function gmOpen() { show('scrGomoku'); if (!gmS) gmS = RR.Gomoku.start(); gmDraw
 function gmNew() { if (duo.on && duo.g === 'gm') return duoNew(); gmS = RR.Gomoku.start(); gmDraw(); }
 function gmTap(i) {
   if (oppGate('gm')) return;
+  if (botMine('gm')) return;
   if (duo.on && duo.g === 'gm') { duoTap(i); return; }
   const r = RR.Gomoku.move(gmS, i);
-  if (r.ok) gmS = r.state;
+  if (r.ok) { gmS = r.state; botKick('gm'); }
   gmDraw();
 }
 function gmDraw() {
@@ -1720,9 +1833,10 @@ function c4Open() { show('scrC4'); if (!c4S) c4S = RR.Connect4.start(); c4Draw()
 function c4New() { if (duo.on && duo.g === 'c4') return duoNew(); c4S = RR.Connect4.start(); c4Draw(); }
 function c4Tap(col) {
   if (oppGate('c4')) return;
+  if (botMine('c4')) return;
   if (duo.on && duo.g === 'c4') { duoTap(col); return; }
   const r = RR.Connect4.move(c4S, col);
-  if (r.ok) c4S = r.state;
+  if (r.ok) { c4S = r.state; botKick('c4'); }
   c4Draw();
 }
 let c4ShownRef = null, gmShownRef = null;
@@ -2028,6 +2142,7 @@ let kgFlash = [];
 let kgAim = null, kgDragging = false, kgSx = 200;
 function kgShoot(mv) {
   if (oppGate('kg')) return;
+  if (botMine('kg')) return;
   if (!kgS || kgRaf || kgS.winner !== null) return;
   if (kgOnline()) {
     const mySide = duo.host ? DUO.kg.hostSide : DUO.kg.guestSide;
@@ -2045,7 +2160,7 @@ function kgPlay(mv) {
   const res = RR.Carrom.shoot(kgS, mv.x, mv.angle, mv.power);
   const frames = res.frames;
   let i = 0;
-  const finish = function () { kgRaf = 0; kgFlash = []; kgS = res.state; if (duo.on && duo.host) duoSend(); kgDraw(); };
+  const finish = function () { kgRaf = 0; kgFlash = []; kgS = res.state; if (duo.on && duo.host) duoSend(); kgDraw(); botKick('kg'); };
   if (!frames.length) { finish(); return; }
   kgRaf = 1; kgFlash = [];
   kgDraw();
@@ -2102,6 +2217,7 @@ function kgAimAt(sx, p) {
 function kgCanShoot() {
   if (!kgS || kgRaf || kgS.winner !== null) return false;
   if (kgOnline()) return kgS.turn === (duo.host ? DUO.kg.hostSide : DUO.kg.guestSide);
+  if (botMine('kg')) return false;
   return true;
 }
 function kgPtrDown(ev) {
@@ -3594,6 +3710,7 @@ function bind() {
   $('c4Btn').addEventListener('click', c4Open);
   $('flightBtn').addEventListener('click', flOpen);
   $('pachiBtn').addEventListener('click', pcOpen);
+  botBtnInit();
   $('kangleBtn').addEventListener('click', kgOpen);
   $('kangleBack').addEventListener('click', function () { if (kgOnline()) kgS = null; duoLeave(); showMenu(); });
   $('kangleNew').addEventListener('click', kgNew);
