@@ -2221,8 +2221,27 @@ function showShot(e) {
     shakeT = Math.max(shakeT, (e.g | 0) === 4 || (e.g | 0) === 1 ? 0.14 : 0.06); me.ammo = e.ammo;
     if (gunMesh) { gunMesh.userData.kick = (e.g | 0) === 4 || (e.g | 0) === 1 ? 1.6 : 1; const fl = gunMesh.userData.flash; fl.visible = true; fl.rotation.z = Math.random() * 6.3; fl.scale.setScalar((e.g | 0) === 1 || (e.g | 0) === 4 ? 1.5 : 1); setTimeout(function () { fl.visible = false; }, 45); }
     ejectShell();
+    const big = (e.g | 0) === 4 || (e.g | 0) === 1;
+    muzzleFlashLight(from, big); buzz(big ? 22 : 10);
+    if (e.mi >= 0) hitMarker();
   }
   if (e.mi >= 0 && view.monsters[e.mi]) view.monsters[e.mi].hitT = 0.18;
+}
+// 手機震動（不支援的裝置會略過）
+function buzz(ms) { try { if (navigator.vibrate && isTouchDev()) navigator.vibrate(ms); } catch (e) {} }
+// 開槍閃光：一盞跟著槍口的點光源，只亮一瞬間，暗的走廊會被照一下
+let muzzleLight = null, muzzleT = 0;
+function muzzleFlashLight(pos, strong) {
+  if (!scene) return;
+  if (!muzzleLight) { muzzleLight = new THREE.PointLight(0xffc870, 0, 9, 2); scene.add(muzzleLight); }
+  muzzleLight.position.copy(pos); muzzleT = strong ? 0.09 : 0.06; muzzleLight.intensity = strong ? 4.5 : 3;
+}
+// 命中提示：準星閃一下紅色 X
+let hitMarkTO = 0;
+function hitMarker() {
+  const a = document.getElementById('aim'); if (!a) return;
+  a.classList.remove('hitm'); void a.offsetWidth; a.classList.add('hitm');
+  clearTimeout(hitMarkTO); hitMarkTO = setTimeout(function () { a.classList.remove('hitm'); }, 160);
 }
 function isTouchDev() { return ('ontouchstart' in window) || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); }
 // 畫質依「短邊像素」決定：high = 1080、mid = 720、low = 480（不超過螢幕本身的倍率）。太卡時自動降一級。
@@ -2739,6 +2758,7 @@ function updateMe(dt) {
     gunMesh.userData.kick = Math.max(0, kk - dt * 8); gunSway *= Math.max(0, 1 - dt * 6); gunMesh.position.set(-0.26 + gunSway + Math.sin(tt * 5) * 0.006 * mv, -0.27 + kk * 0.025 + Math.abs(Math.cos(tt * 5)) * 0.008 * mv, -0.5 + kk * 0.06); gunMesh.rotation.x = kk * 0.18; gunMesh.rotation.z = Math.sin(tt * 2.5) * 0.01 * mv; }
   if (gunHeld && gunT <= 0 && wpnMode === 'gun') shoot();   // 每一種槍按住都會連續射擊（速度依各槍的射擊間隔）
   if (shakeT > 0) shakeT = Math.max(0, shakeT - dt);
+  if (muzzleLight && muzzleT > 0) { muzzleT -= dt; if (muzzleT <= 0) muzzleLight.intensity = 0; }
   const sk2 = shakeT * 0.22;
   if (view.mode === 'race') {   // 賽車：跟在車後面的追車視角（看得到自己的車）
     const ry = me.yaw + (me.slideAng || 0) * 0.5, sy2 = Math.sin(ry), cy2 = Math.cos(ry);
@@ -3389,7 +3409,7 @@ RR.Game = {
     } else if (e.t === 'swing') {
       if (e.id !== myId) { const p = view.players.get(e.id); if (p) { p.swingT = 0.28; if (Math.hypot(p.x - lastL.x, p.z - lastL.z) < 14) Sfx.noise(0.1, 0.05); } }
     } else if (e.t === 'hit') {
-      if (e.id === myId) { hurtFlash = 1; shakeT = 0.3; Sfx.tone(160, 0.25, 'square', 0.2, 70); if (e.hp > 0) toast(e.by ? '被 ' + nameOf(e.by) + ' 打了！' : '被怪物打傷了，再被碰到就倒了！'); }
+      if (e.id === myId) { hurtFlash = 1; shakeT = 0.3; buzz([40, 30, 60]); Sfx.tone(160, 0.25, 'square', 0.2, 70); if (e.hp > 0) toast(e.by ? '被 ' + nameOf(e.by) + ' 打了！' : '被怪物打傷了，再被碰到就倒了！'); }
       else if (e.by === myId) Sfx.tone(240, 0.12, 'square', 0.12, 120);
     } else if (e.t === 'killed') {
       const p = view.players.get(e.id); if (p) p.alive = false;
