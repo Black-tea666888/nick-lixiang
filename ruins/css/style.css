@@ -1496,6 +1496,9 @@ body.touch.playing #dash, body.btnedit #hud > #dash { display: none !important; 
 .mjTile { min-width: 64px; height: 92px; padding: 0 6px; font-size: 22px; font-weight: 800; background: #fbf8ef; color: #1b1e21; border: 2px solid var(--ink); border-bottom-width: 6px; border-radius: 6px; }
 .mjTile:active:not(:disabled) { transform: translateY(2px); border-bottom-width: 4px; }
 .mjTile:disabled { opacity: .55; }
+.mjTile svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+.mjTile { padding: 4px !important; }
+@media (max-width: 600px) { .mjTile { min-width: 46px; width: 46px; height: 64px; border-bottom-width: 4px; } }
 .mjAct { display: flex; gap: 14px; justify-content: center; margin-top: 8px; }
 .mjAct .btn { width: 76px; height: 76px; border-radius: 50%; font-size: 22px; font-weight: 800; padding: 0; border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--ink); }
 .mjAct #mjRon { background: var(--haz); color: var(--ink); }
