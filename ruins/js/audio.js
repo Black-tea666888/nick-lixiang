@@ -310,6 +310,11 @@ const Music = (function () {
     sting: function (kind) {
       if (!ensure()) return;
       const t = ac.currentTime + 0.05;
+      if (kind === 'scare') {   // 驚嚇：高音不協和尖刺＋低音重擊＋雜音湧上
+        [1046.5, 1108.7, 1174.7].forEach(function (f) { note(f, t, 0.9, 'sawtooth', 0.05, 0.005, master); });
+        note(41.2, t, 1.6, 'sawtooth', 0.16, 0.01, master); note(43.65, t, 1.6, 'square', 0.08, 0.01, master);
+        return;
+      }
       if (kind === 'win') [220, 277.18, 329.63, 440].forEach(function (f, i) { note(f, t + i * 0.14, 2.4, 'triangle', 0.09, 0.03, master); });
       else { note(55, t, 2.8, 'sawtooth', 0.12, 0.02, master); note(58.27, t, 2.8, 'sawtooth', 0.1, 0.02, master); }
     }
