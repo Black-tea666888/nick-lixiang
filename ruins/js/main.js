@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v388', items: ['休閒遊戲畫面更清爽：建立房間與輸入代碼收進「線上對戰」按鈕；跳關、彈珠直式時提示轉橫向'] };
+const UPD = { v: 'v389', items: ['麻將牌改成真正的牌面圖案：筒子圓點、條子竹節、萬子紅字、字牌彩色、白板藍框；手機上牌縮小，一排 6 張'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1748,6 +1748,29 @@ function netFoldInit() {
     box.insertBefore(t, host);
   });
 }
+/* 麻將牌面圖案：筒子畫圓點、條子畫竹節、萬子上數字下紅色「萬」、字牌依顏色上字（白板畫藍框） */
+const MJ_NUM = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
+const MJ_POS = [[[30, 40]], [[30, 22], [30, 58]], [[16, 16], [30, 40], [44, 64]], [[18, 22], [42, 22], [18, 58], [42, 58]],
+  [[16, 16], [44, 16], [30, 40], [16, 64], [44, 64]], [[18, 16], [42, 16], [18, 40], [42, 40], [18, 64], [42, 64]],
+  [[14, 12], [30, 22], [46, 32], [18, 50], [42, 50], [18, 68], [42, 68]], [[18, 10], [42, 10], [18, 30], [42, 30], [18, 50], [42, 50], [18, 70], [42, 70]],
+  [[14, 16], [30, 16], [46, 16], [14, 40], [30, 40], [46, 40], [14, 64], [30, 64], [46, 64]]];
+function mjFace(t) {
+  const o = '<svg viewBox="0 0 60 80" aria-hidden="true">', e = '</svg>';
+  if (t < 9) return o + '<text x="30" y="34" text-anchor="middle" font-size="26" font-weight="900" fill="#1c2b4a">' + MJ_NUM[t] + '</text><text x="30" y="68" text-anchor="middle" font-size="26" font-weight="900" fill="#c2271f">萬</text>' + e;
+  if (t < 18) {
+    const n = t - 9 + 1;
+    if (n === 1) return o + '<rect x="24" y="10" width="12" height="60" rx="5" fill="#2f8a3e"/><circle cx="30" cy="14" r="7" fill="#c2271f"/><path d="M24 30h12M24 46h12M24 62h12" stroke="#bfe5c2" stroke-width="2"/>' + e;
+    const r = (n === 2 || n === 3) ? 0.55 : 0.38;
+    return o + MJ_POS[n - 1].map(function (p, k) { const c = (n === 5 || n === 7 || n === 9) && k === (n === 7 ? 0 : Math.floor(n / 2)) ? '#c2271f' : '#2f8a3e'; return '<rect x="' + (p[0] - 4) + '" y="' + (p[1] - 26 * r + (n > 6 ? 0 : 0)) + '" width="8" height="' + (52 * r) + '" rx="3" fill="' + c + '"/><path d="M' + (p[0] - 4) + ' ' + p[1] + 'h8" stroke="#bfe5c2" stroke-width="1.5"/>'; }).join('') + e;
+  }
+  if (t < 27) {
+    const n = t - 18 + 1, rad = n === 1 ? 20 : n <= 4 ? 10 : n <= 6 ? 8.5 : 7;
+    return o + MJ_POS[n - 1].map(function (p, k) { const c = n === 1 ? '#c2271f' : ['#1f5fae', '#2f8a3e', '#c2271f'][(k + n) % 3]; return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + rad + '" fill="none" stroke="' + c + '" stroke-width="' + (n === 1 ? 5 : 3) + '"/><circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (rad * 0.35) + '" fill="' + c + '"/>'; }).join('') + e;
+  }
+  if (t === 33) return o + '<rect x="12" y="14" width="36" height="52" rx="3" fill="none" stroke="#1f5fae" stroke-width="4"/>' + e;
+  const ch = ['東', '南', '西', '北', '中', '發'][t - 27], col = t === 31 ? '#c2271f' : t === 32 ? '#2f8a3e' : '#1c2b4a';
+  return o + '<text x="30" y="52" text-anchor="middle" font-size="36" font-weight="900" fill="' + col + '">' + ch + '</text>' + e;
+}
 function botBtnInit() {
   Object.keys(BOT_NEW_BTN).forEach(function (g) {
     const nb = $(BOT_NEW_BTN[g]); if (!nb) return;
@@ -2666,7 +2689,7 @@ function mjDraw() {
   const hd = document.getElementById('mjHand'); hd.innerHTML = '';
   s.hand.you.forEach(function (t, i) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'mjTile';
-    b.textContent = M.tileName(t); b.disabled = mjTurn !== 'you' || s.over;
+    b.innerHTML = mjFace(t); b.setAttribute('aria-label', M.tileName(t)); b.title = M.tileName(t); b.disabled = mjTurn !== 'you' || s.over;
     b.addEventListener('click', function () { mjPlay(i); });
     hd.appendChild(b);
   });
