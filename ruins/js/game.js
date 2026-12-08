@@ -1519,6 +1519,13 @@ const SKIN = [0xc68e64, 0xe0b48e, 0x8d5a3b, 0xf0c8a8];   // 依隊伍位置換�
  * 每個角色用不同的塗裝顏色分辨，服裝（金色、霓虹…）會蓋過角色顏色。 */
 let SOLDIER = null, SOLDIER_K = 1, soldierLoading = false;
 const CHAR_TINT = [0x8a9a6a, 0x9aa6ae, 0xf0f2f4, 0x4a4a52, 0xe0782a, 0xb8915c, 0x5f8f45, 0x5fb8a0];   // 回收員、機器人、太空人、貓貓、南瓜頭、紙箱人、恐龍、外星人
+// 士兵模型 2 MB：網頁載入完、瀏覽器閒下來再下載，登入畫面更快出現（下載好會自動換掉畫面上的替代模型）
+let soldierSoon = false;
+function loadSoldierSoon() {
+  if (soldierSoon) return; soldierSoon = true;
+  const go = function () { if (window.requestIdleCallback) requestIdleCallback(loadSoldier, { timeout: 2500 }); else setTimeout(loadSoldier, 600); };
+  if (document.readyState === 'complete') setTimeout(go, 400); else window.addEventListener('load', function () { setTimeout(go, 400); });
+}
 function loadSoldier() {
   if (SOLDIER || soldierLoading || !THREE.GLTFLoader || !THREE.SkeletonUtils) return;
   soldierLoading = true;
@@ -3071,7 +3078,7 @@ RR.Game = {
     { const sc = sun.shadow.camera; sc.left = -30; sc.right = 30; sc.top = 30; sc.bottom = -30; sc.near = 1; sc.far = 120; }
     sunTgt = new THREE.Object3D(); scene.add(sunTgt); sun.target = sunTgt;
     dust = buildDust(); scene.add(dust);
-    loadSoldier();
+    loadSoldierSoon();
     buildGunView(settings.gun | 0);
     cartView = new THREE.Group(); cartView.add(part(new THREE.BoxGeometry(0.9, 0.3, 0.6), pmat(0xd9902f, 0.25), 0, -0.78, -1.05), part(new THREE.CylinderGeometry(0.02, 0.02, 0.8, 8), pmat(0x9aa3a8, 0.15), 0, -0.5, -0.62)); cartView.children[1].rotation.z = Math.PI / 2; cartView.visible = false; camera.add(cartView);
     torch.position.set(0.25, -0.2, 0); camera.add(torch); camera.add(torch.target); torch.target.position.set(0, -0.05, -1);
@@ -3097,7 +3104,7 @@ RR.Game = {
   previewSpin: function (canvas, dx) { const pv = pvs.filter(function (q) { return q.canvas === canvas; })[0]; if (pv) pv.spin = (pv.spin || 0) + dx * 0.012; },
   preview: function (canvas, c, w, h, o, pet, sway, buddy) {
     if (!ready) return;
-    loadSoldier();
+    loadSoldierSoon();
     let pv = pvs.filter(function (q) { return q.canvas === canvas; })[0];
     if (!pv) {
       try {
