@@ -634,7 +634,7 @@ Sim.prototype.startDay = function (day) {
   }
   // 載具：回收車旁的推車（廢墟生存戰沒有）
   this.players.forEach(function (p) { p.veh = false; });
-  const vs = br ? null : this._spotAt(VAN[0], VAN[1], 2.5, 6);
+  const vs = br || this.mode === 'race' ? null : this._spotAt(VAN[0], VAN[1], 2.5, 6);   // 賽車也沒有推車（會擋在跑道上）
   this.players.forEach(function (p) { p.ride = false; });
   this.veh = vs ? { x: vs[0], z: vs[1], rider: null, pass: [] } : null;
   if (this.mode === 'race') this.monsters = [];   // 賽車沒有怪

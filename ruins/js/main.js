@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v390', items: ['21 點改成綠色絨布牌桌與真正的撲克牌樣式（角落點數、中間大花色、暗牌牌背）'] };
+const UPD = { v: 'v391', items: ['賽車可以自己選賽道（每條附縮圖，也可選隨機）；修正賽車起點出現回收車光圈與推車擋路'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1128,7 +1128,7 @@ function startSolo(gmode) {
   Sfx.unlock();
   S.mode = 'solo'; S.myId = 'me'; S.sim = new W.Sim(); S.sim.mode = gmode === 'hunt' || gmode === 'br' || gmode === 'td' || gmode === 'race' ? gmode : 'coop'; S.gmode = S.sim.mode; S.base = 0;
   document.body.classList.add('solo');
-  S.sim.map = gmode === 'race' ? W.arenaIdx(Math.floor(Math.random() * W.ARENA_N)) : pickRuinMap();   // 賽車：隨機一座賽道場地
+  S.sim.map = gmode === 'race' ? raceMapPick() : pickRuinMap();   // 賽車：玩家選的賽道（沒選就隨機）
   S.sim.raceAi = Math.max(1, Math.min(6, +ls('rr_raceai') || 3));
   S.sim.addPlayer('me', myName(), myLook());
   Game.setMe('me');
@@ -1196,7 +1196,7 @@ async function createRoom(gm) {
   await Voice.init(false);   // 不主動要求麥克風（會打斷 Discord 等其他通話）；要講話再按遊戲裡的「麥克風」
   connectRetry('建立房間中…', function (cb) { Net.host(cb); }, function () {
     S.mode = 'host'; S.myId = Net.id(); S.sim = new W.Sim();
-    S.sim.map = race ? 0 : pickRuinMap();
+    S.sim.map = race ? raceMapPick() : pickRuinMap();
     if (race) { S.sim.mode = 'race'; S.sim.raceAi = 0; }
     S.sim.addPlayer(S.myId, myName(), myLook());
     Game.setMe(S.myId); wireNet();
@@ -1775,6 +1775,36 @@ function mjFace(t) {
   if (t === 33) return o + '<rect x="12" y="14" width="36" height="52" rx="3" fill="none" stroke="#1f5fae" stroke-width="4"/>' + e;
   const ch = ['東', '南', '西', '北', '中', '發'][t - 27], col = t === 31 ? '#c2271f' : t === 32 ? '#2f8a3e' : '#1c2b4a';
   return o + '<text x="30" y="52" text-anchor="middle" font-size="36" font-weight="900" fill="' + col + '">' + ch + '</text>' + e;
+}
+/* 賽車選賽道：每條賽道一張縮圖（場地牆面、地面顏色＋跑道路線），也可以選隨機 */
+function raceMapPick() { const k = parseInt(ls('rr_raceMap'), 10); return W.arenaIdx(k >= 0 && k < W.ARENA_N ? k : Math.floor(Math.random() * W.ARENA_N)); }
+function raceTrackThumb(k) {
+  const m = W.MAPS[W.arenaIdx(k)], R = m.rows, cv = document.createElement('canvas'), cs = 6;
+  cv.width = R[0].length * cs; cv.height = R.length * cs;
+  const c = cv.getContext('2d'), T = m.theme || {};
+  c.fillStyle = T.floor || '#4b5a46'; c.fillRect(0, 0, cv.width, cv.height);
+  c.fillStyle = T.wall || '#3a4150';
+  R.forEach(function (row, r) { for (let q = 0; q < row.length; q++) if (row[q] === '#') c.fillRect(q * cs, r * cs, cs, cs); });
+  const tr = m.track || [];
+  if (tr.length > 1) {
+    c.strokeStyle = '#2b2e34'; c.lineWidth = cs * 1.4; c.lineJoin = 'round'; c.beginPath();
+    tr.forEach(function (q, i) { const x = q[1] * cs + cs / 2, y = q[0] * cs + cs / 2; if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.closePath(); c.stroke();
+    c.strokeStyle = '#f2c94c'; c.lineWidth = 1.5; c.setLineDash([4, 3]); c.stroke(); c.setLineDash([]);
+    const s0 = tr[0]; c.fillStyle = '#fff'; c.fillRect(s0[1] * cs, s0[0] * cs + cs * 0.2, cs, cs * 0.6);
+  }
+  return cv;
+}
+function raceTracksRender() {
+  const box = $('raceTracks'); if (!box) return;
+  box.textContent = '';
+  const cur = parseInt(ls('rr_raceMap'), 10), sel = cur >= 0 && cur < W.ARENA_N ? cur : -1;
+  for (let k = -1; k < W.ARENA_N; k++) {
+    const b = mk('button', 'raceTrk' + (k === sel ? ' on' : ''), null); b.type = 'button';
+    if (k < 0) { const d = mk('div', 'raceTrkRnd', '?'); b.appendChild(d); } else b.appendChild(raceTrackThumb(k));
+    b.appendChild(mk('span', null, k < 0 ? '隨機' : W.MAPS[W.arenaIdx(k)].name));
+    b.addEventListener('click', function () { lsSet('rr_raceMap', String(k)); raceTracksRender(); });
+    box.appendChild(b);
+  }
 }
 function botBtnInit() {
   Object.keys(BOT_NEW_BTN).forEach(function (g) {
@@ -3222,7 +3252,9 @@ function seenText(t) {
   if (m < 4) return '線上'; if (m < 60) return m + ' 分鐘前在線'; if (m < 1440) return Math.floor(m / 60) + ' 小時前在線';
   return Math.min(999, Math.floor(m / 1440)) + ' 天前在線';
 }
+function anyModalOpen() { return Array.prototype.some.call(document.querySelectorAll('.modal'), function (m) { return !m.classList.contains('hide'); }); }
 function dailyLogin() {
+  if (anyModalOpen()) { setTimeout(dailyLogin, 800); return; }   // 等其他視窗都關掉再發每日獎勵
   const p = prog(), td = dayStr(0);
   if (p.login && p.login.d === td) return;
   const streak = p.login && p.login.d === dayStr(-1) ? (p.login.s | 0) + 1 : 1, gift = 20 + 10 * Math.min(streak - 1, 6);
@@ -3665,7 +3697,7 @@ function bind() {
   $('hubCas').addEventListener('click', function () { hubEnter('casual'); });
   $('lbHub').addEventListener('click', function () { show('scrHub'); });
   $('goBtn').addEventListener('click', function () { const b = $('modeStrip').querySelector('[data-mode="' + selMode() + '"]'); if (b) $(b.dataset.go).click(); });
-  $('mapChip').addEventListener('click', function () { if (selMode() === 'card') { cardOptsOpen(); return; } if (selMode() === 'race') { $('raceOpts').classList.remove('hide'); return; } renderMapGrid(); show('scrMap'); });
+  $('mapChip').addEventListener('click', function () { if (selMode() === 'card') { cardOptsOpen(); return; } if (selMode() === 'race') { raceTracksRender(); $('raceOpts').classList.remove('hide'); return; } renderMapGrid(); show('scrMap'); });
   $('coOk').addEventListener('click', function () { $('cardOpts').classList.add('hide'); refreshLobby(); });
   $('cardOpen').addEventListener('click', function () { if (duel.on && duel.g === 'card') duelLeave(); show('scrCard'); RR.Cards.start(cardOpts()); });
   $('cardDuelHost').addEventListener('click', function () { duelHostCreate('card'); });
@@ -3714,7 +3746,7 @@ function bind() {
   $('modeBtn').addEventListener('click', function () { if (S.mode !== 'host' || S.sim.mode === 'race') return; S.sim.mode = S.sim.mode === 'coop' ? 'hunt' : S.sim.mode === 'hunt' ? 'br' : S.sim.mode === 'br' ? 'td' : 'coop'; hostBroadcast(rosterMsg()); tickLobby(); });
   $('brBtn').addEventListener('click', function () { startSolo('br'); });
   $('tdBtn').addEventListener('click', function () { startSolo('td'); });
-  $('raceBtn').addEventListener('click', function () { startSolo('race'); });
+  $('raceBtn').addEventListener('click', function () { raceTracksRender(); $('raceOpts').classList.remove('hide'); });   // 先選賽道與單人／線上
   $('chessBtn').addEventListener('click', chessOpen);
   $('xqBtn').addEventListener('click', xqOpen);
   $('rummiBtn').addEventListener('click', rmOpen);

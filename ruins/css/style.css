@@ -1715,3 +1715,10 @@ p.note[id$="Code"]:empty, p.note[id$="NetNote"]:empty, p.note[id$="DuelNote"]:em
 /* 線上對戰區塊收合 */
 .duoNet:not(.netOpen) > .netFold, .chessNet:not(.netOpen) > .netFold { display: none !important; }
 .netFoldBtn { width: auto !important; align-self: flex-start; display: inline-flex !important; }
+
+/* 賽車選賽道 */
+.raceTracks { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 4px 0 10px; }
+.raceTrk { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; background: #f4ecd8; border: 2px solid #1b1b1b; border-radius: 6px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 800; color: #1b1b1b; }
+.raceTrk canvas, .raceTrkRnd { width: 100%; aspect-ratio: 21 / 15; height: auto; display: block; border-radius: 3px; image-rendering: pixelated; }
+.raceTrkRnd { display: flex; align-items: center; justify-content: center; background: #2b2e34; color: #f2c94c; font-size: 26px; }
+.raceTrk.on { background: #f2c94c; box-shadow: 0 0 0 3px #1b1b1b inset; }
