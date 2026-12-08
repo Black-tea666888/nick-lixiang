@@ -1,0 +1,26 @@
+name: Deploy peer relay worker
+
+# 把 peer-worker/（連線配對伺服器）部署到 Cloudflare。
+# 需要 repo secrets：CLOUDFLARE_API_TOKEN（範本 "Edit Cloudflare Workers"）與 CLOUDFLARE_ACCOUNT_ID。
+on:
+  push:
+    branches: [main]
+    paths: ["peer-worker/**"]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check secrets
+        id: chk
+        env:
+          T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: if [ -n "$T" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "::notice::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to deploy"; fi
+      - if: steps.chk.outputs.ok == '1'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: peer-worker
