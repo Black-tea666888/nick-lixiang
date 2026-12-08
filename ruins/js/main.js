@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v384', items: ['第一次進大廳不再好幾個視窗疊在一起：先選地區，再顯示每日獎勵等訊息'] };
+const UPD = { v: 'v385', items: ['選擇玩法卡片加上插圖；重整按鈕只在登入與選擇玩法畫面出現（不再蓋住返回鍵），大廳「更多」選單可重新整理；開始按鈕文字不再斷行'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -56,7 +56,7 @@ new MutationObserver(function (list) { list.forEach(function (m) { m.addedNodes.
 document.addEventListener('DOMContentLoaded', function () { fancyAll(); }); fancyAll();
 function lsSet(k, v) { const same = ls(k) === String(v); try { localStorage.setItem(k, v); } catch (e) {} if (!same && RR.Cloud) RR.Cloud.localChanged(k); }
 let showMapName = function () {};
-function show(id) { SCREENS.forEach(function (s) { $(s).classList.toggle('hide', s !== id); }); $('mailBtn').classList.toggle('hide', id !== 'scrHub'); bannerHide(); const rh = document.getElementById('raceHud'); if (rh) rh.classList.add('hide'); if (id === 'scrHub') hubCounts(); }
+function show(id) { SCREENS.forEach(function (s) { $(s).classList.toggle('hide', s !== id); }); $('mailBtn').classList.toggle('hide', id !== 'scrHub'); $('hardReset').classList.toggle('hide', id !== 'scrLogin' && id !== 'scrHub'); bannerHide(); const rh = document.getElementById('raceHud'); if (rh) rh.classList.add('hide'); if (id === 'scrHub') hubCounts(); }
 /** 回到大廳：先離開所有休閒模式的在玩紀錄，再更新卡片上的人數 */
 function pres(m, on) { if (RR.Cloud) RR.Cloud.presence(m, on); }
 function hubCounts() {
@@ -3683,6 +3683,7 @@ function bind() {
   // 重置：重新整理，但停留在同一個頁面（能重新打開的頁面才還原，對局中的頁面回到大廳）
   const REOPEN = { scrMj: function () { mjOpen(); }, scrOrb: function () { orbOpen(); }, scr2048: function () { g2Open(); }, scrBj: function () { bjOpen(); }, scrChess: function () { chessOpen(); }, scrXq: function () { xqOpen(); } };
   $('hudReload').addEventListener('click', function () { $('hardReset').click(); });
+  $('moreReload').addEventListener('click', function () { $('hardReset').click(); });
   $('hardReset').addEventListener('click', function () {
     const cur = SCREENS.filter(function (s) { const el = $(s); return el && !el.classList.contains('hide'); })[0];
     try { if (cur) sessionStorage.setItem('rr_restore', cur); } catch (e) {}

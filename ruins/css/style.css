@@ -614,7 +614,7 @@ details.fold #missions, details.fold #accList, details.fold #gemList, details.fo
 .mapChip b::after { content: "  更換"; font-size: 11px; font-weight: 700; color: var(--haz); }
 .startBtn { position: relative; flex: 1.5; min-height: 72px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 6px 12px 6px 24px; cursor: pointer; font: inherit; color: var(--ink); background: var(--haz); border: 2px solid var(--ink); border-radius: 3px; box-shadow: 0 5px 0 var(--ink); }
 .startBtn::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 14px; background: repeating-linear-gradient(135deg, var(--ink) 0 7px, var(--haz) 7px 14px); border-right: 2px solid var(--ink); }
-.startBtn small { font-size: 12px; font-weight: 800; }
+.startBtn small { font-size: 12px; font-weight: 800; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.02em; }
 .startBtn b { font-size: 30px; font-weight: 900; letter-spacing: .12em; line-height: 1.1; }
 .startBtn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
 .lbLinks { display: flex; justify-content: space-between; gap: 8px; }
@@ -1284,7 +1284,12 @@ body.touch.playing #dash, body.btnedit #hud > #dash { display: none !important; 
 .hubBox { width: min(92vw, 520px); display: flex; flex-direction: column; align-items: stretch; gap: 14px; text-align: center; }
 .hubTitle { margin: 0; font-size: 26px; font-weight: 900; color: var(--chalk); text-shadow: 2px 2px 0 var(--ink); }
 .hubCard { width: 100%; height: auto; min-height: 96px; padding: 16px 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; cursor: pointer; }
+.hubCard { position: relative; padding-right: 178px !important; }
 .hubCard b { font-size: 22px; }
+/* 玩法卡片右側的插圖：主玩法是手電筒照到怪物，休閒是旗子、卡牌、骰子 */
+.hubArt { position: absolute; right: 46px; top: 50%; transform: translateY(-50%); width: 112px; height: 67px; border: 2px solid #111417; border-radius: 6px; overflow: hidden; pointer-events: none; }
+.hubArt svg { display: block; position: static !important; width: 100% !important; height: 100% !important; margin: 0 !important; transform: none !important; stroke: none !important; fill: initial; opacity: 1 !important; }
+@media (max-width: 360px) { .hubCard { padding-right: 18px; } .hubArt { display: none; } }
 .hubCard span { font-size: 13px; line-height: 1.5; color: var(--ink-2); }
 .hubCard.casual::before { background: var(--haz); }
 .lbHubB { flex: 0 0 auto; align-self: stretch; width: 46px; min-height: 0; padding: 4px 0; font-size: 18px; line-height: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
@@ -1474,7 +1479,7 @@ body.touch.playing #dash, body.btnedit #hud > #dash { display: none !important; 
 .bjBar { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 8px 0 14px; }
 
 /* 全頁重置按鈕：左上角，卡住時按一下重新整理 */
-.resetBtn { position: fixed; top: 50%; left: 2px; transform: translateY(-50%); z-index: 200; width: 34px; height: 34px; border-radius: 50%; border: 2px solid #1b1b1b; background: rgba(244,236,216,.92); color: #1b1b1b; font-size: 18px; font-weight: 900; line-height: 1; padding: 0; cursor: pointer; opacity: .85; }
+.resetBtn { position: fixed; top: 10px; left: 10px; transform: none; z-index: 200; width: 34px; height: 34px; border-radius: 50%; border: 2px solid #1b1b1b; background: rgba(244,236,216,.92); color: #1b1b1b; font-size: 18px; font-weight: 900; line-height: 1; padding: 0; cursor: pointer; opacity: .85; }
 
 .orbBoard { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; width: min(92vw, 420px, calc((100vh - 170px) * 1.2)); aspect-ratio: 6 / 5; margin: 10px auto; padding: 6px; background: #15181b; border: 3px solid var(--ink); border-radius: 6px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .orbCell { border-radius: 50%; box-shadow: inset -3px -3px 0 rgba(0,0,0,.35), inset 3px 3px 0 rgba(255,255,255,.25); }
