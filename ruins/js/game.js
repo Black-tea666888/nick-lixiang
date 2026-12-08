@@ -490,7 +490,7 @@ function floatText(text, bad) {
   $('floats').appendChild(el); setTimeout(function () { el.remove(); }, 1350);
 }
 let ksN = 0, ksT = 0, uavT = 0, airCdT = 0;   // 連殺數、最後擊倒時間、無人機剩餘秒數、空襲冷卻
-let stepPh = 0, shakeT = 0, jumpQ = false, dashQ = false, dashT = 0, dashCd = 0, dashDir = [0, 0];
+let stepPh = 0, wasChase = false, scareAt = 0, shakeT = 0, jumpQ = false, dashQ = false, dashT = 0, dashCd = 0, dashDir = [0, 0];
 me.y = 0; me.vy = 0;
 // 提示訊息條：深色底板＋左側色條（warn 紅、good 綠、info 黃），時間依字數調整
 const WARN_RE = /用完|不夠|冷卻|不能|沒子彈|滿了|扣血|被抓|殺了|你被|危險|小心|闖進|發現你|地震|失敗|中斷/;
@@ -2177,6 +2177,22 @@ function ejectShell() {
     if (now - t0 > 500) { clearInterval(id); camera.remove(sh); sh.geometry.dispose(); sh.material.dispose(); } }, 16);
 }
 // 擊中點：火花＋小煙塵
+// 撿起廢料：一圈金色光點往上飄散（稀有物品顏色依稀有度）
+function pickupFx(it, mine) {
+  if (!scene) return;
+  const rar = W.KINDS[it.kind].rar | 0, col = [0xffd34a, 0x7ad7ff, 0xc88bff, 0xffa63a][Math.min(3, rar)] || 0xffd34a;
+  const n = mine ? 14 : 7, bits = [], mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), geo = new THREE.BoxGeometry(0.05, 0.05, 0.05);
+  for (let k = 0; k < n; k++) {
+    const a = k / n * Math.PI * 2, m = new THREE.Mesh(geo, mat);
+    m.position.set(it.x, 0.5, it.z); m.userData.v = new THREE.Vector3(Math.cos(a) * 1.4, 1.8 + Math.random() * 1.2, Math.sin(a) * 1.4); scene.add(m); bits.push(m);
+  }
+  const t0 = performance.now(), id = setInterval(function () {
+    const t = (performance.now() - t0) / 1000;
+    bits.forEach(function (m) { m.position.addScaledVector(m.userData.v, 0.016); m.userData.v.multiplyScalar(0.94); m.rotation.y += 0.2; });
+    mat.opacity = Math.max(0, 1 - t / 0.6);
+    if (t > 0.6) { clearInterval(id); bits.forEach(function (m) { scene.remove(m); }); geo.dispose(); mat.dispose(); }
+  }, 16);
+}
 function impactFx(to, hitMon) {
   const n = hitMon ? 8 : 5, bits = [];
   for (let k = 0; k < n; k++) {
@@ -2869,6 +2885,11 @@ function atmosphere(L, dt) {
     Sfx.tone(92, 0.35, 'square', 0.16, 46); view.subT = 4;
     showSub('發現你了！');
   }
+  // 剛被追上的那一刻：驚嚇音效＋畫面震一下＋紅色閃光（同一次追逐只觸發一次，間隔至少 8 秒）
+  if (chase && !wasChase && view.mode !== 'td' && me.alive && performance.now() - scareAt > 8000) {
+    scareAt = performance.now(); RR.Music.sting('scare'); shakeT = Math.max(shakeT, 0.35); hurtFlash = Math.max(hurtFlash, 0.35); buzz(80);
+  }
+  wasChase = chase;
   RR.Music.setMood(chase ? 'chase' : danger > 0.4 ? 'tense' : 'calm');
   $('vig').style.opacity = (danger * danger * 0.9).toFixed(2);
   beatT -= dt;
@@ -3275,7 +3296,8 @@ RR.Game = {
     if (e.t === 'pickup') {
       const it = view.items[e.i];
       if (it) { it.taken = true; itemVis(it, false); }
-      if (e.id === myId && it) { Sfx.tone(660, 0.09, 'triangle', 0.12, 990); toast('撿到' + (W.KINDS[it.kind].rar ? W.RARITY[W.KINDS[it.kind].rar] + '的' : ' ') + W.KINDS[it.kind].n + '（$' + it.value + '）'); }
+      if (it) pickupFx(it, e.id === myId);
+      if (e.id === myId && it) { Sfx.tone(660, 0.09, 'triangle', 0.12, 990); if (W.KINDS[it.kind].rar) setTimeout(function () { Sfx.tone(1320, 0.25, 'sine', 0.1, 1760); }, 90); floatText('+$' + it.value); toast('撿到' + (W.KINDS[it.kind].rar ? W.RARITY[W.KINDS[it.kind].rar] + '的' : ' ') + W.KINDS[it.kind].n + '（$' + it.value + '）'); }
     } else if (e.t === 'sell') {
       Sfx.tone(523, 0.12, 'triangle', 0.14); setTimeout(function () { Sfx.tone(784, 0.2, 'triangle', 0.14); }, 110);
       toast((e.id === myId ? '賣出' : nameOf(e.id) + ' 賣出') + ' +$' + e.sum); floatText('+$' + e.sum);
