@@ -278,16 +278,34 @@ function buildRaceTrack(map) {
     path.slice(0, -1).forEach(function (c) { pts.push(center(c[0], c[1])); });
   }
   if (pts.length < 2) return;
-  const g = new THREE.Group(), road = new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: 0.6, depthWrite: false, fog: false });
+  const g = new THREE.Group();
+  const asphalt = new THREE.MeshBasicMaterial({ color: 0x3a3d44, fog: false });
+  const curbR = new THREE.MeshBasicMaterial({ color: 0xd8342c, fog: false }), curbW = new THREE.MeshBasicMaterial({ color: 0xf2f2f2, fog: false });
+  const dash = new THREE.MeshBasicMaterial({ color: 0xf7e9a8, fog: false });
   for (let i = 0; i < pts.length; i++) {
     const a = pts[i], b = pts[(i + 1) % pts.length], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz);
     if (L < 0.01) continue;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.4, L + 0.2), road);
-    m.rotation.set(-Math.PI / 2, Math.atan2(-dx, -dz), 0, 'YXZ');
-    m.position.set((a[0] + b[0]) / 2, 0.03, (a[1] + b[1]) / 2);
-    g.add(m);
+    const rot = new THREE.Euler(-Math.PI / 2, Math.atan2(-dx, -dz), 0, 'YXZ');
+    const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, nx = -dz / L, nz = dx / L;
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(1.4, L + 0.2), asphalt);
+    road.rotation.copy(rot); road.position.set(mx, 0.02, mz); g.add(road);
+    // 路緣：左右兩側紅白交替
+    [-1, 1].forEach(function (side) {
+      const c = new THREE.Mesh(new THREE.PlaneGeometry(0.22, L + 0.2), (i % 2 === 0) ? curbR : curbW);
+      c.rotation.copy(rot); c.position.set(mx + nx * 0.8 * side, 0.025, mz + nz * 0.8 * side); g.add(c);
+    });
+    // 中線：虛線
+    if (i % 4 < 2) {
+      const d = new THREE.Mesh(new THREE.PlaneGeometry(0.1, L * 0.8), dash);
+      d.rotation.copy(rot); d.position.set(mx, 0.03, mz); g.add(d);
+    }
   }
-  const fin = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.35), new THREE.MeshBasicMaterial({ color: 0xffffff, depthWrite: false, fog: false }));
+  // 終點格子旗
+  const cv = document.createElement('canvas'); cv.width = 64; cv.height = 16;
+  const cx = cv.getContext('2d');
+  for (let x = 0; x < 8; x++) for (let y = 0; y < 2; y++) { cx.fillStyle = (x + y) % 2 ? '#111' : '#fff'; cx.fillRect(x * 8, y * 8, 8, 8); }
+  const chk = new THREE.CanvasTexture(cv);
+  const fin = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.35), new THREE.MeshBasicMaterial({ map: chk, depthWrite: false, fog: false }));
   fin.rotation.x = -Math.PI / 2; fin.position.set(pts[0][0], 0.04, pts[0][1]); g.add(fin);
   // 彈跳台：沿路線隔一段放一個；靠牆的那幾個是近道（跳過牆），顏色跟地板很像，不容易發現
   raceRamps = [];
