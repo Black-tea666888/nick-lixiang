@@ -22,7 +22,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="廢墟回收隊">
 <style>html:not(.css) body{visibility:hidden}</style>
-<link rel="stylesheet" href="css/style.css?v=380" onload="document.documentElement.classList.add('css')">
+<link rel="stylesheet" href="css/style.css?v=381" onload="document.documentElement.classList.add('css')">
 <script>setTimeout(function(){document.documentElement.classList.add('css')},4000)</script>
 </head>
 <body>
@@ -62,6 +62,7 @@
   <div id="hideTag" class="hide">躲藏中，怪物看不到你</div>
   <div id="warn">怪物發現你了，快跑</div>
   <div id="toast"></div>
+  <div id="raceHud" class="hide"></div>
   <div id="hp"><i id="hpBar"></i></div>
   <div id="stam"><i id="stamBar"></i></div>
   <div id="joy"></div><div id="knob"></div>
@@ -215,7 +216,6 @@
         <button class="startBtn" id="goBtn" type="button"><small id="startMode">組隊回收</small><b>開始</b></button>
       </div>
     </footer>
-    <div id="raceHud" class="hide"></div>
     <div class="siteBar hide" id="siteBar" aria-live="polite"></div>
     <div class="hide" id="modeHidden"><button id="bjBtn" type="button" tabindex="-1">21點</button><button id="orbBtn" type="button" tabindex="-1">轉珠</button><button id="mjBtn" type="button" tabindex="-1">麻將</button><button id="chessBtn" type="button" tabindex="-1">國際象棋</button><button id="xqBtn" type="button" tabindex="-1">中國象棋</button><button id="rummiBtn" type="button" tabindex="-1">德國麻將</button><button id="g2048Btn" type="button" tabindex="-1">2048</button><button id="gomokuBtn" type="button" tabindex="-1">五子棋</button><button id="c4Btn" type="button" tabindex="-1">四子連珠</button><button id="flightBtn" type="button" tabindex="-1">飛行棋</button><button id="pachiBtn" type="button" tabindex="-1">彈珠台</button><button id="kangleBtn" type="button" tabindex="-1">康樂球</button><button id="platBtn" type="button" tabindex="-1">跳關</button><button id="marbleBtn" type="button" tabindex="-1">彈珠</button><button id="arOpen" type="button" tabindex="-1">AR 實境</button><button id="createBtn" type="button" tabindex="-1">組隊回收</button><button id="soloBtn" type="button" tabindex="-1">單人拾荒</button><button id="huntBtn" type="button" tabindex="-1">清剿行動</button><button id="tdBtn" type="button" tabindex="-1">死守回收車</button><button id="brBtn" type="button" tabindex="-1">廢墟生存戰</button><button id="cardOpen" type="button" tabindex="-1">怪物卡牌</button><button id="raceBtn" type="button" tabindex="-1">賽車</button></div>
   </div>
@@ -978,34 +978,34 @@
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/firebase-app-compat.js"></script>
 <script src="vendor/firebase-auth-compat.js"></script>
-<script src="js/config.js?v=380"></script>
-<script src="js/race_tracks.js?v=380"></script>
-<script src="js/race_arenas.js?v=380"></script>
-<script src="js/sim.js?v=380"></script>
-<script src="js/audio.js?v=380"></script>
-<script src="js/auth.js?v=380"></script>
-<script src="js/cloud.js?v=380"></script>
-<script src="js/net.js?v=380"></script>
-<script src="js/game.js?v=380"></script>
-<script src="js/minigames.js?v=380"></script>
-<script src="js/ar.js?v=380"></script>
-<script src="js/padnav.js?v=380"></script>
-<script src="js/cards.js?v=380"></script>
-<script src="js/chess.js?v=380"></script>
-<script src="js/chess_art.js?v=380"></script>
-<script src="js/xiangqi.js?v=380"></script>
-<script src="js/rummi.js?v=380"></script>
-<script src="js/gomoku.js?v=380"></script>
-<script src="js/blackjack.js?v=380"></script>
-<script src="js/g2048.js?v=380"></script>
-<script src="js/orb.js?v=380"></script>
-<script src="js/mahjong.js?v=380"></script>
-<script src="js/connect4.js?v=380"></script>
-<script src="js/flight.js?v=380"></script>
-<script src="js/pachinko.js?v=380"></script>
-<script src="js/carrom.js?v=380"></script>
-<script src="js/platform.js?v=380"></script>
-<script src="js/marble.js?v=380"></script>
-<script src="js/main.js?v=380"></script>
+<script src="js/config.js?v=381"></script>
+<script src="js/race_tracks.js?v=381"></script>
+<script src="js/race_arenas.js?v=381"></script>
+<script src="js/sim.js?v=381"></script>
+<script src="js/audio.js?v=381"></script>
+<script src="js/auth.js?v=381"></script>
+<script src="js/cloud.js?v=381"></script>
+<script src="js/net.js?v=381"></script>
+<script src="js/game.js?v=381"></script>
+<script src="js/minigames.js?v=381"></script>
+<script src="js/ar.js?v=381"></script>
+<script src="js/padnav.js?v=381"></script>
+<script src="js/cards.js?v=381"></script>
+<script src="js/chess.js?v=381"></script>
+<script src="js/chess_art.js?v=381"></script>
+<script src="js/xiangqi.js?v=381"></script>
+<script src="js/rummi.js?v=381"></script>
+<script src="js/gomoku.js?v=381"></script>
+<script src="js/blackjack.js?v=381"></script>
+<script src="js/g2048.js?v=381"></script>
+<script src="js/orb.js?v=381"></script>
+<script src="js/mahjong.js?v=381"></script>
+<script src="js/connect4.js?v=381"></script>
+<script src="js/flight.js?v=381"></script>
+<script src="js/pachinko.js?v=381"></script>
+<script src="js/carrom.js?v=381"></script>
+<script src="js/platform.js?v=381"></script>
+<script src="js/marble.js?v=381"></script>
+<script src="js/main.js?v=381"></script>
 </body>
 </html>
