@@ -126,13 +126,27 @@ function skillHint(head) {
 let gyroOn = false, gyroT = 0;
 function gyroSet(on) {
   gyroOn = !!on; try { localStorage.setItem('rr_gyro', on ? '1' : '0'); } catch (e) {}
-  if (!on) return;
+  if (!on) { gyroUnlock(); return; }
   const D = window.DeviceMotionEvent;
   if (D && typeof D.requestPermission === 'function') D.requestPermission().then(function (r) { if (r !== 'granted') { gyroOn = false; const c = $('setGyro'); if (c) c.checked = false; toast('沒有取得動作感應權限，陀螺儀瞄準已關閉'); } }).catch(function () {});
 }
+/* 賽車用陀螺儀時鎖住目前的螢幕方向：手機一傾斜，自動旋轉不會把畫面轉向（Android 支援；iPhone 不能鎖，請開方向鎖定） */
+let gyroLocked = false;
+function gyroLock() {
+  if (gyroLocked || !gyroOn || view.mode !== 'race') return;
+  gyroLocked = true;
+  try { const o = screen.orientation; if (o && o.lock) o.lock(o.type).catch(function () {}); } catch (e) {}
+}
+function gyroUnlock() {
+  if (!gyroLocked) return;
+  gyroLocked = false;
+  try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
+}
 window.addEventListener('devicemotion', function (e) {
   const now = performance.now(), dt = Math.min(0.05, (now - (gyroT || now)) / 1000); gyroT = now;
+  if (gyroLocked && view.mode !== 'race') gyroUnlock();
   if (!gyroOn || !canControl() || !e.rotationRate || me.inLk) return;
+  gyroLock();
   const r = e.rotationRate, D2R = Math.PI / 180, k = 1.1 * (settings.sens || 1) * dt * D2R;
   const ang = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0);
   const b = r.beta || 0, g = r.gamma || 0;
@@ -326,7 +340,7 @@ function tickRaceCars(dt) {
   const bn = document.getElementById('raceNitro'), br = document.getElementById('raceReset'), st = document.getElementById('raceStat');
   const rOn = view.mode === 'race' && me.alive;
   [bn, br, st].forEach(function (el) { if (el) el.classList.toggle('hide', !rOn); });
-  if (bn) { bn.disabled = (me.nitro || 0) < 1; bn.textContent = '氮氣 ' + Math.floor((me.nitro || 0) * 100) + '%'; }
+  if (bn) { bn.disabled = (me.nitro || 0) < 1; bn.textContent = '氮氣 ' + Math.floor((me.nitro || 0) * 100) + '%' + (isTouchDev() ? '' : '（N）'); }
   if (st && rOn) st.textContent = '車況 ' + Math.ceil(me.hp == null ? 100 : me.hp) + '%'
     + (me.drifting ? '　集氣 ' + Math.min(100, Math.floor((me.charge || 0) / 2.2 * 100)) + '%' : '')
     + (me.nitroT > 0 ? '　氮氣中' : '') + (me.pauseT > 0 ? '　爆炸復位中' : '');
@@ -1832,7 +1846,8 @@ function applyWeather(w) {
   view.weather = w | 0;
   const b = baseLight; if (!b) return;
   const fogK = [1, 1.6, b.open ? 5 : 3.2, 1.3, b.open ? 4.5 : 2.4][view.weather], lightK = [1, 0.8, 0.85, 0.32, 0.75][view.weather];
-  scene.fog.density = b.fog * fogK;
+  // 濃霧（2）：能見度約 1 米。FogExp2 在 1 米處約 90% 被霧遮住，3 米外幾乎全白
+  scene.fog.density = view.weather === 2 ? 1.6 : b.fog * fogK;
   const fc = view.weather === 4 ? (b.open ? 0xb58a5a : 0x3a2f28) : view.weather === 2 ? (b.open ? 0xc4ccd4 : 0x4a5258) : view.weather === 1 ? 0x6f7f90 : b.fogC;
   scene.fog.color.setHex(fc); scene.background.setHex(fc);
   if (skyDome) skyDome.visible = !view.weather;
@@ -2493,7 +2508,7 @@ function bindInput() {
  * 程式裡都用預設按鍵判斷；玩家改了按鍵，就把新按鍵翻譯成預設按鍵（keyCode），原本的預設按鍵則停用，避免一鍵兩用。 */
 const KEY_ACTIONS = [['前進', 'KeyW'], ['後退', 'KeyS'], ['左移', 'KeyA'], ['右移', 'KeyD'], ['跑步', 'ShiftLeft'], ['跳', 'Space'], ['衝刺', 'KeyC'],
   ['開槍', 'KeyX'], ['近戰攻擊', 'KeyF'], ['切近戰／救人', 'KeyE'], ['換槍', 'KeyK'], ['開鏡', 'KeyZ'], ['煙霧彈', 'KeyQ'], ['技能', 'KeyR'], ['炸藥', 'KeyB'],
-  ['躲櫃子', 'KeyY'], ['上車', 'KeyV'], ['無人機', 'KeyU'], ['空中掃射', 'KeyJ'], ['蓋塔（死守）', 'KeyT'], ['小遊戲', 'KeyG'], ['麥克風', 'KeyM']];
+  ['躲櫃子', 'KeyY'], ['上車', 'KeyV'], ['無人機', 'KeyU'], ['空中掃射', 'KeyJ'], ['蓋塔（死守）', 'KeyT'], ['小遊戲', 'KeyG'], ['麥克風', 'KeyM'], ['氮氣（賽車）', 'KeyN']];
 let keyMap = {}, keyBack = {}, keyCapture = null;
 function keyLoad() {
   keyMap = {}; keyBack = {};
