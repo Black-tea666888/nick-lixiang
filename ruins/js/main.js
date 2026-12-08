@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v389', items: ['麻將牌改成真正的牌面圖案：筒子圓點、條子竹節、萬子紅字、字牌彩色、白板藍框；手機上牌縮小，一排 6 張'] };
+const UPD = { v: 'v390', items: ['21 點改成綠色絨布牌桌與真正的撲克牌樣式（角落點數、中間大花色、暗牌牌背）'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1484,8 +1484,13 @@ function g2Move(d) {
 let bjS = null;
 function bjOpen() { show('scrBj'); if (!bjS || (bjS.limit && !(duel.on && duel.g === 'bj'))) bjS = RR.BJ.start(); bjDraw(); }
 function bjCardEl(c, hidden) {
-  const el = mk('span', 'bjCard' + (c.s === '♥' || c.s === '♦' ? ' red' : ''), null);
-  el.textContent = hidden ? '？' : c.r + c.s;
+  // 撲克牌：左上與右下角標點數＋花色，中間大花色；暗牌畫牌背花紋
+  const el = mk('span', 'bjCard' + (c.s === '♥' || c.s === '♦' ? ' red' : '') + (hidden ? ' back' : ''), null);
+  if (hidden) { el.setAttribute('aria-label', '暗牌'); return el; }
+  el.setAttribute('aria-label', c.r + c.s);
+  const a = mk('i', 'bjIdx', null), b = mk('i', 'bjIdx bjIdx2', null), m = mk('b', 'bjPip', null);
+  a.textContent = c.r + '\n' + c.s; b.textContent = c.r + '\n' + c.s; m.textContent = c.s + '\uFE0E';
+  el.appendChild(a); el.appendChild(m); el.appendChild(b);
   return el;
 }
 let bjPrev = { d: 0, p: 0, play: false };
