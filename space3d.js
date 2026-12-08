@@ -84,7 +84,7 @@ function init() {
       const mp = new THREE.Object3D(); mp.add(moon); moon.position.x = 3.4; mp.rotation.z = 0.35; m.add(mp); m.userData.moon = mp; moon.userData = { id: 'moon', r: 0.65, parent: 'earth' }; extras.moon = moon;
     }
     if (id === 'saturn') {
-      const ring = new THREE.Mesh(new THREE.PlaneGeometry(r * 4.6, r * 4.6), new THREE.MeshStandardMaterial({ map: tex('saturn_ring.png'), transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: 1 }));
+      const ring = new THREE.Mesh(new THREE.PlaneGeometry(r * 4.6, r * 4.6), new THREE.MeshStandardMaterial({ map: tex('saturn_ring.webp'), transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: 1 }));
       ring.rotation.x = -Math.PI / 2 + 0.47; m.add(ring);
     }
     if (id === 'uranus') m.rotation.z = 1.7;
@@ -131,9 +131,15 @@ function init() {
   const craters = (n, seed, rMin, rMax) => { const r = rnd(seed); return Array.from({ length: n }, () => { const z = r() * 2 - 1, a = r() * Math.PI * 2, q = Math.sqrt(1 - z * z); const cr = rMin + (rMax - rMin) * Math.pow(r(), 2.5); return [new THREE.Vector3(q * Math.cos(a), z, q * Math.sin(a)), cr, Math.cos(Math.min(Math.PI, cr * 1.35))]; }); };
   const craterH = (d, list) => { let h = 0; for (const [c, cr, cmin] of list) { const dt = d.dot(c); if (dt < cmin) continue; const a = Math.acos(Math.min(1, dt)) / cr; if (a < 1.35) h += a < 1 ? -(1 - a * a) * cr * 0.55 : Math.sin((a - 1) / 0.35 * Math.PI) * cr * 0.12; } return h; };
   const rockGeo = (r, ws, hs, fn) => { const g = new THREE.SphereGeometry(r, ws, hs), pa = g.attributes.position, d = new THREE.Vector3(); for (let i = 0; i < pa.count; i++) { d.fromBufferAttribute(pa, i).normalize(); const out = fn(d.clone()); pa.setXYZ(i, out.x * r, out.y * r, out.z * r); } g.computeVertexNormals(); return g; };
+  // textures are painted in small slices between frames so opening the space section never freezes the page
+  const texQ = []; let texBusy = false;
+  const pump = () => { const t0 = performance.now(); while (texQ.length && performance.now() - t0 < 6) { const j = texQ[0]; if (j.step()) texQ.shift(); } if (texQ.length) setTimeout(pump, 0); else texBusy = false; };
   const surfTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), im = g.createImageData(w, h), d = new THREE.Vector3();
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const lon = x / w * Math.PI * 2, lat = (0.5 - y / h) * Math.PI; d.set(-Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon)); const [rr, gg, bb] = fn(d); const k = (y * w + x) * 4; im.data[k] = rr; im.data[k + 1] = gg; im.data[k + 2] = bb; im.data[k + 3] = 255; }
-    g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+    const sample = fn(new THREE.Vector3(0, 0, 1)); g.fillStyle = `rgb(${sample[0] | 0},${sample[1] | 0},${sample[2] | 0})`; g.fillRect(0, 0, w, h);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; let y = 0;
+    texQ.push({ step: () => { for (let x = 0; x < w; x++) { const lon = x / w * Math.PI * 2, lat = (0.5 - y / h) * Math.PI; d.set(-Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon)); const [rr, gg, bb] = fn(d); const k = (y * w + x) * 4; im.data[k] = rr; im.data[k + 1] = gg; im.data[k + 2] = bb; im.data[k + 3] = 255; }
+      if (++y < h) return false; g.putImageData(im, 0, 0); t.needsUpdate = true; return true; } });
+    if (!texBusy) { texBusy = true; setTimeout(pump, 50); } return t; };
   const rockShapes = [11, 23, 37].map((sd) => rockGeo(0.22, 14, 10, (d) => { const n = fbm(d.x * 2 + sd, d.y * 2, d.z * 2, 3); return d.multiplyScalar(0.72 + n * 0.62).multiply(new THREE.Vector3(1.25, 0.85, 1)); }));
   // --- give each named moon its own procedural look
   { const W = LOW ? 256 : 512, H = W / 2, cl = (v) => Math.max(0, Math.min(255, v)), ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;

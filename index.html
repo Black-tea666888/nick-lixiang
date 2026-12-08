@@ -600,7 +600,7 @@ footer a:hover{color:var(--text)}
       <a class="more" href="https://black-tea666888.github.io/earth-diff/" target="_blank" rel="noopener" data-i18n="visit">前往網站 ↗</a>
     </article>
     <article class="card reveal">
-      <div class="thumb" aria-hidden="true"><svg viewBox="0 0 320 170" preserveAspectRatio="xMidYMid slice"><rect width="320" height="170" fill="#0e1a24"/><g stroke="#1e3242" stroke-width="1"><path d="M0 42h320M0 85h320M0 128h320M64 0v170M128 0v170M192 0v170M256 0v170"/></g><g fill="#22465c"><path d="M150 52h110v74H150z"/></g><g fill="#3a7ca5"><path d="M158 60h20v26h-20zM182 60h20v26h-20zM206 60h20v26h-20zM230 60h22v26h-22zM158 92h20v26h-20zM182 92h20v26h-20z"/></g><g fill="#f5b83d" opacity=".85"><path d="M206 92h20v26h-20zM230 92h22v26h-22z"/></g><rect x="146" y="48" width="118" height="82" fill="none" stroke="#f5b83d" stroke-width="2" stroke-dasharray="6 4"/><path d="M20 150L60 138L95 142L130 120" fill="none" stroke="#5eead4" stroke-width="2"/><g stroke="#cbd5e1" stroke-width="2" fill="none"><path d="M60 40l-12 46h24zM48 86h24M52 70h16M54 56h12"/><path d="M60 40l-26 10M60 40l26 10"/></g><circle cx="282" cy="146" r="9" fill="#ef4444"/><text x="282" y="150" font-family="Arial,sans-serif" font-size="11" font-weight="700" text-anchor="middle" fill="#fff">!</text></svg></div><span class="label">Energy · Satellite</span>
+      <div class="thumb" aria-hidden="true"><svg viewBox="0 0 320 170" preserveAspectRatio="xMidYMid slice"><rect width="320" height="170" fill="#0e1a24"/><g stroke="#1e3242" stroke-width="1"><path d="M0 42h320M0 85h320M0 128h320M64 0v170M128 0v170M192 0v170M256 0v170"/></g><g transform="translate(-14 22)"><g fill="#22465c"><path d="M150 52h110v74H150z"/></g><g fill="#3a7ca5"><path d="M158 60h20v26h-20zM182 60h20v26h-20zM206 60h20v26h-20zM230 60h22v26h-22zM158 92h20v26h-20zM182 92h20v26h-20z"/></g><g fill="#f5b83d" opacity=".85"><path d="M206 92h20v26h-20zM230 92h22v26h-22z"/></g><rect x="146" y="48" width="118" height="82" fill="none" stroke="#f5b83d" stroke-width="2" stroke-dasharray="6 4"/></g><path d="M20 150L60 138L95 142L130 120" fill="none" stroke="#5eead4" stroke-width="2"/><g stroke="#cbd5e1" stroke-width="2" fill="none"><path d="M60 40l-12 46h24zM48 86h24M52 70h16M54 56h12"/><path d="M60 40l-26 10M60 40l26 10"/></g><circle cx="282" cy="146" r="9" fill="#ef4444"/><text x="282" y="150" font-family="Arial,sans-serif" font-size="11" font-weight="700" text-anchor="middle" fill="#fff">!</text></svg></div><span class="label">Energy · Satellite</span>
       <h3>GridSight</h3>
       <p data-i18n="p7_d">給能源場址用的衛星變化監測平台：在地圖上選一塊區域和兩個日期，就能比對 Sentinel-2 影像，標出新增的建物或太陽能板、植被減少和水體變化。可以把場址存起來定期檢查、超過門檻就提醒，也能看每月趨勢，並匯出 CSV、GeoJSON 和報告圖。中英雙語。</p>
       <div class="chips"><span class="chip">Sentinel-2</span><span class="chip">Leaflet</span><span class="chip">GeoTIFF</span><span class="chip">Chart.js</span></div>
@@ -668,7 +668,7 @@ footer a:hover{color:var(--text)}
 
 <section id="space"><div class="stars"></div>
   <div class="space-hero">
-      <div class="orrery" id="orrery" aria-label="3D solar system"><div class="stage" id="stage"><button class="sun" type="button" data-p="sun" aria-label="sun"></button><div class="orbit o1"><button class="planet p-mercury" type="button" data-p="mercury" aria-label="mercury"></button></div><div class="orbit o2"><button class="planet p-venus" type="button" data-p="venus" aria-label="venus"></button></div><div class="orbit o3"><button class="planet p-earth" type="button" data-p="earth" aria-label="earth"></button></div><div class="orbit o4"><button class="planet p-mars" type="button" data-p="mars" aria-label="mars"></button></div><div class="orbit o5"><button class="planet p-jupiter" type="button" data-p="jupiter" aria-label="jupiter"></button></div><div class="orbit o6"><button class="planet p-saturn" type="button" data-p="saturn" aria-label="saturn"></button></div></div>
+      <div class="orrery" id="orrery" role="region" aria-label="3D solar system"><div class="stage" id="stage"><button class="sun" type="button" data-p="sun" aria-label="sun"></button><div class="orbit o1"><button class="planet p-mercury" type="button" data-p="mercury" aria-label="mercury"></button></div><div class="orbit o2"><button class="planet p-venus" type="button" data-p="venus" aria-label="venus"></button></div><div class="orbit o3"><button class="planet p-earth" type="button" data-p="earth" aria-label="earth"></button></div><div class="orbit o4"><button class="planet p-mars" type="button" data-p="mars" aria-label="mars"></button></div><div class="orbit o5"><button class="planet p-jupiter" type="button" data-p="jupiter" aria-label="jupiter"></button></div><div class="orbit o6"><button class="planet p-saturn" type="button" data-p="saturn" aria-label="saturn"></button></div></div>
         <div class="hint" id="hint"><span data-i18n="sp_hint">點任何一顆星球，拉近看看</span><span class="drag" data-i18n="sp_drag"> · 拖曳可旋轉</span></div>
         <button class="back" id="back" type="button" data-i18n="sp_back">← 回到太陽系</button>
       </div>
@@ -932,7 +932,7 @@ const codeHTML=()=>{const en=cur==="en";return `<span class="k">const</span> lix
 };
 <span class="p">// ${en?"say hi →":"打聲招呼 →"} lixiangsu6@gmail.com</span>`};
 const codeEl=document.getElementById("code");let typing=0;
-function typeCode(){const html=codeHTML();const id=++typing;if(reduce){codeEl.innerHTML=html;return}
+function typeCode(){const html=codeHTML();const id=++typing;codeEl.style.minHeight="";codeEl.innerHTML=html;codeEl.style.minHeight=codeEl.offsetHeight+"px";if(reduce){return}
   const tmp=document.createElement("div");tmp.innerHTML=html;const full=tmp.textContent;let i=0;const t0=performance.now();
   setTimeout(()=>{if(id===typing&&i<full.length){typing++;codeEl.innerHTML=html}},3500);
   (function step(){if(id!==typing)return;i=Math.max(i+(LOWFX?10:2),Math.floor((performance.now()-t0)/11));
@@ -1118,6 +1118,6 @@ form.addEventListener("submit",async e=>{e.preventDefault();const b=form.querySe
   catch(_){msg.className="msg err";msg.textContent=(cur==="en"?en:zh).err}finally{b.disabled=false}});
 </script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
-<script type="module" src="space3d.js"></script>
+<script type="module">const o=document.getElementById("orrery");if(o){const go=()=>import("./space3d.js");if("IntersectionObserver"in window){const io=new IntersectionObserver(e=>{if(e.some(x=>x.isIntersecting)){io.disconnect();go()}},{rootMargin:"2000px 0px"});io.observe(o)}else go()}</script>
 </body>
 </html>
