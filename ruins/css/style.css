@@ -1430,8 +1430,17 @@ body.touch.playing #dash, body.btnedit #hud > #dash { display: none !important; 
 .flRing { position: relative; width: 100%; max-width: 340px; aspect-ratio: 1 / 1; margin: 8px auto; border-radius: 50%; background: #f4ead2; border: 2px solid #6b4a1e; box-sizing: border-box; }
 .flDot { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #8a7150; }
 .flDot.safe { width: 10px; height: 10px; margin: -5px 0 0 -5px; background: #6b4a1e; }
-.flTok { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 2px solid #222; box-sizing: border-box; }
-.flTok.c0 { background: #d33; } .flTok.c1 { background: #3a7bd5; } .flTok.c2 { background: #3fae5a; } .flTok.c3 { background: #f2c230; }
+/* 飛行棋棋盤：四色格子、停機坪、回家跑道、中央終點 */
+.flCell { position: absolute; width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; border-radius: 4px; border: 1.5px solid rgba(0,0,0,.45); box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #fff; line-height: 1; }
+.flCell.c0 { background: #e2554f; } .flCell.c1 { background: #4f8ee0; } .flCell.c2 { background: #4fbf6a; } .flCell.c3 { background: #f3c93f; }
+.flCell.safe { width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border-width: 2px; font-size: 13px; box-shadow: 0 0 0 2px #fff; }
+.flCell.lane { opacity: .75; border-radius: 3px; }
+.flBase { position: absolute; width: 54px; height: 40px; margin: -20px 0 0 -27px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; font-size: 13px; letter-spacing: -1px; color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.5); border: 2px solid rgba(0,0,0,.35); }
+.flBase.c0 { background: rgba(226,85,79,.85); } .flBase.c1 { background: rgba(79,142,224,.85); } .flBase.c2 { background: rgba(79,191,106,.85); } .flBase.c3 { background: rgba(243,201,63,.9); }
+.flCenter { position: absolute; left: 50%; top: 50%; width: 21%; height: 21%; transform: translate(-50%, -50%); border-radius: 50%; background: conic-gradient(#e2554f 0 25%, #4f8ee0 0 50%, #4fbf6a 0 75%, #f3c93f 0); border: 3px solid #6b4a1e; display: flex; align-items: center; justify-content: center; font-weight: 900; color: #fff; text-shadow: 0 1px 2px #000; font-size: 16px; }
+.flTok { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; transform: rotate(var(--rot, 0deg)); z-index: 2; -webkit-text-stroke: 1px #111; text-shadow: 0 2px 2px rgba(0,0,0,.5); }
+.flTok.c0 { color: #ff5a52; } .flTok.c1 { color: #5aa0ff; } .flTok.c2 { color: #4fd26f; } .flTok.c3 { color: #ffd23f; }
+.flDice { display: inline-block; font-size: 44px; line-height: 1; margin-left: 10px; vertical-align: middle; color: #f4ead2; text-shadow: 0 2px 0 #111; }
 .flBtns { text-align: center; margin: 8px 0; }
 .flPlayers { display: grid; gap: 6px; }
 .flRow { display: grid; grid-template-columns: 52px repeat(4, 1fr); gap: 4px; align-items: center; padding: 4px; border-radius: 6px; }
@@ -1581,6 +1590,7 @@ body.touch.playing #dash, body.btnedit #hud > #dash { display: none !important; 
 
 /* 飛行棋：移動與被吃 */
 .flTok.mv { animation: flMv .35s ease-out; }
+.flRing { background: radial-gradient(circle, #fbf3df 0%, #efe0bd 100%) !important; }
 .flBoom { position: absolute; width: 16%; aspect-ratio: 1; margin: -8% 0 0 -8%; border-radius: 50%; border: 3px solid #ffd23a; box-sizing: border-box; pointer-events: none; animation: flBoom .5s ease-out forwards; }
 @keyframes flMv { from { scale: 1.6; } to { scale: 1; } }
 @keyframes flBoom { from { scale: .3; opacity: 1; } to { scale: 2; opacity: 0; } }

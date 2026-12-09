@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v404', items: ['彈珠台畫面升級：機台漸層背景、金屬釘子（球碰到會閃）、鍍鉻彈珠加光尾、大獎袋金色'] };
+const UPD = { v: 'v405', items: ['飛行棋棋盤重畫：四色格子、各色停機坪與回家跑道、中央四色終點、飛機朝前進方向、顯示骰子點數'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1970,11 +1970,23 @@ function flDraw() {
   setup.classList.add('hide'); board.classList.remove('hide');
   const F = RR.Flight, ring = $('flRing');
   ring.textContent = '';
-  // 跑道格：每格一個點，各色起點較大
+  // 中央終點：四色圓盤
+  ring.appendChild(mk('span', 'flCenter', '終'));
+  // 跑道格：四色輪替（每色的起飛格剛好是自己的顏色），起飛格較大並畫飛機
   for (let i = 0; i < F.RING; i++) {
-    const pt = flPos(i), dot = mk('span', 'flDot' + (F.SAFE.indexOf(i) >= 0 ? ' safe' : ''), '');
+    const pt = flPos(i), safe = F.SAFE.indexOf(i) >= 0, dot = mk('span', 'flCell c' + (i % 4) + (safe ? ' safe' : ''), safe ? '✈' : '');
     dot.style.left = pt.x + '%'; dot.style.top = pt.y + '%';
     ring.appendChild(dot);
+  }
+  // 各色的回家跑道（往中心的 5 格）與停機坪（基地裡的飛機）
+  for (let q = 0; q < flS.n; q++) {
+    const c = flS.col[q], a = -Math.PI / 2 + F.ringOf(c, 51) * 2 * Math.PI / F.RING;
+    for (let t = 1; t <= 4; t++) { const r = 42 - t * 6.6, e = mk('span', 'flCell lane c' + c, ''); e.style.left = (50 + r * Math.cos(a)) + '%'; e.style.top = (50 + r * Math.sin(a)) + '%'; ring.appendChild(e); }
+    const ab = -Math.PI / 2 + (F.ringOf(c, 0) + 4) * 2 * Math.PI / F.RING, pad = mk('span', 'flBase c' + c, '');
+    pad.style.left = (50 + 25 * Math.cos(ab)) + '%'; pad.style.top = (50 + 25 * Math.sin(ab)) + '%';
+    const inBase = flS.pl[q].filter(function (x) { return x === -1; }).length, done = flS.pl[q].filter(function (x) { return x === F.HOME; }).length;
+    pad.textContent = '✈'.repeat(inBase) || (done ? '★' + done : '');
+    ring.appendChild(pad);
   }
   // 比對上一次的棋子位置：只有一兩步的變化才播放移動與被吃的效果
   const fresh = flShownRef !== flS, prev = fresh ? flPrevPl : null;
@@ -1991,9 +2003,14 @@ function flDraw() {
   for (let q = 0; q < flS.n; q++) {
     for (let j = 0; j < 4; j++) {
       const p = flS.pl[q][j];
-      if (p < 0 || p > 50) continue;
-      const pt = flPos(F.ringOf(flS.col[q], p)), tok = mk('span', 'flTok ' + FL_CLS[flS.col[q]] + (moves.indexOf(q + ':' + j) >= 0 ? ' mv' : ''), '');
-      tok.style.left = pt.x + '%'; tok.style.top = pt.y + '%';
+      if (p < 0 || p >= F.HOME) continue;
+      // 跑道上：放在環上、機頭朝前進方向；回家跑道（51 步以後）：放在往中心的那一排
+      let pt, rot;
+      if (p <= 50) { const ri = F.ringOf(flS.col[q], p), a = -Math.PI / 2 + ri * 2 * Math.PI / F.RING; pt = flPos(ri); rot = a + Math.PI / 2; }
+      else { const a = -Math.PI / 2 + F.ringOf(flS.col[q], 51) * 2 * Math.PI / F.RING, r = 42 - (p - 51) * 6.6; pt = { x: 50 + r * Math.cos(a), y: 50 + r * Math.sin(a) }; rot = a + Math.PI; }
+      const tok = mk('span', 'flTok ' + FL_CLS[flS.col[q]] + (moves.indexOf(q + ':' + j) >= 0 ? ' mv' : ''), '✈');
+      tok.style.left = (pt.x + (j % 2 ? 1.6 : -1.6) * (j > 1 ? 1 : 0.4)) + '%'; tok.style.top = (pt.y + (j > 1 ? 1.6 : -0.6)) + '%';
+      tok.style.setProperty('--rot', (rot * 180 / Math.PI).toFixed(0) + 'deg');
       ring.appendChild(tok);
     }
   }
@@ -2021,6 +2038,9 @@ function flDraw() {
     }
     list.appendChild(row);
   }
+  // 骰子：顯示這次擲出的點數
+  { let dz = $('flDice'); if (!dz) { dz = mk('span', 'flDice', ''); dz.id = 'flDice'; $('flightRoll').insertAdjacentElement('afterend', dz); }
+    dz.textContent = flS.dice ? ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'][flS.dice - 1] : ''; dz.classList.toggle('hide', !flS.dice); }
   const st = F.status(flS);
   $('flightRoll').disabled = !(flS.phase === 'roll' && st.k === 'play');
   $('flightStatus').textContent = st.k === 'win' ? FL_COLS[flS.col[st.winner]] + '方獲勝！' : (FL_COLS[flS.col[flS.cur]] + '方' + (flS.phase === 'pick' ? '選擇要走的飛機' : '擲骰子')) + (flS.dice ? '（上次點數 ' + flS.dice + '）' : '') + (flS.msg ? '　' + flS.msg : '');
