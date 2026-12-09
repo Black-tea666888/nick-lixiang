@@ -945,7 +945,7 @@ const applyTheme=t=>{if(t==="light")document.documentElement.dataset.theme="ligh
 applyTheme(document.documentElement.dataset.theme||"dark");
 tb.onclick=()=>{const t=document.documentElement.dataset.theme==="light"?"dark":"light";applyTheme(t);try{localStorage.setItem("theme",t)}catch(e){}};
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-const roles={zh:["Android App","Firebase 雲端","網頁開發","IoT 串接"],en:["Android apps","Firebase backends","web development","IoT integration"]};
+const roles={zh:["Android App","Firebase 雲端","網頁開發","衛星遙測","3D 網頁","IoT 串接"],en:["Android apps","Firebase backends","web development","satellite imagery","3D on the web","IoT integration"]};
 let ri=0;const roleEl=document.getElementById("role");roleEl.textContent=roles[cur][0];
 setInterval(()=>{if(reduce)return;ri=(ri+1)%4;roleEl.style.opacity=0;setTimeout(()=>{roleEl.textContent=roles[cur][ri];roleEl.style.opacity=1},250)},2600);
 roleEl.style.transition="opacity .25s";
