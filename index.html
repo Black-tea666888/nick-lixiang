@@ -1134,6 +1134,8 @@ document.querySelectorAll("#form input:not([type=hidden]):not([name=bot-field]),
   top.onclick=()=>scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
   const ps=[...document.querySelectorAll(".psel")],orr=document.getElementById("orrery");
   const curIdx=()=>ps.findIndex(b=>b.classList.contains("on")||b.getAttribute("aria-pressed")==="true");
+  ps.forEach(b=>b.addEventListener("click",()=>history.replaceState(null,"","#space/"+b.dataset.p)));
+  const ov=document.getElementById("overview");if(ov)ov.addEventListener("click",()=>{if(/^#space\//.test(location.hash))history.replaceState(null,"",location.pathname+location.search)});
   ps.forEach(b=>b.addEventListener("click",()=>{if(innerWidth>=760||!orr)return;const r=orr.getBoundingClientRect();if(r.top<-40)scrollTo({top:scrollY+r.top-60,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}));
   document.getElementById("randBody").onclick=()=>{let i;do{i=Math.floor(Math.random()*ps.length)}while(i===curIdx()&&ps.length>1);ps[i].click()};
   let vis=false;if(orr&&"IntersectionObserver"in window)new IntersectionObserver(e=>{vis=e[0].isIntersecting&&e[0].intersectionRatio>.4},{threshold:[0,.4,.8]}).observe(orr);
