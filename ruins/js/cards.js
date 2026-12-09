@@ -211,6 +211,15 @@
       el.addEventListener('click', function () { tapCard(i); });
       (i < split ? rows[0] : rows[1]).appendChild(el);
     });
+    // 手機單排：牌太多時像手上拿牌一樣疊起來排開，全部看得到，不用左右滑（每張至少露出 30px）
+    if (!two && n > 1) requestAnimationFrame(function () {
+      const r = rows[0], first = r.firstChild; if (!first) return;
+      const W = r.clientWidth - 8, cw = first.offsetWidth, need = n * cw + (n - 1) * 6;
+      if (need <= W) return;
+      const ov = Math.min(cw - 30, (n * cw - W) / (n - 1));
+      r.classList.add('fan');
+      Array.prototype.forEach.call(r.children, function (c, i) { c.style.marginLeft = i ? (-ov) + 'px' : '0'; c.style.zIndex = i; });
+    });
   }
   function ensureDom() {
     if (root) return;
