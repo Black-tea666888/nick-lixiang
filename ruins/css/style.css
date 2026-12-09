@@ -139,6 +139,9 @@ body.br #mini { top: 262px; }
 /* 賽車：不需要天數、背包、子彈、回收車箭頭與準星 */
 body.race #hudTop, body.race #compass, body.race #aim { display: none !important; }
 body.race #mini { top: 12px; }
+body.race #run { left: auto !important; top: auto !important; right: 196px !important; bottom: 18px !important; }
+/* 賽車只需要搖桿（方向／油門）與跑鍵（甩尾），主玩法的戰鬥與技能按鈕全部收起來 */
+body.race #atk, body.race #gun, body.race #swap, body.race #reload, body.race #wsw, body.race #uav, body.race #air, body.race #tower, body.race #bomb, body.race #veh, body.race #jump, body.race #dash, body.race #rescue, body.race #locker, body.race #smoke, body.race #scope, body.race #skill, body.race #miniBtn { display: none !important; }
 /* 大逃殺沒有回收車，不顯示回收車方向 */
 body.br #compass { display: none !important; }
 /* 遊戲進行中：隱藏重置鈕（會蓋住玩家名單），改放在右上角選單裡 */
@@ -511,7 +514,8 @@ body.btnedit #hud > #jump, body.btnedit #hud > #dash, body.btnedit #hud > #rescu
   #plist { top: 84px; }
   #hudBtns { top: 8px; right: 118px; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; max-width: 210px; gap: 5px; }
   #hudBtns button { min-width: 0; padding: 5px 8px; min-height: 32px; }
-  #toast { top: auto; bottom: 26%; max-width: min(440px, 48%); font-size: 13px; padding: 6px 10px 6px 16px; }
+  #toast { top: 10px; bottom: auto; max-width: min(420px, calc(100% - 560px)); min-width: 220px; font-size: 13px; padding: 6px 10px 6px 16px; }
+  body.race #toast { top: 56px; }
   #hideTag { bottom: auto; top: 14%; }
   #helpMenu { display: grid; grid-template-columns: 1fr 1fr; }
   #helpMenu .hrow:nth-child(odd) { border-right: 1px solid rgba(30,26,22,.3); }
