@@ -1733,7 +1733,7 @@ p.note[id$="Code"]:empty, p.note[id$="NetNote"]:empty, p.note[id$="DuelNote"]:em
 
 /* 線上對戰區塊收合 */
 .duoNet:not(.netOpen) > .netFold, .chessNet:not(.netOpen) > .netFold { display: none !important; }
-.netFoldBtn { width: auto !important; align-self: flex-start; display: inline-flex !important; }
+.netFoldBtn { width: auto !important; max-width: max-content; align-self: flex-start; justify-self: start; display: inline-flex !important; }
 
 /* 賽車選賽道 */
 .raceTracks { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 4px 0 10px; }
