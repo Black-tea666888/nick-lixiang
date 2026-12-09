@@ -1,4 +1,4 @@
-// 2048（無限板）：4×4 起步，往某一邊滑、貼到那一邊時自動多開一排，棋盤可以一直變大。
+// 2048（無限板）：4×4 起步，往某一邊滑、貼到那一邊時自動多開一排，最大長到 10×10。
 // 紀錄板：本機前 10 名（分數、最大數字）。
 (function (g) {
   'use strict';
@@ -59,11 +59,12 @@
     if (tIn) { b = transpose(b); mg = transpose(mg); }
     if (JSON.stringify(b) === JSON.stringify(state.board)) return { ok: false, state: state };
     // 無限板：貼到哪一邊，那一邊就多開一排（之後還能往那邊滑）
-    const w = b[0].length;
-    if (dir === 'L' && b.some(function (r) { return r[0]; })) { b.forEach(function (r) { r.unshift(0); }); mg.forEach(function (r) { r.unshift(false); }); }
-    if (dir === 'R' && b.some(function (r) { return r[r.length - 1]; })) { b.forEach(function (r) { r.push(0); }); mg.forEach(function (r) { r.push(false); }); }
-    if (dir === 'U' && b[0].some(function (x) { return x; })) { b.unshift(new Array(w).fill(0)); mg.unshift(new Array(w).fill(false)); }
-    if (dir === 'D' && b[b.length - 1].some(function (x) { return x; })) { b.push(new Array(w).fill(0)); mg.push(new Array(w).fill(false)); }
+    // 最大 10×10：再大手機上方塊太小看不清楚，也避免盤面無限長大拖慢
+    const w = b[0].length, MAXN = 10, canW = w < MAXN, canH = b.length < MAXN;
+    if (dir === 'L' && canW && b.some(function (r) { return r[0]; })) { b.forEach(function (r) { r.unshift(0); }); mg.forEach(function (r) { r.unshift(false); }); }
+    if (dir === 'R' && canW && b.some(function (r) { return r[r.length - 1]; })) { b.forEach(function (r) { r.push(0); }); mg.forEach(function (r) { r.push(false); }); }
+    if (dir === 'U' && canH && b[0].some(function (x) { return x; })) { b.unshift(new Array(w).fill(0)); mg.unshift(new Array(w).fill(false)); }
+    if (dir === 'D' && canH && b[b.length - 1].some(function (x) { return x; })) { b.push(new Array(w).fill(0)); mg.push(new Array(w).fill(false)); }
     const before = b.map(function (r) { return r.slice(); });
     addTile(b);
     // 新出現的方塊（用來播放出現動畫）
