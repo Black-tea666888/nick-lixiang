@@ -1443,7 +1443,7 @@ Sim.prototype._raceRanks = function () {
 };
 Sim.prototype._raceInit = function () {
   const tr = raceTrackOf(this.map);
-  this.race = { t: 0, laps: 3, cps: tr.map(function (q) { return center(q[1], q[0]); }) };
+  this.race = { t: -3, laps: 3, cps: tr.map(function (q) { return center(q[1], q[0]); }) };
   this.raceRes = null;
   this.players.forEach(function (p) { p.rc = { lap: 0, next: 1, fin: 0 }; });   // 起點就是第 0 個路線點，所以從第 1 點開始計
   // AI 賽車：沿著走廊的路線（相鄰路線點之間用 BFS 找格子路徑，避免穿牆）
@@ -1464,6 +1464,7 @@ Sim.prototype._stepRace = function (dt, alive) {
   const R = this.race, self = this;
   if (!R || this.phase !== 'play') return;
   R.t += dt;
+  if (R.t < 0) return;   // 起跑倒數中：電腦車與檢查點都還不動
   const N = R.cps.length;
   alive.forEach(function (p) {
     const rc = p.rc; if (!rc || rc.fin) return;

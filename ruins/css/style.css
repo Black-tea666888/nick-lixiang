@@ -1760,3 +1760,9 @@ p.note[id$="Code"]:empty, p.note[id$="NetNote"]:empty, p.note[id$="DuelNote"]:em
   #scrPachi .cc { position: relative; max-width: none; width: 100%; padding-right: calc(min(60vw, (100dvh - 24px) * 0.75) + 20px); box-sizing: border-box; }
   #pcCanvas { position: absolute; top: 0; right: 0; margin: 0 !important; height: auto; width: min(60vw, (100dvh - 24px) * 0.75) !important; max-width: none !important; max-height: calc(100dvh - 24px); }
 }
+
+/* 賽車起跑倒數 */
+#raceCd { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); z-index: 7; font-size: 96px; font-weight: 900; color: #f2c94c; text-shadow: 0 4px 0 #111, 0 0 24px rgba(0,0,0,.6); pointer-events: none; }
+#raceCd.pop { animation: raceCdPop .9s ease-out; }
+@keyframes raceCdPop { 0% { transform: translate(-50%, -50%) scale(1.8); opacity: 0; } 20% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(.9); opacity: .85; } }
+@media (prefers-reduced-motion: reduce) { #raceCd.pop { animation: none; } }
