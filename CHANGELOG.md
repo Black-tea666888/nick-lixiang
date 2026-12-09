@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-09
+- **Projects**: category filters (Satellite / Web / Apps · hardware / Games / Finance); case studies open from shareable links (`#case-gs`, `#case-ed`, …) with a copy-link button.
+- **Space**: the address bar always links to the current body (`#space/mars`); "Surprise me" picks a random body; ← → keys switch bodies; phones scroll back to the 3D view after picking.
+- **Ask Lixiang**: answers render bold, lists and links; the conversation survives a reload (session only) and can be cleared.
+- **Contact form**: placeholders, length limits and validation messages in the page language.
+- **Mobile menu**: full-screen panel with a Space link, theme and language side by side, Esc to close.
+- Redesigned 404 and thanks pages (404 links now point to the site, not the domain root); web app manifest + icons; print stylesheet; metric-matched fallback fonts (no layout shift); responsive profile photo.
+
 ## 2026-12-08
 - Added **GridSight** (satellite change monitoring for energy sites) to Projects with a case study; Earth Diff case study added earlier this week.
 - **Ask Lixiang** can now answer general questions (coding, AI, space, economics, language learning and more); facts about Lixiang still come only from the profile.
