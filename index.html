@@ -189,6 +189,7 @@ dialog.case::backdrop{background:rgba(5,7,12,.7);backdrop-filter:blur(4px)}
 .case h3{font-size:15px;color:var(--accent);margin:24px 0 8px;letter-spacing:.04em}
 .case p,.case li{color:var(--mute);font-size:15px}
 .case ul{padding-left:20px;display:grid;gap:6px}
+.case .cs-link{position:sticky;top:0;float:right;margin-right:8px;background:var(--bg);border:1px solid var(--line);color:var(--mute);width:36px;height:36px;border-radius:10px;cursor:pointer;display:grid;place-items:center}.case .cs-link:hover{color:var(--accent);border-color:var(--accent)}.case .cs-link.ok{color:#06221d;background:var(--accent);border-color:var(--accent)}
 .case .x{position:sticky;top:0;float:right;background:var(--bg);border:1px solid var(--line);color:var(--text);width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:18px}
 .arch{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
 .arch span{padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:13px;color:var(--text)}
@@ -505,6 +506,7 @@ footer a:hover{color:var(--text)}
 .now{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
 .now .card p{margin:0}
 @media(max-width:760px){.now{grid-template-columns:1fr}}
+@media print{nav,#askFab,.totop,.ask-box,.gl-canvas,.sfx,canvas,.marquee,#space,#github,.pfilter,footer .big,video{display:none!important}body{background:#fff!important;color:#000!important}section{padding:24px 0!important;break-inside:avoid}.card,.tile{box-shadow:none!important;border:1px solid #ccc!important}.reveal{opacity:1!important;transform:none!important}a{color:#000!important}}
 </style>
 </head>
 <body class="no-js">
@@ -1043,7 +1045,13 @@ document.querySelectorAll(".tile").forEach(c=>c.addEventListener("pointermove",e
 })();
 const prog=document.getElementById("progress");
 addEventListener("scroll",()=>{const h=document.documentElement;prog.style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+"%"},{passive:true});
-document.querySelectorAll("[data-case]").forEach(b=>b.onclick=()=>{const d=document.getElementById(b.dataset.case);if(!d)return;d.showModal?d.showModal():d.setAttribute("open","")});
+const openCase=id=>{const d=document.getElementById(id);if(!d||d.open)return;d.showModal?d.showModal():d.setAttribute("open","");if(location.hash!=="#"+id)history.replaceState(null,"","#"+id)};
+document.querySelectorAll("[data-case]").forEach(b=>b.onclick=()=>openCase(b.dataset.case));
+document.querySelectorAll("dialog.case").forEach(d=>{d.addEventListener("close",()=>{if(location.hash==="#"+d.id)history.replaceState(null,"",location.pathname+location.search)});
+  const x=d.querySelector(".x");if(x&&!d.querySelector(".cs-link")){const c=document.createElement("button");c.type="button";c.className="cs-link";c.setAttribute("aria-label","Copy link");c.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>';
+    c.onclick=async()=>{const u=location.origin+location.pathname+"#"+d.id;try{await navigator.clipboard.writeText(u);c.classList.add("ok");setTimeout(()=>c.classList.remove("ok"),1400)}catch(e){prompt("Link",u)}};x.after(c)}});
+const fromHash=()=>{const h=decodeURIComponent(location.hash.slice(1));if(/^case/.test(h))openCase(h);else if(/^space\/[a-z]+$/.test(h)){const id=h.split("/")[1],b=document.querySelector(`.psel[data-p="${id}"]`);if(b){document.getElementById("space").scrollIntoView();const t=setInterval(()=>{if(window.__space3d){clearInterval(t);b.click()}},300);setTimeout(()=>clearInterval(t),15000)}}};
+addEventListener("hashchange",fromHash);fromHash();
 document.querySelectorAll("dialog.case").forEach(d=>{d.querySelector(".x").onclick=()=>d.close?d.close():d.removeAttribute("open");d.addEventListener("click",e=>{if(e.target===d)d.close()})});
 const LANG={Java:"#b07219",JavaScript:"#f1e05a",Python:"#3572A5",HTML:"#e34c26",CSS:"#663399",Kotlin:"#A97BFF",TypeScript:"#3178c6","C++":"#f34b7d",C:"#555555"};
 let repoData=null;
