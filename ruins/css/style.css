@@ -1734,3 +1734,23 @@ p.note[id$="Code"]:empty, p.note[id$="NetNote"]:empty, p.note[id$="DuelNote"]:em
   #scrPlat .platCanvas { width: min(100vw - 170px, (100dvh - 64px) * 16 / 9); }
   #scrMarble .marbleCanvas { width: auto; height: calc(100dvh - 64px); max-width: calc(100vw - 24px); }
 }
+
+/* 矮的橫式螢幕：棋盤固定在右側、用滿高度；左側留給標題、狀態與按鈕，不再被切掉 */
+@media (orientation: landscape) and (max-height: 520px) {
+  #scrOrb .cc { position: relative; max-width: none; width: 100%; padding-right: calc(min(60vw, (100dvh - 24px) * 1.2) + 20px); box-sizing: border-box; }
+  #orbBoard { position: absolute; top: 0; right: 0; margin: 0 !important; height: auto; width: min(60vw, (100dvh - 24px) * 1.2) !important; max-width: none !important; max-height: calc(100dvh - 24px); }
+  #scrChess .cc { position: relative; max-width: none; width: 100%; padding-right: calc(min(60vw, (100dvh - 24px) * 1) + 20px); box-sizing: border-box; }
+  #chessBoard { position: absolute; top: 0; right: 0; margin: 0 !important; height: auto; width: min(60vw, (100dvh - 24px) * 1) !important; max-width: none !important; max-height: calc(100dvh - 24px); }
+  #scrXq .cc { position: relative; max-width: none; width: 100%; padding-right: calc(min(60vw, (100dvh - 24px) * 0.9) + 20px); box-sizing: border-box; }
+  #xqBoard { position: absolute; top: 0; right: 0; margin: 0 !important; height: auto; width: min(60vw, (100dvh - 24px) * 0.9) !important; max-width: none !important; max-height: calc(100dvh - 24px); }
+  #scr2048 .cc { position: relative; max-width: none; width: 100%; padding-right: calc(min(60vw, (100dvh - 24px) * 1) + 20px); box-sizing: border-box; }
+  #g2048Board { position: absolute; top: 0; right: 0; margin: 0 !important; height: auto; width: min(60vw, (100dvh - 24px) * 1) !important; max-width: none !important; max-height: calc(100dvh - 24px); }
+  #scrGomoku .cc { position: relative; max-width: none; width: 100%; padding-right: calc(min(60vw, (100dvh - 24px) * 1) + 20px); box-sizing: border-box; }
+  #gomokuBoard { position: absolute; top: 0; right: 0; margin: 0 !important; height: auto; width: min(60vw, (100dvh - 24px) * 1) !important; max-width: none !important; max-height: calc(100dvh - 24px); }
+  #scrC4 .cc { position: relative; max-width: none; width: 100%; padding-right: calc(min(60vw, (100dvh - 24px) * 1.2) + 20px); box-sizing: border-box; }
+  #c4Board { position: absolute; top: 0; right: 0; margin: 0 !important; height: auto; width: min(60vw, (100dvh - 24px) * 1.2) !important; max-width: none !important; max-height: calc(100dvh - 24px); }
+  #scrKangle .cc { position: relative; max-width: none; width: 100%; padding-right: calc(min(60vw, (100dvh - 24px) * 1) + 20px); box-sizing: border-box; }
+  #kgCanvas { position: absolute; top: 0; right: 0; margin: 0 !important; height: auto; width: min(60vw, (100dvh - 24px) * 1) !important; max-width: none !important; max-height: calc(100dvh - 24px); }
+  #scrPachi .cc { position: relative; max-width: none; width: 100%; padding-right: calc(min(60vw, (100dvh - 24px) * 0.75) + 20px); box-sizing: border-box; }
+  #pcCanvas { position: absolute; top: 0; right: 0; margin: 0 !important; height: auto; width: min(60vw, (100dvh - 24px) * 0.75) !important; max-width: none !important; max-height: calc(100dvh - 24px); }
+}
