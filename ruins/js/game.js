@@ -430,6 +430,26 @@ function raceCountdown(t) {
   el.textContent = n > 0 ? String(n) : '開始！'; el.classList.remove('hide', 'pop'); void el.offsetWidth; el.classList.add('pop');
   Sfx.tone(n > 0 ? 520 : 1040, n > 0 ? 0.14 : 0.35, 'square', 0.12);
 }
+// 甩尾煙：甩尾時從兩個後輪冒出灰白色煙團，慢慢變大變淡
+const smokePool = []; let smokeAcc = 0, smokeGeo = null;
+function driftSmoke(dt) {
+  if (!scene) return;
+  if (!smokeGeo) smokeGeo = new THREE.PlaneGeometry(0.7, 0.7);
+  smokePool.forEach(function (m) {
+    if (!m.visible) return; m.userData.t += dt; const k = m.userData.t / 0.7;
+    if (k >= 1) { m.visible = false; return; }
+    m.scale.setScalar(1 + k * 2.2); m.position.y += dt * 0.5; m.material.opacity = 0.42 * (1 - k); m.quaternion.copy(camera.quaternion);
+  });
+  if (!(me.drifting && Math.abs(me.spd || 0) > 4 && me.alive)) return;
+  smokeAcc += dt; if (smokeAcc < 0.035) return; smokeAcc = 0;
+  const fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), rx = -fz, rz = fx;
+  [-1, 1].forEach(function (side) {
+    let m = smokePool.find(function (q) { return !q.visible; });
+    if (!m) { if (smokePool.length >= 40) return; m = new THREE.Mesh(smokeGeo, new THREE.MeshBasicMaterial({ color: 0xdcdcdc, transparent: true, depthWrite: false, fog: true })); scene.add(m); smokePool.push(m); }
+    m.visible = true; m.userData.t = 0; m.scale.setScalar(1);
+    m.position.set(me.x - fx * 0.9 + rx * 0.45 * side + (Math.random() - 0.5) * 0.15, 0.2, me.z - fz * 0.9 + rz * 0.45 * side + (Math.random() - 0.5) * 0.15);
+  });
+}
 function raceDrive(f, steer, dt, driftKey) {
   if (view.raceT != null && view.raceT < 0) { f = 0; steer = 0; driftKey = false; }
   if (me.spd == null) me.spd = 0;
@@ -2770,7 +2790,11 @@ function updateMe(dt) {
   { const u = $('uav'), a = $('air'); if (u) u.classList.toggle('hide', !(ksN >= 3 && me.alive)); if (a) a.classList.toggle('hide', !(ksN >= 6 && me.alive)); }
   // 跑步時視野變寬，讓速度感更明顯
   const sniping = scopeOn && (settings.gun | 0) === 4;
-  const fovT = sniping ? 24 : dashT > 0 ? 96 : wantRun ? 88 : 75;
+  // 賽車：視野隨車速變寬，氮氣／加速時再寬一點，速度感更明顯
+  const raceSp = view.mode === 'race' ? Math.min(1.7, Math.abs(me.spd || 0) / RACE_VMAX) : 0, raceBoost = view.mode === 'race' && ((me.nitroT || 0) > 0 || (me.boostT || 0) > 0);
+  const fovT = view.mode === 'race' ? 68 + raceSp * 14 + (raceBoost ? 8 : 0) : sniping ? 24 : dashT > 0 ? 96 : wantRun ? 88 : 75;
+  { const sf2 = $('speedFx'); if (sf2) sf2.style.opacity = view.mode === 'race' ? String(Math.max(0, Math.min(0.85, (raceSp - 0.75) * 1.4 + (raceBoost ? 0.35 : 0)))) : '0'; }
+  if (view.mode === 'race') driftSmoke(dt);
   { const sb = $('scope'); if (sb) { sb.classList.toggle('hide', (settings.gun | 0) !== 4); sb.classList.toggle('on', sniping); } const sf = $('scopeFx'); if (sf) sf.classList.toggle('on', sniping);
     const ai = $('aim'); if (ai) ai.classList.toggle('hide', !(canControl() && me.alive && wpnMode === 'gun' && !sniping && !me.riding)); }   // 推車上不能開槍，準星與槍鍵都隱藏
   if (Math.abs(camera.fov - fovT) > 0.1) { camera.fov += (fovT - camera.fov) * Math.min(1, dt * 6); camera.updateProjectionMatrix(); }
@@ -3162,7 +3186,7 @@ RR.Game = {
     $('hud').classList.toggle('hide', !active);
     if (!active) {
       view.mode = 'coop';   // 離開對局：賽車 HUD（氮氣、復位、車況、道具）跟著收起來
-      view.raceT = null; raceCdLast = null; ['raceNitro', 'raceReset', 'raceStat', 'raceUse', 'raceHud', 'raceCd'].forEach(function (id) { const el = document.getElementById(id); if (el) el.classList.add('hide'); });
+      view.raceT = null; raceCdLast = null; smokePool.forEach(function (m) { m.visible = false; }); ['raceNitro', 'raceReset', 'raceStat', 'raceUse', 'raceHud', 'raceCd'].forEach(function (id) { const el = document.getElementById(id); if (el) el.classList.add('hide'); });
       if (miniInPlay) closeMini();
       releaseTouch(); Sfx.drone(false);
       try { if (document.exitPointerLock) document.exitPointerLock(); } catch (e) {}

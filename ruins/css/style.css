@@ -1768,3 +1768,9 @@ p.note[id$="Code"]:empty, p.note[id$="NetNote"]:empty, p.note[id$="DuelNote"]:em
 @keyframes raceCdPop { 0% { transform: translate(-50%, -50%) scale(1.8); opacity: 0; } 20% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(.9); opacity: .85; } }
 @media (prefers-reduced-motion: reduce) { #raceCd.pop { animation: none; } }
 .raceTrkBest { font-size: 11px; font-weight: 800; color: #6b4a1e; }
+
+/* 賽車速度線：畫面四周放射狀的白色細線，車速越快越明顯 */
+#speedFx { position: absolute; inset: 0; pointer-events: none; z-index: 2; opacity: 0; transition: opacity .25s;
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,.55) 0deg .6deg, transparent .6deg 7deg);
+  -webkit-mask: radial-gradient(ellipse at 50% 50%, transparent 38%, #000 78%); mask: radial-gradient(ellipse at 50% 50%, transparent 38%, #000 78%); }
+@media (prefers-reduced-motion: reduce) { #speedFx { display: none; } }
