@@ -16,3 +16,7 @@ jobs:
       - name: 語法檢查（所有 js）
         run: |
           for f in ruins/js/*.js; do node --check "$f" || exit 1; done
+      - name: 未定義變數檢查（抓 game.js 讀不到 sim.js 變數、誤用全域 self 這類錯誤）
+        run: npx -y eslint@8 --no-eslintrc -c ruins/.eslintrc.json ruins/js/*.js
+      - name: 賽車模擬測試（跑完 3 圈要有名次結果）
+        run: node ruins/test/race.test.js

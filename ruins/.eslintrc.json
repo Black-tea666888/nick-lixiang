@@ -1,0 +1,34 @@
+{
+  "root": true,
+  "env": {
+    "browser": true,
+    "es2021": true
+  },
+  "parserOptions": {
+    "ecmaVersion": 2021,
+    "sourceType": "script"
+  },
+  "rules": {
+    "no-restricted-globals": [
+      "error",
+      "self",
+      "name",
+      "event",
+      "status",
+      "top",
+      "parent",
+      "length"
+    ],
+    "no-undef": "error"
+  },
+  "globals": {
+    "THREE": "readonly",
+    "RR": "readonly",
+    "firebase": "readonly",
+    "Peer": "readonly",
+    "RACE_TRACKS": "readonly",
+    "RACE_ARENAS": "readonly",
+    "module": "readonly",
+    "globalThis": "readonly"
+  }
+}

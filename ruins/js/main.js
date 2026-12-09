@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v398', items: ['賽車加上 3、2、1、開始！起跑倒數與提示音，倒數時大家都不能動；每日獎勵不再在遊戲中途跳出來'] };
+const UPD = { v: 'v399', items: ['賽車結算顯示名次（第幾名、共幾台）與每條賽道的個人最佳紀錄；修正賽車起跑朝向資料沒送出的錯誤'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1802,6 +1802,7 @@ function raceTracksRender() {
     const b = mk('button', 'raceTrk' + (k === sel ? ' on' : ''), null); b.type = 'button';
     if (k < 0) { const d = mk('div', 'raceTrkRnd', '?'); b.appendChild(d); } else b.appendChild(raceTrackThumb(k));
     b.appendChild(mk('span', null, k < 0 ? '隨機' : W.MAPS[W.arenaIdx(k)].name));
+    if (k >= 0) { const bt = parseFloat(ls('rr_raceBest_' + W.arenaIdx(k))); if (bt > 0) b.appendChild(mk('small', 'raceTrkBest', '最佳 ' + bt.toFixed(1) + ' 秒')); }
     b.addEventListener('click', function () { lsSet('rr_raceMap', String(k)); raceTracksRender(); });
     box.appendChild(b);
   }
@@ -3600,7 +3601,15 @@ function showResult(e) {
   if (e.why === 'race') {   // 賽車：完賽看用時，成績上傳排行榜（圈數榜、完賽時間榜）；雙人房只看誰先到
     const duelRace = !solo && !!(e.rr && e.rr.id), rw = duelRace ? e.rr.id === S.myId : !!e.win;
     $('resTitle').textContent = rw ? '完賽！' : duelRace ? '對手先到終點' : '比賽失敗';
-    $('resText').textContent = rw && e.rr ? '用時 ' + e.rr.time.toFixed(1) + ' 秒（' + e.rr.laps + ' 圈）。' : duelRace ? e.rr.name + ' 先完賽了。' : '中途被淘汰。';
+    let rtxt = rw && e.rr ? '用時 ' + e.rr.time.toFixed(1) + ' 秒（' + e.rr.laps + ' 圈）。' : duelRace ? e.rr.name + ' 先完賽了。' : '中途被淘汰。';
+    if (rw && e.rr && e.rr.n > 1) rtxt = '第 ' + e.rr.rank + ' 名（共 ' + e.rr.n + ' 台）・' + rtxt;
+    // 每條賽道記住個人最佳時間（存在這台裝置上）
+    if (rw && e.rr && e.rr.map != null) {
+      const key = 'rr_raceBest_' + e.rr.map, old = parseFloat(ls(key));
+      if (!(old > 0) || e.rr.time < old) { lsSet(key, String(e.rr.time)); rtxt += old > 0 ? '　新紀錄！（舊紀錄 ' + old.toFixed(1) + ' 秒）' : '　這條賽道的第一筆紀錄！'; }
+      else rtxt += '　個人最佳 ' + old.toFixed(1) + ' 秒';
+    }
+    $('resText').textContent = rtxt;
     if (solo && e.win && e.rr && RR.Cloud && RR.Cloud.ready()) { RR.Cloud.submit('race', e.rr.laps); RR.Cloud.submit('racet', 99999 - Math.floor(e.rr.time * 10)); }
   }
   const st = $('resStats'); st.textContent = '';
