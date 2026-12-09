@@ -20,3 +20,5 @@ jobs:
         run: npx -y eslint@8 --no-eslintrc -c ruins/.eslintrc.json ruins/js/*.js
       - name: 賽車模擬測試（跑完 3 圈要有名次結果）
         run: node ruins/test/race.test.js
+      - name: 主模式冒煙測試（回收、清剿、死守、大逃殺各跑 60 秒）
+        run: node ruins/test/modes.test.js
