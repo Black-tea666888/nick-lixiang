@@ -419,7 +419,19 @@ function raceRespawn(full) {
 }
 /* 賽車操控（卡丁車）：油門加減速、方向盤轉向；按住「漂移」（Shift）過彎會甩尾並累積氣，放開時依氣量噴射加速 */
 const RACE_VMAX = 11;
+// 起跑倒數：畫面中央大字 3、2、1、開始！，每秒一聲提示音；倒數期間車子不能動
+let raceCdLast = null;
+function raceCountdown(t) {
+  let el = document.getElementById('raceCd');
+  if (!el) { el = document.createElement('div'); el.id = 'raceCd'; el.className = 'hide'; document.getElementById('hud').appendChild(el); }
+  const n = t < 0 ? Math.ceil(-t) : (t < 0.9 ? 0 : -1);
+  if (n === raceCdLast) return; raceCdLast = n;
+  if (n < 0) { el.classList.add('hide'); return; }
+  el.textContent = n > 0 ? String(n) : '開始！'; el.classList.remove('hide', 'pop'); void el.offsetWidth; el.classList.add('pop');
+  Sfx.tone(n > 0 ? 520 : 1040, n > 0 ? 0.14 : 0.35, 'square', 0.12);
+}
 function raceDrive(f, steer, dt, driftKey) {
+  if (view.raceT != null && view.raceT < 0) { f = 0; steer = 0; driftKey = false; }
   if (me.spd == null) me.spd = 0;
   if (me.boostT == null) me.boostT = 0;
   if (me.pauseT > 0) { me.pauseT -= dt; me.spd = 0; if (me.pauseT <= 0) raceRespawn(true); return; }   // 爆炸後停 3 秒
@@ -3150,7 +3162,7 @@ RR.Game = {
     $('hud').classList.toggle('hide', !active);
     if (!active) {
       view.mode = 'coop';   // 離開對局：賽車 HUD（氮氣、復位、車況、道具）跟著收起來
-      ['raceNitro', 'raceReset', 'raceStat', 'raceUse', 'raceHud'].forEach(function (id) { const el = document.getElementById(id); if (el) el.classList.add('hide'); });
+      view.raceT = null; raceCdLast = null; ['raceNitro', 'raceReset', 'raceStat', 'raceUse', 'raceHud', 'raceCd'].forEach(function (id) { const el = document.getElementById(id); if (el) el.classList.add('hide'); });
       if (miniInPlay) closeMini();
       releaseTouch(); Sfx.drone(false);
       try { if (document.exitPointerLock) document.exitPointerLock(); } catch (e) {}
@@ -3243,7 +3255,8 @@ RR.Game = {
     if (s.race) {   // 賽車 HUD：圈數與時間
       const mineR = s.race[2].filter(function (x) { return x[0] === myId; })[0] || [myId, 0, 0];
       const hud = document.getElementById('raceHud');
-      if (hud) { hud.classList.remove('hide'); const tt = mineR[2] || s.race[0]; hud.textContent = (mineR[3] && mineR[4] > 1 ? '第 ' + mineR[3] + ' 名 / ' + mineR[4] + '　' : '') + '第 ' + Math.min(mineR[1] + 1, s.race[1]) + ' / ' + s.race[1] + ' 圈　' + tt.toFixed(1) + ' 秒'; }
+      view.raceT = s.race[0]; raceCountdown(s.race[0]);
+      if (hud) { hud.classList.remove('hide'); const tt = Math.max(0, mineR[2] || s.race[0]); hud.textContent = (mineR[3] && mineR[4] > 1 ? '第 ' + mineR[3] + ' 名 / ' + mineR[4] + '　' : '') + '第 ' + Math.min(mineR[1] + 1, s.race[1]) + ' / ' + s.race[1] + ' 圈　' + tt.toFixed(1) + ' 秒'; }
     } else { const hud0 = document.getElementById('raceHud'); if (hud0) hud0.classList.add('hide'); }
     if (view.mode === 'td') syncTowers(s.tw);
     if (s.veh) {

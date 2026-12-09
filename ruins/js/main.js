@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v397', items: ['手機賽車只留搖桿與甩尾鍵，不再出現開槍、技能等主玩法按鈕；橫式提示改在畫面上方，不擋按鈕'] };
+const UPD = { v: 'v398', items: ['賽車加上 3、2、1、開始！起跑倒數與提示音，倒數時大家都不能動；每日獎勵不再在遊戲中途跳出來'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3254,7 +3254,7 @@ function seenText(t) {
 }
 function anyModalOpen() { return Array.prototype.some.call(document.querySelectorAll('.modal'), function (m) { return !m.classList.contains('hide'); }); }
 function dailyLogin() {
-  if (anyModalOpen()) { setTimeout(dailyLogin, 800); return; }   // 等其他視窗都關掉再發每日獎勵
+  if (anyModalOpen() || document.body.classList.contains('playing')) { setTimeout(dailyLogin, 1500); return; }   // 等其他視窗都關掉、也不在遊戲中，再發每日獎勵
   const p = prog(), td = dayStr(0);
   if (p.login && p.login.d === td) return;
   const streak = p.login && p.login.d === dayStr(-1) ? (p.login.s | 0) + 1 : 1, gift = 20 + 10 * Math.min(streak - 1, 6);
