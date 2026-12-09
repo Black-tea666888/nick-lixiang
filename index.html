@@ -61,6 +61,7 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;height:6
 .upd:empty{display:none}.m-only{display:none!important}
 .links a{color:var(--mute);padding:8px 12px;border-radius:8px;transition:color .2s,background .2s}
 .links a:hover,.links a.active{color:var(--text);background:rgba(255,255,255,.05)}
+[data-theme="light"] .links a:hover,[data-theme="light"] .links a.active{background:rgba(15,23,42,.06)}
 .lang{border:1px solid var(--line);background:none;color:var(--text);padding:7px 12px;border-radius:8px;cursor:pointer;font:inherit;font-size:13px;margin-left:8px}
 .lang:hover{border-color:var(--accent)}
 .burger{display:none;background:none;border:0;color:var(--text);cursor:pointer;width:40px;height:40px}
@@ -980,7 +981,7 @@ addEventListener("keydown",e=>{if(e.key==="Escape"&&nav.classList.contains("open
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.12});
 document.querySelectorAll(".reveal").forEach((el,i)=>{el.style.transitionDelay=(i%4)*70+"ms";io.observe(el)});
 const links=[...document.querySelectorAll(".links a[href^='#']")];
-const so=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle("active",a.getAttribute("href")==="#"+e.target.id))}),{rootMargin:"-45% 0px -50% 0px"});
+const so=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>{const on=a.getAttribute("href")==="#"+e.target.id;a.classList.toggle("active",on);on?a.setAttribute("aria-current","true"):a.removeAttribute("aria-current")})}),{rootMargin:"-45% 0px -50% 0px"});
 document.querySelectorAll("section[id]").forEach(s=>so.observe(s));
 document.querySelectorAll(".card").forEach(c=>c.addEventListener("pointermove",e=>{const r=c.getBoundingClientRect();c.style.setProperty("--mx",e.clientX-r.left+"px");c.style.setProperty("--my",e.clientY-r.top+"px")}));
 document.getElementById("copyMail").onclick=async e=>{const d=cur==="en"?en:zh;try{await navigator.clipboard.writeText("lixiangsu6@gmail.com");e.target.textContent=d.cpd}catch(_){e.target.textContent="lixiangsu6@gmail.com"}setTimeout(()=>e.target.textContent=d.cp,1600)};
@@ -1143,7 +1144,9 @@ document.querySelectorAll("#form input:not([type=hidden]):not([name=bot-field]),
 function showUpd(){const e=document.getElementById("upd");if(!e||!window.__upd)return;const d=new Date(window.__upd),y=d.getFullYear(),m=d.getMonth()+1,dd=d.getDate();e.textContent=(cur==="en"?en:zh).upd_l+" "+(cur==="en"?d.toLocaleDateString("en",{year:"numeric",month:"short",day:"numeric"}):`${y}/${m}/${dd}`)}
 document.addEventListener("keydown",e=>{if(e.key==="/"&&!e.target.closest("input,textarea,select,[contenteditable]")&&!e.metaKey&&!e.ctrlKey&&!e.altKey){const f=document.getElementById("askFab"),bx=document.getElementById("askBox");if(f&&bx&&bx.hidden){e.preventDefault();f.click()}}});
 (function hstats(){const cards=[...document.querySelectorAll("#pgrid .card")];document.getElementById("stP").textContent=cards.length;document.getElementById("stL").textContent=cards.filter(c=>[...c.querySelectorAll("a.more")].some(a=>/github\.io/.test(a.href))).length;
-  fetch("https://api.github.com/users/Black-tea666888").then(r=>r.ok?r.json():Promise.reject()).then(u=>{if(u.public_repos)document.getElementById("stR").textContent=u.public_repos}).catch(()=>{const li=document.getElementById("stR").parentElement;li.remove()})})();
+  const up=(el,n)=>{if(matchMedia("(prefers-reduced-motion: reduce)").matches){el.textContent=n;return}const t0=performance.now(),D=900;const iv=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/D);el.textContent=Math.round(n*(1-Math.pow(1-k,3)));if(k>=1)clearInterval(iv)},30)};
+  ["stP","stL"].forEach(id=>{const e=document.getElementById(id);up(e,+e.textContent)});
+  fetch("https://api.github.com/users/Black-tea666888").then(r=>r.ok?r.json():Promise.reject()).then(u=>{if(u.public_repos)up(document.getElementById("stR"),u.public_repos)}).catch(()=>{const li=document.getElementById("stR").parentElement;li.remove()})})();
 (function extras(){
   const btns=[...document.querySelectorAll(".pfilter button")],cards=[...document.querySelectorAll("#pgrid .card")];
   btns.forEach(b=>b.onclick=()=>{btns.forEach(x=>{x.classList.toggle("on",x===b);x.setAttribute("aria-pressed",x===b)});const f=b.dataset.f;cards.forEach(c=>{const show=f==="all"||c.dataset.cat.split(" ").includes(f);c.classList.toggle("hide",!show);if(show){c.classList.remove("pop");void c.offsetWidth;c.classList.add("pop");c.classList.add("in")}})});
