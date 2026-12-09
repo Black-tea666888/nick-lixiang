@@ -1766,3 +1766,4 @@ p.note[id$="Code"]:empty, p.note[id$="NetNote"]:empty, p.note[id$="DuelNote"]:em
 #raceCd.pop { animation: raceCdPop .9s ease-out; }
 @keyframes raceCdPop { 0% { transform: translate(-50%, -50%) scale(1.8); opacity: 0; } 20% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(.9); opacity: .85; } }
 @media (prefers-reduced-motion: reduce) { #raceCd.pop { animation: none; } }
+.raceTrkBest { font-size: 11px; font-weight: 800; color: #6b4a1e; }

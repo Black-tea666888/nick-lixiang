@@ -643,7 +643,8 @@ Sim.prototype.startDay = function (day) {
 };
 Sim.prototype.dayInfo = function () {
   const spawns = {};
-  this.players.forEach(function (p) { spawns[p.id] = self.mode === 'race' ? [p.x, p.z, p.yaw] : [p.x, p.z]; });
+  const isRace = this.mode === 'race';
+  this.players.forEach(function (p) { spawns[p.id] = isRace ? [p.x, p.z, p.yaw] : [p.x, p.z]; });
   return { t: 'day', map: this.map, mode: this.mode, base: this.baseStyle, day: this.day, quota: this.quota, time: this.time, monsters: this.monsters.length,
     items: this.items.map(function (i) { return [i.x, i.z, i.kind, i.value]; }), traps: this.traps || [], spawns: spawns, weather: this.weather || 0, zone: this.zone ? [this.zone.x, this.zone.z, this.zone.r0] : null };
 };
@@ -1472,7 +1473,7 @@ Sim.prototype._stepRace = function (dt, alive) {
     if (Math.hypot(p.x - cp[0], p.z - cp[1]) < 2.6) {
       if (rc.next === 0) {
         rc.lap++; self.events.push({ t: 'lap', id: p.id, lap: rc.lap, time: R.t });
-        if (rc.lap >= R.laps) { rc.fin = R.t; if (self.phase === 'play') { self.raceRes = { time: R.t, laps: R.laps, id: p.id, name: p.name }; self._end(true, 'race'); } return; }
+        if (rc.lap >= R.laps) { rc.fin = R.t; if (self.phase === 'play') { { const rk = self._raceRanks(); self.raceRes = { time: R.t, laps: R.laps, id: p.id, name: p.name, rank: rk[p.id] || 1, n: rk._n || 1, map: self.map }; } self._end(true, 'race'); } return; }
       }
       rc.next = (rc.next + 1) % N;
     }
