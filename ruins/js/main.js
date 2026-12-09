@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v403', items: ['賽車速度感：視野隨車速變寬、加速時畫面周圍出現速度線、甩尾時後輪冒煙'] };
+const UPD = { v: 'v404', items: ['彈珠台畫面升級：機台漸層背景、金屬釘子（球碰到會閃）、鍍鉻彈珠加光尾、大獎袋金色'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -2087,6 +2087,7 @@ function pcNew() {
 }
 // 拖曳瞄準：從發射點往想去的方向拉，距離就是力道，放開發射
 let pcAim = null, pcDragging = false;
+let pcPinFx = null;
 function pcPointer(ev) { const P = RR.Pachinko, cv = $('pcCanvas'), r = cv.getBoundingClientRect(); return { x: (ev.clientX - r.left) * P.W / r.width, y: (ev.clientY - r.top) * P.H / r.height }; }
 function pcAimAt(p) {
   const P = RR.Pachinko, dx = p.x - P.W / 2, dy = p.y - 14;
@@ -2144,18 +2145,31 @@ function pcDraw() {
   if (online) pcSyncOnline();
   const an = online ? pcA : pcS;
   ctx.clearRect(0, 0, P.W, P.H);
-  ctx.fillStyle = '#1b2a3a'; ctx.fillRect(0, 0, P.W, P.H);
-  // 袋子
-  const pw = P.W / P.PAYOUT.length;
+  // 機台背景：深藍漸層＋四周暗角
+  { const g = ctx.createLinearGradient(0, 0, 0, P.H); g.addColorStop(0, '#22385a'); g.addColorStop(1, '#0f1a2a'); ctx.fillStyle = g; ctx.fillRect(0, 0, P.W, P.H);
+    const v = ctx.createRadialGradient(P.W / 2, P.H / 2, P.W * 0.2, P.W / 2, P.H / 2, P.W * 0.85); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.45)'); ctx.fillStyle = v; ctx.fillRect(0, 0, P.W, P.H); }
+  // 袋子：中間大獎袋金色，其餘依獎勵深淺
+  const pw = P.W / P.PAYOUT.length, pmax = Math.max.apply(null, P.PAYOUT);
   P.PAYOUT.forEach(function (v, i) {
-    ctx.fillStyle = i === 2 ? 'rgba(255,210,58,.35)' : 'rgba(255,255,255,.08)';
-    ctx.fillRect(i * pw + 2, P.H - 36, pw - 4, 34);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+    const big = v === pmax, x0 = i * pw + 2, gg = ctx.createLinearGradient(0, P.H - 36, 0, P.H);
+    gg.addColorStop(0, big ? 'rgba(255,214,90,.75)' : 'rgba(120,170,230,' + (0.18 + v / pmax * 0.3).toFixed(2) + ')'); gg.addColorStop(1, big ? 'rgba(200,140,20,.75)' : 'rgba(40,70,120,.5)');
+    ctx.fillStyle = gg; ctx.fillRect(x0, P.H - 36, pw - 4, 34);
+    ctx.strokeStyle = big ? '#ffe28a' : 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.5; ctx.strokeRect(x0 + 0.5, P.H - 35.5, pw - 5, 33);
+    ctx.fillStyle = big ? '#3a2400' : '#fff'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(v + '顆', i * pw + pw / 2, P.H - 14);
   });
-  // 釘子
-  ctx.fillStyle = '#c9d6e3';
-  P.pins().forEach(function (p) { ctx.beginPath(); ctx.arc(p.x, p.y, P.PIN_R, 0, Math.PI * 2); ctx.fill(); });
+  // 釘子：金屬質感（亮點＋陰影），球碰到時閃一下
+  const ballNow = an.path ? an.path[an.idx] : null;
+  if (!pcPinFx) pcPinFx = {};
+  P.pins().forEach(function (p, k) {
+    if (ballNow && Math.hypot(ballNow.x - p.x, ballNow.y - p.y) < P.PIN_R + P.BALL_R + 1.5) pcPinFx[k] = 1;
+    const f = pcPinFx[k] || 0;
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(p.x + 1, p.y + 1.5, P.PIN_R, 0, Math.PI * 2); ctx.fill();
+    if (f > 0) { ctx.fillStyle = 'rgba(255,226,122,' + (f * 0.5).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(p.x, p.y, P.PIN_R + 5 * f, 0, Math.PI * 2); ctx.fill(); pcPinFx[k] = Math.max(0, f - 0.06); }
+    const pg = ctx.createRadialGradient(p.x - P.PIN_R * 0.4, p.y - P.PIN_R * 0.4, 0.5, p.x, p.y, P.PIN_R);
+    pg.addColorStop(0, '#ffffff'); pg.addColorStop(0.5, f > 0 ? '#ffe28a' : '#c9d6e3'); pg.addColorStop(1, f > 0 ? '#c8961e' : '#6f8296');
+    ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(p.x, p.y, P.PIN_R, 0, Math.PI * 2); ctx.fill();
+  });
   // 發射軌跡提示：角度線
   if (!an.path && pcAim) {
     const L = 40 + pcAim.power * 200;
@@ -2164,7 +2178,14 @@ function pcDraw() {
     ctx.fillStyle = 'rgba(255,210,58,.95)'; ctx.beginPath(); ctx.arc(P.W / 2, 14, 6, 0, Math.PI * 2); ctx.fill();
   }
   // 球
-  if (an.path) { const q = an.path[an.idx]; ctx.fillStyle = '#ffd23a'; ctx.beginPath(); ctx.arc(q.x, q.y, P.BALL_R, 0, Math.PI * 2); ctx.fill(); }
+  if (an.path) {
+    const q = an.path[an.idx];
+    // 光尾：最近幾個位置畫成漸淡的圓
+    for (let t = 6; t >= 1; t--) { const o = an.path[Math.max(0, an.idx - t * 2)]; ctx.fillStyle = 'rgba(255,226,122,' + (0.05 * (7 - t)).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(o.x, o.y, P.BALL_R * (1 - t * 0.08), 0, Math.PI * 2); ctx.fill(); }
+    const bg = ctx.createRadialGradient(q.x - P.BALL_R * 0.4, q.y - P.BALL_R * 0.4, 0.5, q.x, q.y, P.BALL_R);
+    bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.35, '#ffe9a0'); bg.addColorStop(1, '#c58a12');
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(q.x, q.y, P.BALL_R, 0, Math.PI * 2); ctx.fill();
+  }
   // 落袋特效
   const fx = an.fx;
   if (fx && fx.t > 0) {
