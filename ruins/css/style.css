@@ -1940,3 +1940,4 @@ p.note[id$="Code"]:empty, p.note[id$="NetNote"]:empty, p.note[id$="DuelNote"]:em
 .gmCell.ghost::after { content: ""; position: absolute; left: 6%; top: 6%; width: 88%; height: 88%; border-radius: 50%; opacity: .55; outline: 2px dashed #ffd23a; outline-offset: 1px; z-index: 1; }
 .gmCell.ghost.gb::after { background: #1a1a1a; }
 .gmCell.ghost.gw::after { background: #f4f1ea; }
+@media (orientation: landscape) and (max-height: 520px) { #scrPlat .duoNet, #scrMarble .duoNet { right: 108px; top: 4px; } #scrPlat .dwTop, #scrMarble .dwTop { position: relative; z-index: 4; } }
