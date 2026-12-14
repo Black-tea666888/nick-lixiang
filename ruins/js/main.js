@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v412', items: ['單人模式看教學、開選單或切到背景時，時間與怪物會暫停'] };
+const UPD = { v: 'v413', items: ['休閒大廳中間改成遊戲預覽卡；橫向時一頁六款遊戲全部看得到'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -2851,6 +2851,16 @@ function mjPass() { if (mjTurn !== 'ron') return; mjYouDraw(); }
 
 const HUB_CATS = { main: ['coop', 'solo', 'hunt', 'td', 'br'], casual: ['ar', 'card', 'race', 'chess', 'xq', 'rummi', 'gomoku', 'bj', 'g2048', 'orb', 'mj', 'c4', 'flight', 'pachi', 'kangle', 'plat', 'marble'] };
 let hubCat = null;
+// 休閒大廳中間的預覽卡：選中遊戲的圖示放大＋名稱，底色依遊戲類型
+const CAS_COL = { ar: '#2b6f5f', card: '#5a2b6f', race: '#8a2b2b', chess: '#3a3f46', xq: '#7a3a1e', rummi: '#2b4f8a', gomoku: '#6b5a2b', bj: '#1f5a3a', g2048: '#8a6a1e', orb: '#5a2b8a', mj: '#1f5a4a', c4: '#2b3f8a', flight: '#2b6a8a', pachi: '#8a2b5a', kangle: '#5a3a1e', plat: '#2b7a3a', marble: '#3a2b8a' };
+function casPrevSet(m) {
+  const pv = $('casPrev'); if (!pv) return;
+  const card = document.querySelector('#modeStrip .mcard[data-mode="' + m + '"]'), ic = card && card.querySelector('svg');
+  pv.textContent = ''; pv.style.setProperty('--cp', CAS_COL[m] || '#2b4f8a');
+  const box = document.createElement('i'); if (ic) box.appendChild(ic.cloneNode(true)); pv.appendChild(box);
+  const t = document.createElement('b'); t.textContent = LOBBY_MODE[m] || ''; pv.appendChild(t);
+  pv.classList.remove('pop'); void pv.offsetWidth; pv.classList.add('pop');
+}
 function hubEnter(cat) { hubCat = cat; if (HUB_CATS[cat].indexOf(selMode()) < 0) lsSet('rr_mode', HUB_CATS[cat][0]); show('scrMenu'); refreshLobby(); }
 // 大廳：選模式（卡片只選取）、開始鍵顯示模式與地圖、中間的角色
 const LOBBY_MODE = { bj: '21點', g2048: '方塊合併', orb: '轉珠', mj: '麻將', coop: '組隊回收', solo: '單人拾荒', hunt: '清剿行動', td: '死守回收車', br: '廢墟生存戰', ar: 'AR 實境', card: '怪物卡牌', race: '賽車', chess: '國際象棋', xq: '中國象棋', rummi: '德國麻將', gomoku: '五子棋', c4: '四子連珠', flight: '飛行棋', pachi: '彈珠台', kangle: '康樂球', plat: '跳關', marble: '彈珠' };
@@ -2951,6 +2961,7 @@ function refreshLobby() {
   $('optChip').classList.toggle('hide', m !== 'coop');
   $('casHelp').classList.add('hide');   // 玩法說明直接顯示在下方，不用再點按鈕
   { const ci = $('casInline'); ci.classList.toggle('hide', hubCat !== 'casual');
+    if (hubCat === 'casual') casPrevSet(m);
     if (hubCat === 'casual') { ci.textContent = ''; const t = document.createElement('b'); t.textContent = LOBBY_MODE[m]; const d = document.createElement('span'); d.textContent = CAS_HELP[m] || '這個模式的說明還沒寫好。'; ci.appendChild(t); ci.appendChild(d); } }
   $('roomOpen').classList.add('hide');   // 休閒模式不放多人房（兩人對弈在各自頁面建房） $('optName').textContent = recText();
   $('startMode').textContent = LOBBY_MODE[m] + (m === 'coop' ? '：建立房間' : '');
