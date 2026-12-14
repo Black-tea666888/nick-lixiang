@@ -22,7 +22,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="廢墟回收隊">
 <style>html:not(.css) body{visibility:hidden}</style>
-<link rel="stylesheet" href="css/style.css?v=419" onload="document.documentElement.classList.add('css')">
+<link rel="stylesheet" href="css/style.css?v=420" onload="document.documentElement.classList.add('css')">
 <script>setTimeout(function(){document.documentElement.classList.add('css')},4000)</script>
 </head>
 <body>
@@ -445,8 +445,8 @@
       <button class="btn" id="mjNew" type="button">重新開始</button>
     </header>
     <div class="duoNet"><button class="btn" id="mjDuelHost" type="button">建立雙人房間</button><div class="row join"><input id="mjDuelJoinCode" type="text" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="房間代碼"><button class="btn primary" id="mjDuelJoin" type="button">加入</button></div><p class="note" id="mjDuelCode"></p><p class="note" id="mjDuelNote"></p><p class="chessStatus" id="mjDuelState"></p></div>
-    <p class="chessStatus" id="mjCpu" aria-live="polite"></p>
-    <p class="chessStatus" id="mjDiscards"></p>
+    <div class="mjCpu" id="mjCpu"></div>
+    <div class="mjRiverBox" id="mjDiscards"></div>
     <div class="mjHand" id="mjHand"></div>
     <p class="chessStatus" id="mjStatus" aria-live="polite"></p>
     <div class="col mjAct"><button class="btn primary hide" id="mjRon" type="button">胡</button><button class="btn hide" id="mjPass" type="button">過</button></div>
@@ -982,34 +982,34 @@
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/firebase-app-compat.js"></script>
 <script src="vendor/firebase-auth-compat.js"></script>
-<script src="js/config.js?v=419"></script>
-<script src="js/race_tracks.js?v=419"></script>
-<script src="js/race_arenas.js?v=419"></script>
-<script src="js/sim.js?v=419"></script>
-<script src="js/audio.js?v=419"></script>
-<script src="js/auth.js?v=419"></script>
-<script src="js/cloud.js?v=419"></script>
-<script src="js/net.js?v=419"></script>
-<script src="js/game.js?v=419"></script>
-<script src="js/minigames.js?v=419"></script>
-<script src="js/ar.js?v=419"></script>
-<script src="js/padnav.js?v=419"></script>
-<script src="js/cards.js?v=419"></script>
-<script src="js/chess.js?v=419"></script>
-<script src="js/chess_art.js?v=419"></script>
-<script src="js/xiangqi.js?v=419"></script>
-<script src="js/rummi.js?v=419"></script>
-<script src="js/gomoku.js?v=419"></script>
-<script src="js/blackjack.js?v=419"></script>
-<script src="js/g2048.js?v=419"></script>
-<script src="js/orb.js?v=419"></script>
-<script src="js/mahjong.js?v=419"></script>
-<script src="js/connect4.js?v=419"></script>
-<script src="js/flight.js?v=419"></script>
-<script src="js/pachinko.js?v=419"></script>
-<script src="js/carrom.js?v=419"></script>
-<script src="js/platform.js?v=419"></script>
-<script src="js/marble.js?v=419"></script>
-<script src="js/main.js?v=419"></script>
+<script src="js/config.js?v=420"></script>
+<script src="js/race_tracks.js?v=420"></script>
+<script src="js/race_arenas.js?v=420"></script>
+<script src="js/sim.js?v=420"></script>
+<script src="js/audio.js?v=420"></script>
+<script src="js/auth.js?v=420"></script>
+<script src="js/cloud.js?v=420"></script>
+<script src="js/net.js?v=420"></script>
+<script src="js/game.js?v=420"></script>
+<script src="js/minigames.js?v=420"></script>
+<script src="js/ar.js?v=420"></script>
+<script src="js/padnav.js?v=420"></script>
+<script src="js/cards.js?v=420"></script>
+<script src="js/chess.js?v=420"></script>
+<script src="js/chess_art.js?v=420"></script>
+<script src="js/xiangqi.js?v=420"></script>
+<script src="js/rummi.js?v=420"></script>
+<script src="js/gomoku.js?v=420"></script>
+<script src="js/blackjack.js?v=420"></script>
+<script src="js/g2048.js?v=420"></script>
+<script src="js/orb.js?v=420"></script>
+<script src="js/mahjong.js?v=420"></script>
+<script src="js/connect4.js?v=420"></script>
+<script src="js/flight.js?v=420"></script>
+<script src="js/pachinko.js?v=420"></script>
+<script src="js/carrom.js?v=420"></script>
+<script src="js/platform.js?v=420"></script>
+<script src="js/marble.js?v=420"></script>
+<script src="js/main.js?v=420"></script>
 </body>
 </html>

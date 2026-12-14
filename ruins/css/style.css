@@ -1882,3 +1882,33 @@ p.note[id$="Code"]:empty, p.note[id$="NetNote"]:empty, p.note[id$="DuelNote"]:em
   #scrRummi #rummiHand { position: absolute; right: 0; bottom: 0; width: 62vw; height: 128px; gap: 4px; margin: 0; overflow-y: auto; align-content: flex-start; }
   #scrRummi .ccEmpty, #scrRummi .dwTitle small { display: none; }
 }
+/* 麻將桌：電腦牌背、牌河、剛摸的牌、選牌 */
+.mjCpu { display: flex; align-items: center; gap: 10px; margin: 8px auto 4px; max-width: 600px; font-size: 13px; color: var(--chalk); }
+.mjCpuLbl, .mjWall { white-space: nowrap; font-weight: 700; }
+.mjWall { padding: 2px 8px; border: 2px solid #111417; border-radius: 4px; background: rgba(17,20,23,.5); font-variant-numeric: tabular-nums; }
+.mjBacks { flex: 1; display: flex; min-width: 0; }
+.mjBacks span { flex: 0 1 16px; min-width: 6px; height: 24px; margin-right: -2px; border: 1.5px solid #0e3a2c; border-radius: 3px; background: linear-gradient(#2f8a62, #1f6a4a); box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); }
+.mjBacks.think span { animation: mjThink 1.2s ease-in-out infinite; }
+.mjBacks.think span:nth-child(3n+2) { animation-delay: .15s; } .mjBacks.think span:nth-child(3n) { animation-delay: .3s; }
+@keyframes mjThink { 50% { transform: translateY(-3px); } }
+.mjRiverBox { max-width: 600px; margin: 4px auto; min-height: 30px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--chalk-2, #a9b0b6); text-align: center; }
+.mjRiver { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; padding: 4px 6px; border-radius: 6px; background: rgba(17,40,32,.55); border: 2px solid #111417; min-height: 30px; }
+.mjRiver b { font-size: 11px; color: var(--chalk); margin-right: 4px; flex: none; }
+.mjMini { width: 22px; height: 30px; padding: 1px; box-sizing: border-box; background: #fbf8ef; border: 1.5px solid #1b1e21; border-bottom-width: 3px; border-radius: 3px; display: block; }
+.mjMini svg { display: block; width: 100%; height: 100%; }
+.mjMini.last { outline: 2px solid var(--haz); outline-offset: 1px; }
+.mjMini.mjNew { animation: mjNew .35s ease-out; }
+.mjTile { transition: transform .12s ease-out, box-shadow .12s ease-out; }
+.mjTile.fresh { margin-left: 10px; box-shadow: 0 0 0 2px var(--haz); }
+.mjTile.sel { transform: translateY(-12px); box-shadow: 0 0 0 3px var(--haz), 0 8px 0 rgba(0,0,0,.25); }
+@media (prefers-reduced-motion: reduce) { .mjBacks.think span, .mjMini.mjNew { animation: none; } }
+.mjRiverBox, .mjCpu { width: 100%; box-sizing: border-box; align-self: stretch; }
+.mjRiverBox, .mjCpu { flex-shrink: 0; }
+@media (orientation: landscape) and (max-height: 520px) {
+  #scrMj .cc { position: relative; max-width: none; width: 100%; box-sizing: border-box; padding-right: calc(56vw + 14px); }
+  #scrMj #mjHand { position: absolute; top: 0; right: 0; width: 56vw; max-width: none; margin: 0; box-sizing: border-box; gap: 4px; padding: 10px 8px; }
+  #scrMj .mjTile { min-width: 46px; width: 46px; height: 64px; border-bottom-width: 4px; }
+  #scrMj .mjTile.fresh { margin-left: 6px; }
+  #scrMj .mjTile.sel { transform: translateY(-8px); }
+  #scrMj .mjMini { width: 18px; height: 25px; }
+}
