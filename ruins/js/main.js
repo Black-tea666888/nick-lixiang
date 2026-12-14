@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v414', items: ['國際象棋棋子放大更好認；跳關、彈珠改用夜色底；跳關直版按鈕變大、方向鍵移到左手'] };
+const UPD = { v: 'v415', items: ['21點牌桌有空位框、桌面規則印字與點數徽章，按鈕加大；長標題不再被截掉'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1525,17 +1525,25 @@ function bjCardEl(c, hidden) {
   return el;
 }
 let bjPrev = { d: 0, p: 0, play: false };
+function bjLabel(who, v) {
+  const b = mk('b', null, who);
+  if (v !== '') { const i = mk('i', 'bjVal' + (v > 21 ? ' bust' : v === 21 ? ' bj' : ''), String(v)); b.appendChild(i); }
+  return b;
+}
 function bjDraw() {
   const B = RR.BJ, s = bjS, t = $('bjTable'), playing = s.phase === 'play';
   t.textContent = '';
   // 只有新發的牌播放發牌動畫；莊家暗牌在這一局結束時翻開
   const fromD = s.dealer.length < bjPrev.d ? 0 : bjPrev.d, fromP = s.player.length < bjPrev.p ? 0 : bjPrev.p;
   const flipD = bjPrev.play && !playing;
-  const dRow = mk('div', 'bjRow', null); dRow.appendChild(mk('b', null, '莊家 ' + (playing ? '' : B.value(s.dealer))));
+  const dRow = mk('div', 'bjRow', null); dRow.appendChild(bjLabel('莊家', playing || !s.dealer.length ? '' : B.value(s.dealer)));
   s.dealer.forEach(function (c, i) { const el = bjCardEl(c, playing && i === 1); if (i >= fromD) el.classList.add('bjIn'); if (flipD && i === 1) el.classList.add('bjFlip'); dRow.appendChild(el); });
+  if (!s.dealer.length) for (let i = 0; i < 2; i++) dRow.appendChild(mk('span', 'bjSlot', null));
   t.appendChild(dRow);
-  const pRow = mk('div', 'bjRow', null); pRow.appendChild(mk('b', null, '你 ' + (s.player.length ? B.value(s.player) : '')));
+  t.appendChild(mk('div', 'bjFelt', '莊家 17 點以上停牌　·　超過 21 點爆牌'));
+  const pRow = mk('div', 'bjRow', null); pRow.appendChild(bjLabel('你', s.player.length ? B.value(s.player) : ''));
   s.player.forEach(function (c, i) { const el = bjCardEl(c, false); if (i >= fromP) el.classList.add('bjIn'); pRow.appendChild(el); });
+  if (!s.player.length) for (let i = 0; i < 2; i++) pRow.appendChild(mk('span', 'bjSlot', null));
   t.appendChild(pRow);
   bjPrev = { d: s.dealer.length, p: s.player.length, play: playing };
   $('bjStatus').textContent = s.msg + '　戰績：勝 ' + s.w + ' / 負 ' + s.l + ' / 平 ' + s.t;

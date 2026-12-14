@@ -1837,3 +1837,15 @@ p.note[id$="Code"]:empty, p.note[id$="NetNote"]:empty, p.note[id$="DuelNote"]:em
 /* 跳關直版：四顆按鈕撐滿整列（原本被置中縮成 42px 寬） */
 @media (orientation: portrait) { .platHost > .platPad { align-self: stretch; } .platPad button { min-height: 72px; font-size: 26px; } }
 @media (orientation: portrait) { .platPad [data-k="left"] { order: 1; } .platPad [data-k="right"] { order: 2; } .platPad [data-k="dash"] { order: 3; } .platPad [data-k="jump"] { order: 4; } }
+/* 21點牌桌（v415）：空位虛線框、桌面印字、點數徽章 */
+#bjTable .bjRow { min-height: 124px; align-content: flex-start; }
+.bjSlot { width: 66px; height: 94px; border: 2px dashed rgba(244,236,216,.35); border-radius: 7px; }
+.bjFelt { text-align: center; font-size: 12px; font-weight: 800; letter-spacing: .12em; color: rgba(244,236,216,.55); border-top: 2px solid rgba(244,236,216,.18); border-bottom: 2px solid rgba(244,236,216,.18); padding: 6px 0; }
+#bjTable .bjRow > b { display: flex; align-items: center; gap: 8px; }
+.bjVal { font-style: normal; min-width: 30px; padding: 1px 8px; border-radius: 99px; background: #f4ecd8; color: #1b1b1b; font-size: 15px; text-align: center; box-shadow: 0 2px 0 rgba(0,0,0,.35); text-shadow: none; }
+.bjVal.bust { background: #d8342c; color: #fff; }
+.bjVal.bj { background: #f5c400; }
+.bjBar { display: flex; gap: 10px; width: min(92vw, 420px); margin: 8px auto 14px; }
+.bjBar .btn { flex: 1; min-height: 56px; font-size: 19px; }
+.bjBar .btn:disabled { opacity: .45; }
+.dwTitle small { font-size: .62em; font-weight: 800; opacity: .8; margin-left: 2px; }
