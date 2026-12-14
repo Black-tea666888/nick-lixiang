@@ -991,7 +991,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){typing++;
 const spot=document.getElementById("spot"),hdr=document.getElementById("top");
 hdr.addEventListener("pointermove",e=>{const r=hdr.getBoundingClientRect();spot.style.setProperty("--sx",e.clientX-r.left+"px");spot.style.setProperty("--sy",e.clientY-r.top+"px")});
 document.querySelectorAll(".tile").forEach(c=>c.addEventListener("pointermove",e=>{const r=c.getBoundingClientRect();c.style.setProperty("--mx",e.clientX-r.left+"px");c.style.setProperty("--my",e.clientY-r.top+"px")}));
-(function heroFx(){const c=document.getElementById("heroFx"),hdr=document.getElementById("top");if(!c)return;const x=c.getContext("2d");let W,H,dpr,P=[],mx=-9999,my=-9999,vis=true,raf,ev=null,cap=LOWFX?1:1.5,slowFx=LOWFX,fn=0,ft=0,lt=0,lh=0;
+(function heroFx(){const c=document.getElementById("heroFx"),hdr=document.getElementById("top");if(!c)return;const x=c.getContext("2d");let W,H,dpr,P=[],mx=-9999,my=-9999,vis=true,raf=0,toId=0,ev=null,cap=LOWFX?1:1.5,slowFx=LOWFX,fn=0,ft=0,lt=0,lh=0;
   const red=matchMedia("(prefers-reduced-motion: reduce)").matches;
   const col=()=>document.documentElement.dataset.theme==="light"?["15,118,110","79,70,229"]:["94,234,212","129,140,248"];
   function size(){dpr=Math.min(devicePixelRatio,cap);W=hdr.clientWidth;H=hdr.clientHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);const n=Math.round(Math.min(slowFx?(LOWFX?36:70):140,W*H/(LOWFX?18000:9000)));P=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,z:Math.random()*0.9+0.1,vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25}))}
@@ -1010,10 +1010,10 @@ document.querySelectorAll(".tile").forEach(c=>c.addEventListener("pointermove",e
     for(let k=0;k<NB;k++){const z=(k+.5)/NB;
       x.fillStyle=`rgba(${a},${.25+z*.6})`;x.fill(dots[0][k]);x.fillStyle=`rgba(${b},${.25+z*.6})`;x.fill(dots[1][k]);
       x.strokeStyle=`rgba(${a},${z*.18})`;x.stroke(lines[k]);if(mx>0){x.strokeStyle=`rgba(${b},${z*.35})`;x.stroke(ptr[k])}}
-    if(vis&&!red)raf=slowFx?setTimeout(()=>requestAnimationFrame(draw),33):requestAnimationFrame(draw)}
+    if(vis&&!red){if(slowFx)toId=setTimeout(()=>{toId=0;raf=requestAnimationFrame(draw)},33);else raf=requestAnimationFrame(draw)}}
   hdr.addEventListener("pointermove",e=>{ev=e;if(red)draw()});hdr.addEventListener("pointerleave",()=>{ev=null;mx=my=-9999});
   new ResizeObserver(()=>{size();if(red)draw()}).observe(hdr);size();
-  new IntersectionObserver(es=>{vis=es[0].isIntersecting;cancelAnimationFrame(raf);clearTimeout(raf);lt=0;if(vis)draw()}).observe(hdr);
+  new IntersectionObserver(es=>{vis=es[0].isIntersecting;if(raf)cancelAnimationFrame(raf);if(toId)clearTimeout(toId);raf=toId=0;lt=0;if(vis)draw()}).observe(hdr);
   document.getElementById("theme").addEventListener("click",()=>{if(red)draw()});draw()})();
 (function sectionFx(){
   if(LOWFX){document.querySelectorAll(".sfx").forEach(c=>c.remove());return}
