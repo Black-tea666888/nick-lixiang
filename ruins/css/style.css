@@ -1991,3 +1991,24 @@ body.hudMenuOn #aim { visibility: hidden; }
   #scrBj .bjBar .btn { min-height: 48px; font-size: 17px; }
 }
 @media (orientation: landscape) and (max-height: 520px) { .dwTitle small { display: none; } }
+/* 結算：獎勵標籤＋金色星星依序跳出 */
+#resGain.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; background: none; padding: 0; margin: 6px 0 10px; }
+#resGain .gch { display: inline-flex; align-items: baseline; gap: 4px; padding: 4px 10px; font-size: 14px; font-weight: 900; color: var(--ink); background: var(--haz); border: 2px solid var(--ink); border-radius: 999px; box-shadow: 0 2px 0 var(--ink); animation: gchIn .3s ease-out backwards; }
+#resGain .gch small { font-size: 11px; font-weight: 700; opacity: .75; }
+#resGain .gch.hl { background: #fff3c4; }
+#resGain .gch:nth-child(2) { animation-delay: .06s; } #resGain .gch:nth-child(3) { animation-delay: .12s; } #resGain .gch:nth-child(4) { animation-delay: .18s; } #resGain .gch:nth-child(n+5) { animation-delay: .24s; }
+@keyframes gchIn { from { opacity: 0; transform: translateY(6px) scale(.9); } }
+#resStars span { display: inline-block; color: #f5c400; -webkit-text-stroke: 1.5px var(--ink); text-shadow: 2px 2px 0 var(--ink); animation: starPop .45s cubic-bezier(.2,1.6,.4,1) backwards; }
+#resStars span:nth-child(2) { animation-delay: .18s; } #resStars span:nth-child(3) { animation-delay: .36s; }
+@keyframes starPop { from { opacity: 0; transform: scale(.2) rotate(-30deg); } }
+@media (prefers-reduced-motion: reduce) { #resGain .gch, #resStars span { animation: none; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  #scrResult .panel { padding-top: 12px; padding-bottom: 10px; }
+  #scrResult h1 { font-size: 24px; margin: 0; }
+  #resStars { font-size: 26px; min-height: 30px; margin: 0 0 2px; }
+  #resText { font-size: 13px; margin: 2px 0; }
+  #resGain.chips { gap: 4px; margin: 4px 0 6px; }
+  #resGain .gch { font-size: 12px; padding: 2px 8px; }
+  #scrResult .col { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; }
+  #scrResult .col .btn { flex: 1 1 200px; min-height: 42px; }
+}
