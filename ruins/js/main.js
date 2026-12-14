@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v420', items: ['麻將桌升級：電腦牌背與牌堆數、雙方牌河改成小牌面（最新一張亮框）、剛摸的牌標亮；手機點一下先抬起、再點一次才打出，避免誤觸；橫向改左右兩欄'] };
+const UPD = { v: 'v421', items: ['主畫面新增「最近玩過」：最近開過的 4 個模式一點直接開始；世界頻道離線提示文字修正'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -56,7 +56,7 @@ new MutationObserver(function (list) { list.forEach(function (m) { m.addedNodes.
 document.addEventListener('DOMContentLoaded', function () { fancyAll(); }); fancyAll();
 function lsSet(k, v) { const same = ls(k) === String(v); try { localStorage.setItem(k, v); } catch (e) {} if (!same && RR.Cloud) RR.Cloud.localChanged(k); }
 let showMapName = function () {};
-function show(id) { const tgt = $(id), wasHid = tgt && tgt.classList.contains('hide'); SCREENS.forEach(function (s) { $(s).classList.toggle('hide', s !== id); }); if (wasHid) scrAnim(tgt); $('mailBtn').classList.toggle('hide', id !== 'scrHub'); $('hardReset').classList.toggle('hide', id !== 'scrLogin' && id !== 'scrHub'); bannerHide(); const rh = document.getElementById('raceHud'); if (rh) rh.classList.add('hide'); if (id === 'scrHub') { hubCounts(); hubMe(); hubMeWatch(); } }
+function show(id) { const tgt = $(id), wasHid = tgt && tgt.classList.contains('hide'); SCREENS.forEach(function (s) { $(s).classList.toggle('hide', s !== id); }); if (wasHid) scrAnim(tgt); $('mailBtn').classList.toggle('hide', id !== 'scrHub'); $('hardReset').classList.toggle('hide', id !== 'scrLogin' && id !== 'scrHub'); bannerHide(); const rh = document.getElementById('raceHud'); if (rh) rh.classList.add('hide'); if (id === 'scrHub') { hubCounts(); hubMe(); hubMeWatch(); hubRecentDraw(); } }
 /** 回到大廳：先離開所有休閒模式的在玩紀錄，再更新卡片上的人數 */
 function pres(m, on) { if (RR.Cloud) RR.Cloud.presence(m, on); }
 function scrAnim(el) {
@@ -512,7 +512,7 @@ function marketOpen() {
   show('scrMarket'); mkCoins(); mkSetTab(mkTab);
   mkFillSelect();
   const C = RR.Cloud;
-  if (!C || !C.ready()) { $('wcLog').textContent = ''; $('wcLog').appendChild(mk('p', 'ccEmpty', '交易所要先登入（Google、Apple、LINE、Facebook 或訪客）並連上網路。')); $('mkList').textContent = ''; $('mkList').appendChild(mk('p', 'ccEmpty', '交易所要先登入並連上網路才能看掛單。')); tmNote('快速組隊要先登入並連上網路。'); return; }
+  if (!C || !C.ready()) { $('wcLog').textContent = ''; $('wcLog').appendChild(mk('p', 'ccEmpty', '世界頻道要先登入（Google、Apple、LINE、Facebook 或訪客）並連上網路。')); $('mkList').textContent = ''; $('mkList').appendChild(mk('p', 'ccEmpty', '交易所要先登入並連上網路才能看掛單。')); tmNote('快速組隊要先登入並連上網路。'); return; }
   if (wcOff) wcOff(); if (mkOff) mkOff();
   wcOff = C.worldChat(function (err, rows) { if (err) { mtoast(C.message(err), 'warn'); return; } wcRows = rows; wcDraw(); });
   mkOff = C.marketWatch(function (err, rows) { if (err) { mtoast(C.message(err), 'warn'); return; } mkRows = rows; mkDraw(); });
@@ -2888,6 +2888,22 @@ function casPrevSet(m) {
   const t = document.createElement('b'); t.textContent = LOBBY_MODE[m] || ''; pv.appendChild(t);
   pv.classList.remove('pop'); void pv.offsetWidth; pv.classList.add('pop');
 }
+// 主畫面「最近玩過」：記住最近 4 個從大廳開始的模式，一點就直接開
+function recentGet() { try { const a = JSON.parse(ls('rr_recent') || '[]'); return Array.isArray(a) ? a.filter(function (m) { return LOBBY_MODE[m]; }) : []; } catch (e) { return []; } }
+function recentAdd(m) { const a = recentGet().filter(function (x) { return x !== m; }); a.unshift(m); lsSet('rr_recent', JSON.stringify(a.slice(0, 4))); }
+function hubRecentDraw() {
+  const box = $('hubRecent'), row = $('hubRecentRow'); if (!box) return;
+  const a = recentGet(); box.classList.toggle('hide', !a.length); row.textContent = '';
+  a.forEach(function (m) {
+    const card = $('modeStrip').querySelector('.mcard[data-mode="' + m + '"]'), ic = card && card.querySelector('svg');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'hrChip'; b.style.setProperty('--cp', CAS_COL[m] || ({ coop: '#7a5f12', solo: '#3a4a5a', hunt: '#7a2b2b', td: '#2b4a7a', br: '#5a3a2b' })[m] || '#3a3f46');
+    const i = document.createElement('i'); if (ic) i.appendChild(ic.cloneNode(true)); b.appendChild(i);
+    const t = document.createElement('span'); t.textContent = LOBBY_MODE[m]; b.appendChild(t);
+    b.setAttribute('aria-label', '再玩一次：' + LOBBY_MODE[m]);
+    b.addEventListener('click', function () { const cat = HUB_CATS.main.indexOf(m) >= 0 ? 'main' : 'casual'; lsSet('rr_mode', m); hubEnter(cat); $('goBtn').click(); });
+    row.appendChild(b);
+  });
+}
 function hubEnter(cat) { hubCat = cat; if (HUB_CATS[cat].indexOf(selMode()) < 0) lsSet('rr_mode', HUB_CATS[cat][0]); show('scrMenu'); refreshLobby(); }
 // 大廳：選模式（卡片只選取）、開始鍵顯示模式與地圖、中間的角色
 const LOBBY_MODE = { bj: '21點', g2048: '方塊合併', orb: '轉珠', mj: '麻將', coop: '組隊回收', solo: '單人拾荒', hunt: '清剿行動', td: '死守回收車', br: '廢墟生存戰', ar: 'AR 實境', card: '怪物卡牌', race: '賽車', chess: '國際象棋', xq: '中國象棋', rummi: '德國麻將', gomoku: '五子棋', c4: '四子連珠', flight: '飛行棋', pachi: '彈珠台', kangle: '康樂球', plat: '跳關', marble: '彈珠' };
@@ -3816,7 +3832,7 @@ function bind() {
   $('hubMain').addEventListener('click', function () { hubEnter('main'); });
   $('hubCas').addEventListener('click', function () { hubEnter('casual'); });
   $('lbHub').addEventListener('click', function () { show('scrHub'); });
-  $('goBtn').addEventListener('click', function () { const b = $('modeStrip').querySelector('[data-mode="' + selMode() + '"]'); if (b) $(b.dataset.go).click(); });
+  $('goBtn').addEventListener('click', function () { const m = selMode(), b = $('modeStrip').querySelector('[data-mode="' + m + '"]'); recentAdd(m); if (b) $(b.dataset.go).click(); });
   $('mapChip').addEventListener('click', function () { if (selMode() === 'card') { cardOptsOpen(); return; } if (selMode() === 'race') { raceTracksRender(); $('raceOpts').classList.remove('hide'); return; } renderMapGrid(); show('scrMap'); });
   $('coOk').addEventListener('click', function () { $('cardOpts').classList.add('hide'); refreshLobby(); });
   $('cardOpen').addEventListener('click', function () { if (duel.on && duel.g === 'card') duelLeave(); show('scrCard'); RR.Cards.start(cardOpts()); });
