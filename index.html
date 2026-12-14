@@ -1126,19 +1126,19 @@ let fi=Math.floor(Math.random()*8);const factEl=document.getElementById("fact");
 const showFact=()=>factEl.textContent=FACTS[cur][fi];showFact();
 document.getElementById("factBtn").onclick=()=>{fi=(fi+1+Math.floor(Math.random()*6))%8;showFact()};
 let issOk=true;
-function iss(){fetch("https://api.wheretheiss.at/v1/satellites/25544").then(r=>r.ok?r.json():Promise.reject()).then(d=>{issOk=true;document.getElementById("issDot").classList.remove("off");const en=cur==="en";
+let issFails=0,issTick=0;function iss(){const ac=window.AbortController?new AbortController():null;const to=setTimeout(()=>ac&&ac.abort(),4500);fetch("https://api.wheretheiss.at/v1/satellites/25544",ac?{signal:ac.signal}:{}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{clearTimeout(to);issOk=true;issFails=0;document.getElementById("issDot").classList.remove("off");const en=cur==="en";
   document.getElementById("issLat").textContent=Math.abs(d.latitude).toFixed(2)+"° "+(d.latitude>=0?"N":"S");
   document.getElementById("issLon").textContent=Math.abs(d.longitude).toFixed(2)+"° "+(d.longitude>=0?"E":"W");
   document.getElementById("issAlt").textContent=Math.round(d.altitude)+" km";
   document.getElementById("issVel").textContent=Math.round(d.velocity).toLocaleString()+" km/h";
-  document.getElementById("issNote").textContent=(en?en_:zh).iss_note}).catch(()=>{issOk=false;issFallback()})}
+  document.getElementById("issNote").textContent=(en?en_:zh).iss_note}).catch(()=>{clearTimeout(to);issOk=false;issFails++;issFallback()})}
 function issFallback(){const d=cur==="en"?en_:zh,$=id=>document.getElementById(id);$("issDot").classList.add("off");$("issTitle").textContent=d.iss_t2;
   $("issLatL").textContent=d.iss_per;$("issLat").textContent=cur==="en"?"≈ 92 min":"≈ 92 分鐘";
   $("issLonL").textContent=d.iss_day;$("issLon").textContent=cur==="en"?"≈ 16 times":"≈ 16 圈";
   $("issAltL").textContent=d.iss_avgalt;$("issAlt").textContent="≈ 400 km";
   $("issVelL").textContent=d.iss_avgvel;$("issVel").textContent="≈ 28,000 km/h";$("issNote").textContent=d.iss_fail}
 const en_=en;
-const spaceIO=new IntersectionObserver(es=>{if(es[0].isIntersecting){iss();if(!window._issT)window._issT=setInterval(()=>{if(!document.hidden)iss()},5000)}else{clearInterval(window._issT);window._issT=null}});
+const spaceIO=new IntersectionObserver(es=>{if(es[0].isIntersecting){iss();if(!window._issT)window._issT=setInterval(()=>{issTick++;if(!document.hidden&&(issFails<3||issTick%12===0))iss()},5000)}else{clearInterval(window._issT);window._issT=null}});
 spaceIO.observe(document.getElementById("space"));
 const vd=document.getElementById("vdlg"),vp=document.getElementById("vPlayer");
 document.querySelectorAll(".vthumb").forEach(b=>b.onclick=()=>{const d=cur==="en"?en:zh;document.getElementById("vTitle").textContent=d[b.dataset.title]||"";vp.src=b.dataset.video;vp.poster=b.querySelector("img").src;vd.showModal?vd.showModal():vd.setAttribute("open","");vp.play().catch(()=>{})});
