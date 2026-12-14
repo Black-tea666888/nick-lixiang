@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>Lixiang Nick Studio</title>
 <meta name="description" content="我是 Lixiang Nick，在台灣學資訊工程，喜歡做 Android App、Firebase 雲端和網頁。這裡是我的作品與介紹。">
 <meta name="theme-color" content="#0b0d12">
@@ -459,7 +459,7 @@ main section>.wrap,main section>.space-hero{position:relative;z-index:1}
 .ask-f input{flex:1;padding:11px 13px;font-size:15px}
 .ask-f button{width:44px;border:0;border-radius:10px;background:var(--accent);color:#06221d;cursor:pointer;font-size:16px}
 .dots::after{content:"…";animation:blink 1s steps(1) infinite}
-@media(max-width:480px){.ask{right:12px;bottom:76px}.ask-fab{right:12px;bottom:12px}}
+@media(max-width:480px){.ask{left:8px;right:8px;width:auto;bottom:calc(8px + env(safe-area-inset-bottom));max-height:calc(100dvh - 90px)}.ask-fab{right:12px;bottom:calc(12px + env(safe-area-inset-bottom))}body.askopen #askFab,body.askopen .totop{opacity:0;pointer-events:none}}
 
 /* faq */
 .faq{max-width:760px}
@@ -1093,7 +1093,7 @@ document.querySelectorAll("dialog.case").forEach(d=>{d.addEventListener("close",
   ids.forEach((id,i)=>{const d=document.getElementById(id);if(!d)return;const inner=d.querySelector(".case-in");const nav=document.createElement("div");nav.className="cnav";const pv=ids[(i-1+ids.length)%ids.length],nx=ids[(i+1)%ids.length];
     nav.innerHTML=`<button type="button" data-go="${pv}"><small data-i18n="cn_prev">上一個</small><span>← ${T(pv)}</span></button><button type="button" data-go="${nx}"><small data-i18n="cn_next">下一個</small><span>${T(nx)} →</span></button>`;inner.appendChild(nav);
     nav.querySelectorAll("button").forEach(b=>b.onclick=()=>{d.close();openCase(b.dataset.go)});
-    d.addEventListener("keydown",e=>{if(e.target.closest("input,textarea"))return;if(e.key==="ArrowRight")nav.lastChild.click();else if(e.key==="ArrowLeft")nav.firstChild.click()})});
+    d.addEventListener("keydown",e=>{if(e.target.closest("input,textarea"))return;if(e.key==="ArrowRight")nav.lastChild.click();else if(e.key==="ArrowLeft")nav.firstChild.click()});let sx=0,sy=0;d.addEventListener("touchstart",e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY},{passive:true});d.addEventListener("touchend",e=>{const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>80&&Math.abs(dy)<60){(dx<0?nav.lastChild:nav.firstChild).click()}},{passive:true})});
   if(cur==="en")document.querySelectorAll(".cnav [data-i18n]").forEach(e=>{const v=en[e.dataset.i18n];if(v)e.textContent=v})})();
 const fromHash=()=>{const h=decodeURIComponent(location.hash.slice(1));if(/^case/.test(h))openCase(h);else if(/^space\/[a-z]+$/.test(h)){const id=h.split("/")[1],b=document.querySelector(`.psel[data-p="${id}"]`);if(b){document.getElementById("space").scrollIntoView();const t=setInterval(()=>{if(window.__space3d){clearInterval(t);b.click()}},300);setTimeout(()=>clearInterval(t),15000)}}};
 addEventListener("hashchange",fromHash);fromHash();
@@ -1239,7 +1239,7 @@ document.addEventListener("keydown",e=>{if(e.key==="/"&&!e.target.closest("input
 })();
 (function ask(){const fab=document.getElementById("askFab"),box=document.getElementById("askBox"),log=document.getElementById("askLog"),f=document.getElementById("askForm"),inp=document.getElementById("askIn");let hist=[];try{hist=JSON.parse(sessionStorage.getItem("askHist")||"[]")}catch(e){}let busy=false;
   const D=()=>cur==="en"?en:zh;
-  const open=o=>{box.hidden=!o;fab.setAttribute("aria-expanded",o);if(o)inp.focus()};
+  const open=o=>{box.hidden=!o;fab.setAttribute("aria-expanded",o);document.body.classList.toggle("askopen",o);if(o&&!matchMedia("(pointer:coarse)").matches)inp.focus()};
   fab.onclick=()=>open(box.hidden);document.getElementById("askX").onclick=()=>open(false);
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!box.hidden)open(false)});
   const esc2=t=>t.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
