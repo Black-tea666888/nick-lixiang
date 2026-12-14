@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v419', items: ['德國麻將：對手與牌庫改成精簡座位卡（張數大字、輪到誰會亮框閃燈）；手機橫向改左右兩欄，桌面與手牌不用捲動'] };
+const UPD = { v: 'v420', items: ['麻將桌升級：電腦牌背與牌堆數、雙方牌河改成小牌面（最新一張亮框）、剛摸的牌標亮；手機點一下先抬起、再點一次才打出，避免誤觸；橫向改左右兩欄'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -2783,7 +2783,7 @@ function orbPointer(e) {
 function orbBindUp() { orbDrag = null; }
 
 /* 麻將（對電腦）：畫面與流程，規則在 mahjong.js。mjTurn：you 出牌、cpu 電腦回合、ron 可胡或過、end 結束 */
-let mjS = null, mjTurn = 'you', mjTimer = null;
+let mjS = null, mjTurn = 'you', mjTimer = null, mjSel = -1;
 let mjPrevD = 0, mjLastMsg = '';
 /* 重新觸發一次 CSS 動畫 */
 function fxRestart(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
@@ -2803,17 +2803,36 @@ function mjDraw() {
   s.hand.you.sort(function (a, b) { return a - b; });
   s.score = s.over && s.winner === 'you' ? 1 : 0; s.win = s.over && s.winner === 'you'; s.time = s.turns; s.done = !!s.over;
   const hd = document.getElementById('mjHand'); hd.innerHTML = '';
+  // 剛摸進來的牌：排序後標出來（同值取最後一張）
+  let fresh = -1;
+  if (mjTurn === 'you' && !s.over && s.drawn && s.drawn.who === 'you') fresh = s.hand.you.lastIndexOf(s.drawn.tile);
+  if (mjSel >= s.hand.you.length || mjTurn !== 'you') mjSel = -1;
   s.hand.you.forEach(function (t, i) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'mjTile';
-    b.innerHTML = mjFace(t); b.setAttribute('aria-label', M.tileName(t)); b.title = M.tileName(t); b.disabled = mjTurn !== 'you' || s.over;
-    b.addEventListener('click', function () { mjPlay(i); });
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'mjTile' + (i === fresh ? ' fresh' : '') + (i === mjSel ? ' sel' : '');
+    b.innerHTML = mjFace(t); b.setAttribute('aria-label', M.tileName(t) + (i === mjSel ? '（再點一次打出）' : '')); b.title = M.tileName(t); b.disabled = mjTurn !== 'you' || s.over;
+    b.addEventListener('click', function () { if (mjSel === i || matchMedia('(hover: hover) and (pointer: fine)').matches) { mjSel = -1; mjPlay(i); } else { mjSel = i; mjDraw(); } });
     hd.appendChild(b);
   });
-  document.getElementById('mjCpu').textContent = '電腦手牌 ' + s.hand.cpu.length + ' 張　牌堆剩 ' + s.wall.length + ' 張';
-  const dEl = document.getElementById('mjDiscards');
-  dEl.textContent = s.discards.length
-    ? '最近打出：' + s.discards.slice(-12).map(M.tileName).join('、') : '尚無人打牌';
-  if (s.discards.length !== mjPrevD) { mjPrevD = s.discards.length; fxRestart(dEl, 'mjNew'); }
+  // 電腦手牌背面與牌堆
+  const cp = document.getElementById('mjCpu'); cp.textContent = '';
+  const cpN = document.createElement('span'); cpN.className = 'mjCpuLbl'; cpN.textContent = '電腦 ' + s.hand.cpu.length + ' 張'; cp.appendChild(cpN);
+  const backs = document.createElement('i'); backs.className = 'mjBacks' + (mjTurn === 'cpu' ? ' think' : '');
+  for (let k = 0; k < s.hand.cpu.length; k++) backs.appendChild(document.createElement('span'));
+  cp.appendChild(backs);
+  const wl = document.createElement('span'); wl.className = 'mjWall'; wl.textContent = '牌堆 ' + s.wall.length; cp.appendChild(wl);
+  // 牌河：雙方打出的牌（小牌面），最新一張亮框
+  const dEl = document.getElementById('mjDiscards'); dEl.textContent = '';
+  if (!s.discards.length) dEl.textContent = '尚無人打牌';
+  else ['cpu', 'you'].forEach(function (w) {
+    const row = document.createElement('div'); row.className = 'mjRiver ' + w;
+    const lb = document.createElement('b'); lb.textContent = w === 'cpu' ? '電腦' : '你'; row.appendChild(lb);
+    s.discards.forEach(function (t, k) {
+      if ((s.who && s.who[k]) !== w && !(!s.who && w === 'you')) return;
+      const m = document.createElement('i'); m.className = 'mjMini' + (k === s.discards.length - 1 ? ' last' : ''); m.innerHTML = mjFace(t); m.title = M.tileName(t); row.appendChild(m);
+    });
+    dEl.appendChild(row);
+  });
+  if (s.discards.length !== mjPrevD) { mjPrevD = s.discards.length; const lt = dEl.querySelector('.mjMini.last'); if (lt) fxRestart(lt, 'mjNew'); }
   document.getElementById('mjStatus').textContent = mjTurn === 'you' ? '請出一張牌'
     : mjTurn === 'cpu' ? '電腦思考中…' : mjTurn === 'ron' ? '電腦打出 ' + M.tileName(s.last.tile) + '，要胡嗎？' : '';
   document.getElementById('mjRon').classList.toggle('hide', mjTurn !== 'ron');

@@ -55,7 +55,7 @@
     const wall = newWall(seed == null ? null : mulberry(seed));
     const you = [], cpu = [];
     for (let i = 0; i < HAND; i++) { you.push(wall.pop()); cpu.push(wall.pop()); }
-    const s = { wall, hand: { you, cpu }, discards: [], last: null, over: false, winner: null, draw: false, turns: 1 };
+    const s = { wall, hand: { you, cpu }, discards: [], who: [], last: null, over: false, winner: null, draw: false, turns: 1 };
     drawTile(s, 'you');
     if (winning(you)) { s.over = true; s.winner = 'you'; }
     return s;
@@ -64,13 +64,13 @@
   // 摸一張；牌堆空了回傳 null
   function drawTile(s, who) {
     if (s.wall.length === 0) { s.over = true; s.draw = true; return null; }
-    const t = s.wall.pop(); s.hand[who].push(t); return t;
+    const t = s.wall.pop(); s.hand[who].push(t); s.drawn = { who, tile: t }; return t;
   }
 
   // 出一張（idx 為手牌索引）；回傳出的牌
   function discard(s, who, idx) {
     const t = s.hand[who].splice(idx, 1)[0];
-    s.discards.push(t); s.last = { tile: t, who };
+    s.discards.push(t); (s.who || (s.who = [])).push(who); s.last = { tile: t, who };
     return t;
   }
 
@@ -84,7 +84,7 @@
   function ron(s) {
     const other = s.last.who === 'you' ? 'cpu' : 'you';
     s.hand[other].push(s.last.tile);
-    s.discards.pop(); s.last = null;
+    s.discards.pop(); if (s.who) s.who.pop(); s.last = null;
     s.over = true; s.winner = other;
   }
 
