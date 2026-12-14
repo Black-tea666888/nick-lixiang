@@ -75,6 +75,13 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;height:6
 .cmdk-foot{display:flex;gap:14px;padding:9px 16px;border-top:1px solid var(--line);font-size:11.5px;color:var(--mute)}.cmdk-foot kbd{font-family:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px;margin-right:4px}.cmdk-foot b{font-weight:500}
 @media(hover:none){.kbtn kbd,.cmdk-foot,.cmdk-in kbd{display:none}}
 @media(max-width:860px){.kbtn{margin:0;padding:10px 12px}}
+.sdots{position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:60;display:flex;flex-direction:column;gap:12px;list-style:none;margin:0;padding:10px 6px;border-radius:999px;transition:opacity .3s}
+.sdots a{position:relative;display:block;width:9px;height:9px;border-radius:50%;background:var(--line);transition:background .25s,transform .25s}
+.sdots a:hover,.sdots a.on{background:var(--accent);transform:scale(1.35)}
+.sdots a span{position:absolute;right:20px;top:50%;transform:translateY(-50%) translateX(6px);white-space:nowrap;font-size:12px;color:var(--text);background:var(--solid);border:1px solid var(--line);padding:4px 9px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.sdots a:hover span,.sdots a:focus-visible span{opacity:1;transform:translateY(-50%)}
+.sdots.dim{opacity:0;pointer-events:none}
+@media(max-width:1180px),(pointer:coarse){.sdots{display:none}}
 .ntools{display:contents}
 .hstats{display:flex;flex-wrap:wrap;gap:10px 28px;list-style:none;margin:30px 0 0;padding:0}.hstats li{display:flex;align-items:baseline;gap:6px;color:var(--mute);font-size:14px}.hstats b{font-family:"Space Grotesk","SG Fallback",system-ui,sans-serif;font-size:26px;color:var(--text);font-variant-numeric:tabular-nums}.upd{margin-left:10px}.upd::before{content:"· ";}
 .upd:empty{display:none}.m-only{display:none!important}
@@ -792,6 +799,7 @@ footer a:hover{color:var(--text)}
 </div></section>
 </main>
 
+<ul class="sdots dim" id="sdots" aria-label="Sections"></ul>
 <div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="Search"><div class="cmdk-box"><div class="cmdk-in"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="cmdIn" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="cmdList" aria-autocomplete="list"><kbd>Esc</kbd></div><ul class="cmdk-list" id="cmdList" role="listbox"></ul><div class="cmdk-foot"><span><kbd>↑↓</kbd><b id="ckNav"></b></span><span><kbd>↵</kbd><b id="ckOpen"></b></span><span><kbd>Esc</kbd><b id="ckClose"></b></span></div></div></div>
 <button class="totop" id="toTop" type="button" aria-label="Back to top"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <button class="ask-fab" id="askFab" type="button" aria-expanded="false" aria-controls="askBox"><span aria-hidden="true">✦</span> <span data-i18n="ask_fab">問問 Lixiang</span></button>
@@ -1208,6 +1216,13 @@ document.addEventListener("keydown",e=>{if(e.key==="/"&&!e.target.closest("input
   document.getElementById("cmdBtn").addEventListener("click",()=>{if(document.querySelector("nav.open"))document.getElementById("burger").click();open()});
   document.addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&!e.altKey&&(e.key==="k"||e.key==="K")){e.preventDefault();box.classList.contains("open")?close():open()}});
   if(!/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent))document.querySelectorAll(".kbtn kbd").forEach(k=>k.textContent="Ctrl K")})();
+(function sdots(){const ul=document.getElementById("sdots");if(!ul)return;const secs=[document.getElementById("top"),...document.querySelectorAll("section[id]")].filter(Boolean);
+  const label=sec=>{if(sec.id==="top")return cur==="en"?"Home":"首頁";const a=document.querySelector(`.links a[href="#${sec.id}"]`);const h=sec.querySelector("h2");return (a&&a.textContent.trim())||(h&&h.textContent.trim())||sec.id};
+  const paint=()=>{ul.innerHTML=secs.map(sec=>`<li><a href="#${sec.id}" data-s="${sec.id}"><span>${label(sec)}</span></a></li>`).join("")};paint();
+  let curId="";const mark=()=>ul.querySelectorAll("a").forEach(a=>{const on=a.dataset.s===curId;a.classList.toggle("on",on);on?a.setAttribute("aria-current","true"):a.removeAttribute("aria-current")});
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){curId=e.target.id;mark()}}),{rootMargin:"-45% 0px -50% 0px"});secs.forEach(sec=>io.observe(sec));
+  let tk=false;addEventListener("scroll",()=>{if(tk)return;tk=true;requestAnimationFrame(()=>{ul.classList.toggle("dim",scrollY<innerHeight*.6||document.getElementById("space").getBoundingClientRect().top<innerHeight*.5&&document.getElementById("space").getBoundingClientRect().bottom>innerHeight*.5);tk=false})},{passive:true});
+  const lb=document.getElementById("lang");if(lb)lb.addEventListener("click",()=>{paint();mark()})})();
 (function extras(){
   const btns=[...document.querySelectorAll(".pfilter button")],cards=[...document.querySelectorAll("#pgrid .card")];
   btns.forEach(b=>b.onclick=()=>{btns.forEach(x=>{x.classList.toggle("on",x===b);x.setAttribute("aria-pressed",x===b)});const f=b.dataset.f;cards.forEach(c=>{const show=f==="all"||c.dataset.cat.split(" ").includes(f);c.classList.toggle("hide",!show);if(show){c.classList.remove("pop");void c.offsetWidth;c.classList.add("pop");c.classList.add("in")}})});
