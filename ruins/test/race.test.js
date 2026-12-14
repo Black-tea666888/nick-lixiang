@@ -12,6 +12,7 @@ const info = S.startDay(1);
 assert.strictEqual(S.phase, 'play');
 assert.ok(info.spawns.me && info.spawns.me.length === 3, '起跑資訊要帶朝向');
 assert.ok(S.race.t < 0, '要有起跑倒數');
+assert.ok(!S.boardPos && !S.trophy, '賽道上不能放圈圈叉叉桌與獎盃');
 const p = S.player('me'); let end = null;
 for (let guard = 0; guard < 500 && S.phase === 'play'; guard++) {
   const cp = S.race.cps[p.rc.next]; p.x = cp[0]; p.z = cp[1];

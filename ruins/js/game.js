@@ -3267,8 +3267,10 @@ RR.Game = {
     if (!s.tr && trophyMesh) { scene.remove(trophyMesh); trophyMesh = null; }
     if (s.bp && !boardMesh) {
       boardMesh = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.9, 2.4), litMat({ color: 0x6b4a2b }));
-      boardMesh.position.set(s.bp[0], 0.45, s.bp[1]); scene.add(boardMesh);
+      scene.add(boardMesh);
     }
+    if (s.bp) boardMesh.position.set(s.bp[0], 0.45, s.bp[1]);   // 換地圖時跟著移位
+    else if (boardMesh) { scene.remove(boardMesh); boardMesh = null; }   // 賽車沒有這張桌子
     if (s.bp && s.tt) view.bp = s.bp;
     if (s.tt) view.tt = s.tt;
     else view.tt = null;

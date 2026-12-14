@@ -596,7 +596,8 @@ Sim.prototype.startDay = function (day) {
     const p = center(mcell[0], mcell[1]);
     this.monsters.push({ statue: day >= 4 && i % 2 === 1, x: p[0], z: p[1], rot: 0, state: 'wander', path: null, goal: null, lost: 0, repath: 0, cool: 0, target: null, hp: monStats(this.upg).hp, maxHp: monStats(this.upg).hp, sh: monStats(this.upg).sh, shMax: monStats(this.upg).sh, shT: 0, dead: 0 });
   }
-  if (hunt || br) this.trophy = null;
+  if (hunt || br || this.mode === 'race') this.trophy = null;
+  if (this.mode === 'race') this.boardPos = null;   // 賽道上不放圈圈叉叉桌（會擋路）
   this.chaseSpeed = Math.min(3.9 + 0.1 * (day - 1), 4.9);   // 跑步（9）一定甩得掉；走路（4.2）在後期甩不掉
   this.wanderSpeed = Math.min(2.1 + 0.05 * (day - 1), 2.8);
   if (this.mode === 'coop') { const sp = DIFF_SPD[this.diff] || 1; this.chaseSpeed *= sp; this.wanderSpeed *= sp; }   // 困難怪物跑得快一點
