@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v418', items: ['角色模型瘦身：從 2.1MB 降到 0.8MB，首次進入更快，畫面不變'] };
+const UPD = { v: 'v419', items: ['德國麻將：對手與牌庫改成精簡座位卡（張數大字、輪到誰會亮框閃燈）；手機橫向改左右兩欄，桌面與手牌不用捲動'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -2591,14 +2591,13 @@ function rmDraw() {
   const mine = rmS.turn === 0 && !rmS.over && !rmBusy;
   // 電腦的牌（背面）與能抽的牌庫：只顯示張數，不露出牌面
   const foe = $('rummiFoe'), ff = document.createDocumentFragment();
-  for (let i = 1; i < rmS.hands.length; i++) {
-    const row = mk('div', 'rsFoeRow', (rmOnline() ? '對手' : (i === 1 ? '電腦一' : '電腦二')) + ' 手上 ' + rmS.hands[i].length + ' 張');
-    for (let k = 0; k < Math.min(rmS.hands[i].length, 14); k++) row.appendChild(mk('span', 'rmBack', ''));
-    ff.appendChild(row);
-  }
-  const deckRow = mk('div', 'rsFoeRow', '能抽的牌庫 ' + rmS.deck.length + ' 張');
-  for (let k = 0; k < Math.min(rmS.deck.length, 14); k++) deckRow.appendChild(mk('span', 'rmBack', ''));
-  ff.appendChild(deckRow);
+  const seat = function (name, n, on) {
+    const b = mk('div', 'rsSeat' + (on ? ' turn' : ''), ''), st = mk('i', 'rsStack', '');
+    for (let k = 0; k < Math.min(3, Math.max(1, Math.ceil(n / 5))); k++) st.appendChild(mk('span', 'rmBack', ''));
+    b.appendChild(st); b.appendChild(mk('span', 'rsName', name)); b.appendChild(mk('b', 'rsN', String(n))); return b;
+  };
+  for (let i = 1; i < rmS.hands.length; i++) ff.appendChild(seat(rmOnline() ? '對手' : (i === 1 ? '電腦一' : '電腦二'), rmS.hands[i].length, rmS.turn === i && !rmS.over));
+  ff.appendChild(seat('牌庫', rmS.deck.length, false)).classList.add('deck');
   foe.textContent = ''; foe.appendChild(ff);
   // 桌面一次組好再插入，避免逐張插入造成多次重排
   const frag = document.createDocumentFragment();
