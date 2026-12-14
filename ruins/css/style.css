@@ -1787,3 +1787,17 @@ p.note[id$="Code"]:empty, p.note[id$="NetNote"]:empty, p.note[id$="DuelNote"]:em
   background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,.55) 0deg .6deg, transparent .6deg 7deg);
   -webkit-mask: radial-gradient(ellipse at 50% 50%, transparent 38%, #000 78%); mask: radial-gradient(ellipse at 50% 50%, transparent 38%, #000 78%); }
 @media (prefers-reduced-motion: reduce) { #speedFx { display: none; } }
+
+/* ===== 分類頁招牌（v409）：登入插畫縮成橫幅 + 遊戲名，下方玩家名牌 ===== */
+.hubBrand { position: relative; height: 128px; border: 3px solid var(--ink); border-radius: 8px; overflow: hidden; box-shadow: 0 6px 0 var(--ink); }
+.hubBrand svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hubLogo { position: absolute; left: 0; right: 0; top: 22px; font-size: 38px; font-weight: 900; letter-spacing: .14em; color: #f5c400; text-shadow: 3px 3px 0 #1e1a16, -1px -1px 0 #1e1a16, 1px -1px 0 #1e1a16, -1px 1px 0 #1e1a16; animation: hubFlick 6s infinite; }
+@keyframes hubFlick { 0%, 92%, 100% { opacity: 1; } 93% { opacity: .35; } 94% { opacity: 1; } 96% { opacity: .55; } 97% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hubLogo { animation: none; } }
+.hubMe { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--steel-d); border: 2px solid var(--ink); border-radius: 6px; box-shadow: 3px 3px 0 var(--ink); color: var(--chalk); text-align: left; }
+.hubMe b { flex: 1; min-width: 0; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hubMe span { font-size: 13px; font-weight: 800; }
+.hubAv { width: 30px; height: 30px; flex: none; border-radius: 50%; border: 2px solid var(--ink); display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 15px; background: #f5c400; }
+.hubCoin { padding: 2px 8px 2px 24px; border-radius: 99px; background: #1e1a16; color: #f5c400; position: relative; }
+.hubCoin::before { content: ""; position: absolute; left: 6px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: #f5c400; box-shadow: inset -2px -2px 0 #c99a00; }
+@media (orientation: landscape) and (max-height: 520px) { .hubBrand { height: 64px; } .hubLogo { top: 10px; font-size: 26px; } .hubMe { display: none; } #scrHub { overflow-y: auto; justify-content: flex-start; } }
