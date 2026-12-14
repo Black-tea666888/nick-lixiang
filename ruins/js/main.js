@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v430', items: ['21點手機橫向：牌桌放右邊、操作鍵在左邊，不用捲動就能要牌／停牌'] };
+const UPD = { v: 'v431', items: ['結算畫面：獎勵改成一顆顆標籤（成就、任務、升級特別標亮），星星變金色依序跳出；手機橫向一屏放得下'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3295,6 +3295,19 @@ function statsLink(el, uid, name) {
   if (!el || !uid) return; el.classList.add('stLink'); el.setAttribute('role', 'button'); el.tabIndex = 0;
   el.addEventListener('click', function (e) { e.stopPropagation(); statsOpen(uid, name); });
 }
+// 結算的獎勵改成一顆顆標籤：「金幣 +45，經驗 +55，成就：A +20、B +30」→ [金幣 +45] [經驗 +55] [成就 A +20] [成就 B +30]
+function gainSet(txt) {
+  const el = $('resGain'); el.textContent = ''; el.classList.add('chips');
+  String(txt || '').split(/[，,]\s*/).forEach(function (part) {
+    part = part.trim().replace(/[。.]$/, ''); if (!part) return;
+    const m = part.match(/^([^：:]+)[：:](.+)$/), items = m && m[2].indexOf('、') >= 0 ? m[2].split('、') : [m ? m[2] : part];
+    items.forEach(function (it) {
+      const c = document.createElement('span'); c.className = 'gch' + (/成就|任務|新紀錄|升級|升到/.test(part) ? ' hl' : '');
+      if (m) { const l = document.createElement('small'); l.textContent = m[1]; c.appendChild(l); }
+      c.appendChild(document.createTextNode(it.trim())); el.appendChild(c);
+    });
+  });
+}
 function afterMatch(mode, win, day, myStat, coins, info) {
   const p = prog(), t = p.st;
   info = info || {};
@@ -3692,7 +3705,7 @@ function showResultBR(e) {
   for (let k = 0; k < 3; k++) { const x = document.createElement(k < stars ? 'span' : 'i'); x.textContent = '★'; sb.appendChild(x); }
   $('resText').textContent = '共 ' + n + ' 人，你淘汰了 ' + (mine.kills || 0) + ' 人。';
   const p = prog(), coins = 15 + (mine.kills || 0) * 15 + (win ? 60 : mine.rank <= 3 ? 20 : 0); p.coins += coins; p.xp += coins + 10; if (win) p.m[0] += 1; progSave(p);
-  $('resGain').textContent = '金幣 +' + coins + '，經驗 +' + (coins + 10) + afterMatch('br', win, 1, null, coins, { score: (mine.kills || 0) * 100 + (n - mine.rank + 1) * 50, kills: mine.kills || 0, deaths: win ? 0 : 1, rank: mine.rank, mvp: win, n: n });
+  gainSet('金幣 +' + coins + '，經驗 +' + (coins + 10) + afterMatch('br', win, 1, null, coins, { score: (mine.kills || 0) * 100 + (n - mine.rank + 1) * 50, kills: mine.kills || 0, deaths: win ? 0 : 1, rank: mine.rank, mvp: win, n: n }));
   const st = $('resStats'); st.textContent = '';
   (e.stats || []).slice().sort(function (a, b) { return a.rank - b.rank; }).forEach(function (q) {
     const row = document.createElement('div'); row.className = 'prow' + (q.rank === 1 ? '' : ' dead');
@@ -3717,8 +3730,8 @@ function showResult(e) {
   for (let k = 0; k < 3; k++) { const x = document.createElement(k < stars ? 'span' : 'i'); x.textContent = '★'; sb.appendChild(x); }
   { const c0 = prog().coins, txt = progOnResult(e, stars), mine = (e.stats || []).filter(function (q) { return q.id === S.myId; })[0];
     let best = null; (e.stats || []).forEach(function (q) { if (q.earned > 0 && (!best || q.earned > best.earned)) best = q; });
-    $('resGain').textContent = txt + afterMatch(S.gmode === 'hunt' || S.gmode === 'td' ? S.gmode : 'coop', !!e.win, e.day, mine, prog().coins - c0,
-      { score: mine ? (mine.earned | 0) : (e.money | 0), kills: mine ? mine.mk | 0 : 0, deaths: mine && !mine.alive ? 1 : 0, mvp: !!(mine && best && best.id === mine.id && (e.stats || []).length > 1), n: (e.stats || []).length }); }
+    gainSet(txt + afterMatch(S.gmode === 'hunt' || S.gmode === 'td' ? S.gmode : 'coop', !!e.win, e.day, mine, prog().coins - c0,
+      { score: mine ? (mine.earned | 0) : (e.money | 0), kills: mine ? mine.mk | 0 : 0, deaths: mine && !mine.alive ? 1 : 0, mvp: !!(mine && best && best.id === mine.id && (e.stats || []).length > 1), n: (e.stats || []).length })); }
   let top = null; if (e.stats) e.stats.forEach(function (p) { if (p.earned > 0 && (!top || p.earned > top.earned)) top = p; });
   const hunt = S.gmode === 'hunt', td = S.gmode === 'td';
   if (hunt) $('resTitle').textContent = e.win ? '清剿第 ' + e.day + ' 關完成！' : '清剿失敗';
