@@ -1829,3 +1829,11 @@ p.note[id$="Code"]:empty, p.note[id$="NetNote"]:empty, p.note[id$="DuelNote"]:em
 @media (orientation: portrait) { .casualLobby .lbIcons { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* 橫向矮螢幕：休閒卡片改三欄兩列，一頁六張全部看得到（原本第三列被開始鍵蓋住） */
 @media (orientation: landscape) and (max-height: 520px) { .casGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .casGrid .mcard { min-height: 62px; padding: 6px 10px; } .casGrid .mcard span { font-size: 11px; line-height: 1.35; } }
+/* 國際象棋棋子放大到幾乎滿格並加落影，小螢幕也分得清（v414） */
+.chSq svg { width: 96%; height: 96%; filter: drop-shadow(0 2px 0 rgba(0,0,0,.32)); }
+.chSq svg .pc > * { stroke-width: 1.9; }
+/* 跳關、彈珠底色改成跟其他畫面同一套深藍夜色，不再是突兀的天空藍（v414） */
+#scrPlat, #scrMarble { background: radial-gradient(ellipse at 50% 0%, #2c4f8c 0%, #18305c 55%, #0f1f3d 100%); }
+/* 跳關直版：四顆按鈕撐滿整列（原本被置中縮成 42px 寬） */
+@media (orientation: portrait) { .platHost > .platPad { align-self: stretch; } .platPad button { min-height: 72px; font-size: 26px; } }
+@media (orientation: portrait) { .platPad [data-k="left"] { order: 1; } .platPad [data-k="right"] { order: 2; } .platPad [data-k="dash"] { order: 3; } .platPad [data-k="jump"] { order: 4; } }
