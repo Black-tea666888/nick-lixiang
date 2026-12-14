@@ -2012,3 +2012,9 @@ body.hudMenuOn #aim { visibility: hidden; }
   #scrResult .col { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; }
   #scrResult .col .btn { flex: 1 1 200px; min-height: 42px; }
 }
+.mailFab { display: grid; place-items: center; }
+.mailIco { width: 26px; height: 26px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mailFab:has(.mailDot:not(.hide)) .mailIco { animation: mailWig 2.8s ease-in-out 1s infinite; }
+@keyframes mailWig { 0%, 86%, 100% { transform: none; } 89% { transform: rotate(-10deg); } 93% { transform: rotate(8deg); } 96% { transform: rotate(-4deg); } }
+@media (prefers-reduced-motion: reduce) { .mailFab .mailIco { animation: none !important; } }
+.itIco svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; display: block; }
