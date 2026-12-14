@@ -1972,3 +1972,4 @@ p.note[id$="Code"]:empty, p.note[id$="NetNote"]:empty, p.note[id$="DuelNote"]:em
 body.hudMenuOn #aim { visibility: hidden; }
 #hudMenu:not(.hide) > #hudResume { color: var(--ink); }
 #hudMenu #pauseTag { background: none; border: none; color: var(--haz); font-size: 22px; letter-spacing: .2em; text-shadow: 2px 2px 0 var(--ink); }
+#confirm { z-index: 100; }
