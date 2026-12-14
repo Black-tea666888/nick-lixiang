@@ -75,6 +75,19 @@
     const r = root(); if (!r || r.id === 'scrHub' || r.id === 'scrLogin') return;
     back();
   });
+  // 手機返回手勢／瀏覽器上一頁：離開主畫面時先墊一筆歷史，按返回就在遊戲裡退一層，回到主畫面後再按才真的離開
+  let trapped = false;
+  function atTop() { const r = root(); return !r || r.id === 'scrHub' || r.id === 'scrLogin'; }
+  function trap() { if (trapped || (atTop() && !playing())) return; try { history.pushState({ rrBack: 1 }, ''); trapped = true; } catch (e) {} }
+  setInterval(trap, 400);
+  window.addEventListener('popstate', function () {
+    trapped = false;
+    if (playing()) { const mb = document.getElementById('hudMore'); if (mb) mb.click(); return; }   // 遊戲中：開／關暫停選單
+    if (atTop()) { try { history.back(); } catch (e) {} return; }   // 已在主畫面：照常離開
+    const r = root();
+    if (r && r.id === 'scrMenu') { const h = document.getElementById('lbHub'); if (h) h.click(); return; }
+    back();
+  });
   /** LB／RB：在目前畫面的第一排分頁裡左右切換 */
   function tab(d) {
     const r = root(); if (!r) return;
