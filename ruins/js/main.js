@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v409', items: ['分類頁加上遊戲招牌與玩家名牌（名字、等級、金幣）'] };
+const UPD = { v: 'v410', items: ['大廳的地圖、難度不再被截掉；分類頁金幣與等級即時更新'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -56,7 +56,7 @@ new MutationObserver(function (list) { list.forEach(function (m) { m.addedNodes.
 document.addEventListener('DOMContentLoaded', function () { fancyAll(); }); fancyAll();
 function lsSet(k, v) { const same = ls(k) === String(v); try { localStorage.setItem(k, v); } catch (e) {} if (!same && RR.Cloud) RR.Cloud.localChanged(k); }
 let showMapName = function () {};
-function show(id) { SCREENS.forEach(function (s) { $(s).classList.toggle('hide', s !== id); }); $('mailBtn').classList.toggle('hide', id !== 'scrHub'); $('hardReset').classList.toggle('hide', id !== 'scrLogin' && id !== 'scrHub'); bannerHide(); const rh = document.getElementById('raceHud'); if (rh) rh.classList.add('hide'); if (id === 'scrHub') { hubCounts(); hubMe(); } }
+function show(id) { SCREENS.forEach(function (s) { $(s).classList.toggle('hide', s !== id); }); $('mailBtn').classList.toggle('hide', id !== 'scrHub'); $('hardReset').classList.toggle('hide', id !== 'scrLogin' && id !== 'scrHub'); bannerHide(); const rh = document.getElementById('raceHud'); if (rh) rh.classList.add('hide'); if (id === 'scrHub') { hubCounts(); hubMe(); hubMeWatch(); } }
 /** 回到大廳：先離開所有休閒模式的在玩紀錄，再更新卡片上的人數 */
 function pres(m, on) { if (RR.Cloud) RR.Cloud.presence(m, on); }
 function hubMe() {
@@ -73,6 +73,11 @@ function hubMe() {
   const lv = $('lvTag') ? $('lvTag').textContent.trim() : '1'; $('hubLv').textContent = /^\d/.test(lv) ? 'Lv.' + lv : lv;
   $('hubCoin').textContent = $('coinTag') ? $('coinTag').textContent : '0';
   if (av) { const cs = getComputedStyle(av); $('hubAv').style.background = cs.backgroundColor; $('hubAv').textContent = av.textContent; }
+}
+function hubMeWatch() {
+  if (hubMeWatch.on || typeof MutationObserver === 'undefined') return; hubMeWatch.on = true;
+  const mo = new MutationObserver(function () { if (!$('scrHub').classList.contains('hide')) hubMe(); });
+  ['coinTag', 'lvTag', 'avatar'].forEach(function (id) { const el = $(id); if (el) mo.observe(el, { childList: true, characterData: true, subtree: true, attributes: true }); });
 }
 function hubCounts() {
   if (!RR.Cloud) return;
