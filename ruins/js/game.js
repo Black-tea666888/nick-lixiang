@@ -3182,6 +3182,7 @@ RR.Game = {
   setActive: function (b) {
     active = !!b;
     document.body.classList.toggle('playing', active); if (!active) document.body.classList.remove('allowPortrait');
+    { const hm = $('hudMenu'), mb = $('hudMore'); if (hm) hm.classList.add('hide'); if (mb) mb.setAttribute('aria-expanded', 'false'); document.body.classList.remove('hudMenuOn'); }   // 開局與離開時選單一律收起
     if (!active) { clearTraps(); view.traps = []; }   // 每局重新提醒轉橫式
     $('hud').classList.toggle('hide', !active);
     if (!active) {
