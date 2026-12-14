@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v426', items: ['遊戲中選單改成全畫面暫停面板：不再被技能鍵蓋住、點暗處可繼續；單人顯示「已暫停」；離開後下一局不會自動打開選單'] };
+const UPD = { v: 'v427', items: ['手機直拿時：單人模式會暫停等你轉橫向（不再偷偷倒數），並可直接「離開這局」'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1128,8 +1128,8 @@ function hostRemove(id) {
 }
 function soloPaused() {
   if (document.hidden) return true;
-  const t = $('tut'), m = $('hudMenu');
-  return !!((t && !t.classList.contains('hide')) || (m && !m.classList.contains('hide')));
+  const t = $('tut'), m = $('hudMenu'), rh = $('rotateHint');
+  return !!((t && !t.classList.contains('hide')) || (m && !m.classList.contains('hide')) || (rh && rh.getClientRects().length));   // 等轉橫式時也暫停
 }
 function hostTick() {
   const now = Date.now(), dt = Math.min(0.1, (now - S.lastTick) / 1000); S.lastTick = now;
@@ -4022,6 +4022,7 @@ function bind() {
   });
   $('hudResume').addEventListener('click', function () { $('hudMore').click(); });
   // 點選單外的暗處也能繼續遊戲
+  $('rotLeave').addEventListener('click', function () { $('leaveBtn').click(); });
   $('hudMenu').addEventListener('click', function (e) { if (e.target === this) $('hudMore').click(); });
   // 全螢幕（電腦、桌面版）
   $('setFull').addEventListener('click', function () {
