@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v416', items: ['難度格修正：改了難度與天數後會即時顯示（之前一直顯示標準・無限）；出戰角色格改成角色名＋武器・地圖兩行，不再被截斷'] };
+const UPD = { v: 'v417', items: ['按鈕加上輕點音效與短震動（可在設定關閉）；模式卡片改用正確的單選無障礙標記'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -4290,6 +4290,17 @@ function bind() {
   Array.prototype.forEach.call($('btnChks').querySelectorAll('input'), function (c) { c.addEventListener('change', function () { const h = Array.prototype.filter.call($('btnChks').querySelectorAll('input'), function (x) { return !x.checked; }).map(function (x) { return x.dataset.btn; }); lsSet('rr_hidebtn', h.join(',')); applyHide(); }); });
   applyHide();
   $('setLefty').checked = ls('rr_lefty') === '1'; Game.setLefty($('setLefty').checked);
+  $('setTap').checked = ls('rr_tap') !== '0';
+  $('setTap').addEventListener('change', function () { lsSet('rr_tap', $('setTap').checked ? '1' : '0'); });
+  // 選單按鍵回饋：輕點音效＋短震動（遊戲中、操作鍵、輸入框不觸發）
+  document.addEventListener('pointerdown', function (e) {
+    if (ls('rr_tap') === '0' || document.body.classList.contains('playing')) return;
+    const b = e.target.closest && e.target.closest('button, .btn, .tile, .mcard, .mapChip, [role="tab"]');
+    if (!b || b.disabled || b.closest('#touch, canvas')) return;
+    const big = b.classList.contains('primary') || b.classList.contains('startBtn') || b.id === 'startBtn';
+    try { Sfx.tone(big ? 880 : 1320, big ? 0.05 : 0.03, 'triangle', big ? 0.06 : 0.035, big ? 1320 : 1100); } catch (er) {}
+    try { if (navigator.vibrate && e.pointerType === 'touch') navigator.vibrate(big ? 12 : 6); } catch (er) {}
+  }, { passive: true });
   $('setLefty').addEventListener('change', function () { lsSet('rr_lefty', $('setLefty').checked ? '1' : '0'); Game.setLefty($('setLefty').checked); });
   $('setFps').checked = ls('rr_fps') === '1'; Game.settings.showFps = $('setFps').checked;
   $('setFps').addEventListener('change', function () { lsSet('rr_fps', $('setFps').checked ? '1' : '0'); Game.settings.showFps = $('setFps').checked; });
