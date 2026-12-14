@@ -1390,7 +1390,15 @@ body.touch.playing #dash, body.btnedit #hud > #dash { display: none !important; 
 
 /* 德國麻將（拉密） */
 .rsTable { display: flex; flex-wrap: wrap; gap: 6px; min-height: 90px; max-height: 42vh; overflow-y: auto; contain: content; padding: 8px; background: #f3e6c4; border: 2px solid #6b4a1e; border-radius: 8px; margin: 8px 0; }
-.rsFoe { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; font-size: 13px; }
+.rsFoe { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; font-size: 13px; }
+.rsSeat { flex: 1 1 0; min-width: 92px; display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: rgba(17,20,23,.55); border: 2px solid #111417; border-radius: 6px; color: var(--chalk); transition: border-color .2s, box-shadow .2s; }
+.rsSeat.turn { border-color: var(--haz); box-shadow: 0 0 0 2px rgba(245,197,24,.35); }
+.rsSeat .rsName { flex: 1; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rsSeat .rsN { font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.rsStack { position: relative; width: 28px; height: 32px; flex: none; }
+.rsStack .rmBack { position: absolute; left: 0; top: 0; }
+.rsStack .rmBack:nth-child(2) { left: 4px; top: 2px; }
+.rsStack .rmBack:nth-child(3) { left: 8px; top: 4px; }
 .rsFoeRow { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
 .rmBack { width: 18px; height: 26px; border-radius: 3px; border: 2px solid #6b4a1e; background: repeating-linear-gradient(45deg, #6b4a1e 0 3px, #8a6330 3px 6px); }
 .rsSet { display: flex; gap: 2px; padding: 4px 6px; background: #fff7e6; border: 2px solid #6b4a1e; border-radius: 8px; cursor: pointer; }
@@ -1854,3 +1862,23 @@ p.note[id$="Code"]:empty, p.note[id$="NetNote"]:empty, p.note[id$="DuelNote"]:em
 .tile.on #pickSum small, .tile.big #pickSum small { color: inherit; opacity: .7; }
 #optName { white-space: normal; text-overflow: clip; line-height: 1.15; }
 @media (max-height: 520px) and (orientation: landscape) { .mapChip b::after { content: none; } .mapChip span::after { content: "　更換 ›"; color: var(--haz); font-weight: 800; } }
+.rsSeat { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 8px; row-gap: 0; }
+.rsSeat .rsStack { grid-row: 1 / 3; align-self: center; }
+.rsSeat .rsName { font-size: 11px; color: var(--chalk-2, #a9b0b6); line-height: 1.2; }
+.rsSeat .rsN { line-height: 1.05; }
+.rsSeat { position: relative; }
+.rsSeat.turn::after { content: ""; position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--haz); animation: rsPulse 1s ease-in-out infinite; }
+@keyframes rsPulse { 50% { opacity: .25; transform: scale(.7); } }
+@media (prefers-reduced-motion: reduce) { .rsSeat.turn::after { animation: none; } }
+/* 拉密橫式：左欄狀態／對手／按鈕，右側固定桌面（上）與手牌（下），不用捲動 */
+@media (orientation: landscape) and (max-height: 520px) {
+  #scrRummi .cc { position: relative; max-width: none; width: 100%; box-sizing: border-box; padding-right: calc(62vw + 14px); min-height: calc(100dvh - 24px); }
+  #scrRummi .chessStatus { font-size: 13px; }
+  #scrRummi .rsFoe { gap: 6px; }
+  #scrRummi .rsSeat { min-width: 0; padding: 4px 6px; column-gap: 5px; }
+  #scrRummi .rsSeat .rsN { font-size: 16px; }
+  #scrRummi .rsStack { transform: scale(.8); transform-origin: left center; width: 24px; }
+  #scrRummi #rummiTable { position: absolute; top: 0; right: 0; width: 62vw; bottom: 136px; max-height: none; min-height: 0; margin: 0; box-sizing: border-box; align-content: flex-start; }
+  #scrRummi #rummiHand { position: absolute; right: 0; bottom: 0; width: 62vw; height: 128px; gap: 4px; margin: 0; overflow-y: auto; align-content: flex-start; }
+  #scrRummi .ccEmpty, #scrRummi .dwTitle small { display: none; }
+}
