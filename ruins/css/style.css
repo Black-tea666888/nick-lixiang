@@ -1973,3 +1973,13 @@ body.hudMenuOn #aim { visibility: hidden; }
 #hudMenu:not(.hide) > #hudResume { color: var(--ink); }
 #hudMenu #pauseTag { background: none; border: none; color: var(--haz); font-size: 22px; letter-spacing: .2em; text-shadow: 2px 2px 0 var(--ink); }
 #confirm { z-index: 100; }
+@media (orientation: portrait) { .lbSide { overflow: visible; min-height: min-content; } }
+/* 矮的直式手機：開始列黏在畫面底部，不用捲到最下面才能按 */
+@media (orientation: portrait) and (max-height: 700px) {
+  #scrMenu .startBox { position: sticky; bottom: 0; z-index: 5; padding: 8px 0 max(8px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(16,22,34,.92) 30%); }
+}
+@media (orientation: portrait) and (max-width: 380px) {
+  .mapChip { padding: 6px 8px; }
+  .mapChip span::after { content: " ›" !important; }
+  .mapChip b, #optChip b { font-size: 13px; }
+}
