@@ -1983,3 +1983,11 @@ body.hudMenuOn #aim { visibility: hidden; }
   .mapChip span::after { content: " ›" !important; }
   .mapChip b, #optChip b { font-size: 13px; }
 }
+/* 21點手機橫向：牌桌固定右側，左欄放狀態與操作鍵，不用捲動 */
+@media (orientation: landscape) and (max-height: 520px) {
+  #scrBj .cc { position: relative; max-width: none; width: 100%; box-sizing: border-box; padding-right: calc(min(56vw, 460px) + 16px); }
+  #scrBj .bjTable { position: absolute; top: 0; right: 0; width: min(56vw, 460px); max-height: calc(100dvh - 24px); margin: 0; overflow-y: auto; box-sizing: border-box; gap: 8px; }
+  #scrBj .bjBar { width: 100%; margin: 8px 0 0; }
+  #scrBj .bjBar .btn { min-height: 48px; font-size: 17px; }
+}
+@media (orientation: landscape) and (max-height: 520px) { .dwTitle small { display: none; } }
