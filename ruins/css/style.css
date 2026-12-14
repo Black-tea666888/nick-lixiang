@@ -1950,3 +1950,6 @@ p.note[id$="Code"]:empty, p.note[id$="NetNote"]:empty, p.note[id$="DuelNote"]:em
   #scrLogin .panel .col { grid-column: 2; grid-row: 1 / 4; align-self: center; margin: 0; }
   #scrLogin .panel .note { grid-column: 1 / 3; }
 }
+/* 寬螢幕：休閒大廳收成置中一欄，不再拉滿整個桌機畫面 */
+@media (min-width: 900px) and (min-height: 600px) { #scrMenu.casualLobby .lb { grid-template-columns: minmax(0, 880px); justify-content: center; } #scrMenu.casualLobby .lbStage { min-height: 120px; } }
+.casualLobby .casPrev i { width: auto; height: min(120px, 34vw, 58%); flex: none; }
