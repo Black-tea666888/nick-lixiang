@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v411', items: ['換畫面與跳出視窗加上流暢的淡入動畫'] };
+const UPD = { v: 'v412', items: ['單人模式看教學、開選單或切到背景時，時間與怪物會暫停'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1126,11 +1126,17 @@ function hostRemove(id) {
   hostBroadcast(rosterMsg()); hostBroadcast({ t: 'sys', text: p.name + ' 離開了' });
   flushEvents();
 }
+function soloPaused() {
+  if (document.hidden) return true;
+  const t = $('tut'), m = $('hudMenu');
+  return !!((t && !t.classList.contains('hide')) || (m && !m.classList.contains('hide')));
+}
 function hostTick() {
   const now = Date.now(), dt = Math.min(0.1, (now - S.lastTick) / 1000); S.lastTick = now;
   const sim = S.sim;
   // 單人拾荒打開選單時暫停（多人不能暫停，別人還在玩）
   sim.setInput(S.myId, Game.input());
+  if (S.mode === 'solo' && soloPaused()) { if (S.tickN++ % 10 === 0) hostBroadcast(sim.snapshot()); return; }
   sim.step(dt);
   flushEvents();
   S.tickN++;
