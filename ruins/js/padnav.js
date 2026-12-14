@@ -67,6 +67,14 @@
       || all.find(function (el) { return /^(取消|關閉|返回|知道了|好)$/.test((el.textContent || '').trim()); });
     if (b) b.click(); else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
   }
+  // 鍵盤 Esc：在選單裡等同手把的返回（遊戲進行中由 game.js 自己處理 Esc；back() 找不到鍵時送出的假 Esc 不會再進來）
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || !e.isTrusted || e.defaultPrevented) return;
+    const t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+    if (playing()) return;
+    const r = root(); if (!r || r.id === 'scrHub' || r.id === 'scrLogin') return;
+    back();
+  });
   /** LB／RB：在目前畫面的第一排分頁裡左右切換 */
   function tab(d) {
     const r = root(); if (!r) return;
