@@ -1941,3 +1941,12 @@ p.note[id$="Code"]:empty, p.note[id$="NetNote"]:empty, p.note[id$="DuelNote"]:em
 .gmCell.ghost.gb::after { background: #1a1a1a; }
 .gmCell.ghost.gw::after { background: #f4f1ea; }
 @media (orientation: landscape) and (max-height: 520px) { #scrPlat .duoNet, #scrMarble .duoNet { right: 108px; top: 4px; } #scrPlat .dwTop, #scrMarble .dwTop { position: relative; z-index: 4; } }
+/* 手機橫向登入：左邊主視覺與標題，右邊登入按鈕，全部一屏內 */
+@media (orientation: landscape) and (max-height: 520px) {
+  #scrLogin .panel { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 20px; width: min(760px, calc(100% - 56px)); max-width: none; padding: 16px; align-items: start; }
+  #scrLogin .keyArt { grid-column: 1; grid-row: 1; margin: 0 0 8px; width: 100%; }
+  #scrLogin .panel h1 { grid-column: 1; grid-row: 2; font-size: 30px; margin: 0; }
+  #scrLogin .panel .sub { grid-column: 1; grid-row: 3; }
+  #scrLogin .panel .col { grid-column: 2; grid-row: 1 / 4; align-self: center; margin: 0; }
+  #scrLogin .panel .note { grid-column: 1 / 3; }
+}
