@@ -1940,7 +1940,7 @@ p.note[id$="Code"]:empty, p.note[id$="NetNote"]:empty, p.note[id$="DuelNote"]:em
 .gmCell.ghost::after { content: ""; position: absolute; left: 6%; top: 6%; width: 88%; height: 88%; border-radius: 50%; opacity: .55; outline: 2px dashed #ffd23a; outline-offset: 1px; z-index: 1; }
 .gmCell.ghost.gb::after { background: #1a1a1a; }
 .gmCell.ghost.gw::after { background: #f4f1ea; }
-@media (orientation: landscape) and (max-height: 520px) { #scrPlat .duoNet, #scrMarble .duoNet { right: 108px; top: 4px; } #scrPlat .dwTop, #scrMarble .dwTop { position: relative; z-index: 4; } }
+@media (orientation: landscape) and (max-height: 520px) { #scrPlat .duoNet, #scrMarble .duoNet { right: 108px; top: 4px; z-index: 5; } #scrPlat .dwTop, #scrMarble .dwTop { position: relative; z-index: 4; } }
 /* 手機橫向登入：左邊主視覺與標題，右邊登入按鈕，全部一屏內 */
 @media (orientation: landscape) and (max-height: 520px) {
   #scrLogin .panel { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 20px; width: min(760px, calc(100% - 56px)); max-width: none; padding: 16px; align-items: start; }
