@@ -562,6 +562,15 @@ function toast(msg, kind) {
   toastT = Math.min(4.2, 1.8 + msg.length * 0.07);
 }
 let editing = false;
+// 遊戲中保持螢幕常亮（陀螺儀賽車、觀戰時沒有觸控，手機會自己變暗）；切回前景時重新要求
+let wakeL = null, wakeWant = false;
+function wakeSet(on) {
+  wakeWant = on;
+  if (!on) { if (wakeL) { try { wakeL.release(); } catch (e) {} wakeL = null; } return; }
+  if (wakeL || !navigator.wakeLock || document.hidden) return;
+  navigator.wakeLock.request('screen').then(function (l) { wakeL = l; l.addEventListener('release', function () { if (wakeL === l) wakeL = null; }); if (!wakeWant) wakeSet(false); }).catch(function () {});
+}
+document.addEventListener('visibilitychange', function () { if (!document.hidden && wakeWant) wakeSet(true); });
 function canControl() { return active && view.phase === 'play' && me.alive && !editing; }
 function nameOf(id) { const p = view.players.get(id); return p ? p.name : '隊友'; }
 
@@ -3207,7 +3216,7 @@ RR.Game = {
   setMe: function (id) { myId = id; },
   state: function () { const others = {}; view.players.forEach(function (p) { if (p.id !== myId) others[p.id] = [p.x, p.z, p.alive, !!(p.avatar && p.avatar.visible)]; }); return { phase: view.phase, alive: me.alive, x: me.x, z: me.z, others: others, spec: specId, players: view.players.size, items: view.items.length, monsters: view.monsters.filter(function (m) { return m.group.visible; }).length }; },
   setActive: function (b) {
-    active = !!b;
+    active = !!b; wakeSet(active);
     document.body.classList.toggle('playing', active); if (!active) document.body.classList.remove('allowPortrait');
     { const hm = $('hudMenu'), mb = $('hudMore'); if (hm) hm.classList.add('hide'); if (mb) mb.setAttribute('aria-expanded', 'false'); document.body.classList.remove('hudMenuOn'); }   // 開局與離開時選單一律收起
     if (!active) { clearTraps(); view.traps = []; }   // 每局重新提醒轉橫式
