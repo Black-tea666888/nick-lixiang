@@ -269,6 +269,31 @@ function syncRaceAi(list) {
 function clearRaceAi() { raceAiCars.forEach(function (m) { scene.remove(m); }); raceAiCars.clear(); }
 /* 賽車賽道：在地面畫出該場地的賽道路線（BFS 貼著通道走），並在起點畫白色終點線 */
 let raceTrackMesh = null;
+/** 靜態網格合併：同一個材質的小網格（路面、路緣、虛線…）合成一個，大幅減少 draw call（手機上很有感） */
+function mergeStatic(g, skip) {
+  g.updateMatrixWorld(true);
+  const buckets = new Map();
+  g.children.slice().forEach(function (m) {
+    if (!m.isMesh || (skip && skip.has(m)) || !m.geometry.attributes.position) return;
+    const k = m.material.uuid; if (!buckets.has(k)) buckets.set(k, { mat: m.material, list: [] }); buckets.get(k).list.push(m);
+  });
+  buckets.forEach(function (b) {
+    if (b.list.length < 2) return;
+    const geos = b.list.map(function (m) { const q = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); q.applyMatrix4(m.matrix); return q; });
+    const names = ['position', 'normal', 'uv'].filter(function (nm) { return geos.every(function (q) { return q.attributes[nm]; }); });
+    const out = new THREE.BufferGeometry();
+    names.forEach(function (nm) {
+      const sz = geos[0].attributes[nm].itemSize; let n = 0; geos.forEach(function (q) { n += q.attributes[nm].count; });
+      const arr = new Float32Array(n * sz); let o = 0;
+      geos.forEach(function (q) { arr.set(q.attributes[nm].array, o); o += q.attributes[nm].array.length; });
+      out.setAttribute(nm, new THREE.BufferAttribute(arr, sz));
+    });
+    out.computeBoundingSphere();
+    geos.forEach(function (q) { q.dispose(); });
+    b.list.forEach(function (m) { g.remove(m); m.geometry.dispose(); });
+    g.add(new THREE.Mesh(out, b.mat));
+  });
+}
 function buildRaceTrack(map) {
   if (raceTrackMesh) { scene.remove(raceTrackMesh); raceTrackMesh.traverse(function (o) { if (o.geometry) o.geometry.dispose(); }); raceTrackMesh = null; }
   // MAPS、bfs、center 都在 sim.js 的 W 裡（game.js 讀不到 sim.js 的區域變數）
@@ -314,12 +339,13 @@ function buildRaceTrack(map) {
   { const f0 = pts[0], f1 = pts[1 % pts.length]; fin.rotation.set(-Math.PI / 2, Math.atan2(-(f1[0] - f0[0]), -(f1[1] - f0[1])), 0, 'YXZ'); } fin.position.set(pts[0][0], 0.05, pts[0][1]); g.add(fin);
   // 彈跳台：沿路線隔一段放一個；靠牆的那幾個是近道（跳過牆），顏色跟地板很像，不容易發現
   raceRamps = [];
+  const rampSc = new THREE.MeshBasicMaterial({ color: 0x6b6257, fog: false }), rampN = new THREE.MeshBasicMaterial({ color: 0xff8a3a, fog: false });
   for (let i = 9, k = 0; i < pts.length - 2; i += 14, k++) {
     const p = pts[i], q = pts[i + 1], dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz) || 1;
     const cell = [Math.floor(p[0] / CS), Math.floor(p[1] / CS)];
     const nearWall = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(function (d) { return W.isWall(cell[0] + d[0], cell[1] + d[1]); });
     const sc = nearWall && k % 2 === 0;
-    const m = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.12, 1.4), new THREE.MeshBasicMaterial({ color: sc ? 0x6b6257 : 0xff8a3a, fog: false }));
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.12, 1.4), sc ? rampSc : rampN);
     m.position.set(p[0], 0.07, p[1]); m.rotation.y = Math.atan2(-dx, -dz); g.add(m);
     raceRamps.push({ x: p[0], z: p[1], dx: dx / L, dz: dz / L, sc: sc, t: 0 });
   }
@@ -329,6 +355,7 @@ function buildRaceTrack(map) {
     const p = pts[i], m = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), new THREE.MeshBasicMaterial({ color: 0xffd23a }));
     m.position.set(p[0], 0.9, p[1]); g.add(m); raceBoxes.push({ x: p[0], z: p[1], m: m, on: true, t: 0 });
   }
+  mergeStatic(g, new Set(raceBoxes.map(function (b) { return b.m; })));
   raceTrackMesh = g; scene.add(g);
 }
 let raceBoxes = [], raceUseQ = false, raceRamps = [];
