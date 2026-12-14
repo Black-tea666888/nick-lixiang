@@ -1924,3 +1924,19 @@ p.note[id$="Code"]:empty, p.note[id$="NetNote"]:empty, p.note[id$="DuelNote"]:em
 .hrChip i svg { width: 26px; height: 26px; stroke: currentColor; color: #fff; }
 .hrChip span { font-size: 12px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 @media (orientation: landscape) and (max-height: 520px) { .hrChip { flex-direction: row; justify-content: center; padding: 5px 6px; } .hrChip i { width: 22px; height: 22px; } .hrChip i svg { width: 20px; height: 20px; } }
+
+/* 五子棋盤：線停在最外圈交叉點、星位、木紋、陰影棋子、觸控預覽子 */
+.gmBoard { padding: 0; max-width: min(100%, 420px); background: radial-gradient(120% 90% at 30% 20%, #f0cf8c, #dcb06a 60%, #cf9f58); border: 3px solid #5a3c16; border-radius: 4px; box-shadow: 0 6px 0 #3b260c, inset 0 0 0 6px rgba(90,60,22,.12); }
+.gmBoard { position: relative; }
+.gmBoard::before { content: ""; position: absolute; inset: calc(100% / 30); pointer-events: none; border-right: 1px solid #6b4a1e; border-bottom: 1px solid #6b4a1e;
+  background-image: linear-gradient(to right, #6b4a1e 1px, transparent 1px), linear-gradient(to bottom, #6b4a1e 1px, transparent 1px); background-size: calc(100% / 14) calc(100% / 14); }
+#gomokuBoard .gmCell { background-image: none; }
+.gmCell.star::before { content: ""; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: #5a3c16; }
+.gmCell.B::after, .gmCell.W::after { left: 6%; top: 6%; width: 88%; height: 88%; border: none; box-shadow: 1px 2px 2px rgba(40,24,6,.45); z-index: 1; }
+.gmCell.B::after { background: radial-gradient(circle at 35% 30%, #6a6a6a, #1a1a1a 55%, #050505); }
+.gmCell.W::after { background: radial-gradient(circle at 35% 30%, #ffffff, #e9e6df 60%, #bdb8ad); }
+.gmCell.last::after { box-shadow: 1px 2px 2px rgba(40,24,6,.45), 0 0 0 2px #ffd23a; }
+.gmCell.win::after { box-shadow: 0 0 0 2px #3fae5a; }
+.gmCell.ghost::after { content: ""; position: absolute; left: 6%; top: 6%; width: 88%; height: 88%; border-radius: 50%; opacity: .55; outline: 2px dashed #ffd23a; outline-offset: 1px; z-index: 1; }
+.gmCell.ghost.gb::after { background: #1a1a1a; }
+.gmCell.ghost.gw::after { background: #f4f1ea; }

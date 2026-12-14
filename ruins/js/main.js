@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v421', items: ['主畫面新增「最近玩過」：最近開過的 4 個模式一點直接開始；世界頻道離線提示文字修正'] };
+const UPD = { v: 'v422', items: ['五子棋盤升級：線條停在最外圈、加星位與木紋、棋子有陰影；手機先點出預覽子、再點一次才落子，不怕點錯'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1919,9 +1919,14 @@ function duoJoin(g) {
 }
 function gmOpen() { show('scrGomoku'); if (!gmS) gmS = RR.Gomoku.start(); gmDraw(); }
 function gmNew() { if (duo.on && duo.g === 'gm') return duoNew(); gmS = RR.Gomoku.start(); gmDraw(); }
+let gmGhost = -1;
+function G_over() { return !!(gmS && (gmS.win || gmS.draw)); }
 function gmTap(i) {
+  // 觸控：先點一下顯示預覽子，再點同一格才落子（格子小，避免誤觸）
   if (oppGate('gm')) return;
   if (botMine('gm')) return;
+  if (!matchMedia('(hover: hover) and (pointer: fine)').matches && !(gmS.b[i]) && !G_over()) { if (gmGhost !== i) { gmGhost = i; gmDraw(); return; } }
+  gmGhost = -1;
   if (duo.on && duo.g === 'gm') { duoTap(i); return; }
   const r = RR.Gomoku.move(gmS, i);
   if (r.ok) { gmS = r.state; botKick('gm'); }
@@ -1935,7 +1940,10 @@ function gmDraw() {
   if (gmS.win) gmS.win.line.forEach(function (i) { winSet[i] = 1; });
   for (let i = 0; i < G.N * G.N; i++) {
     const p = gmS.b[i];
-    const cls = 'gmCell' + (p === 'b' ? ' B' : p === 'w' ? ' W' : '') + (winSet[i] ? ' win' : '') + (gmS.last === i ? ' last' : '') + (gmFresh && gmS.last === i ? ' drop' : '');
+    const r0 = Math.floor(i / G.N), c0 = i % G.N, E = G.N - 1;
+    const star = (r0 === 3 || r0 === 7 || r0 === 11) && (c0 === 3 || c0 === 7 || c0 === 11) && (r0 === 7) === (c0 === 7);
+    const cls = 'gmCell' + (p === 'b' ? ' B' : p === 'w' ? ' W' : '') + (winSet[i] ? ' win' : '') + (gmS.last === i ? ' last' : '') + (gmFresh && gmS.last === i ? ' drop' : '')
+      + (r0 === 0 ? ' eT' : r0 === E ? ' eB' : '') + (c0 === 0 ? ' eL' : c0 === E ? ' eR' : '') + (star ? ' star' : '') + (!p && gmGhost === i ? ' ghost ' + (gmS.turn === 'w' ? 'gw' : 'gb') : '');
     const cell = mk('button', cls, '');
     cell.type = 'button';
     cell.setAttribute('aria-label', (Math.floor(i / G.N) + 1) + '列' + (i % G.N + 1) + '行' + (p ? (p === 'b' ? '黑子' : '白子') : '空'));
