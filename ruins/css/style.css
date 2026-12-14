@@ -1849,3 +1849,8 @@ p.note[id$="Code"]:empty, p.note[id$="NetNote"]:empty, p.note[id$="DuelNote"]:em
 .bjBar .btn { flex: 1; min-height: 56px; font-size: 19px; }
 .bjBar .btn:disabled { opacity: .45; }
 .dwTitle small { font-size: .62em; font-weight: 800; opacity: .8; margin-left: 2px; }
+#optName .nw { white-space: nowrap; font-style: normal; }
+#pickSum small { display: block; font-size: 12px; font-weight: 500; color: var(--chalk-2, #5b5f63); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+.tile.on #pickSum small, .tile.big #pickSum small { color: inherit; opacity: .7; }
+#optName { white-space: normal; text-overflow: clip; line-height: 1.15; }
+@media (max-height: 520px) and (orientation: landscape) { .mapChip b::after { content: none; } .mapChip span::after { content: "　更換 ›"; color: var(--haz); font-weight: 800; } }

@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v415', items: ['21點牌桌有空位框、桌面規則印字與點數徽章，按鈕加大；長標題不再被截掉'] };
+const UPD = { v: 'v416', items: ['難度格修正：改了難度與天數後會即時顯示（之前一直顯示標準・無限）；出戰角色格改成角色名＋武器・地圖兩行，不再被截斷'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1282,7 +1282,7 @@ function leave() {
 /* ---------- 畫面 ---------- */
 function refreshPickSummary() {
   const ci = (+ls('rr_c') || 0) % W.CHARS.length, c = W.CHARS[ci], w = W.WEAPONS[((+ls('rr_w') || 0) % W.WEAPONS.length)], m = W.MAPS[myMap()];
-  $('pickSum').textContent = c + '、' + (W.GUNS[myLook().gun] || W.GUNS[0]).name + '、' + (m ? m.name : '');
+  { const ps = $('pickSum'); ps.textContent = c; const sm = document.createElement('small'); sm.textContent = (W.GUNS[myLook().gun] || W.GUNS[0]).name + '・' + (m ? m.name : ''); ps.appendChild(sm); }
   const img = ls('rr_avatar_img');
   if (img) { $('avatar').textContent = ''; $('avatar').style.background = 'center / cover no-repeat url(' + img + ')'; }
   else { $('avatar').textContent = c.charAt(0); $('avatar').style.background = ls('rr_avatar') || 'var(--haz)'; }
@@ -2733,6 +2733,7 @@ $('mailClear').addEventListener('click', function () { ask('清空信箱？（�
 /* ---------- 回收任務的難度與天數（本機設定，房主開局時套用） ---------- */
 const REC_DIFF = { easy: '簡單', normal: '標準', hard: '困難' }, REC_DAYS = [0, 7, 14];
 function recCfg() { const d = ls('rr_diff'), n = +ls('rr_days'); return { diff: REC_DIFF[d] ? d : 'normal', days: REC_DAYS.indexOf(n) >= 0 ? n : 0 }; }
+function optNameSet() { const b = $('optName'), t = recText().split(' · '); b.textContent = ''; t.forEach(function (x, i) { if (i) b.appendChild(document.createTextNode('・')); const s = document.createElement('i'); s.className = 'nw'; s.textContent = x; b.appendChild(s); }); }
 function recText() { const c = recCfg(); return REC_DIFF[c.diff] + ' · ' + (c.days ? c.days + '天' : '無限'); }
 function recApply() { if (!S.sim) return; const c = recCfg(); S.sim.diff = c.diff; S.sim.maxDay = S.sim.mode === 'coop' ? c.days : 0; }
 function recOptsOpen() {
@@ -2971,7 +2972,8 @@ function refreshLobby() {
   { const ci = $('casInline'); ci.classList.toggle('hide', hubCat !== 'casual');
     if (hubCat === 'casual') casPrevSet(m);
     if (hubCat === 'casual') { ci.textContent = ''; const t = document.createElement('b'); t.textContent = LOBBY_MODE[m]; const d = document.createElement('span'); d.textContent = CAS_HELP[m] || '這個模式的說明還沒寫好。'; ci.appendChild(t); ci.appendChild(d); } }
-  $('roomOpen').classList.add('hide');   // 休閒模式不放多人房（兩人對弈在各自頁面建房） $('optName').textContent = recText();
+  $('roomOpen').classList.add('hide');   // 休閒模式不放多人房（兩人對弈在各自頁面建房）
+  optNameSet();
   $('startMode').textContent = LOBBY_MODE[m] + (m === 'coop' ? '：建立房間' : '');
   $('mapName').textContent = m === 'card' ? cardOptsText() : (W.MAPS[myMap()] || W.MAPS[0]).name;
   $('mapChip').querySelector('span').textContent = m === 'card' ? '玩法' : '地圖';
