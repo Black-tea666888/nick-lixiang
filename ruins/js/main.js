@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v425', items: ['平板與電腦：休閒大廳改成置中一欄，開始鍵不再掉到畫面外；預覽卡圖示不再突出卡片'] };
+const UPD = { v: 'v426', items: ['遊戲中選單改成全畫面暫停面板：不再被技能鍵蓋住、點暗處可繼續；單人顯示「已暫停」；離開後下一局不會自動打開選單'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -4017,10 +4017,12 @@ function bind() {
   $('leaveBtn').addEventListener('click', function () { $('confirm').classList.remove('hide'); });
   $('hudMore').addEventListener('click', function () {
     const m = $('hudMenu'), open = m.classList.contains('hide');
-    m.classList.toggle('hide', !open); this.setAttribute('aria-expanded', String(open));
+    m.classList.toggle('hide', !open); this.setAttribute('aria-expanded', String(open)); document.body.classList.toggle('hudMenuOn', open); $('pauseTag').classList.toggle('hide', !(open && S.mode === 'solo'));
     if (open) { try { if (document.exitPointerLock) document.exitPointerLock(); } catch (e) {} }
   });
   $('hudResume').addEventListener('click', function () { $('hudMore').click(); });
+  // 點選單外的暗處也能繼續遊戲
+  $('hudMenu').addEventListener('click', function (e) { if (e.target === this) $('hudMore').click(); });
   // 全螢幕（電腦、桌面版）
   $('setFull').addEventListener('click', function () {
     const el = document.documentElement;
