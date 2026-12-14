@@ -1801,3 +1801,5 @@ p.note[id$="Code"]:empty, p.note[id$="NetNote"]:empty, p.note[id$="DuelNote"]:em
 .hubCoin { padding: 2px 8px 2px 24px; border-radius: 99px; background: #1e1a16; color: #f5c400; position: relative; }
 .hubCoin::before { content: ""; position: absolute; left: 6px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: #f5c400; box-shadow: inset -2px -2px 0 #c99a00; }
 @media (orientation: landscape) and (max-height: 520px) { .hubBrand { height: 64px; } .hubLogo { top: 10px; font-size: 26px; } .hubMe { display: none; } #scrHub { overflow-y: auto; justify-content: flex-start; } }
+/* 直版大廳底部「地圖／難度」：字縮小、可換到第二行，不再被「…」截掉（v410） */
+@media (orientation: portrait) { .mapChip b, #optChip b { white-space: normal; font-size: 14px; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .mapChip b::after { content: none; } .mapChip span::after { content: "　更換 ›"; color: var(--haz); font-weight: 800; } }
