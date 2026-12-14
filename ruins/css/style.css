@@ -1814,3 +1814,18 @@ p.note[id$="Code"]:empty, p.note[id$="NetNote"]:empty, p.note[id$="DuelNote"]:em
 @keyframes mFade { from { background-color: transparent; } }
 @keyframes mPop { from { opacity: 0; transform: translateY(14px) scale(.94); } }
 @media (prefers-reduced-motion: reduce) { .modal:not(.hide), .modal:not(.hide) > .panel { animation: none; } }
+/* 休閒大廳預覽卡（v413）：取代角色模型，放大顯示選中遊戲的圖示 */
+.casPrev { display: none; }
+.casualLobby #lobbyChar, .casualLobby #lbName { display: none !important; }
+.casualLobby .casPrev { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; position: absolute; inset: 8px 18% 8px; border: 3px solid var(--ink); border-radius: 10px; box-shadow: 0 6px 0 var(--ink); color: #fff;
+  background: radial-gradient(circle at 50% 38%, rgba(255,255,255,.22), transparent 60%), repeating-linear-gradient(-45deg, rgba(0,0,0,.08) 0 10px, transparent 10px 20px), var(--cp, #2b4f8a); }
+.casPrev i { width: min(34vw, 120px); aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(0,0,0,.25); border: 3px solid rgba(255,255,255,.5); }
+.casPrev svg { width: 58%; height: 58%; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; position: static !important; margin: 0 !important; opacity: 1 !important; }
+.casPrev b { font-size: 24px; font-weight: 900; letter-spacing: .08em; text-shadow: 2px 2px 0 var(--ink); }
+.casPrev.pop i { animation: cpPop .32s cubic-bezier(.2,1.4,.4,1); }
+@keyframes cpPop { from { transform: scale(.6) rotate(-12deg); opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .casPrev.pop i { animation: none; } }
+@media (orientation: landscape) { .casualLobby .casPrev { inset: 10% 8%; } }
+@media (orientation: portrait) { .casualLobby .lbIcons { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* 橫向矮螢幕：休閒卡片改三欄兩列，一頁六張全部看得到（原本第三列被開始鍵蓋住） */
+@media (orientation: landscape) and (max-height: 520px) { .casGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .casGrid .mcard { min-height: 62px; padding: 6px 10px; } .casGrid .mcard span { font-size: 11px; line-height: 1.35; } }
