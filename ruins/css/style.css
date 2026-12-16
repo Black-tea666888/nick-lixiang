@@ -2168,3 +2168,11 @@ body.hudMenuOn #aim { visibility: hidden; }
 /* 小遊戲線上面板：世界頻道／快速組隊 */
 .miniTools { display: flex; gap: 8px; margin: 4px 0 8px; }
 .miniTools .btn { flex: 1; }
+
+/* 通關提示：小遊戲過關時全螢幕中央跳出，約 2.8 秒後消失 */
+#clearFx { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; pointer-events: none; background: rgba(0,0,0,.28); }
+#clearFx.hide { display: none; }
+#clearFx b { font-size: 64px; font-weight: 900; color: #ffe066; letter-spacing: .08em; text-shadow: 0 4px 0 #3a2a00, 0 0 24px rgba(255,224,102,.7); }
+#clearFx span { font-size: 18px; font-weight: 800; color: #fff; text-shadow: 0 2px 0 #000; }
+#clearFx.pop b { animation: clearPop .6s cubic-bezier(.2,1.4,.4,1) both; }
+@keyframes clearPop { 0% { transform: scale(.3); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
