@@ -320,6 +320,7 @@ const Music = (function () {
     }
   };
 })();
+Sfx.coin = function () { Sfx.tone(1318, 0.08, 'square', 0.05); setTimeout(function () { Sfx.tone(1760, 0.22, 'square', 0.05); }, 75); };   // 拿到金幣：兩聲清脆的「叮叮」
 Sfx.drone = function () {};   // 舊的低頻嗡嗡聲改由背景音樂負責
 RR.Music = Music;
 // 任何一次點擊或觸控都嘗試啟動／恢復聲音（手機瀏覽器要有手勢才會出聲）

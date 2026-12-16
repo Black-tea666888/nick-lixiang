@@ -2018,3 +2018,41 @@ body.hudMenuOn #aim { visibility: hidden; }
 @keyframes mailWig { 0%, 86%, 100% { transform: none; } 89% { transform: rotate(-10deg); } 93% { transform: rotate(8deg); } 96% { transform: rotate(-4deg); } }
 @media (prefers-reduced-motion: reduce) { .mailFab .mailIco { animation: none !important; } }
 .itIco svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; display: block; }
+/* 國際象棋：上一步、將軍、座標、吃子列 */
+.chSq.last { background: #d8c46a; }
+.chSq.dk.last { background: #a88d3e; }
+.chSq.chk { background: radial-gradient(circle, #ff5a4e 0%, rgba(255, 90, 78, .55) 45%, transparent 75%), #e8d7b0; }
+.chSq.dk.chk { background: radial-gradient(circle, #ff5a4e 0%, rgba(255, 90, 78, .55) 45%, transparent 75%), #8a6a4a; }
+.chSq.tgt.hit::after { width: 92%; background: none; border: 4px solid rgba(240, 192, 64, .8); box-sizing: border-box; }
+.chSq .chCo { position: absolute; font: 800 clamp(8px, 2.2vw, 11px)/1 system-ui, sans-serif; pointer-events: none; color: #8a6a4a; }
+.chSq.dk .chCo { color: #e8d7b0; }
+.chSq .chCo.r { top: 2px; left: 3px; }
+.chSq .chCo.f { bottom: 2px; right: 3px; }
+.chCapRow { display: flex; flex-wrap: wrap; align-items: center; gap: 0; min-height: 22px; width: min(92vw, 420px); margin: 2px auto; }
+.chCapRow:empty { visibility: hidden; }
+.chCapP { display: inline-block; width: 20px; height: 22px; margin-right: -6px; }
+.chCapP svg { width: 100%; height: 100%; overflow: visible; }
+.chCapP svg .pc > * { fill: var(--fill); stroke: var(--stroke); stroke-width: 1.8; stroke-linejoin: round; }
+.chCapP svg .pc > .eye { fill: var(--eye); stroke: none; }
+.chCapP svg .pc > .accent { fill: var(--accent); stroke: none; }
+.chCapP svg .pc > .dark { fill: #1d1a26; stroke: none; }
+.chCapP svg .pc > .white { fill: #fff; }
+.chLead { margin-left: 10px; font-weight: 900; font-size: 13px; color: #f0c040; }
+@media (orientation: landscape) and (max-height: 520px) { .chCapRow { width: auto; margin: 4px 0; } }
+/* 每日登入卡：從上方滑入、不擋操作 */
+#dailyCard { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 50%; z-index: 85; width: min(92vw, 380px); padding: 12px 12px 10px; cursor: pointer;
+  background: var(--kraft-l); color: var(--ink); border: 2px solid var(--ink); border-radius: 6px; box-shadow: 0 5px 0 var(--ink), 0 12px 28px rgba(0,0,0,.4);
+  transform: translate(-50%, calc(-100% - 30px)); transition: transform .45s cubic-bezier(.2, 1.4, .4, 1); }
+#dailyCard.show { transform: translate(-50%, 0); }
+#dailyCard .dcHead { display: flex; align-items: center; gap: 10px; }
+#dailyCard .dcHead svg { flex: none; width: 40px; height: 40px; fill: var(--haz); stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#dailyCard .dcHead b { display: block; font-size: 17px; font-weight: 900; }
+#dailyCard .dcHead span { display: block; font-size: 13px; color: var(--ink-2); font-weight: 700; }
+#dailyCard .dcDots { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 10px; }
+#dailyCard .dcDots i { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 0 3px; font-style: normal; border: 2px solid var(--ink-2); border-radius: 4px; opacity: .55; }
+#dailyCard .dcDots i b { font-size: 13px; font-weight: 900; }
+#dailyCard .dcDots i span { font-size: 9px; font-weight: 700; }
+#dailyCard .dcDots i.done { opacity: 1; background: #cfe5c9; border-color: #3f9a52; }
+#dailyCard .dcDots i.now { opacity: 1; background: var(--haz); border-color: var(--ink); animation: dcPop .5s .35s cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes dcPop { from { transform: scale(.6); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { #dailyCard { transition: none; } #dailyCard .dcDots i.now { animation: none; } }
