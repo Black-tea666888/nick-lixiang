@@ -376,7 +376,7 @@ function init() {
     { const em = planets.earth.mesh, su = em.material.userData.sunV; if (su && em.visible) { const ep = em.getWorldPosition(new THREE.Vector3()); su.value.copy(ep).negate().normalize().transformDirection(camera.matrixWorldInverse); } }
     if (Math.abs(zfT - zf) > 1e-4) zf += (zfT - zf) * Math.min(1, dt * 7); else zf = zfT;
     { const cl = planets.earth.mesh.userData.clouds; if (cl) cl.material.opacity = sel === planets.earth.mesh ? 0.35 + 0.65 * Math.max(0, Math.min(1, (zf - 0.3) / 0.5)) : 1; }
-    if (sel) { setDeep(zf < 0.55); if (zf < 0.8) upgrade(sel); const dS = camera.position.distanceTo(sel.getWorldPosition(new THREE.Vector3())) - (sel === extras.iss ? 0.12 : trueR(sel)); const nr = Math.max(0.0015, Math.min(0.1, dS * 0.25)); if (Math.abs(nr - camera.near) / camera.near > 0.15) { camera.near = nr; camera.updateProjectionMatrix(); } }
+    if (sel) { setDeep(zf < 0.9); if (zf < 0.8) upgrade(sel); const dS = camera.position.distanceTo(sel.getWorldPosition(new THREE.Vector3())) - (sel === extras.iss ? 0.12 : trueR(sel)); const nr = Math.max(0.0015, Math.min(0.1, dS * 0.25)); if (Math.abs(nr - camera.near) / camera.near > 0.15) { camera.near = nr; camera.updateProjectionMatrix(); } }
     else if (camera.near !== 0.1) { camera.near = 0.1; camera.updateProjectionMatrix(); }
     const speed = reduce ? 0.05 : (sel ? 0.25 : (hoverObj ? 0 : (hovering ? 0.35 : 1)));
     simT += dt * speed;
