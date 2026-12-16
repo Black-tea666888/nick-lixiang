@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v448', items: ['21點：顯示莊家明牌點數與基本策略建議'] };
+const UPD = { v: 'v449', items: ['方塊合併：可復原一步（每局 3 次）、得分飄字'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1519,11 +1519,20 @@ function g2Draw(fx) {
   G.records().forEach(function (r) { const li = document.createElement('li'); li.textContent = r.date + '　' + r.score + ' 分　最大 ' + r.max + '　' + r.size + '×' + r.size; rec.appendChild(li); });
   if (s.over && !s.saved) { s.saved = true; G.saveRecord(s); g2Draw(); }
   if (duel.on && duel.g === 'g2048') duelSendProg();
+  g2UndoBtn();
 }
+/* 復原：每局最多 3 次，只能退回上一步（雙人對戰時不能用） */
+let g2Prev = null, g2UndoLeft = 3;
+function g2UndoBtn() { const b = $('g2048Undo'); if (!b) return; const duelOn = duel.on && duel.g === 'g2048'; b.classList.toggle('hide', duelOn); b.disabled = !g2Prev || g2UndoLeft <= 0; b.textContent = '復原一步（剩 ' + g2UndoLeft + '）'; }
+function g2Undo() { if (!g2Prev || g2UndoLeft <= 0 || (duel.on && duel.g === 'g2048')) return; g2S = g2Prev; g2Prev = null; g2UndoLeft--; g2Draw(); }
 function g2Move(d) {
   if (!g2S) return;
-  const r = RR.G2048.move(g2S, d);
-  if (r.ok) { g2S = r.state; g2Draw(r.fx); }
+  const before = g2S, r = RR.G2048.move(g2S, d);
+  if (r.ok) {
+    g2Prev = before; g2S = r.state; g2Draw(r.fx);
+    const gain = r.state.score - before.score, el = $('g2Gain');
+    if (gain > 0 && el) { el.textContent = '+' + gain; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); }
+  }
 }
 /* 21 點（撲克牌，單人對莊家） */
 let bjS = null;
@@ -1588,7 +1597,7 @@ const DUEL = {
   bj: { key: 'bj', name: '21點', start: function (seed) { return RR.BJ.start(seed); }, get: function () { return bjS; }, set: function (v) { bjS = v; }, draw: function () { bjDraw(); }, score: function (s) { return s.score; }, done: function (s) { return !!s.done; }, label: function (s) { return '勝 ' + s.score + ' 負 ' + s.time + ' / ' + RR.BJ.ROUNDS + ' 局'; }, cmp: function (me, o) { if (me.score !== o.score) return me.score > o.score ? 1 : -1; return o.time !== me.time ? (me.time < o.time ? 1 : -1) : 0; } },
   mj: { key: 'mj', name: '麻將', start: function (seed) { return mjDuelStart(seed); }, get: function () { return mjS; }, set: function (v) { mjS = v; }, draw: function () { mjDraw(); }, score: function (s) { return s.score; }, done: function (s) { return !!s.done; }, label: function (s) { return s.win ? '胡了 第 ' + s.time + ' 巡' : s.done ? '未胡' : '第 ' + s.time + ' 巡'; }, cmp: function (me, o) { if (me.win !== o.win) return me.win ? 1 : -1; if (me.win && me.time !== o.time) return me.time < o.time ? 1 : -1; return 0; } },
   card: { key: 'card', name: '怪物卡牌', start: function () { show('scrCard'); return RR.Cards.netStart(duel.host, { hand: cardOpts().hand }); }, get: function () { return RR.Cards._state(); }, set: function () {}, draw: function () { RR.Cards.netReady(); }, score: function (s) { return s && s.over && s.win ? 1 : 0; }, done: function (s) { return !!(s && s.over); }, label: function () { return ''; } },
-  g2048: { key: 'g2048', name: '方塊合併', start: function (seed) { return RR.G2048.start(seed); }, get: function () { return g2S; }, set: function (v) { g2S = v; }, draw: function () { g2Draw(); }, score: function (s) { return s.score; }, done: function (s) { return !!s.over; } }
+  g2048: { key: 'g2048', name: '方塊合併', start: function (seed) { return RR.G2048.start(seed); }, get: function () { return g2S; }, set: function (v) { g2S = v; g2Prev = null; }, draw: function () { g2Draw(); }, score: function (s) { return s.score; }, done: function (s) { return !!s.over; } }
 };
 let duel = { on: false, host: false, g: null, guest: null, seed: 0, opp: null };
 function duelNote(msg) { const c = DUEL[duel.g]; if (!c) return; $(c.key + 'DuelNote').textContent = msg || ''; $(c.key + 'DuelCode').textContent = duel.on && duel.host ? '房間代碼：' + Net.code() : ''; }
@@ -1656,7 +1665,7 @@ function duelJoin(g) {
   });
 }
 function g2Open() { show('scr2048'); if (!g2S) g2S = RR.G2048.start(); g2Draw(); }
-function g2New() { if (duel.on && duel.g === 'g2048') return duelNew('g2048'); g2S = RR.G2048.start(); g2Draw(); }
+function g2New() { if (duel.on && duel.g === 'g2048') return duelNew('g2048'); g2S = RR.G2048.start(); g2Prev = null; g2UndoLeft = 3; g2Draw(); }
 document.addEventListener('keydown', function (e) {
   const sc = $('scr2048');
   if (!sc || sc.classList.contains('hide')) return;
@@ -4046,6 +4055,7 @@ function bind() {
   $('g2048DuelHost').addEventListener('click', function () { duelHostCreate('g2048'); });
   $('g2048DuelJoin').addEventListener('click', function () { duelJoin('g2048'); });
   $('g2048New').addEventListener('click', g2New);
+  $('g2048Undo').addEventListener('click', g2Undo);
   $('c4Btn').addEventListener('click', c4Open);
   $('flightBtn').addEventListener('click', flOpen);
   $('pachiBtn').addEventListener('click', pcOpen);

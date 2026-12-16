@@ -2127,3 +2127,10 @@ body.hudMenuOn #aim { visibility: hidden; }
   #scrRummi #rummiTable { bottom: 168px; }
 }
 .bjFelt.tip { color: #ffe27a; letter-spacing: .06em; font-size: 13px; }
+/* 2048：復原一步、得分飄字 */
+.g2Undo { position: relative; display: flex; justify-content: center; margin: 6px 0 0; }
+.g2Undo .btn { width: auto; min-height: 36px; padding: 0 14px; font-size: 14px; }
+.g2Gain { position: absolute; right: 12%; top: 0; font-weight: 900; font-size: 20px; color: var(--haz); opacity: 0; pointer-events: none; text-shadow: 0 2px 0 #111; }
+.g2Gain.on { animation: g2Gain .7s ease-out; }
+@keyframes g2Gain { 0% { opacity: 0; transform: translateY(8px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-22px); } }
+@media (prefers-reduced-motion: reduce) { .g2Gain.on { animation: none; } }
