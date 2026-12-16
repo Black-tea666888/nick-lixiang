@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v438', items: ['國際象棋：上一步標示、將軍紅光、棋盤座標、吃子列；每日登入改成不擋畫面的獎勵卡'] };
+const UPD = { v: 'v439', items: ['中國象棋：木紋棋盤、立體棋子、炮兵定位記號、上一步與將軍標示'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1439,11 +1439,13 @@ function xqTap(i) {
 function xqDraw() {
   const X = RR.Xiangqi, s = xqS, st = X.status(s), bd = $('xqBoard');
   bd.textContent = '';
-  const xqFx = xqShownRef !== s ? boardDelta(xqPrevB, s.b) : null; xqShownRef = s; xqPrevB = s.b.slice();
-  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 90 100'); svg.setAttribute('aria-hidden', 'true');
-  const line = function (x1, y1, x2, y2) { const l = document.createElementNS(NS, 'line'); l.setAttribute('x1', x1); l.setAttribute('y1', y1); l.setAttribute('x2', x2); l.setAttribute('y2', y2); svg.appendChild(l); };
+  const fresh = xqShownRef !== s, xqFx = fresh ? boardDelta(xqPrevB, s.b) : null; xqShownRef = s; xqPrevB = s.b.slice();
+  if (fresh) { xqLast = {}; if (xqFx) xqFx.forEach(function (d) { if (d.to) xqLast.to = d.i; else xqLast.from = d.i; }); }
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), M = 3;
+  svg.setAttribute('viewBox', (-M) + ' ' + (-M) + ' ' + (90 + 2 * M) + ' ' + (100 + 2 * M)); svg.setAttribute('aria-hidden', 'true');
+  const line = function (x1, y1, x2, y2, cls) { const l = document.createElementNS(NS, 'line'); l.setAttribute('x1', x1); l.setAttribute('y1', y1); l.setAttribute('x2', x2); l.setAttribute('y2', y2); if (cls) l.setAttribute('class', cls); svg.appendChild(l); };
   const PX = function (c) { return 5 + c * 10; }, PY = function (r) { return 5 + r * 10; };
+  const rect = document.createElementNS(NS, 'rect'); rect.setAttribute('x', 4); rect.setAttribute('y', 4); rect.setAttribute('width', 82); rect.setAttribute('height', 92); rect.setAttribute('class', 'frame'); svg.appendChild(rect);
   for (let r = 0; r < 10; r++) line(PX(0), PY(r), PX(8), PY(r));
   for (let c = 0; c < 9; c++) {
     if (c === 0 || c === 8) line(PX(c), PY(0), PX(c), PY(9));
@@ -1451,20 +1453,32 @@ function xqDraw() {
   }
   line(PX(3), PY(0), PX(5), PY(2)); line(PX(5), PY(0), PX(3), PY(2));
   line(PX(3), PY(7), PX(5), PY(9)); line(PX(5), PY(7), PX(3), PY(9));
+  /* 炮位、兵位的定位記號（棋盤邊上只畫內側那一半） */
+  const mark = function (r, c) {
+    const x = PX(c), y = PY(r), g = 1, l = 2.2;
+    [-1, 1].forEach(function (sx) {
+      if ((c === 0 && sx < 0) || (c === 8 && sx > 0)) return;
+      [-1, 1].forEach(function (sy) { line(x + sx * g, y + sy * g, x + sx * (g + l), y + sy * g, 'mk'); line(x + sx * g, y + sy * g, x + sx * g, y + sy * (g + l), 'mk'); });
+    });
+  };
+  [[2, 1], [2, 7], [7, 1], [7, 7]].forEach(function (p) { mark(p[0], p[1]); });
+  [0, 2, 4, 6, 8].forEach(function (c) { mark(3, c); mark(6, c); });
   bd.appendChild(svg);
-  const river = document.createElement('div'); river.className = 'xqRiver'; river.textContent = '楚河　漢界'; bd.appendChild(river);
+  const river = document.createElement('div'); river.className = 'xqRiver'; river.innerHTML = '<span>楚　河</span><span>漢　界</span>'; bd.appendChild(river);
   const tg = {}; xqMoves.forEach(function (m) { tg[m.to] = true; });
   /* 棋盤轉向：線上照自己的方（黑方在下），同機雙人照輪到的那方（下完一步就轉到對手面前） */
   const online = duo.on && duo.g === 'xq', flip = (online ? (duo.host ? DUO.xq.hostSide : DUO.xq.guestSide) : s.turn) === 'b';
+  const pos = function (el, i) { const r = Math.floor(i / 9), c = i % 9, dc = flip ? 8 - c : c, dr = flip ? 9 - r : r; el.style.left = ((PX(dc) + M) / (90 + 2 * M) * 100) + '%'; el.style.top = ((PY(dr) + M) / (100 + 2 * M) * 100) + '%'; };
+  if (xqLast.from != null && !s.b[xqLast.from]) { const f = mk('i', 'xqFrom', ''); pos(f, xqLast.from); bd.appendChild(f); }
+  const chk = (st.k === 'check' || st.k === 'mate') ? s.b.indexOf(s.turn === 'r' ? 'K' : 'k') : -1;
   for (let i = 0; i < 90; i++) {
-    const r = Math.floor(i / 9), c = i % 9, p = s.b[i];
+    const p = s.b[i];
     if (!p && !tg[i]) continue;
     const fx = xqFx && xqFx.find(function (d) { return d.i === i; });
-    const cls = 'xqPt' + (p ? ' ' + (X.color(p) === 'r' ? 'r' : 'b') : ' dot') + (i === xqSel ? ' sel' : '') + (p && tg[i] ? ' cap' : '') + (fx && fx.to ? ' mv' : '');
+    const cls = 'xqPt' + (p ? ' ' + (X.color(p) === 'r' ? 'r' : 'b') : ' dot') + (i === xqSel ? ' sel' : '') + (p && tg[i] ? ' cap' : '') + (p && i === xqLast.to ? ' last' : '') + (i === chk ? ' chk' : '') + (fx && fx.to ? ' mv' : '');
     const b = mk('button', cls, p ? XQ_GLYPH[p] : '');
     b.type = 'button';
-    const dc = flip ? 8 - c : c, dr = flip ? 9 - r : r;
-    b.style.left = (PX(dc) / 90 * 100) + '%'; b.style.top = (PY(dr) / 100 * 100) + '%';
+    pos(b, i);
     b.addEventListener('click', (function (k) { return function () { xqTap(k); }; })(i));
     bd.appendChild(b);
   }
