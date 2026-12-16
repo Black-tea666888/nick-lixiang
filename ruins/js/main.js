@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v440', items: ['血條：受傷殘影、低血量閃紅、愛心與閃電圖示'] };
+const UPD = { v: 'v441', items: ['介面按鈕加上輕巧的點擊聲與手機輕震'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3451,6 +3451,15 @@ function dailyLogin() {
   p.login = { d: td, s: streak }; p.coins += gift; progSave(p); renderProg();
   dailyCard(gift, streak);
 }
+/* 介面按鈕點擊聲＋手機輕震（遊戲進行中的觸控鍵不發聲，避免干擾） */
+document.addEventListener('pointerdown', function (e) {
+  if (document.body.classList.contains('playing') && !anyModalOpen()) return;
+  const b = e.target.closest && e.target.closest('button, .mcard, [role="radio"]');
+  if (!b || b.disabled || b.hasAttribute('data-k')) return;
+  const back = b.classList.contains('icon') && /返回|關閉/.test(b.getAttribute('aria-label') || '');
+  Sfx.ui && Sfx.ui(back ? 'back' : (b.classList.contains('primary') || b.classList.contains('hubCard')) ? 'primary' : 'tap');
+  if (e.pointerType === 'touch' && navigator.vibrate) { try { navigator.vibrate(6); } catch (er) {} }
+}, true);
 /* 每日登入：不擋畫面的獎勵卡（7 天連續格、金幣數），4.5 秒自動收起，點一下也會收起 */
 function dailyCard(gift, streak) {
   let el = $('dailyCard');

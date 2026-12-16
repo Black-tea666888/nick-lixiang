@@ -320,6 +320,18 @@ const Music = (function () {
     }
   };
 })();
+// 介面點擊：很短的木頭「喀」聲（帶通濾波雜音），主要按鈕高一點、返回低一點
+let uiBuf = null;
+Sfx.ui = function (kind) {
+  const c = ctx(); if (!c) return;
+  try {
+    if (!uiBuf) { uiBuf = c.createBuffer(1, Math.floor(c.sampleRate * 0.04), c.sampleRate); const d = uiBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 6); }
+    const t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = uiBuf; f.type = 'bandpass'; f.Q.value = 6; f.frequency.value = kind === 'back' ? 900 : kind === 'primary' ? 2600 : 1700;
+    g.gain.value = kind === 'primary' ? 0.5 : 0.35;
+    s.connect(f); f.connect(g); g.connect(sfxGain); s.start(t); s.stop(t + 0.05);
+  } catch (e) {}
+};
 Sfx.coin = function () { Sfx.tone(1318, 0.08, 'square', 0.05); setTimeout(function () { Sfx.tone(1760, 0.22, 'square', 0.05); }, 75); };   // 拿到金幣：兩聲清脆的「叮叮」
 Sfx.drone = function () {};   // 舊的低頻嗡嗡聲改由背景音樂負責
 RR.Music = Music;
