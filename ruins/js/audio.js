@@ -201,7 +201,17 @@ const Voice = {
 /* ---------- 背景音樂（程式即時合成，不需要音檔） ---------- */
 const Music = (function () {
   const LEVEL = { off: 0, menu: 0.55, lobby: 0.6, calm: 0.7, tense: 0.85, chase: 1 };
-  const CHORDS = [[110, 130.81, 164.81], [87.31, 110, 130.81], [98, 123.47, 146.83], [82.41, 103.83, 123.47]]; // Am F G E
+  // 四個和弦進行（Am F G E／G Am C Dm／Am D G F／F Dm G Am），每 4 小節隨機換一組，並隨機移調，避免一直循環同一段
+  const PROGS = [
+    [[110, 130.81, 164.81], [87.31, 110, 130.81], [98, 123.47, 146.83], [82.41, 103.83, 123.47]],
+    [[98, 123.47, 146.83], [110, 130.81, 164.81], [65.41, 82.41, 98], [73.42, 87.31, 110]],
+    [[110, 130.81, 164.81], [146.83, 174.61, 220], [98, 123.47, 146.83], [87.31, 110, 130.81]],
+    [[87.31, 110, 130.81], [73.42, 92.5, 110], [98, 123.47, 146.83], [110, 130.81, 164.81]]
+  ];
+  const TRANS = [1, 0.8909, 1.1892, 0.8409, 1.0595];
+  // 恐怖段落的低音根音組：換一組就像換了一段旋律
+  const HROOTS = [[55, 51.91, 58.27, 49], [49, 43.65, 51.91, 55], [61.74, 55, 65.41, 58.27]];
+  let prog = 0, trans = 1, hset = 0;
   const BEAT = 60 / 76;
   let mood = 'off', vol = 0.6, out = null, lpf = null, verb = null, timer = null, step = 0, nextT = 0, noiseBuf = null;
 
@@ -265,7 +275,7 @@ const Music = (function () {
   // 遊戲中的恐怖配樂：低頻嗡鳴＋半音不協和長音，偶爾遠處金屬聲；緊張和追逐時加心跳低鼓
   function horrorBar(n, t) {
     const len = BEAT * 4, tense = mood === 'tense' || mood === 'chase', chase = mood === 'chase';
-    const root = [55, 51.91, 58.27, 49][n % 4];
+    const root = HROOTS[hset][n % 4] * trans;
     note(root, t, len * 1.3, 'sawtooth', 0.05, 1.8); note(root * 1.5, t, len * 1.3, 'sine', 0.06, 2);
     note(root * 2 * 1.0595, t + len * 0.25, len, 'triangle', tense ? 0.035 : 0.022, 1.5);   // 小二度，聽起來不安
     if (Math.random() < (tense ? 0.55 : 0.35)) clank(t + Math.random() * len, tense ? 0.03 : 0.02);
@@ -277,16 +287,22 @@ const Music = (function () {
     }
   }
   function bar(n, t) {
+    if (n % 4 === 0) { prog = Math.floor(Math.random() * PROGS.length); trans = TRANS[Math.floor(Math.random() * TRANS.length)]; hset = Math.floor(Math.random() * HROOTS.length); }
     if (mood === 'calm' || mood === 'tense' || mood === 'chase') return horrorBar(n, t);
-    const ch = CHORDS[n % 4], len = BEAT * 4;
+    const ch = PROGS[prog][n % 4].map(function (f) { return f * trans; }), len = BEAT * 4;
     const tense = mood === 'tense' || mood === 'chase', chase = mood === 'chase';
     ch.forEach(function (f) { note(f, t, len * 2, 'triangle', 0.035, 2.5); note(f * 2, t, len * 2, 'triangle', 0.03, 2.5); });   // 鋪底音（加高八度，手機喇叭才聽得到）
     // 中音旋律：分解和弦，手機喇叭聽得到的音域
-    const mel = [ch[0] * 4, ch[2] * 4, ch[1] * 4, ch[2] * 4, ch[0] * 8, ch[2] * 4, ch[1] * 4, ch[2] * 4];
-    const stepN = chase ? 8 : tense ? 8 : 4;
-    for (let k = 0; k < stepN; k++) note(mel[(k * (8 / stepN)) % 8], t + k * (len / stepN), (len / stepN) * 1.6, 'triangle', 0.055, 0.03);
+    // 每小節的旋律都隨機排（和弦音為主、偶爾跳八度、偶爾留白），段落之間有疏密變化
+    const stepN = chase ? 8 : tense ? 8 : (n % 8 < 4 ? 4 : 6);
+    for (let k = 0; k < stepN; k++) {
+      if (!chase && !tense && Math.random() < 0.2) continue;
+      const idx = Math.random() < 0.7 ? [0, 2, 1, 2][k % 4] : Math.floor(Math.random() * 3);
+      const oct = k % 4 === 0 && Math.random() < 0.4 ? 8 : 4;
+      note(ch[idx] * oct, t + k * (len / stepN), (len / stepN) * 1.6, 'triangle', 0.055, 0.03);
+    }
     note(ch[0] / 2, t, len, 'sine', 0.14, 0.4); note(ch[0], t, len, 'triangle', 0.05, 0.4);                                        // 低音
-    note(ch[0] / 2, t + len / 2, len / 2, 'sine', 0.09, 0.3);
+    note((n % 2 ? ch[2] : ch[0]) / 2, t + len / 2, len / 2, 'sine', 0.09, 0.3);
     if (tense) for (let b = 0; b < 4; b++) { kick(t + b * BEAT); if (b % 2 === 1) hat(t + b * BEAT + BEAT / 2); }
     if (chase) {                                                                       // 追逐：不協和刺音
       note(ch[1] * 2, t + BEAT * 2, BEAT * 1.6, 'sawtooth', 0.025, 0.05);
