@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v450', items: ['麻將改成 13 張；換人出牌時手牌不再跳動'] };
+const UPD = { v: 'v451', items: ['轉珠：寶珠光澤＋符號（色盲也能分辨），拖動中的珠子會放大'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -2848,7 +2848,7 @@ function orbDraw(fx) {
   for (let i = 0; i < s.board.length; i++) {
     const c = document.createElement('div');
     const hit = fx && fx.hits && fx.hits.indexOf(i) >= 0, moved = fx && fx.prev && fx.prev[i] !== s.board[i];
-    c.className = 'orbCell o' + s.board[i] + (hit ? ' hit' : moved ? ' fall' : '');
+    c.className = 'orbCell o' + s.board[i] + (hit ? ' hit' : moved ? ' fall' : '') + (i === orbDrag ? ' drag' : '');
     bd.appendChild(c);
   }
   if (fx && fx.combos >= 2) { const b = document.createElement('div'); b.className = 'orbBanner'; b.textContent = '連鎖 ×' + fx.combos; bd.appendChild(b); }
@@ -2868,12 +2868,12 @@ function orbCellAt(e) {
 function orbPointer(e) {
   if (!orbS || orbS.over) return;
   const i = orbCellAt(e); if (i == null) return;
-  if (e.type === 'pointerdown') { orbDrag = i; return; }
+  if (e.type === 'pointerdown') { orbDrag = i; orbDraw(); return; }
   if (orbDrag == null || i === orbDrag) return;
   const prev = orbS.board.slice(), res = window.RR.Orb.move(orbS, orbDrag, i);
   if (res) { orbDrag = i; orbDraw({ prev: prev, hits: res.hits, combos: res.combos }); }
 }
-function orbBindUp() { orbDrag = null; }
+function orbBindUp() { if (orbDrag == null) return; orbDrag = null; if (orbS) orbDraw(); }
 
 /* 麻將（對電腦）：畫面與流程，規則在 mahjong.js。mjTurn：you 出牌、cpu 電腦回合、ron 可胡或過、end 結束 */
 let mjS = null, mjTurn = 'you', mjTimer = null, mjSel = -1;
