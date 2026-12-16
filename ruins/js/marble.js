@@ -107,8 +107,18 @@
     });
     const av = aimVec();
     if (av && !st.aimed && st.fireLeft === 0) {
-      g.fillStyle = 'rgba(255,255,255,.7)';
-      for (let i = 1; i <= 8; i++) g.fillRect(LX + av.x * i * 10 - 1, LY + av.y * i * 10 - 1, 2, 2);
+      // 預測軌跡：沿瞄準方向前進，碰到左右牆或天花板就反彈，碰到第一個方塊就停，並在落點畫個小圈
+      let x = LX, y = LY, vx = av.x, vy = av.y, hit = null;
+      const pts = [];
+      for (let k = 0, d = 0; k < 900 && !hit; k++) {
+        x += vx * 2; y += vy * 2; d += 2;
+        if (x < RAD) { x = RAD; vx = -vx; } if (x > W - RAD) { x = W - RAD; vx = -vx; } if (y < RAD) { y = RAD; vy = -vy; }
+        if (y > LY) break;
+        for (let i = 0; i < st.blocks.length; i++) { const b = st.blocks[i], bx0 = bx(b), by0 = by(b); if (x > bx0 - RAD && x < bx0 + CW - 4 + RAD && y > by0 - RAD && y < by0 + RH - 4 + RAD) { hit = { x: x, y: y }; break; } }
+        if (d % 10 === 0) pts.push([x, y]);
+      }
+      pts.forEach(function (p, i) { g.fillStyle = 'rgba(255,255,255,' + Math.max(0.15, 0.85 - i * 0.012).toFixed(2) + ')'; g.beginPath(); g.arc(p[0], p[1], 1.6, 0, Math.PI * 2); g.fill(); });
+      if (hit) { g.strokeStyle = 'rgba(255,226,122,.95)'; g.lineWidth = 1.5; g.beginPath(); g.arc(hit.x, hit.y, RAD + 1.5, 0, Math.PI * 2); g.stroke(); }
     }
     st.balls.forEach(function (q) { g.fillStyle = '#f4fff9'; g.beginPath(); g.arc(q.x, q.y, RAD, 0, Math.PI * 2); g.fill(); });
     st.parts.forEach(function (q) { g.fillStyle = q.color; g.fillRect(q.x, q.y, 2, 2); });
