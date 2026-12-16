@@ -293,7 +293,7 @@ function init() {
     return () => {
       const p = m.getWorldPosition(new THREE.Vector3());
       const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      const fill = isNarrow() ? 0.62 : 0.6;               // planet diameter vs viewport height
+      const fill = isNarrow() ? 0.62 : Math.min(0.52, 0.4 * camera.aspect);               // planet diameter vs viewport height
       const D = Math.max(r / (fill * halfH) * (sel === m ? zf : 1), id === 'iss' ? 0.04 : trueR(m) * (id === 'earth' ? 1.22 : 1.18));
       let side;
       if (id === 'sun') side = new THREE.Vector3(0.2, 0.15, 1).normalize();
@@ -304,7 +304,7 @@ function init() {
       if (zd > 0 && id !== 'sun') { const toSun = p.clone().normalize().negate(); side.lerp(toSun, zd * 0.6).normalize(); }
       const pos = p.clone().add(side.clone().multiplyScalar(D));
       const fwd = p.clone().sub(pos).normalize(), right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
-      const zk = sel === m ? Math.max(0, Math.min(1, (zf - 0.35) / 0.65)) : 1; const shift = isNarrow() ? 0 : 0.36 * halfH * camera.aspect * D * zk;   // push planet to the right half (centred when zoomed in)
+      const zk = sel === m ? Math.max(0, Math.min(1, (zf - 0.35) / 0.65)) : 1; const shift = isNarrow() ? 0 : 0.44 * halfH * camera.aspect * D * zk;   // push planet to the right half (centred when zoomed in)
       const tgt = p.clone().sub(right.clone().multiplyScalar(shift));
       if (zd > 0) { const upv = new THREE.Vector3().crossVectors(right, fwd).normalize(); tgt.add(upv.multiplyScalar(trueR(m) * 1.9 * zd * zd)); }
       return [pos, tgt];
