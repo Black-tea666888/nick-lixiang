@@ -411,10 +411,12 @@ function init() {
     if (fly) { const t = Math.min(1, (now - fly.t0) / fly.dur), k = ease(t); const [p1, t1] = fly.v(); if (fly.arc) { const a = fly.arc, c = a.hub.getWorldPosition(new THREE.Vector3()), r1v = p1.clone().sub(c), r0 = a.rel0.length(), r1 = r1v.length(); const dir = a.rel0.clone().normalize().lerp(r1v.normalize(), k); if (dir.lengthSq() < 1e-6) dir.set(0, 1, 0); dir.normalize(); camera.position.copy(c).add(dir.multiplyScalar(r0 + (r1 - r0) * k + Math.sin(Math.PI * k) * a.R * 0.55)); } else camera.position.lerpVectors(fly.p0, p1, k); if (t < 1) keepOut(); controls.target.lerpVectors(fly.q0, t1, k); camera.lookAt(controls.target); if (t >= 1) fly = null; }
     else if (sel && view) { const [p1, t1] = view(); camera.position.copy(p1); controls.target.copy(t1); camera.lookAt(t1); }
     else controls.update();
-    if (extras.moon) { // desktop: keep the Moon from sitting behind the text column while Earth is featured
-      const mo = extras.moon, mt = mo.material; let o = 1;
-      if (sel === planets.earth.mesh && !isNarrow() && !fly) { const v = mo.getWorldPosition(_kc).project(camera); o = Math.max(0, Math.min(1, (v.x + 0.05) / 0.3)); }
-      if (Math.abs((mt.opacity ?? 1) - o) > 0.004) { mt.opacity += (o - mt.opacity) * Math.min(1, dt * 6); if (Math.abs(mt.opacity - o) < 0.01) mt.opacity = o; const tr = mt.opacity < 0.999; if (tr !== mt.transparent) { mt.transparent = tr; mt.needsUpdate = true; } mo.visible = mt.opacity > 0.01 || sel !== planets.earth.mesh; }
+    { // desktop: moons of the featured planet fade out while they pass behind the text column
+      const txt = lane.cx - lane.half, bw = box.clientWidth || 1;
+      for (const mo of extras.moon ? [extras.moon, ...small] : small) { const pm = mo.userData.parent && planets[mo.userData.parent] && planets[mo.userData.parent].mesh; const mt = mo.material; let o = 1;
+        if (sel && sel === pm && !isNarrow() && !fly) { const v = mo.getWorldPosition(_kc).project(camera); const sx = (v.x + 1) / 2 * bw; o = Math.max(0, Math.min(1, (sx - txt + 10) / 90)); }
+        if (Math.abs((mt.opacity ?? 1) - o) > 0.004) { mt.opacity += (o - mt.opacity) * Math.min(1, dt * 6); if (Math.abs(mt.opacity - o) < 0.01) mt.opacity = o; const tr = mt.opacity < 0.999; if (tr !== mt.transparent) { mt.transparent = tr; mt.needsUpdate = true; } }
+        if (sel === pm) mo.visible = mt.opacity > 0.01; else if (!mo.visible && mt.opacity <= 0.01) { mt.opacity = 1; mt.transparent = false; mt.needsUpdate = true; mo.visible = true; } }
     }
     laneOffset(dt);
     renderer.render(scene, camera); if (extras.iss) issLabels();
