@@ -2094,3 +2094,5 @@ body.hudMenuOn #aim { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { #hp.hit, #hp.low i, #hp.low ~ #hpIco { animation: none; } }
 /* 賽車狀態列放在血條上方，不再壓住車況條 */
 #raceStat { left: calc(12px + env(safe-area-inset-left)) !important; bottom: calc(46px + env(safe-area-inset-bottom)) !important; background: rgba(17, 20, 23, .78) !important; border: 1px solid #111417; border-radius: 3px !important; font-weight: 700; }
+#rotLock { margin-top: 14px; }
+#rotLock + #rotLeave { margin-top: 8px; }
