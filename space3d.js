@@ -280,7 +280,7 @@ function init() {
   let sel = null, fly = null, view = null;
   const _kc = new THREE.Vector3(), _kd = new THREE.Vector3();
   function keepOut() { // never let a flight cut through a planet or moon
-    const list = Object.values(planets).map((q) => q.mesh); if (T.moon) list.push(T.moon);
+    const list = Object.values(planets).map((q) => q.mesh); if (extras.moon) list.push(extras.moon);
     for (const m of list) { if (!m.visible) continue; m.getWorldPosition(_kc); const R = trueR(m) * 1.12; _kd.subVectors(camera.position, _kc); const d = _kd.length(); if (d < R && d > 1e-6) camera.position.copy(_kc).add(_kd.multiplyScalar(R / d)); }
   }
   const ease = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -319,9 +319,9 @@ function init() {
     view = v; }
   function focus(m) {
     sel = m; zf = zfT = 1; setDeep(false); label.style.opacity = 0; box.classList.add('zoom'); controls.enabled = false;
-    selP = m.userData.id; showInfo(selP); isolate(m === sun ? sun : m); go(featureView(m));
+    selP = m.userData.id; hero.classList.toggle('scrim', !!m.userData.parent && m.userData.id !== 'iss'); showInfo(selP); isolate(m === sun ? sun : m); go(featureView(m));
   }
-  function home() { sel = null; selP = null; zf = zfT = 1; setDeep(false); box.classList.remove('zoom'); showInfo(null); isolate(null); go(overView()); controls.enabled = !matchMedia('(pointer:coarse)').matches; }
+  function home() { hero.classList.remove('scrim'); sel = null; selP = null; zf = zfT = 1; setDeep(false); box.classList.remove('zoom'); showInfo(null); isolate(null); go(overView()); controls.enabled = !matchMedia('(pointer:coarse)').matches; }
   document.getElementById('back').onclick = (e) => { e.stopPropagation(); home(); };
   document.getElementById('overview').onclick = () => home();
   document.querySelectorAll('.psel').forEach((b) => b.onclick = () => focus(byId(b.dataset.p)));
@@ -403,6 +403,11 @@ function init() {
     if (fly) { const t = Math.min(1, (now - fly.t0) / fly.dur), k = ease(t); const [p1, t1] = fly.v(); if (fly.arc) { const a = fly.arc, c = a.hub.getWorldPosition(new THREE.Vector3()), r1v = p1.clone().sub(c), r0 = a.rel0.length(), r1 = r1v.length(); const dir = a.rel0.clone().normalize().lerp(r1v.normalize(), k); if (dir.lengthSq() < 1e-6) dir.set(0, 1, 0); dir.normalize(); camera.position.copy(c).add(dir.multiplyScalar(r0 + (r1 - r0) * k + Math.sin(Math.PI * k) * a.R * 0.55)); } else camera.position.lerpVectors(fly.p0, p1, k); if (t < 1) keepOut(); controls.target.lerpVectors(fly.q0, t1, k); camera.lookAt(controls.target); if (t >= 1) fly = null; }
     else if (sel && view) { const [p1, t1] = view(); camera.position.copy(p1); controls.target.copy(t1); camera.lookAt(t1); }
     else controls.update();
+    if (extras.moon) { // desktop: keep the Moon from sitting behind the text column while Earth is featured
+      const mo = extras.moon, mt = mo.material; let o = 1;
+      if (sel === planets.earth.mesh && !isNarrow() && !fly) { const v = mo.getWorldPosition(_kc).project(camera); o = Math.max(0, Math.min(1, (v.x + 0.05) / 0.3)); }
+      if (Math.abs((mt.opacity ?? 1) - o) > 0.004) { mt.opacity += (o - mt.opacity) * Math.min(1, dt * 6); if (Math.abs(mt.opacity - o) < 0.01) mt.opacity = o; const tr = mt.opacity < 0.999; if (tr !== mt.transparent) { mt.transparent = tr; mt.needsUpdate = true; } mo.visible = mt.opacity > 0.01 || sel !== planets.earth.mesh; }
+    }
     renderer.render(scene, camera); if (extras.iss) issLabels();
     if (!shown) { shown = true; requestAnimationFrame(() => { cv.style.opacity = 1; ld.classList.add('off'); setTimeout(() => ld.remove(), 700); }); }
     requestAnimationFrame(loop);
