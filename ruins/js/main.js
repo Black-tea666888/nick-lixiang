@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v459', items: ['背景音樂變化更多：每 4 小節換和弦進行、隨機移調，恐怖段落也會換低音組'] };
+const UPD = { v: 'v460', items: ['設定可選背景音樂風格：夢境、像素、咖啡館、深淵、冒險（預設為廢墟）'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -4622,6 +4622,8 @@ function bind() {
   $('setBtn').addEventListener('input', function () { lsSet('rr_btn', $('setBtn').value); Game.setBtnScale($('setBtn').value); });
   $('btnEditOpen').addEventListener('click', function () { $('scrHelp').classList.add('hide'); Game.editButtons(); });
   $('setSens').value = sens; $('setSfx').value = sfx; $('setVoice').value = vv; $('setMusic').value = ls('rr_music') || '0.6';
+  $('setBgm').value = ls('rr_bgm') || 'classic'; RR.Music.setStyle($('setBgm').value);
+  $('setBgm').addEventListener('change', function () { RR.Music.setStyle($('setBgm').value); lsSet('rr_bgm', $('setBgm').value); });
   Game.settings.sens = sens;
   const apply = function () {
     Game.settings.sens = parseFloat($('setSens').value); lsSet('rr_sens', $('setSens').value);

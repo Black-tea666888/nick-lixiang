@@ -212,7 +212,17 @@ const Music = (function () {
   // 恐怖段落的低音根音組：換一組就像換了一段旋律
   const HROOTS = [[55, 51.91, 58.27, 49], [49, 43.65, 51.91, 55], [61.74, 55, 65.41, 58.27]];
   let prog = 0, trans = 1, hset = 0;
-  const BEAT = 60 / 76;
+  // 背景音樂風格：classic 是原本的廢墟配樂；其他風格用同樣的和弦進行，但換音色、節奏和鼓點
+  const STYLES = {
+    classic:   { name: '廢墟（預設）', beat: 60 / 76, lpf: 2200 },
+    dream:     { name: '夢境', beat: 60 / 58, lpf: 1500, pad: { type: 'sine', vol: 0.05, oct: 2, atk: 3 }, mel: { type: 'sine', vol: 0.06, oct: 4, steps: 2, dur: 2.2, skip: 0.3 } },
+    chip:      { name: '像素', beat: 60 / 124, lpf: 3500, mel: { type: 'square', vol: 0.022, oct: 4, steps: 8, dur: 1, skip: 0.1 }, bass: { type: 'triangle', vol: 0.09, n: 8 }, kick: true, hat: true },
+    lofi:      { name: '咖啡館', beat: 60 / 84, lpf: 1600, pad: { type: 'triangle', vol: 0.03, oct: 1, atk: 1.5 }, mel: { type: 'sine', vol: 0.07, oct: 4, steps: 4, dur: 1.4, skip: 0.4, swing: 0.3 }, bass: { type: 'sine', vol: 0.12, n: 2 }, kick: 'half', hat: true },
+    deep:      { name: '深淵', beat: 60 / 50, lpf: 900, drone: true, pad: { type: 'sine', vol: 0.04, oct: 2, atk: 4 }, mel: { type: 'sine', vol: 0.04, oct: 8, steps: 2, dur: 3, skip: 0.5 } },
+    adventure: { name: '冒險', beat: 60 / 104, lpf: 2600, mel: { type: 'triangle', vol: 0.06, oct: 4, steps: 8, dur: 0.8, skip: 0 }, bass: { type: 'sawtooth', vol: 0.03, n: 8 }, kick: 'half', hat: true }
+  };
+  let BEAT = 60 / 76;
+  let style = 'classic';
   let mood = 'off', vol = 0.6, out = null, lpf = null, verb = null, timer = null, step = 0, nextT = 0, noiseBuf = null;
 
   function ensure() {
@@ -288,6 +298,7 @@ const Music = (function () {
   }
   function bar(n, t) {
     if (n % 4 === 0) { prog = Math.floor(Math.random() * PROGS.length); trans = TRANS[Math.floor(Math.random() * TRANS.length)]; hset = Math.floor(Math.random() * HROOTS.length); }
+    if (style !== 'classic') return styleBar(n, t);
     if (mood === 'calm' || mood === 'tense' || mood === 'chase') return horrorBar(n, t);
     const ch = PROGS[prog][n % 4].map(function (f) { return f * trans; }), len = BEAT * 4;
     const tense = mood === 'tense' || mood === 'chase', chase = mood === 'chase';
@@ -310,11 +321,31 @@ const Music = (function () {
       note(ch[2] * 2, t + BEAT * 3.5, BEAT * 0.4, 'sawtooth', 0.02, 0.02);
     }
   }
+  // 其他風格的小節：依照風格設定的墊音、旋律、低音和鼓點來排
+  function styleBar(n, t) {
+    const S = STYLES[style], len = BEAT * 4, tense = mood === 'tense' || mood === 'chase', chase = mood === 'chase';
+    const ch = PROGS[prog][n % 4].map(function (f) { return f * trans; });
+    if (S.pad) ch.forEach(function (f) { note(f * S.pad.oct, t, len * 2, S.pad.type, S.pad.vol, S.pad.atk); });
+    if (S.drone) { note(ch[0] / 2, t, len * 1.05, 'sawtooth', 0.03, 1.2); note(ch[0] * 0.75, t, len * 1.05, 'sine', 0.025, 1.2); }
+    const M = S.mel, sl = len / M.steps;
+    for (let k = 0; k < M.steps; k++) {
+      if (Math.random() < M.skip) continue;
+      const idx = Math.random() < 0.7 ? [0, 2, 1, 2][k % 4] : Math.floor(Math.random() * 3);
+      const oct = M.oct * (k % 4 === 0 && Math.random() < 0.3 ? 2 : 1);
+      const st = t + k * sl + (M.swing && k % 2 ? sl * M.swing : 0);
+      note(ch[idx] * oct, st, sl * M.dur, M.type, M.vol, 0.02);
+    }
+    if (S.bass) for (let b = 0; b < S.bass.n; b++) note(ch[0] / 2, t + b * len / S.bass.n, (len / S.bass.n) * 0.85, S.bass.type, S.bass.vol, 0.01);
+    if (S.kick || tense) for (let b = 0; b < 4; b++) { if (S.kick === 'half' && !tense && b % 2) continue; kick(t + b * BEAT); }
+    if (S.hat || chase) for (let b = 0; b < 4; b++) hat(t + b * BEAT + BEAT / 2);
+    if (chase) note(ch[1] * 2, t + BEAT * 2, BEAT * 1.6, 'sawtooth', 0.02, 0.05);   // 追逐：不協和刺音
+  }
   function tick() {
     if (!ac || !out) return;
     const now = ac.currentTime;
     out.gain.setTargetAtTime(mood === 'off' ? 0 : vol * (LEVEL[mood] || 0) * 0.9, now, 0.5);
-    lpf.frequency.setTargetAtTime(mood === 'chase' ? 3200 : mood === 'tense' ? 2600 : 2200, now, 0.8);
+    const lp = STYLES[style].lpf;
+    lpf.frequency.setTargetAtTime(mood === 'chase' ? lp * 1.45 : mood === 'tense' ? lp * 1.18 : lp, now, 0.8);
     if (nextT < now) nextT = now + 0.1;   // 分頁被暫停後不要一次補播
     while (nextT < now + 0.5) { bar(step, nextT); step++; nextT += BEAT * 4; }
   }
@@ -323,6 +354,8 @@ const Music = (function () {
     setMood: function (m) { mood = m; if (ac) ensure(); },
     kick: function () { ctx(); ensure(); },
     setVolume: function (v) { vol = Math.max(0, Math.min(1, +v)); },
+    setStyle: function (k) { style = STYLES[k] ? k : 'classic'; BEAT = STYLES[style].beat; },
+    styleList: function () { return Object.keys(STYLES).map(function (k) { return { key: k, name: STYLES[k].name }; }); },
     sting: function (kind) {
       if (!ensure()) return;
       const t = ac.currentTime + 0.05;
