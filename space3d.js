@@ -252,7 +252,7 @@ function init() {
 
   // sizing
   let narrow = false;
-  const resize = () => { const w = box.clientWidth, h = box.clientHeight || w; narrow = w < 700; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
+  const resize = () => { const w = box.clientWidth, h = box.clientHeight || w; narrow = matchMedia('(max-width:860px)').matches; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
   new ResizeObserver(resize).observe(box); resize();
 
   // picking

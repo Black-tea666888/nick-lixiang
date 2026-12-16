@@ -538,7 +538,7 @@ footer a:hover{color:var(--text)}
 .no-js .reveal{opacity:1;transform:none}
 
 @media(max-width:900px){.steps{grid-template-columns:repeat(2,1fr)}.about,.contact{grid-template-columns:1fr;gap:36px}}
-@media(max-width:760px){
+@media(max-width:980px){
   .burger{display:block}
   .links{position:fixed;top:68px;left:0;right:0;height:calc(100vh - 68px);height:calc(100dvh - 68px);overflow-y:auto;flex-direction:column;align-items:stretch;gap:0;padding:12px 24px 32px;background:var(--solid);transform:translateY(-120%);transition:transform .35s;z-index:-1}
   .m-only{display:block!important}
@@ -548,6 +548,8 @@ footer a:hover{color:var(--text)}
   nav.open .links{transform:none}
   nav.open{background:var(--solid)}
   .links a{padding:14px 4px;font-size:16px;border-bottom:1px solid var(--line);border-radius:0}
+}
+@media(max-width:760px){
   .stats{gap:32px}
   section{padding:80px 0}
   .row{grid-template-columns:1fr}
