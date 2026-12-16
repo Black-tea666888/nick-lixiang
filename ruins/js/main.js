@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v451', items: ['轉珠：寶珠光澤＋符號（色盲也能分辨），拖動中的珠子會放大'] };
+const UPD = { v: 'v452', items: ['休閒大廳記住上次選的遊戲並自動翻到那一頁'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3001,7 +3001,16 @@ function hubRecentDraw() {
     row.appendChild(b);
   });
 }
-function hubEnter(cat) { hubCat = cat; if (HUB_CATS[cat].indexOf(selMode()) < 0) lsSet('rr_mode', HUB_CATS[cat][0]); show('scrMenu'); refreshLobby(); }
+/* 主線與休閒各自記住上次選的模式：從主線回到休閒，仍停在上次玩的那個休閒遊戲（和它所在的那一頁） */
+function hubEnter(cat) {
+  hubCat = cat;
+  if (HUB_CATS[cat].indexOf(selMode()) < 0) { const last = ls('rr_mode_' + cat); lsSet('rr_mode', HUB_CATS[cat].indexOf(last) >= 0 ? last : HUB_CATS[cat][0]); }
+  show('scrMenu'); refreshLobby();
+  if (cat === 'casual') requestAnimationFrame(function () {
+    const m = selMode(), pi = CAS_PAGES.findIndex(function (p) { return p.m.indexOf(m) >= 0; }), strip = $('modeStrip');
+    if (pi > 0) strip.scrollTo({ left: pi * strip.clientWidth, behavior: 'instant' });
+  });
+}
 // 大廳：選模式（卡片只選取）、開始鍵顯示模式與地圖、中間的角色
 const LOBBY_MODE = { bj: '21點', g2048: '方塊合併', orb: '轉珠', mj: '麻將', coop: '組隊回收', solo: '單人拾荒', hunt: '清剿行動', td: '死守回收車', br: '廢墟生存戰', ar: 'AR 實境', card: '怪物卡牌', race: '賽車', chess: '國際象棋', xq: '中國象棋', rummi: '德國麻將', gomoku: '五子棋', c4: '四子連珠', flight: '飛行棋', pachi: '彈珠台', kangle: '康樂球', plat: '跳關', marble: '彈珠' };
 function selMode() { const m = ls('rr_mode') || 'coop'; if (LOBBY_MODE[m]) return m; return hubCat && HUB_CATS[hubCat] ? HUB_CATS[hubCat][0] : 'coop'; }   // 休閒分類下退回該分類第一個模式，不跳回組隊
@@ -3093,6 +3102,7 @@ function casPagesSync() {
   casOrig.forEach(function (c) { if (placed.indexOf(c) < 0) strip.appendChild(c); });   // 主玩法卡保留在列內（隱藏）
 }
 function refreshLobby() {
+  { const m0 = selMode(); lsSet('rr_mode_' + (HUB_CATS.main.indexOf(m0) >= 0 ? 'main' : 'casual'), m0); }
   const m = selMode();
   $('scrMenu').classList.toggle('casualLobby', hubCat === 'casual');   // 休閒模式：隱藏主玩法的角色、抽獎、市集等
   casPagesSync();
