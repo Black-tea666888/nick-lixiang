@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v457', items: ['遊戲內新增「回報問題」：可回報錯誤、卡住、畫面卡或建議'] };
+const UPD = { v: 'v457', items: ['遊戲內新增「回報問題」：可回報錯誤、卡住、畫面卡或建議', '小遊戲：線上房加上世界頻道與快速組隊，房號可複製邀請連結'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -538,10 +538,10 @@ function tmDraw() {
   tmRows.forEach(function (r) {
     const row = mk('div', 'tmRow'), av = mk('span', 'ccAv', (r.hostName || '?').charAt(0)); av.style.background = '#f0c040';
     const info = mk('div', 'tmInfo'); info.appendChild(mk('b', null, (r.hostName || '玩家') + ' 的房間'));
-    info.appendChild(mk('span', null, (MODE_NAME[r.mode] || '組隊回收') + (r.map ? '・' + r.map : '') + (r.play ? '・遊戲中' : '・等待中')));
+    info.appendChild(mk('span', null, (MODE_NAME[r.mode] || LOBBY_MODE[r.mode] || '組隊回收') + (r.map ? '・' + r.map : '') + (r.play ? '・遊戲中' : '・等待中')));
     statsLink(av, r.host, r.hostName);
     const n = mk('span', 'tmN', (r.n | 0) + '/' + (r.max || 4));
-    const bt = mk('button', 'btn primary', '加入'); bt.type = 'button'; bt.addEventListener('click', function () { tmJoin(r.code); });
+    const bt = mk('button', 'btn primary', '加入'); bt.type = 'button'; bt.addEventListener('click', function () { if (MINI_KEYS.indexOf(r.mode) >= 0) miniJoin(r.mode, r.code); else tmJoin(r.code); });
     row.appendChild(av); row.appendChild(info); row.appendChild(n); row.appendChild(bt); l.appendChild(row);
   });
 }
@@ -3581,6 +3581,22 @@ function dailyCard(gift, streak) {
 }
 /* ---------- 社群畫面 ---------- */
 const MODE_NAME = { coop: '回收任務', hunt: '清剿行動', td: '死守回收車', br: '廢墟生存戰', card: '怪物卡牌' };
+// 小遊戲的線上房：畫面 id → 遊戲代號（代號同時是開啟按鈕 id 前綴，例如 chess → chessBtn）
+const MINI_SCR = { scrPlat: 'plat', scrMarble: 'marble', scrBj: 'bj', scrOrb: 'orb', scrMj: 'mj', scr2048: 'g2048', scrGomoku: 'gomoku', scrC4: 'c4', scrFlight: 'flight', scrPachi: 'pachi', scrKangle: 'kangle', scrRummi: 'rummi', scrXq: 'xq', scrChess: 'chess' };
+const MINI_KEYS = Object.keys(MINI_SCR).map(function (k) { return MINI_SCR[k]; });
+function miniScreenOf(key) { return Object.keys(MINI_SCR).filter(function (k) { return MINI_SCR[k] === key; })[0] || null; }
+/* 小遊戲加入：切到該遊戲、填入房號並按加入（快速組隊與邀請連結共用） */
+function miniJoin(key, code) {
+  if (wcOff) wcOff(); if (mkOff) mkOff(); if (tmOff) tmOff(); wcOff = mkOff = tmOff = null;
+  const scr = miniScreenOf(key), btn = $(key + 'Btn');
+  if (!scr || !btn) { mtoast('找不到這個小遊戲', 'warn'); return; }
+  $('scrMarket').classList.add('hide');
+  btn.click();
+  const box = document.getElementById(scr).querySelector('.duoNet, .chessNet'), inp = box && box.querySelector('input[maxlength="5"]');
+  if (!inp) { mtoast('這個遊戲目前不能線上加入', 'warn'); return; }
+  inp.value = code.toUpperCase();
+  const go = inp.parentElement.querySelector('.btn.primary'); if (go) go.click();
+}
 let socTab = 'rank', socMode = 'coop', socScope = 'week';
 /* 社群排行可選的模式：主玩法（含卡牌）＋休閒的 AR */
 const SOC_MODES = ['coop', 'hunt', 'td', 'br', 'card', 'ar'];
@@ -4210,6 +4226,34 @@ function bind() {
       $('reportModal').classList.add('hide'); Game.toast('已送出，謝謝回報！');
     });
   });
+  /* 小遊戲線上房：每個線上面板都有「世界頻道／快速組隊」；點房號可複製連結（?room=代碼&g=遊戲）；房主建房後自動公開到快速組隊列表 */
+  document.querySelectorAll('.duoNet, .chessNet').forEach(function (box) {
+    const row = mk('div', 'miniTools');
+    const wc = mk('button', 'btn', '世界頻道'); wc.type = 'button'; wc.addEventListener('click', function () { marketOpen(); mkSetTab('chat'); });
+    const tm = mk('button', 'btn', '快速組隊'); tm.type = 'button'; tm.addEventListener('click', function () { marketOpen(); mkSetTab('team'); });
+    row.appendChild(wc); row.appendChild(tm); box.insertBefore(row, box.firstChild);
+  });
+  const miniKeyOf = function (el) { const sc = el && el.closest && el.closest('.screen'); return sc ? MINI_SCR[sc.id] || null : null; };
+  document.addEventListener('click', function (e) {
+    const p = e.target.closest && e.target.closest('.duoNet p.note, .chessNet p.note'); if (!p) return;
+    const m = /房間代碼：([A-Za-z0-9]{5})/.exec(p.textContent), key = miniKeyOf(p); if (!m || !key) return;
+    const url = shareUrl(m[1]) + '&g=' + key;
+    const fallback = function () { const i = $('shareLink'); i.value = url; i.classList.remove('hide'); i.focus(); i.select(); };
+    try { navigator.clipboard.writeText(url).then(function () { Game.toast('已複製邀請連結'); }, fallback); } catch (err) { fallback(); }
+  });
+  const miniLive = new Map();   // 目前開著的小遊戲房：房號 → 遊戲代號
+  const miniPublish = function () { if (!RR.Cloud || !RR.Cloud.ready()) return; miniLive.forEach(function (key, code) { RR.Cloud.roomPublish(code, { mode: key, map: '', n: 1, max: 2, play: false }); }); };
+  const miniScan = function () {
+    const live = new Map();
+    document.querySelectorAll('.duoNet p.note, .chessNet p.note').forEach(function (p) { const m = /房間代碼：([A-Za-z0-9]{5})/.exec(p.textContent), key = miniKeyOf(p); if (m && key) live.set(m[1], key); });
+    miniLive.forEach(function (key, code) { if (!live.has(code) && RR.Cloud) RR.Cloud.roomClose(code); });
+    miniLive.clear(); live.forEach(function (key, code) { miniLive.set(code, key); });
+    miniPublish();
+  };
+  let miniT = 0;
+  const miniObs = new MutationObserver(function () { clearTimeout(miniT); miniT = setTimeout(miniScan, 300); });
+  document.querySelectorAll('.duoNet, .chessNet').forEach(function (box) { miniObs.observe(box, { subtree: true, childList: true, characterData: true }); });
+  setInterval(miniPublish, 60000);   // 房間資料每分鐘刷新，免得超過列表的有效時間
   $('resNext').addEventListener('click', function () { if (!S.sim) return; if (S.sim.maxDay && S.sim.day >= S.sim.maxDay) { const days = S.sim.maxDay; leave(); mtoast('通關！恭喜完成 ' + days + ' 天', 'good'); return; } const nd = S.sim.day + 1; if (['coop', 'hunt', 'td'].indexOf(S.sim.mode) >= 0) upgShow(function () { hostStart(nd); }); else hostStart(nd); });
   $('resRetry').addEventListener('click', function () { if (S.sim) hostStart(1); });
   $('resLobby').addEventListener('click', function () { if (S.mode === 'host') { S.sim.toLobby(); hostBroadcast(rosterMsg()); hostBroadcast({ t: 'lobby' }); } });
@@ -4610,7 +4654,9 @@ function boot() {
   };
   try {
     const m = /[?&]room=([A-Za-z0-9]{5})/.exec(location.search);
-    if (m) { $('codeInput').value = m[1].toUpperCase(); $('joinModal').classList.remove('hide'); }
+    const g = /[?&]g=([a-z0-9]+)/.exec(location.search);
+    if (m && g && MINI_KEYS.indexOf(g[1]) >= 0) setTimeout(function () { miniJoin(g[1], m[1]); }, 0);
+    else if (m) { $('codeInput').value = m[1].toUpperCase(); $('joinModal').classList.remove('hide'); }
   } catch (e) {}
   RR.Cloud.hooks({ prog: prog, name: myName, level: function () { return levelOf(prog().xp); },
     adopt: function (p) { lsSet('rr_prog', JSON.stringify(p)); renderProg(); if (!S.mode && Auth.user()) { refreshPickSummary(); say('已從雲端取回你的進度。'); } } });

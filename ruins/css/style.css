@@ -2164,3 +2164,7 @@ body.hudMenuOn #aim { visibility: hidden; }
 #scrMarble .marbleCanvas { aspect-ratio: 2 / 3; height: auto; width: min(100vw - 24px, (100dvh - 200px) * 2 / 3); }
 #scrMarble .platHost::before { content: none; display: none; }
 @media (orientation: landscape) and (max-height: 520px) { #scrMarble .marbleCanvas { width: auto; height: calc(100dvh - 64px); } }
+
+/* 小遊戲線上面板：世界頻道／快速組隊 */
+.miniTools { display: flex; gap: 8px; margin: 4px 0 8px; }
+.miniTools .btn { flex: 1; }
