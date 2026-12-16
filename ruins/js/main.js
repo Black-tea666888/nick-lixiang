@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v444', items: ['直拿手機時多一顆「一鍵轉成橫向」（Android）'] };
+const UPD = { v: 'v445', items: ['飛行棋：直接點棋盤上的飛機或基地就能走'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -2047,6 +2047,11 @@ function flDraw() {
     pad.style.left = (50 + 25 * Math.cos(ab)) + '%'; pad.style.top = (50 + 25 * Math.sin(ab)) + '%';
     const inBase = flS.pl[q].filter(function (x) { return x === -1; }).length, done = flS.pl[q].filter(function (x) { return x === F.HOME; }).length;
     pad.textContent = '✈'.repeat(inBase) || (done ? '★' + done : '');
+    /* 直接點基地起飛：輪到這方挑飛機、且基地裡有可走的飛機時 */
+    if (flS.phase === 'pick' && q === flS.cur && flS.win === null) {
+      const jb = flS.legal.find(function (j) { return flS.pl[q][j] === -1; });
+      if (jb != null) { pad.classList.add('pick'); pad.setAttribute('role', 'button'); pad.setAttribute('aria-label', '從基地起飛'); pad.addEventListener('click', function () { flPick(jb); }); }
+    }
     ring.appendChild(pad);
   }
   // 比對上一次的棋子位置：只有一兩步的變化才播放移動與被吃的效果
@@ -2069,7 +2074,9 @@ function flDraw() {
       let pt, rot;
       if (p <= 50) { const ri = F.ringOf(flS.col[q], p), a = -Math.PI / 2 + ri * 2 * Math.PI / F.RING; pt = flPos(ri); rot = a + Math.PI / 2; }
       else { const a = -Math.PI / 2 + F.ringOf(flS.col[q], 51) * 2 * Math.PI / F.RING, r = 42 - (p - 51) * 6.6; pt = { x: 50 + r * Math.cos(a), y: 50 + r * Math.sin(a) }; rot = a + Math.PI; }
-      const tok = mk('span', 'flTok ' + FL_CLS[flS.col[q]] + (moves.indexOf(q + ':' + j) >= 0 ? ' mv' : ''), '✈');
+      const tokPick = flS.phase === 'pick' && q === flS.cur && flS.win === null && flS.legal.indexOf(j) >= 0;
+      const tok = mk('span', 'flTok ' + FL_CLS[flS.col[q]] + (moves.indexOf(q + ':' + j) >= 0 ? ' mv' : '') + (tokPick ? ' pick' : ''), '✈');
+      if (tokPick) { tok.setAttribute('role', 'button'); tok.setAttribute('aria-label', '移動 ' + (j + 1) + ' 號飛機'); tok.addEventListener('click', (function (k) { return function () { flPick(k); }; })(j)); }
       tok.style.left = (pt.x + (j % 2 ? 1.6 : -1.6) * (j > 1 ? 1 : 0.4)) + '%'; tok.style.top = (pt.y + (j > 1 ? 1.6 : -0.6)) + '%';
       tok.style.setProperty('--rot', (rot * 180 / Math.PI).toFixed(0) + 'deg');
       ring.appendChild(tok);
@@ -2104,7 +2111,7 @@ function flDraw() {
     dz.textContent = flS.dice ? ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'][flS.dice - 1] : ''; dz.classList.toggle('hide', !flS.dice); }
   const st = F.status(flS);
   $('flightRoll').disabled = !(flS.phase === 'roll' && st.k === 'play');
-  $('flightStatus').textContent = st.k === 'win' ? FL_COLS[flS.col[st.winner]] + '方獲勝！' : (FL_COLS[flS.col[flS.cur]] + '方' + (flS.phase === 'pick' ? '選擇要走的飛機' : '擲骰子')) + (flS.dice ? '（上次點數 ' + flS.dice + '）' : '') + (flS.msg ? '　' + flS.msg : '');
+  $('flightStatus').textContent = st.k === 'win' ? FL_COLS[flS.col[st.winner]] + '方獲勝！' : (FL_COLS[flS.col[flS.cur]] + '方' + (flS.phase === 'pick' ? '點一架發光的飛機移動' : '擲骰子')) + (flS.dice ? '（點數 ' + flS.dice + '）' : '') + (flS.msg && flS.msg !== '請選一架飛機移動' ? '　' + flS.msg : '');
 }
 /* 彈珠台 */
 let pcS = null, pcRaf = 0;
