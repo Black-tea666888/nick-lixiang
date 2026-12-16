@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v446', items: ['麻將牌改成象牙牌面＋綠色牌背厚度'] };
+const UPD = { v: 'v447', items: ['德國麻將：手牌可依數字或顏色排序，牌改成實體牌樣式'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -2477,6 +2477,18 @@ function rmHand() {
 }
 /** 這回合有沒有動到桌面（有就不能抽牌） */
 function rmDirty() { return rmLoose.length > 0 || JSON.stringify(rmWT.map(function (ts) { return ts.map(function (t) { return t.id; }); })) !== JSON.stringify(rmS.table.map(function (ts) { return ts.map(function (t) { return t.id; }); })) || rmHand().length !== rmS.hands[0].length; }
+/* 手牌排序（只影響顯示）：數字優先方便湊同數字、顏色優先方便湊順子；鬼牌放最後 */
+let rmSortBy = (function () { try { return localStorage.getItem('rr_rmSort') || 'num'; } catch (e) { return 'num'; } })();
+function rmSorted(list) {
+  if (rmSortBy === 'none') return list;
+  return list.slice().sort(function (a, b) {
+    if (a.joker !== b.joker) return a.joker ? 1 : -1;
+    if (a.joker) return 0;
+    return rmSortBy === 'col' ? (a.color - b.color) || (a.num - b.num) : (a.num - b.num) || (a.color - b.color);
+  });
+}
+function rmSortBtns() { const n = $('rmSortNum'), c = $('rmSortCol'); if (!n) return; n.classList.toggle('on', rmSortBy === 'num'); c.classList.toggle('on', rmSortBy === 'col'); n.setAttribute('aria-pressed', rmSortBy === 'num'); c.setAttribute('aria-pressed', rmSortBy === 'col'); }
+function rmSetSort(v) { rmSortBy = v; try { localStorage.setItem('rr_rmSort', v); } catch (e) {} rmDraw(); }
 function rmTileBtn(t, cls) {
   const b = mk('button', 'rmTile ' + (t.joker ? 'joker' : RM_CLS[t.color]) + (cls ? ' ' + cls : ''), t.joker ? '鬼' : String(t.num));
   b.type = 'button';
@@ -2652,7 +2664,8 @@ function rmDraw() {
   });
   loose.classList.toggle('hide', !rmLoose.length);
   hd.textContent = '';
-  rmHand().forEach(function (t) {
+  rmSortBtns();
+  rmSorted(rmHand()).forEach(function (t) {
     const b = rmTileBtn(t, rmSel[t.id] ? 'sel' : '');
     b.addEventListener('click', function () { rmTapHand(t); });
     hd.appendChild(b);
@@ -4060,6 +4073,8 @@ function bind() {
   $('rummiDraw').addEventListener('click', rmDrawTile);
   $('rummiUndo').addEventListener('click', rmUndo);
   $('rummiOk').addEventListener('click', rmConfirm);
+  $('rmSortNum').addEventListener('click', function () { rmSetSort('num'); });
+  $('rmSortCol').addEventListener('click', function () { rmSetSort('col'); });
   $('xqBack').addEventListener('click', function () { duoLeave(); showMenu(); });
   $('xqHost').addEventListener('click', function () { duoHostCreate('xq'); });
   $('xqJoin').addEventListener('click', function () { duoJoin('xq'); });

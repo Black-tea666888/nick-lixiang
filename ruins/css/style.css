@@ -2112,3 +2112,17 @@ body.hudMenuOn #aim { visibility: hidden; }
 .mjTile.sel { box-shadow: 0 0 0 1.5px #1e1a16, 0 0 0 4px var(--haz), 0 12px 10px rgba(0, 0, 0, .35); }
 @media (max-width: 600px) { .mjTile { border-bottom-width: 5px; } }
 @media (orientation: landscape) and (max-height: 520px) { #scrMj .mjTile { border-bottom-width: 5px; } }
+/* 拉密：手牌排序鈕、牌的厚度與數字下的小圓點 */
+.rmSortRow { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 10px 0 4px; font-size: 13px; font-weight: 800; color: var(--chalk-2); }
+.rmSortRow .btn { width: auto; min-height: 34px; padding: 0 12px; font-size: 14px; }
+.rmSortRow .btn.on { background: var(--haz); color: var(--ink); }
+.rmTile { position: relative; background: linear-gradient(180deg, #fffef8 0%, #f4eedc 100%); border: 1.5px solid #b9ad8d; border-bottom: 5px solid #d8cba5;
+  box-shadow: 0 0 0 1.5px #1e1a16, 0 3px 4px rgba(0, 0, 0, .3); line-height: 1; padding-bottom: 8px; }
+.rmTile:not(.joker)::after { content: ''; position: absolute; left: 50%; bottom: 7px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: currentColor; opacity: .55; }
+.rmTile.sel { box-shadow: 0 0 0 1.5px #1e1a16, 0 0 0 4px #ffd23a, 0 9px 8px rgba(0, 0, 0, .3); }
+@media (orientation: landscape) and (max-height: 520px) {
+  #scrRummi .rmSortRow { position: absolute; right: 0; bottom: 132px; width: 62vw; margin: 0; justify-content: flex-end; gap: 6px; }
+  #scrRummi .rmSortRow span { display: none; }
+  #scrRummi .rmSortRow .btn { min-height: 28px; padding: 0 10px; font-size: 12px; }
+  #scrRummi #rummiTable { bottom: 168px; }
+}
