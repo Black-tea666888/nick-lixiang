@@ -8,6 +8,14 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(a)).data.get('clan', '') == get(/databases/$(database)/documents/users/$(b)).data.get('clan', '-');
     }
 
+    // 遊戲內回報：登入的人可以送出，內容有長度限制；不能讀、改、刪（開發者在後台看）
+    match /reports/{rid} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 300
+        && request.resource.data.t is number;
+      allow read, update, delete: if false;
+    }
+
     // 玩家資料：登入的人都能讀（好友列表要看名字與上線狀態），只有本人能寫
     match /users/{uid} {
       allow read: if signedIn();

@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v455', items: ['組隊對戰：對手離開後房號會重新生成（國際象棋、中國象棋、對戰等）'] };
+const UPD = { v: 'v457', items: ['遊戲內新增「回報問題」：可回報錯誤、卡住、畫面卡或建議'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -4194,6 +4194,21 @@ function bind() {
     const url = shareUrl($('roomCode').textContent);
     const fallback = function () { const i = $('shareLink'); i.value = url; i.classList.remove('hide'); i.focus(); i.select(); };
     try { navigator.clipboard.writeText(url).then(function () { Game.toast('已複製'); chatAdd(null, '邀請連結已複製'); }, fallback); } catch (e) { fallback(); }
+  });
+  /* 遊戲內回報：附上目前畫面、遊戲模式與版本；送到 Firebase reports（需登入） */
+  $('reportOpen').addEventListener('click', function () { $('rpNote').textContent = ''; $('rpText').value = ''; $('reportModal').classList.remove('hide'); });
+  $('rpCancel').addEventListener('click', function () { $('reportModal').classList.add('hide'); });
+  $('rpSend').addEventListener('click', function () {
+    const text = $('rpText').value.trim(), C = RR.Cloud;
+    if (text.length < 3) { $('rpNote').textContent = '請至少寫幾個字，描述發生了什麼。'; return; }
+    if (!C || !C.ready()) { $('rpNote').textContent = '要先登入（訪客也可以）並連上網路才能送出。'; return; }
+    const cur = Array.prototype.find.call(document.querySelectorAll('.screen'), function (s) { return !s.classList.contains('hide'); });
+    $('rpSend').disabled = true;
+    C.report({ kind: $('rpKind').value, text: text, screen: cur ? cur.id : '', mode: S.sim ? S.sim.mode : '', ua: navigator.userAgent, ver: UPD.v, w: innerWidth, h: innerHeight }, function (err) {
+      $('rpSend').disabled = false;
+      if (err) { $('rpNote').textContent = '送出失敗：' + C.message(err); return; }
+      $('reportModal').classList.add('hide'); Game.toast('已送出，謝謝回報！');
+    });
   });
   $('resNext').addEventListener('click', function () { if (!S.sim) return; if (S.sim.maxDay && S.sim.day >= S.sim.maxDay) { const days = S.sim.maxDay; leave(); mtoast('通關！恭喜完成 ' + days + ' 天', 'good'); return; } const nd = S.sim.day + 1; if (['coop', 'hunt', 'td'].indexOf(S.sim.mode) >= 0) upgShow(function () { hostStart(nd); }); else hostStart(nd); });
   $('resRetry').addEventListener('click', function () { if (S.sim) hostStart(1); });

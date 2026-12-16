@@ -22,7 +22,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="廢墟回收隊">
 <style>html:not(.css) body{visibility:hidden}</style>
-<link rel="stylesheet" href="css/style.css?v=455" onload="document.documentElement.classList.add('css')">
+<link rel="stylesheet" href="css/style.css?v=457" onload="document.documentElement.classList.add('css')">
 <script>setTimeout(function(){document.documentElement.classList.add('css')},4000)</script>
 </head>
 <body>
@@ -188,6 +188,7 @@
       <button class="tile hot" id="wheelOpen" type="button"><b>回收抽獎機</b><span>每天免費一次</span></button>
       <button class="tile" id="shopOpen" type="button"><b>市集</b><span id="shopSub">每日精選、免費補給</span></button>
       <button class="tile" id="exOpen" type="button"><b>交易所</b><span>世界頻道、玩家掛單</span></button>
+      <button class="tile" id="reportOpen" type="button"><b>回報問題</b><span>遊戲錯誤、卡住、畫面卡、建議</span></button>
     </nav>
     <div class="lbStage"><canvas id="lobbyChar" width="300" height="380" aria-hidden="true"></canvas><div class="lbName" id="lbName"></div><div class="casPrev" id="casPrev" aria-hidden="true"></div></div>
     <footer class="lbBottom">
@@ -379,6 +380,14 @@
     </section>
   </div>
 </div>
+<div class="modal hide" id="reportModal"><div class="panel small">
+  <b class="mTitle">回報問題</b>
+  <p class="note">送出時會附上目前畫面與版本，開發者會看到。</p>
+  <label class="field">類型<select id="rpKind"><option value="bug">遊戲錯誤</option><option value="stuck">卡住或動不了</option><option value="lag">畫面卡</option><option value="idea">建議</option></select></label>
+  <textarea id="rpText" maxlength="300" rows="4" placeholder="發生了什麼事？在哪個遊戲、哪個畫面？"></textarea>
+  <p class="note" id="rpNote"></p>
+  <div class="row"><button class="btn" id="rpCancel" type="button">取消</button><button class="btn primary" id="rpSend" type="button">送出</button></div>
+</div></div>
 <div class="modal hide" id="spModal"><div class="panel small spBuy">
   <canvas id="spCanvas" width="280" height="200" aria-hidden="true"></canvas>
   <div class="dwIcon" id="spIcon"></div>
@@ -992,34 +1001,34 @@
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/firebase-app-compat.js"></script>
 <script src="vendor/firebase-auth-compat.js"></script>
-<script src="js/config.js?v=455"></script>
-<script src="js/race_tracks.js?v=455"></script>
-<script src="js/race_arenas.js?v=455"></script>
-<script src="js/sim.js?v=455"></script>
-<script src="js/audio.js?v=455"></script>
-<script src="js/auth.js?v=455"></script>
-<script src="js/cloud.js?v=455"></script>
-<script src="js/net.js?v=455"></script>
-<script src="js/game.js?v=455"></script>
-<script src="js/minigames.js?v=455"></script>
-<script src="js/ar.js?v=455"></script>
-<script src="js/padnav.js?v=455"></script>
-<script src="js/cards.js?v=455"></script>
-<script src="js/chess.js?v=455"></script>
-<script src="js/chess_art.js?v=455"></script>
-<script src="js/xiangqi.js?v=455"></script>
-<script src="js/rummi.js?v=455"></script>
-<script src="js/gomoku.js?v=455"></script>
-<script src="js/blackjack.js?v=455"></script>
-<script src="js/g2048.js?v=455"></script>
-<script src="js/orb.js?v=455"></script>
-<script src="js/mahjong.js?v=455"></script>
-<script src="js/connect4.js?v=455"></script>
-<script src="js/flight.js?v=455"></script>
-<script src="js/pachinko.js?v=455"></script>
-<script src="js/carrom.js?v=455"></script>
-<script src="js/platform.js?v=455"></script>
-<script src="js/marble.js?v=455"></script>
-<script src="js/main.js?v=455"></script>
+<script src="js/config.js?v=457"></script>
+<script src="js/race_tracks.js?v=457"></script>
+<script src="js/race_arenas.js?v=457"></script>
+<script src="js/sim.js?v=457"></script>
+<script src="js/audio.js?v=457"></script>
+<script src="js/auth.js?v=457"></script>
+<script src="js/cloud.js?v=457"></script>
+<script src="js/net.js?v=457"></script>
+<script src="js/game.js?v=457"></script>
+<script src="js/minigames.js?v=457"></script>
+<script src="js/ar.js?v=457"></script>
+<script src="js/padnav.js?v=457"></script>
+<script src="js/cards.js?v=457"></script>
+<script src="js/chess.js?v=457"></script>
+<script src="js/chess_art.js?v=457"></script>
+<script src="js/xiangqi.js?v=457"></script>
+<script src="js/rummi.js?v=457"></script>
+<script src="js/gomoku.js?v=457"></script>
+<script src="js/blackjack.js?v=457"></script>
+<script src="js/g2048.js?v=457"></script>
+<script src="js/orb.js?v=457"></script>
+<script src="js/mahjong.js?v=457"></script>
+<script src="js/connect4.js?v=457"></script>
+<script src="js/flight.js?v=457"></script>
+<script src="js/pachinko.js?v=457"></script>
+<script src="js/carrom.js?v=457"></script>
+<script src="js/platform.js?v=457"></script>
+<script src="js/marble.js?v=457"></script>
+<script src="js/main.js?v=457"></script>
 </body>
 </html>
