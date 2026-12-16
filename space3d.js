@@ -252,7 +252,7 @@ function init() {
 
   // sizing
   let narrow = false;
-  const resize = () => { const w = box.clientWidth, h = box.clientHeight || w; narrow = w < 700; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
+  const resize = () => { const w = box.clientWidth, h = box.clientHeight || w; narrow = matchMedia('(max-width:860px)').matches; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
   new ResizeObserver(resize).observe(box); resize();
 
   // picking
@@ -278,28 +278,41 @@ function init() {
 
   // camera views
   let sel = null, fly = null, view = null;
+  const _kc = new THREE.Vector3(), _kd = new THREE.Vector3();
+  function keepOut() { // never let a flight cut through a planet or moon
+    const list = Object.values(planets).map((q) => q.mesh); if (extras.moon) list.push(extras.moon);
+    for (const m of list) { if (!m.visible) continue; m.getWorldPosition(_kc); const R = trueR(m) * 1.12; _kd.subVectors(camera.position, _kc); const d = _kd.length(); if (d < R && d > 1e-6) camera.position.copy(_kc).add(_kd.multiplyScalar(R / d)); }
+  }
   const ease = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const isNarrow = () => narrow;
   let zf = 1, zfT = 1; // zoom factor for the selected body (1 = framed, smaller = closer)
   const trueR = (m) => { const id = m.userData.id; return id === 'sun' ? 10 : (m.userData.rTrue != null ? m.userData.rTrue : (m.userData.r || 1)); };
-  const minZ = (m) => { const id = m.userData.id, r = id === 'sun' ? 10 : m.userData.r * (id === 'saturn' ? 2.2 : 1); const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), D0 = r / ((isNarrow() ? 0.62 : 0.6) * halfH); return Math.max(0.02, (id === 'iss' ? 0.045 : trueR(m) * (id === 'earth' ? 1.22 : 1.18)) / D0); };
+  const minZ = (m) => { const id = m.userData.id, r = id === 'sun' ? 10 : m.userData.r * (id === 'saturn' ? 2.2 : (id === 'phobos' || id === 'deimos') ? 1.45 : 1); const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), D0 = r / ((isNarrow() ? 0.62 : 0.6) * halfH); return Math.max(0.02, (id === 'iss' ? 0.045 : trueR(m) * (id === 'earth' ? 1.22 : 1.18)) / D0); };
+  // desktop: the free 'lane' between the text column and the zoom buttons, in px of the canvas box
+  const lane = { cx: 0, half: 400, t: 0 };
+  function measureLane() { const b = box.getBoundingClientRect(), w = b.width; let tr = w * 0.48; document.querySelectorAll('.space-ui .pinfo, .space-ui .psels, .space-ui .sp-why').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width) tr = Math.max(tr, r.right - b.left); }); const z = box.querySelector('.zctl'); const cl = z && z.getBoundingClientRect().width ? z.getBoundingClientRect().left - b.left : w - 80; lane.cx = (tr + cl) / 2; lane.half = Math.max(120, (cl - tr) / 2); }
+  let offCur = 0;
+  function laneOffset(dt) { const w = box.clientWidth, h = box.clientHeight || w; if (performance.now() - lane.t > 800) { lane.t = performance.now(); measureLane(); }
+    const zk = sel ? Math.max(0, Math.min(1, (zf - 0.35) / 0.65)) : 0; const want = sel && !isNarrow() ? (lane.cx - w / 2) * zk : 0;
+    offCur += (want - offCur) * Math.min(1, dt * 4); if (Math.abs(want - offCur) < 0.3) offCur = want;
+    if (Math.abs(offCur) > 0.5) camera.setViewOffset(w, h, -offCur, 0, w, h); else if (camera.view && camera.view.enabled) camera.clearViewOffset(); }
   function featureView(m) {
-    const id = m.userData.id, r = id === 'sun' ? 10 : m.userData.r * (id === 'saturn' ? 2.2 : 1);
+    const id = m.userData.id, r = id === 'sun' ? 10 : m.userData.r * (id === 'saturn' ? 2.2 : (id === 'phobos' || id === 'deimos') ? 1.45 : 1);
     return () => {
       const p = m.getWorldPosition(new THREE.Vector3());
       const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      const fill = isNarrow() ? 0.62 : 0.6;               // planet diameter vs viewport height
+      const fill = isNarrow() ? 0.62 : Math.max(0.28, Math.min(0.5, (lane.half - 44) / (box.clientHeight / 2 || 1)));               // planet diameter vs viewport height
       const D = Math.max(r / (fill * halfH) * (sel === m ? zf : 1), id === 'iss' ? 0.04 : trueR(m) * (id === 'earth' ? 1.22 : 1.18));
       let side;
       if (id === 'sun') side = new THREE.Vector3(0.2, 0.15, 1).normalize();
       else if (id === 'ceres') { side = p.clone().setY(0).normalize().negate(); side.y = 0.45; side.normalize(); }
-      else if (m.userData.out) { const out = p.clone().sub(planets[m.userData.parent].mesh.getWorldPosition(new THREE.Vector3())).normalize(), toSun = p.clone().normalize().negate(); side = toSun.multiplyScalar(0.85).add(out.multiplyScalar(0.55)); side.y = 0.2; side.normalize(); }
-      else { const out = p.clone().normalize(); side = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), out).normalize(); side.add(out.multiplyScalar(-0.12)).normalize(); side.y = 0.08; side.normalize(); }
+      else if (m.userData.out) { const out = p.clone().sub(planets[m.userData.parent].mesh.getWorldPosition(new THREE.Vector3())).normalize(), toSun = p.clone().normalize().negate(); side = toSun.clone().multiplyScalar(0.85).add(out.clone().multiplyScalar(0.55)); side.y = 0.2; side.normalize(); if (side.dot(out) < 0.4) { side = out.clone().multiplyScalar(0.9).add(toSun.multiplyScalar(0.3)); side.y = 0.25; side.normalize(); } }
+      else { const out = p.clone().normalize(); side = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), out).normalize(); side.add(out.multiplyScalar(isNarrow() ? -0.12 : -0.55)).normalize(); side.y = 0.08; side.normalize(); }
       const zd = sel === m && id !== 'iss' ? Math.max(0, Math.min(1, (0.6 - zf) / Math.max(0.05, 0.6 - minZ(m)))) : 0;   // 0 = normal framing, 1 = low flyover
       if (zd > 0 && id !== 'sun') { const toSun = p.clone().normalize().negate(); side.lerp(toSun, zd * 0.6).normalize(); }
       const pos = p.clone().add(side.clone().multiplyScalar(D));
       const fwd = p.clone().sub(pos).normalize(), right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
-      const zk = sel === m ? Math.max(0, Math.min(1, (zf - 0.35) / 0.65)) : 1; const shift = isNarrow() ? 0 : 0.36 * halfH * camera.aspect * D * zk;   // push planet to the right half (centred when zoomed in)
+      const zk = sel === m ? Math.max(0, Math.min(1, (zf - 0.35) / 0.65)) : 1; const shift = 0;   // desktop centring is done with a projection offset (see laneOffset)   // push planet to the right half (centred when zoomed in)
       const tgt = p.clone().sub(right.clone().multiplyScalar(shift));
       if (zd > 0) { const upv = new THREE.Vector3().crossVectors(right, fwd).normalize(); tgt.add(upv.multiplyScalar(trueR(m) * 1.9 * zd * zd)); }
       return [pos, tgt];
@@ -307,12 +320,16 @@ function init() {
   }
   const overView = () => () => { const n = isNarrow(); return [new THREE.Vector3(n ? 0 : -60, n ? 170 : 115, n ? 260 : 205), new THREE.Vector3(n ? 0 : -60, 0, 0)]; };
   const isolate = (m0) => { const m = m0 && m0.userData.parent ? planets[m0.userData.parent].mesh : m0; if (extras.belt) { extras.belt.visible = !m0 || m0 === T.ceres; extras.belt.children[0].visible = !m0; extras.field.visible = m0 === T.ceres; } if (extras.sats) extras.sats.visible = !m0 || m0 === planets.earth.mesh; if (extras.comet) { extras.comet.head.visible = extras.comet.tail.visible = extras.comet.jets.visible = !m0 || m0 === T.comet; } for (const id in planets) { const q = planets[id]; const show = !m || q.mesh === m; q.mesh.visible = show; q.orbit.visible = !m; } sun.visible = !m || m === sun || true; };
-  function go(v, dur = 1800) { const [p1, t1] = v(); fly = { t0: performance.now(), dur, p0: camera.position.clone(), q0: controls.target.clone(), v }; view = v; }
+  function go(v, dur = 1800) { const [p1, t1] = v(); fly = { t0: performance.now(), dur, p0: camera.position.clone(), q0: controls.target.clone(), v };
+    // orbit-style arc when both ends are close to the same planet (e.g. Earth -> ISS)
+    const hub = sel ? (sel.userData.parent ? planets[sel.userData.parent].mesh : sel) : null;
+    if (hub && hub !== sun) { const c = hub.getWorldPosition(new THREE.Vector3()), R = trueR(hub); const r0 = fly.p0.distanceTo(c), r1 = p1.distanceTo(c); if (r0 < R * 9 && r1 < R * 9) fly.arc = { hub, R, rel0: fly.p0.clone().sub(c) }; }
+    view = v; }
   function focus(m) {
     sel = m; zf = zfT = 1; setDeep(false); label.style.opacity = 0; box.classList.add('zoom'); controls.enabled = false;
-    selP = m.userData.id; showInfo(selP); isolate(m === sun ? sun : m); go(featureView(m));
+    selP = m.userData.id; hero.classList.toggle('scrim', !!m.userData.parent && m.userData.id !== 'iss'); showInfo(selP); isolate(m === sun ? sun : m); go(featureView(m));
   }
-  function home() { sel = null; selP = null; zf = zfT = 1; setDeep(false); box.classList.remove('zoom'); showInfo(null); isolate(null); go(overView()); controls.enabled = !matchMedia('(pointer:coarse)').matches; }
+  function home() { hero.classList.remove('scrim'); sel = null; selP = null; zf = zfT = 1; setDeep(false); box.classList.remove('zoom'); showInfo(null); isolate(null); go(overView()); controls.enabled = !matchMedia('(pointer:coarse)').matches; }
   document.getElementById('back').onclick = (e) => { e.stopPropagation(); home(); };
   document.getElementById('overview').onclick = () => home();
   document.querySelectorAll('.psel').forEach((b) => b.onclick = () => focus(byId(b.dataset.p)));
@@ -353,23 +370,29 @@ function init() {
       const flip = x + 8 + w > right; let x0 = flip ? x - 8 - w : x + 8; if (x0 < 4) hide = true; const box2 = [x0, y - 12, x0 + w, y + 12];
       if (!hide && placed.some((b) => b[0] < box2[2] && box2[0] < b[2] && b[1] < box2[3] && box2[1] < b[3])) hide = true; if (!hide) placed.push(box2);
       el.classList.toggle('l', flip); el.style.opacity = hide ? 0 : 1; el.style.transform = `translate(${x}px,${y}px)`; }); };
-  window.__space3d = { focus: (id) => focus(byId(id)), home, zoom: (k) => { if (sel) zfT = Math.max(minZ(sel), Math.min(1, k)); }, zf: () => zf, screen: (id) => { const v = byId(id).getWorldPosition(new THREE.Vector3()).project(camera); const r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; } };
+  window.__space3d = { cam: () => camera.position.toArray(), lane: () => [lane.cx, lane.half, offCur, box.clientWidth], focus: (id) => focus(byId(id)), home, zoom: (k) => { if (sel) zfT = Math.max(minZ(sel), Math.min(1, k)); }, zf: () => zf, screen: (id) => { const v = byId(id).getWorldPosition(new THREE.Vector3()).project(camera); const r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; } };
   // start featured on Earth, already framed
+  scene.updateMatrixWorld(true);
   { const v = featureView(planets.earth.mesh); sel = planets.earth.mesh; selP = 'earth'; box.classList.add('zoom'); controls.enabled = false; view = v; isolate(planets.earth.mesh); const [p0, t0] = v(); camera.position.copy(p0); controls.target.copy(t0); showInfo('earth'); }
 
   // render loop (only while visible)
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let visible = false, ready = false, last = performance.now(), simT = 0;
-  const kick = () => { if (visible && ready) { last = performance.now(); requestAnimationFrame(loop); } };
+  let running = false; const kick = () => { if (visible && ready && !running) { running = true; last = performance.now(); requestAnimationFrame(loop); } };
   new IntersectionObserver((es) => { visible = es[0].isIntersecting; kick(); }).observe(box);
+  // safety net: some browsers miss an IntersectionObserver update after a programmatic scroll
+  const checkVis = () => { const r = box.getBoundingClientRect(); const v = r.bottom > 0 && r.top < innerHeight && r.height > 0; if (v !== visible) { visible = v; if (v) kick(); } };
+  addEventListener('scroll', checkVis, { passive: true }); addEventListener('resize', checkVis); setTimeout(checkVis, 600); setTimeout(checkVis, 2500);
   const hidden = []; scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
   const warm = renderer.compileAsync(scene, camera); hidden.forEach((o) => { o.visible = false; });
-  warm.catch(() => {}).then(() => { renderer.render(scene, camera); ready = true; kick(); });
+  const cv = renderer.domElement; cv.style.opacity = 0; cv.style.transition = 'opacity .6s ease'; let shown = false;
+  const ld = document.createElement('div'); ld.className = 'gl-load'; ld.setAttribute('aria-hidden', 'true'); box.appendChild(ld);
+  warm.catch(() => {}).then(() => { ready = true; checkVis(); kick(); });
   // phones: skip drawing while the page is being scrolled so the GPU stays free for scrolling
   let scrolling = 0; if (LOW) addEventListener('scroll', () => { clearTimeout(scrolling); scrolling = setTimeout(() => { scrolling = 0; }, 150); }, { passive: true });
   let lastDraw = 0; const slow = { n: 0, t: 0, cap: false };
   function loop(now) {
-    if (!visible) return;
+    if (!visible) { running = false; return; }
     if (now - lastDraw < 15 || ((LOW || slow.cap) && (scrolling || now - lastDraw < 32))) { requestAnimationFrame(loop); return; } lastDraw = now;
     if (!LOW && !slow.cap) { slow.n++; slow.t += now - last; if (slow.n === 90) { if (slow.t / 90 > 22) { if (pr > 1) { pr = Math.max(1, pr - 0.25); renderer.setPixelRatio(pr); resize(); } else slow.cap = true; } slow.n = slow.t = 0; } }
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -385,10 +408,19 @@ function init() {
     for (const [o, sp] of spin) o.rotation.y += dt * sp * (sel ? 0.4 * (zf < 0.9 ? zf * zf : 1) : 1);
     if (extras.iss) { const u = extras.iss.userData; extras.iss.lookAt(camera.position); extras.iss.rotateY(0.55 + u.ry); extras.iss.rotateX(-0.25 + u.rx); }
     if (extras.satTick) extras.satTick(simT); if (extras.cometTick) extras.cometTick(simT); if (extras.fieldTick) extras.fieldTick(now / 1000, dt); if (extras.ceresTick) extras.ceresTick(now / 1000);
-    if (fly) { const t = Math.min(1, (now - fly.t0) / fly.dur), k = ease(t); const [p1, t1] = fly.v(); camera.position.lerpVectors(fly.p0, p1, k); controls.target.lerpVectors(fly.q0, t1, k); camera.lookAt(controls.target); if (t >= 1) fly = null; }
+    if (fly) { const t = Math.min(1, (now - fly.t0) / fly.dur), k = ease(t); const [p1, t1] = fly.v(); if (fly.arc) { const a = fly.arc, c = a.hub.getWorldPosition(new THREE.Vector3()), r1v = p1.clone().sub(c), r0 = a.rel0.length(), r1 = r1v.length(); const dir = a.rel0.clone().normalize().lerp(r1v.normalize(), k); if (dir.lengthSq() < 1e-6) dir.set(0, 1, 0); dir.normalize(); camera.position.copy(c).add(dir.multiplyScalar(r0 + (r1 - r0) * k + Math.sin(Math.PI * k) * a.R * 0.55)); } else camera.position.lerpVectors(fly.p0, p1, k); if (t < 1) keepOut(); controls.target.lerpVectors(fly.q0, t1, k); camera.lookAt(controls.target); if (t >= 1) fly = null; }
     else if (sel && view) { const [p1, t1] = view(); camera.position.copy(p1); controls.target.copy(t1); camera.lookAt(t1); }
     else controls.update();
+    { // desktop: moons of the featured planet fade out while they pass behind the text column
+      const txt = lane.cx - lane.half, bw = box.clientWidth || 1;
+      for (const mo of extras.moon ? [extras.moon, ...small] : small) { const pm = mo.userData.parent && planets[mo.userData.parent] && planets[mo.userData.parent].mesh; const mt = mo.material; let o = 1;
+        if (sel && sel === pm && !isNarrow() && !fly) { const v = mo.getWorldPosition(_kc).project(camera); const sx = (v.x + 1) / 2 * bw; o = Math.max(0, Math.min(1, (sx - txt + 10) / 90)); }
+        if (Math.abs((mt.opacity ?? 1) - o) > 0.004) { mt.opacity += (o - mt.opacity) * Math.min(1, dt * 6); if (Math.abs(mt.opacity - o) < 0.01) mt.opacity = o; const tr = mt.opacity < 0.999; if (tr !== mt.transparent) { mt.transparent = tr; mt.needsUpdate = true; } }
+        if (sel === pm) mo.visible = mt.opacity > 0.01; else if (!mo.visible && mt.opacity <= 0.01) { mt.opacity = 1; mt.transparent = false; mt.needsUpdate = true; mo.visible = true; } }
+    }
+    laneOffset(dt);
     renderer.render(scene, camera); if (extras.iss) issLabels();
+    if (!shown) { shown = true; requestAnimationFrame(() => { cv.style.opacity = 1; ld.classList.add('off'); setTimeout(() => ld.remove(), 700); }); }
     requestAnimationFrame(loop);
   }
 }
