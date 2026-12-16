@@ -2104,3 +2104,11 @@ body.hudMenuOn #aim { visibility: hidden; }
 @keyframes flPick { 50% { transform: rotate(var(--rot, 0deg)) scale(1.25); } }
 @keyframes flBasePick { 50% { transform: scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .flTok.pick, .flBase.pick { animation: none; } }
+/* 麻將牌：象牙牌面＋綠色牌背厚度，像真的牌 */
+.mjTile { background: linear-gradient(180deg, #fffef8 0%, #f6f0de 70%, #ebe2c8 100%); border: 1.5px solid #b9ad8d; border-bottom: 7px solid #2f8a5e; border-radius: 7px;
+  box-shadow: 0 0 0 1.5px #1e1a16, inset 0 -2px 0 #fff, 0 4px 5px rgba(0, 0, 0, .35); }
+.mjTile:active:not(:disabled) { border-bottom-width: 5px; }
+.mjTile.fresh { box-shadow: 0 0 0 1.5px #1e1a16, 0 0 0 4px var(--haz), 0 4px 5px rgba(0, 0, 0, .35); }
+.mjTile.sel { box-shadow: 0 0 0 1.5px #1e1a16, 0 0 0 4px var(--haz), 0 12px 10px rgba(0, 0, 0, .35); }
+@media (max-width: 600px) { .mjTile { border-bottom-width: 5px; } }
+@media (orientation: landscape) and (max-height: 520px) { #scrMj .mjTile { border-bottom-width: 5px; } }
