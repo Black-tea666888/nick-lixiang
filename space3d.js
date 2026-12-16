@@ -74,7 +74,10 @@ function init() {
   P.forEach(([id, r, d, period, map], i) => {
     const pivot = new THREE.Object3D(); pivot.rotation.y = i * 1.7 + 0.6; scene.add(pivot);
     const mat = new THREE.MeshStandardMaterial({ map: tex(map), roughness: 1, metalness: 0 });
-    if (id === 'earth') { mat.normalMap = tl.load('tex/earth_n.jpg'); mat.normalScale.set(0.6, 0.6); }
+    if (id === 'earth') { mat.normalMap = tl.load('tex/earth_n.jpg'); mat.normalScale.set(0.6, 0.6);
+      const lt = tl.load('tex/earth_lights.jpg'); lt.colorSpace = THREE.SRGBColorSpace; mat.emissiveMap = lt; mat.emissive = new THREE.Color(0xffc98a); mat.emissiveIntensity = 1.35;
+      mat.userData.sunV = { value: new THREE.Vector3(1, 0, 0) };
+      mat.onBeforeCompile = (sh) => { sh.uniforms.sunV = mat.userData.sunV; sh.fragmentShader = 'uniform vec3 sunV;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= smoothstep(0.12, -0.22, dot(normalize(normal), sunV));'); }; }
     const m = new THREE.Mesh(new THREE.SphereGeometry(r, SEG, SEG * 0.75), mat);
     m.position.x = d; m.userData = { id, r, period }; pivot.add(m);
     if (id === 'earth') {
@@ -342,6 +345,10 @@ function init() {
     const g = m.geometry; if (g.type === 'SphereGeometry' && g.parameters.widthSegments < 160) { const pr2 = g.parameters; m.geometry = new THREE.SphereGeometry(pr2.radius, 192, 144); g.dispose(); m.children.forEach((c) => { if (c.isMesh && c.geometry.type === 'SphereGeometry' && c.material && c.material.visible !== false && c.geometry.parameters.widthSegments < 160) { const og = c.geometry; c.geometry = new THREE.SphereGeometry(og.parameters.radius, 192, 144); og.dispose(); } }); }
     const mat = m.material; if (ROCKY.has(id) && mat && !mat.bumpMap) { const t = detailTex.clone(); t.needsUpdate = true; t.repeat.set(24, 12); mat.bumpMap = t; mat.bumpScale = 1.6; mat.needsUpdate = true; }
     if (id === 'earth') { tl.load('tex/hi/earth_4k.jpg', (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); mat.map = t; mat.needsUpdate = true; }); tl.load('tex/hi/earth_n_2k.jpg', (t) => { mat.normalMap = t; mat.needsUpdate = true; }); } };
+  const issLbl = document.createElement('div'); issLbl.className = 'iss-lbls'; box.appendChild(issLbl);
+  const ISSL = [['Destiny', '命運號實驗艙', 0, 0.03, 0.07], ['Harmony', '和諧號節點艙', 0, 0.035, 0.145], ['Columbus', '哥倫布號實驗艙', 0.07, 0.03, 0.145], ['Kibo', '希望號實驗艙', -0.1, 0.035, 0.145], ['Dragon', '龍飛船', 0, 0.03, 0.24], ['Cupola', '穹頂觀測艙', -0.055, -0.04, -0.035], ['Zarya', '曙光號', 0, 0.03, -0.13], ['Zvezda', '星辰號', 0, 0.035, -0.26], ['Soyuz', '聯盟號', 0, -0.09, -0.13], ['Solar arrays', '太陽能板', 0.47, 0.3, 0], ['Radiators', '散熱板', 0.2, -0.03, -0.2], ['Canadarm2', '加拿大機械臂', 0.12, 0.1, 0.03]];
+  issLbl.innerHTML = ISSL.map(() => '<span></span>').join('');
+  const issLabels = () => { const on = sel === extras.iss && zf < 0.17 && !fly; issLbl.classList.toggle('on', on); if (!on) return; const r = box.getBoundingClientRect(), v = new THREE.Vector3(); ISSL.forEach((l, i) => { v.set(l[2], l[3], l[4]); extras.iss.localToWorld(v); v.project(camera); const el = issLbl.children[i]; const off = v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1; el.style.opacity = off ? 0 : 1; el.textContent = cur === 'en' ? l[0] : l[1]; el.style.transform = `translate(${(v.x + 1) / 2 * r.width}px,${(1 - v.y) / 2 * r.height}px)`; }); };
   window.__space3d = { focus: (id) => focus(byId(id)), home, zoom: (k) => { if (sel) zfT = Math.max(minZ(sel), Math.min(1, k)); }, zf: () => zf, screen: (id) => { const v = byId(id).getWorldPosition(new THREE.Vector3()).project(camera); const r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; } };
   // start featured on Earth, already framed
   { const v = featureView(planets.earth.mesh); sel = planets.earth.mesh; selP = 'earth'; box.classList.add('zoom'); controls.enabled = false; view = v; isolate(planets.earth.mesh); const [p0, t0] = v(); camera.position.copy(p0); controls.target.copy(t0); showInfo('earth'); }
@@ -362,6 +369,7 @@ function init() {
     if (now - lastDraw < 15 || ((LOW || slow.cap) && (scrolling || now - lastDraw < 32))) { requestAnimationFrame(loop); return; } lastDraw = now;
     if (!LOW && !slow.cap) { slow.n++; slow.t += now - last; if (slow.n === 90) { if (slow.t / 90 > 22) { if (pr > 1) { pr = Math.max(1, pr - 0.25); renderer.setPixelRatio(pr); resize(); } else slow.cap = true; } slow.n = slow.t = 0; } }
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    { const em = planets.earth.mesh, su = em.material.userData.sunV; if (su && em.visible) { const ep = em.getWorldPosition(new THREE.Vector3()); su.value.copy(ep).negate().normalize().transformDirection(camera.matrixWorldInverse); } }
     if (Math.abs(zfT - zf) > 1e-4) zf += (zfT - zf) * Math.min(1, dt * 7); else zf = zfT;
     { const cl = planets.earth.mesh.userData.clouds; if (cl) cl.material.opacity = sel === planets.earth.mesh ? 0.35 + 0.65 * Math.max(0, Math.min(1, (zf - 0.3) / 0.5)) : 1; }
     if (sel) { setDeep(zf < 0.55); if (zf < 0.8) upgrade(sel); const dS = camera.position.distanceTo(sel.getWorldPosition(new THREE.Vector3())) - (sel === extras.iss ? 0.12 : trueR(sel)); const nr = Math.max(0.0015, Math.min(0.1, dS * 0.25)); if (Math.abs(nr - camera.near) / camera.near > 0.15) { camera.near = nr; camera.updateProjectionMatrix(); } }
@@ -376,7 +384,7 @@ function init() {
     if (fly) { const t = Math.min(1, (now - fly.t0) / fly.dur), k = ease(t); const [p1, t1] = fly.v(); camera.position.lerpVectors(fly.p0, p1, k); controls.target.lerpVectors(fly.q0, t1, k); camera.lookAt(controls.target); if (t >= 1) fly = null; }
     else if (sel && view) { const [p1, t1] = view(); camera.position.copy(p1); controls.target.copy(t1); camera.lookAt(t1); }
     else controls.update();
-    renderer.render(scene, camera);
+    renderer.render(scene, camera); if (extras.iss) issLabels();
     requestAnimationFrame(loop);
   }
 }

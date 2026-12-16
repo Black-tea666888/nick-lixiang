@@ -415,6 +415,7 @@ dialog.vdlg::backdrop{background:rgba(5,7,12,.85);backdrop-filter:blur(6px)}
 .rand-btn:hover{border-color:#5eead4;color:#5eead4}
 .kbd-hint{font-size:12px;color:#9aa1b2;letter-spacing:.04em}
 @media(hover:none){.kbd-hint{display:none}}
+.iss-lbls{position:absolute;inset:0;pointer-events:none;z-index:3;opacity:0;transition:opacity .4s}.iss-lbls.on{opacity:1}.iss-lbls span{position:absolute;left:0;top:0;white-space:nowrap;font-size:11.5px;letter-spacing:.04em;color:#e8f6ff;padding:3px 8px;border-radius:999px;background:rgba(8,14,26,.62);border:1px solid rgba(94,234,212,.35);margin:-11px 0 0 8px;transition:opacity .25s}.iss-lbls span::before{content:"";position:absolute;left:-9px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#5eead4;box-shadow:0 0 0 3px rgba(94,234,212,.25)}
 .zctl{position:absolute;right:28px;top:50%;transform:translateY(-50%);z-index:4;display:none;flex-direction:column;gap:8px}
 .orrery.zoom .zctl{display:flex}
 .zctl button{width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(10,14,24,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#e8eaf0;font-size:20px;line-height:1;cursor:pointer;transition:border-color .2s,color .2s}
