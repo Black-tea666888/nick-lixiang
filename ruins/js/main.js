@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v457', items: ['遊戲內新增「回報問題」：可回報錯誤、卡住、畫面卡或建議', '小遊戲：線上房加上世界頻道與快速組隊，房號可複製邀請連結'] };
+const UPD = { v: 'v458', items: ['小遊戲過關：象棋、五子棋、四子連珠、飛行棋、德國麻將、跳關、轉珠等，過關時中央跳出「通關！」'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1332,6 +1332,7 @@ function platRun() {
       duelSendProg(); return;
     }
     RR.Plat.stop(); show('scrHub');
+    if (r.win) miniClear('通關！', '齒輪 ' + r.gears + '/12，用時 ' + r.time.toFixed(1) + ' 秒');
     mtoast(r.win ? '過關！齒輪 ' + r.gears + '/12，用時 ' + r.time.toFixed(1) + ' 秒' : '遊戲結束，齒輪 ' + r.gears + '/12', r.win ? 'good' : '');
   });
   if (duel.on && duel.g === 'plat') platTimer = setInterval(function () {
@@ -1484,7 +1485,7 @@ function xqDraw() {
   }
   const who = s.turn === 'r' ? '紅方' : '黑方';
   let msg;
-  if (st.k === 'mate') msg = (st.winner === 'r' ? '紅方' : '黑方') + '獲勝！（對方無子可走）';
+  if (st.k === 'mate') { msg = (st.winner === 'r' ? '紅方' : '黑方') + '獲勝！（對方無子可走）'; clearOnce(s, 'win', '通關！', msg); }
   else if (st.k === 'check') msg = who + '被將軍，輪到' + who + '走';
   else msg = '輪到' + who + '走';
   $('xqStatus').textContent = msg;
@@ -1991,7 +1992,7 @@ function gmDraw() {
   }
   const st = G.status(gmS);
   let msg;
-  if (st.k === 'win') msg = (st.winner === 'b' ? '黑方' : '白方') + '連成五子，獲勝！';
+  if (st.k === 'win') { msg = (st.winner === 'b' ? '黑方' : '白方') + '連成五子，獲勝！'; clearOnce(gmS, 'win', '通關！', msg); }
   else if (st.k === 'draw') msg = '棋盤下滿了，和局。';
   else msg = (gmS.turn === 'b' ? '黑方' : '白方') + '下子';
   $('gomokuStatus').textContent = msg;
@@ -2031,7 +2032,7 @@ function c4Draw() {
   }
   const st = G.status(c4S);
   let msg;
-  if (st.k === 'win') msg = (st.winner === 'r' ? '紅方' : '黃方') + '連成四子，獲勝！';
+  if (st.k === 'win') { msg = (st.winner === 'r' ? '紅方' : '黃方') + '連成四子，獲勝！'; clearOnce(c4S, 'win', '通關！', msg); }
   else if (st.k === 'draw') msg = '棋盤下滿了，和局。';
   else msg = (c4S.turn === 'r' ? '紅方' : '黃方') + '落子';
   $('c4Status').textContent = msg;
@@ -2136,6 +2137,7 @@ function flDraw() {
     dz.textContent = flS.dice ? ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'][flS.dice - 1] : ''; dz.classList.toggle('hide', !flS.dice); }
   const st = F.status(flS);
   $('flightRoll').disabled = !(flS.phase === 'roll' && st.k === 'play');
+  if (st.k === 'win') clearOnce(flS, 'win', '通關！', FL_COLS[flS.col[st.winner]] + '方先到終點');
   $('flightStatus').textContent = st.k === 'win' ? FL_COLS[flS.col[st.winner]] + '方獲勝！' : (FL_COLS[flS.col[flS.cur]] + '方' + (flS.phase === 'pick' ? '點一架發光的飛機移動' : '擲骰子')) + (flS.dice ? '（點數 ' + flS.dice + '）' : '') + (flS.msg && flS.msg !== '請選一架飛機移動' ? '　' + flS.msg : '');
 }
 /* 彈珠台 */
@@ -2754,6 +2756,7 @@ function rmStatus() {
   let msg;
   if (rmS.over) {
     const sc = X.score(rmS);
+    if (rmS.winner === 0) clearOnce(rmS, 'win', '通關！', '你先出完手牌');
     msg = (rmS.winner === 0 ? '你贏了！' : names[rmS.winner] + '贏了') + '　點數：' + sc.map(function (v, i) { return names[i] + ' ' + (v > 0 ? '+' : '') + v; }).join('、');
   } else if (rmBusy || rmS.turn !== 0) msg = names[rmS.turn] + '思考中…';
   else msg = (rmS.opened[0] ? '' : '你還沒破冰（需要 ' + X.OPEN_MIN + ' 點以上）。') + '輪到你出牌（剩 ' + Math.max(0, Math.ceil((rmDeadline - Date.now()) / 1000)) + ' 秒）';
@@ -2811,7 +2814,7 @@ function chessDraw() {
   chessCapRow($('chessCapBot'), s.b, bot === 'w' ? 'b' : 'w', bot === 'w' ? mw - mb : mb - mw);
   const who = s.turn === 'w' ? '白方' : '黑方';
   let msg;
-  if (st.k === 'mate') msg = (st.winner === 'w' ? '白方' : '黑方') + '將死，獲勝！';
+  if (st.k === 'mate') { msg = (st.winner === 'w' ? '白方' : '黑方') + '將死，獲勝！'; clearOnce(s, 'win', '通關！', msg); }
   else if (st.k === 'stale') msg = '逼和，平手。';
   else if (st.k === 'check') msg = who + '被將軍，輪到' + who + '走';
   else msg = '輪到' + who + '走';
@@ -2903,6 +2906,7 @@ function orbDraw(fx) {
   }
   if (fx && fx.combos >= 2) { const b = document.createElement('div'); b.className = 'orbBanner'; b.textContent = '連鎖 ×' + fx.combos; bd.appendChild(b); }
   document.getElementById('orbStatus').textContent = L.name + '　步數 ' + s.movesLeft + '　消除 ' + s.cleared + ' / ' + s.goal + '　分數 ' + s.score;
+  if (s.over && s.won) clearOnce(s, 'L' + s.level, s.level < 2 ? '過關！' : '全部通關！', '消除 ' + s.cleared + ' 顆');
   document.getElementById('orbMsg').textContent = s.over
     ? (s.won ? (s.level < 2 ? '過關！按「下一關」繼續。' : '全部通關！') : '步數用完，失敗。按「重新開始」再試一次。')
     : '拖動相鄰的珠子交換，連成 3 顆以上就會消除。';
@@ -3584,6 +3588,20 @@ const MODE_NAME = { coop: '回收任務', hunt: '清剿行動', td: '死守回�
 // 小遊戲的線上房：畫面 id → 遊戲代號（代號同時是開啟按鈕 id 前綴，例如 chess → chessBtn）
 const MINI_SCR = { scrPlat: 'plat', scrMarble: 'marble', scrBj: 'bj', scrOrb: 'orb', scrMj: 'mj', scr2048: 'g2048', scrGomoku: 'gomoku', scrC4: 'c4', scrFlight: 'flight', scrPachi: 'pachi', scrKangle: 'kangle', scrRummi: 'rummi', scrXq: 'xq', scrChess: 'chess' };
 const MINI_KEYS = Object.keys(MINI_SCR).map(function (k) { return MINI_SCR[k]; });
+/* 通關提示：每場（同一個遊戲狀態）只跳一次，避免每一幀重複 */
+const clearSeen = new WeakMap();
+function miniClear(title, sub) {
+  const el = $('clearFx'); if (!el) return;
+  el.querySelector('b').textContent = title; el.querySelector('span').textContent = sub || '';
+  el.classList.remove('hide', 'pop'); void el.offsetWidth; el.classList.add('pop');
+  try { Sfx.tone(523, 0.15, 'triangle', 0.2); setTimeout(function () { Sfx.tone(784, 0.2, 'triangle', 0.2); }, 140); setTimeout(function () { Sfx.tone(1047, 0.35, 'triangle', 0.2); }, 290); } catch (e) {}
+  clearTimeout(miniClear.t); miniClear.t = setTimeout(function () { el.classList.add('hide'); }, 2800);
+}
+function clearOnce(obj, key, title, sub) {
+  if (!obj) return;
+  let seen = clearSeen.get(obj); if (!seen) { seen = new Set(); clearSeen.set(obj, seen); }
+  if (seen.has(key)) return; seen.add(key); miniClear(title, sub);
+}
 function miniScreenOf(key) { return Object.keys(MINI_SCR).filter(function (k) { return MINI_SCR[k] === key; })[0] || null; }
 /* 小遊戲加入：切到該遊戲、填入房號並按加入（快速組隊與邀請連結共用） */
 function miniJoin(key, code) {
