@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v449', items: ['方塊合併：可復原一步（每局 3 次）、得分飄字'] };
+const UPD = { v: 'v450', items: ['麻將改成 13 張；換人出牌時手牌不再跳動'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -2893,30 +2893,33 @@ function mjDuelStart(seed) {
 function mjEnd() { mjTurn = 'end'; mjDraw(); }
 function mjDraw() {
   const M = window.RR.Mj, s = mjS;
+  // 手牌排好序；剛摸的那張固定放最右邊（像真的麻將），其他牌不會因為摸牌而整排挪動
+  const dr = mjTurn === 'you' && !s.over && s.drawn && s.drawn.who === 'you' ? s.drawn.tile : -1;
+  if (dr >= 0) { const k = s.hand.you.lastIndexOf(dr); if (k >= 0) s.hand.you.splice(k, 1); }
   s.hand.you.sort(function (a, b) { return a - b; });
+  if (dr >= 0) s.hand.you.push(dr);
   s.score = s.over && s.winner === 'you' ? 1 : 0; s.win = s.over && s.winner === 'you'; s.time = s.turns; s.done = !!s.over;
   const hd = document.getElementById('mjHand'); hd.innerHTML = '';
   // 剛摸進來的牌：排序後標出來（同值取最後一張）
   let fresh = -1;
-  if (mjTurn === 'you' && !s.over && s.drawn && s.drawn.who === 'you') fresh = s.hand.you.lastIndexOf(s.drawn.tile);
+  if (dr >= 0) fresh = s.hand.you.length - 1;
   if (mjSel >= s.hand.you.length || mjTurn !== 'you') mjSel = -1;
   s.hand.you.forEach(function (t, i) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'mjTile' + (i === fresh ? ' fresh' : '') + (i === mjSel ? ' sel' : '');
-    b.innerHTML = mjFace(t); b.setAttribute('aria-label', M.tileName(t) + (i === mjSel ? '（再點一次打出）' : '')); b.title = M.tileName(t); b.disabled = mjTurn !== 'you' || s.over;
+    b.innerHTML = mjFace(t); b.setAttribute('aria-label', M.tileName(t) + (i === mjSel ? '（再點一次打出）' : '')); b.title = M.tileName(t); b.disabled = mjTurn !== 'you' || s.over; if (mjTurn === 'cpu') b.classList.add('wait');
     b.addEventListener('click', function () { if (mjSel === i || matchMedia('(hover: hover) and (pointer: fine)').matches) { mjSel = -1; mjPlay(i); } else { mjSel = i; mjDraw(); } });
     hd.appendChild(b);
   });
   // 電腦手牌背面與牌堆
   const cp = document.getElementById('mjCpu'); cp.textContent = '';
   const cpN = document.createElement('span'); cpN.className = 'mjCpuLbl'; cpN.textContent = '電腦 ' + s.hand.cpu.length + ' 張'; cp.appendChild(cpN);
-  const backs = document.createElement('i'); backs.className = 'mjBacks' + (mjTurn === 'cpu' ? ' think' : '');
+  const backs = document.createElement('i'); backs.className = 'mjBacks';
   for (let k = 0; k < s.hand.cpu.length; k++) backs.appendChild(document.createElement('span'));
   cp.appendChild(backs);
   const wl = document.createElement('span'); wl.className = 'mjWall'; wl.textContent = '牌堆 ' + s.wall.length; cp.appendChild(wl);
   // 牌河：雙方打出的牌（小牌面），最新一張亮框
   const dEl = document.getElementById('mjDiscards'); dEl.textContent = '';
-  if (!s.discards.length) dEl.textContent = '尚無人打牌';
-  else ['cpu', 'you'].forEach(function (w) {
+  ['cpu', 'you'].forEach(function (w) {
     const row = document.createElement('div'); row.className = 'mjRiver ' + w;
     const lb = document.createElement('b'); lb.textContent = w === 'cpu' ? '電腦' : '你'; row.appendChild(lb);
     s.discards.forEach(function (t, k) {
@@ -2924,6 +2927,7 @@ function mjDraw() {
       const m = document.createElement('i'); m.className = 'mjMini' + (k === s.discards.length - 1 ? ' last' : ''); m.innerHTML = mjFace(t); m.title = M.tileName(t); row.appendChild(m);
     });
     dEl.appendChild(row);
+    row.scrollLeft = row.scrollWidth;   // 牌河固定一行高，打出的牌多了就橫向捲動，永遠看得到最新的一張
   });
   if (s.discards.length !== mjPrevD) { mjPrevD = s.discards.length; const lt = dEl.querySelector('.mjMini.last'); if (lt) fxRestart(lt, 'mjNew'); }
   document.getElementById('mjStatus').textContent = mjTurn === 'you' ? '請出一張牌'
@@ -3012,7 +3016,7 @@ const CAS_HELP = {
   xq: '兩人對弈，需用線上房間連線，對手加入後才能下。\n點選棋子再點目標格移動，把對方的將軍死就獲勝。',
   rummi: '依拉密規則排出順子或同數字的組合，先出完手牌者獲勝。\n和電腦對戰；可以先摸牌或直接出牌。',
   bj: '每人發兩張牌，點數盡量接近 21 但不能超過。\nJ、Q、K 是 10 點，A 是 1 或 11。莊家點數低於 17 會補牌。',
-  mj: '和電腦對戰的十六張麻將（不含花牌、不吃不碰）。你先摸成 17 張，湊成 5 組加 1 對即胡，可自摸或胡電腦打出的牌；先胡者獲勝。',
+  mj: '和電腦對戰的十三張麻將（不含花牌、不吃不碰）。你先摸成 14 張，湊成 4 組加 1 對即胡，可自摸或胡電腦打出的牌；先胡者獲勝。',
   orb: '拖動相鄰的珠子交換，連成 3 顆以上就會消除，珠子會掉落補位，連鎖越多分數越高。每關有步數上限，在步數內消除目標顆數就過關。',
   g2048: '滑動方向合併相同數字，拼越大分數越高。\n棋盤會隨著貼邊無限擴大，無法移動時結束，分數進紀錄板。',
   gomoku: '兩人對弈，需用線上房間連線，對手加入後才能下。\n先在橫、直、斜任一方向連成五子者獲勝。',
