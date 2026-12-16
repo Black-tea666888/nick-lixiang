@@ -18,6 +18,19 @@ const COSTUME_COL = [null, 0x566b3a, 0x39e8ff, 0xffd24a, 0x1d2027, 0xf2f4f8];   
 const FX_COL = [0xfff1b0, 0x6ad8ff, 0xff7eb6, 0xb98cff, 0xff5a2a, 0xdfe8ff, 0x7dffb0, 0x4fa8ff];                          // 彈道特效顏色
 function myEq(k) { const pm = view.players.get(myId); return !!(pm && pm.eq && pm.eq.indexOf(k) >= 0); }
 function myGem(i) { const pm = view.players.get(myId); return pm && pm.gems ? pm.gems[i] | 0 : 0; }
+/* 血條：受傷時白色殘影延遲退去；血少於 30% 閃紅（看 hpBar 寬度變化自動處理，所有改血量的地方都適用） */
+(function () {
+  const bar = document.getElementById('hpBar'), lag = document.getElementById('hpLag'), box = document.getElementById('hp');
+  if (!bar || !lag || !window.MutationObserver) return;
+  let last = 100;
+  new MutationObserver(function () {
+    const v = parseFloat(bar.style.width); if (isNaN(v)) return;
+    if (v >= last) { lag.style.transition = 'none'; lag.style.width = v + '%'; void lag.offsetWidth; lag.style.transition = ''; }
+    else { lag.style.width = v + '%'; box.classList.remove('hit'); void box.offsetWidth; box.classList.add('hit'); }
+    box.classList.toggle('low', v > 0 && v < 30);
+    last = v;
+  }).observe(bar, { attributes: true, attributeFilter: ['style'] });
+})();
 function hpPct() { return Math.max(0, Math.min(100, me.hp / (myEq(4) ? 130 : 100) * 100)) + '%'; }
 function myPet() { const pm = view.players.get(myId); return pm && pm.pet ? pm.pet : 0; }
 // 背包容量：基礎 3 格 + 背包等級（每 10 等 +1，最多 +10）+ 大背包配件 + 推車

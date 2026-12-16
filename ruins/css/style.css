@@ -2076,3 +2076,19 @@ body.hudMenuOn #aim { visibility: hidden; }
 .xqBoard { container-type: inline-size; }
 .xqPt { font-size: 5.4cqw; }
 .xqRiver { font-size: 5cqw; }
+/* 血條與體力條：左側圖示、受傷殘影、低血量閃爍 */
+#hp, #stam { left: calc(34px + env(safe-area-inset-left)); }
+.barIco { position: absolute; left: calc(12px + env(safe-area-inset-left)); width: 16px; height: 16px; stroke: #111417; stroke-width: 2; stroke-linejoin: round; pointer-events: none; }
+#hpIco { bottom: calc(24px + env(safe-area-inset-bottom)); fill: var(--rust); }
+#stamIco { bottom: calc(11px + env(safe-area-inset-bottom)); fill: var(--haz); }
+#hp { position: absolute; }
+#hp i { position: relative; z-index: 1; }
+#hpLag { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: #f3efe4; transition: width .5s .35s ease-in;
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 15px, transparent 15px 17px); mask: repeating-linear-gradient(90deg, #000 0 15px, transparent 15px 17px); }
+#hp.hit { animation: hpHit .3s; }
+@keyframes hpHit { 0%, 100% { transform: none; } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+#hp.low i { animation: hpLow .8s ease-in-out infinite; }
+#hp.low ~ #hpIco { animation: hpBeat .8s ease-in-out infinite; transform-origin: center; }
+@keyframes hpLow { 50% { background: #ff6a4e; } }
+@keyframes hpBeat { 0%, 100% { transform: none; } 30% { transform: scale(1.3); } }
+@media (prefers-reduced-motion: reduce) { #hp.hit, #hp.low i, #hp.low ~ #hpIco { animation: none; } }
