@@ -25,6 +25,24 @@ self.addEventListener('fetch', function (e) {
     }));
     return;
   }
+  // 帶版本號（?v=）的遊戲檔：同一版內容不會變，直接用快取（第二次開啟幾乎瞬間），
+  // 抓到新版時順手刪掉同一個檔案的舊版本，快取不會越積越大
+  if (url.searchParams.has('v')) {
+    e.respondWith(caches.open(VER).then(function (c) {
+      return c.match(req).then(function (hit) {
+        if (hit) return hit;
+        return fetch(req).then(function (res) {
+          if (res.ok) {
+            const cp = res.clone();
+            c.keys().then(function (ks) { ks.forEach(function (k) { const u = new URL(k.url); if (u.pathname === url.pathname && u.search !== url.search) c.delete(k); }); });
+            c.put(req, cp);
+          }
+          return res;
+        }).catch(function () { return c.match(req, { ignoreSearch: true }); });
+      });
+    }));
+    return;
+  }
   // no-cache：每次都向伺服器確認有沒有新版（沒變就回 304，很快），避免手機一直用舊的樣式
   e.respondWith(fetch(req, { cache: 'no-cache' }).then(function (res) {
     if (res.ok) { const cp = res.clone(); caches.open(VER).then(function (c) { c.put(req, cp); }); }
