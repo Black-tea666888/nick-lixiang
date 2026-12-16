@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v452', items: ['休閒大廳記住上次選的遊戲並自動翻到那一頁'] };
+const UPD = { v: 'v453', items: ['康樂球：瞄準輔助線會預測碰到哪顆棋子、往哪裡跑；木紋棋盤與立體棋子'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -2400,8 +2400,22 @@ function kgPlay(mv) {
 function kgDrawBoard(list) {
   const C = RR.Carrom, cv = $('kgCanvas'), ctx = cv.getContext('2d');
   ctx.clearRect(0, 0, C.W, C.H);
-  ctx.fillStyle = '#c8924f'; ctx.fillRect(0, 0, C.W, C.H);
-  ctx.strokeStyle = '#7a4f22'; ctx.lineWidth = 3; ctx.strokeRect(2, 2, C.W - 4, C.H - 4);
+  if (!kgDrawBoard.bg) {   // 木紋底與中央花紋只畫一次，之後直接貼上
+    const bg = document.createElement('canvas'); bg.width = C.W; bg.height = C.H; const g = bg.getContext('2d');
+    const gr = g.createRadialGradient(C.W / 2, C.H / 2, 40, C.W / 2, C.H / 2, C.W * 0.75); gr.addColorStop(0, '#e2b06a'); gr.addColorStop(1, '#b47a3c');
+    g.fillStyle = gr; g.fillRect(0, 0, C.W, C.H);
+    for (let i = 0; i < 60; i++) { g.strokeStyle = 'rgba(110,62,20,' + (0.04 + Math.random() * 0.06).toFixed(3) + ')'; g.lineWidth = 1 + Math.random() * 2; const y = Math.random() * C.H; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(C.W * 0.3, y + (Math.random() - 0.5) * 20, C.W * 0.7, y + (Math.random() - 0.5) * 20, C.W, y + (Math.random() - 0.5) * 10); g.stroke(); }
+    g.strokeStyle = 'rgba(90,40,15,.55)'; g.lineWidth = 2;
+    g.beginPath(); g.arc(C.W / 2, C.H / 2, 70, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(C.W / 2, C.H / 2, 16, 0, Math.PI * 2); g.stroke();
+    [[60, 60, 1, 1], [C.W - 60, 60, -1, 1], [60, C.H - 60, 1, -1], [C.W - 60, C.H - 60, -1, -1]].forEach(function (a) {   // 四角指向洞的箭頭
+      g.beginPath(); g.moveTo(a[0] + a[2] * 50, a[1] + a[3] * 50); g.lineTo(a[0] - a[2] * 18, a[1] - a[3] * 18); g.stroke();
+      g.beginPath(); g.arc(a[0] + a[2] * 50, a[1] + a[3] * 50, 7, 0, Math.PI * 2); g.stroke();
+    });
+    g.strokeStyle = '#5a3412'; g.lineWidth = 6; g.strokeRect(3, 3, C.W - 6, C.H - 6);
+    kgDrawBoard.bg = bg;
+  }
+  ctx.drawImage(kgDrawBoard.bg, 0, 0);
   // 底線
   ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(60,30,10,.5)';
   [C.BASE_Y[0], C.BASE_Y[1]].forEach(function (y) { ctx.beginPath(); ctx.moveTo(60, y); ctx.lineTo(C.W - 60, y); ctx.stroke(); });
@@ -2411,9 +2425,13 @@ function kgDrawBoard(list) {
   // 棋子與射子
   list.forEach(function (b) {
     const isS = b.c === 's';
-    ctx.beginPath(); ctx.arc(b.x, b.y, isS ? C.STRIKER_R : C.PIECE_R, 0, Math.PI * 2);
-    ctx.fillStyle = b.c === 'r' ? '#c62828' : b.c === 'b' ? '#222' : '#f5f0e6';
-    ctx.fill(); ctx.strokeStyle = '#3a2412'; ctx.lineWidth = 2; ctx.stroke();
+    const r = isS ? C.STRIKER_R : C.PIECE_R, base = b.c === 'r' ? '#c62828' : b.c === 'b' ? '#262626' : '#f5f0e6';
+    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.arc(b.x + 1.5, b.y + 2.5, r, 0, Math.PI * 2); ctx.fill();   // 影子
+    const gr = ctx.createRadialGradient(b.x - r * 0.35, b.y - r * 0.4, r * 0.1, b.x, b.y, r);
+    gr.addColorStop(0, b.c === 'b' ? '#6a6a6a' : '#fff'); gr.addColorStop(0.35, base); gr.addColorStop(1, base);
+    ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, Math.PI * 2); ctx.fillStyle = gr; ctx.fill();
+    ctx.strokeStyle = '#3a2412'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.strokeStyle = b.c === 'b' ? 'rgba(255,255,255,.25)' : 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.arc(b.x, b.y, r * 0.6, 0, Math.PI * 2); ctx.stroke();   // 棋子上的刻紋圈
   });
   // 進洞閃光
   kgFlash.forEach(function (f) {
@@ -2450,6 +2468,42 @@ function kgPtrUp() {
   const aim = kgAim; kgAim = null;
   if (aim && aim.power > 0.05) kgShoot({ x: aim.sx, angle: aim.angle, power: aim.power }); else kgDraw();
 }
+/* 瞄準輔助線：射子沿方向前進，算出第一顆會碰到的棋子，畫出「碰撞點的虛影射子」和「被撞棋子的去向」；
+   沒碰到棋子時畫到牆邊並示意一次反彈。長度依力道縮放的部分以實線表示可到達的大約距離 */
+function kgGuide(x0, y0, dx, dy, power) {
+  const C = RR.Carrom, ctx = $('kgCanvas').getContext('2d'), R = C.STRIKER_R + C.PIECE_R;
+  let best = null;
+  kgS.pieces.forEach(function (p) {
+    if (!p.alive) return;
+    const fx = p.x - x0, fy = p.y - y0, t = fx * dx + fy * dy; if (t <= 0) return;
+    const d2 = fx * fx + fy * fy - t * t; if (d2 > R * R) return;
+    const th = t - Math.sqrt(R * R - d2); if (th > 0 && (!best || th < best.t)) best = { t: th, p: p };
+  });
+  ctx.save(); ctx.lineCap = 'round';
+  const reach = 60 + power * 340;
+  const seg = function (ax, ay, bx, by, col, dash) { ctx.strokeStyle = col; ctx.setLineDash(dash || []); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); };
+  ctx.lineWidth = 3;
+  if (best) {
+    const cx = x0 + dx * best.t, cy = y0 + dy * best.t;
+    seg(x0, y0, cx, cy, 'rgba(255,230,140,.95)', [6, 6]);
+    ctx.setLineDash([]); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, C.STRIKER_R, 0, Math.PI * 2); ctx.stroke();
+    const nx = (best.p.x - cx) / R, ny = (best.p.y - cy) / R, L = 26 + power * 70;
+    ctx.lineWidth = 3; seg(best.p.x, best.p.y, best.p.x + nx * L, best.p.y + ny * L, best.p.c === 'r' ? 'rgba(255,120,110,.95)' : 'rgba(40,40,40,.9)');
+    ctx.fillStyle = ctx.strokeStyle; const ex = best.p.x + nx * L, ey = best.p.y + ny * L;
+    ctx.beginPath(); ctx.moveTo(ex + nx * 7, ey + ny * 7); ctx.lineTo(ex - ny * 5, ey + nx * 5); ctx.lineTo(ex + ny * 5, ey - nx * 5); ctx.fill();
+  } else {
+    const tx = dx > 0 ? (C.W - C.STRIKER_R - x0) / dx : dx < 0 ? (C.STRIKER_R - x0) / dx : Infinity;
+    const ty = dy > 0 ? (C.H - C.STRIKER_R - y0) / dy : (C.STRIKER_R - y0) / dy;
+    const t = Math.min(tx, ty), wx = x0 + dx * t, wy = y0 + dy * t;
+    seg(x0, y0, wx, wy, 'rgba(255,230,140,.95)', [6, 6]);
+    const rdx = tx < ty ? -dx : dx, rdy = tx < ty ? dy : -dy;
+    ctx.lineWidth = 2; seg(wx, wy, wx + rdx * 40, wy + rdy * 40, 'rgba(255,230,140,.5)', [4, 6]);
+  }
+  ctx.setLineDash([]); ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,210,58,.35)';
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + dx * Math.min(reach, best ? best.t : reach), y0 + dy * Math.min(reach, best ? best.t : reach)); ctx.stroke();
+  ctx.restore();
+}
 function kgDraw() {
   if (!kgS) return;
   const C = RR.Carrom;
@@ -2458,11 +2512,7 @@ function kgDraw() {
     const sx = kgAim ? kgAim.sx : kgSx, base = C.BASE_Y[kgS.turn], dirY = kgS.turn === 0 ? -1 : 1;
     list.push({ x: sx, y: base, c: 's' });
     kgDrawBoard(list);
-    if (kgAim) {
-      const cv = $('kgCanvas').getContext('2d'), L = 40 + kgAim.power * 200;
-      cv.strokeStyle = 'rgba(255,210,58,.95)'; cv.lineWidth = 3; cv.setLineDash([5, 5]); cv.beginPath(); cv.moveTo(sx, base);
-      cv.lineTo(sx + Math.sin(kgAim.angle) * L, base + dirY * Math.cos(kgAim.angle) * L); cv.stroke(); cv.setLineDash([]); cv.lineWidth = 1;
-    }
+    if (kgAim) kgGuide(sx, base, Math.sin(kgAim.angle), dirY * Math.cos(kgAim.angle), kgAim.power);
   } else {
     kgDrawBoard(list);
   }
