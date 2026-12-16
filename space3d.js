@@ -278,6 +278,11 @@ function init() {
 
   // camera views
   let sel = null, fly = null, view = null;
+  const _kc = new THREE.Vector3(), _kd = new THREE.Vector3();
+  function keepOut() { // never let a flight cut through a planet or moon
+    const list = Object.values(planets).map((q) => q.mesh); if (T.moon) list.push(T.moon);
+    for (const m of list) { if (!m.visible) continue; m.getWorldPosition(_kc); const R = trueR(m) * 1.12; _kd.subVectors(camera.position, _kc); const d = _kd.length(); if (d < R && d > 1e-6) camera.position.copy(_kc).add(_kd.multiplyScalar(R / d)); }
+  }
   const ease = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const isNarrow = () => narrow;
   let zf = 1, zfT = 1; // zoom factor for the selected body (1 = framed, smaller = closer)
@@ -355,6 +360,7 @@ function init() {
       el.classList.toggle('l', flip); el.style.opacity = hide ? 0 : 1; el.style.transform = `translate(${x}px,${y}px)`; }); };
   window.__space3d = { focus: (id) => focus(byId(id)), home, zoom: (k) => { if (sel) zfT = Math.max(minZ(sel), Math.min(1, k)); }, zf: () => zf, screen: (id) => { const v = byId(id).getWorldPosition(new THREE.Vector3()).project(camera); const r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; } };
   // start featured on Earth, already framed
+  scene.updateMatrixWorld(true);
   { const v = featureView(planets.earth.mesh); sel = planets.earth.mesh; selP = 'earth'; box.classList.add('zoom'); controls.enabled = false; view = v; isolate(planets.earth.mesh); const [p0, t0] = v(); camera.position.copy(p0); controls.target.copy(t0); showInfo('earth'); }
 
   // render loop (only while visible)
@@ -364,7 +370,8 @@ function init() {
   new IntersectionObserver((es) => { visible = es[0].isIntersecting; kick(); }).observe(box);
   const hidden = []; scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
   const warm = renderer.compileAsync(scene, camera); hidden.forEach((o) => { o.visible = false; });
-  warm.catch(() => {}).then(() => { renderer.render(scene, camera); ready = true; kick(); });
+  const cv = renderer.domElement; cv.style.opacity = 0; cv.style.transition = 'opacity .6s ease'; let shown = false;
+  warm.catch(() => {}).then(() => { ready = true; kick(); });
   // phones: skip drawing while the page is being scrolled so the GPU stays free for scrolling
   let scrolling = 0; if (LOW) addEventListener('scroll', () => { clearTimeout(scrolling); scrolling = setTimeout(() => { scrolling = 0; }, 150); }, { passive: true });
   let lastDraw = 0; const slow = { n: 0, t: 0, cap: false };
@@ -385,10 +392,11 @@ function init() {
     for (const [o, sp] of spin) o.rotation.y += dt * sp * (sel ? 0.4 * (zf < 0.9 ? zf * zf : 1) : 1);
     if (extras.iss) { const u = extras.iss.userData; extras.iss.lookAt(camera.position); extras.iss.rotateY(0.55 + u.ry); extras.iss.rotateX(-0.25 + u.rx); }
     if (extras.satTick) extras.satTick(simT); if (extras.cometTick) extras.cometTick(simT); if (extras.fieldTick) extras.fieldTick(now / 1000, dt); if (extras.ceresTick) extras.ceresTick(now / 1000);
-    if (fly) { const t = Math.min(1, (now - fly.t0) / fly.dur), k = ease(t); const [p1, t1] = fly.v(); camera.position.lerpVectors(fly.p0, p1, k); controls.target.lerpVectors(fly.q0, t1, k); camera.lookAt(controls.target); if (t >= 1) fly = null; }
+    if (fly) { const t = Math.min(1, (now - fly.t0) / fly.dur), k = ease(t); const [p1, t1] = fly.v(); camera.position.lerpVectors(fly.p0, p1, k); if (t < 1) keepOut(); controls.target.lerpVectors(fly.q0, t1, k); camera.lookAt(controls.target); if (t >= 1) fly = null; }
     else if (sel && view) { const [p1, t1] = view(); camera.position.copy(p1); controls.target.copy(t1); camera.lookAt(t1); }
     else controls.update();
     renderer.render(scene, camera); if (extras.iss) issLabels();
+    if (!shown) { shown = true; requestAnimationFrame(() => { cv.style.opacity = 1; }); }
     requestAnimationFrame(loop);
   }
 }
