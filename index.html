@@ -479,6 +479,7 @@ main section>.wrap,main section>.space-hero{position:relative;z-index:1}
 .dots::after{content:"…";animation:blink 1s steps(1) infinite}
 @media(max-width:480px){.ask{left:8px;right:8px;width:auto;bottom:calc(8px + env(safe-area-inset-bottom));max-height:calc(100dvh - 90px)}.ask-fab{right:12px;bottom:calc(12px + env(safe-area-inset-bottom))}body.askopen #askFab,body.askopen .totop{opacity:0;pointer-events:none}}
 
+@media(max-width:860px){body.inspace .ask-fab{padding:0;width:48px;height:48px;justify-content:center;gap:0;opacity:.88}body.inspace .ask-fab [data-i18n="ask_fab"]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}body.inspace .totop{opacity:0!important;pointer-events:none!important}}
 /* faq */
 .faq{max-width:760px}
 .faq details{border-bottom:1px solid var(--line);padding:20px 0}
@@ -1277,6 +1278,7 @@ document.addEventListener("keydown",e=>{if(e.key==="/"&&!e.target.closest("input
   document.addEventListener("visibilitychange",()=>{if(document.hidden)stop()});
   new IntersectionObserver(es=>{if(!es[0].isIntersecting)stop()},{threshold:0}).observe(orr);
   const lb=document.getElementById("lang");if(lb)lb.addEventListener("click",()=>setTimeout(label,0))})();
+(function inspace(){const h=document.querySelector(".space-hero");if(!h||!("IntersectionObserver"in window))return;new IntersectionObserver(es=>document.body.classList.toggle("inspace",es[0].isIntersecting),{threshold:0.2}).observe(h)})();
 (function extras(){
   const btns=[...document.querySelectorAll(".pfilter button")],cards=[...document.querySelectorAll("#pgrid .card")];
   btns.forEach(b=>b.onclick=()=>{btns.forEach(x=>{x.classList.toggle("on",x===b);x.setAttribute("aria-pressed",x===b)});const f=b.dataset.f;cards.forEach(c=>{const show=f==="all"||c.dataset.cat.split(" ").includes(f);c.classList.toggle("hide",!show);if(show){c.classList.remove("pop");void c.offsetWidth;c.classList.add("pop");c.classList.add("in")}})});
