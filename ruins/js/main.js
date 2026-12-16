@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v437', items: ['遊戲中螢幕保持常亮（陀螺儀賽車、觀戰時不會自己變暗）'] };
+const UPD = { v: 'v438', items: ['國際象棋：上一步標示、將軍紅光、棋盤座標、吃子列；每日登入改成不擋畫面的獎勵卡'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -2658,22 +2658,48 @@ function boardDelta(prev, cur) {
   if (!changed.length || changed.length > 4) return null;
   return changed.map(function (i) { return { i: i, to: !!cur[i], cap: !!prev[i] && prev[i] !== cur[i] }; });
 }
-let chShownRef = null, chPrevB = null, xqShownRef = null, xqPrevB = null;
+let chShownRef = null, chPrevB = null, xqShownRef = null, xqPrevB = null, chLast = {}, xqLast = {};
+const CH_START = { p: 8, n: 2, b: 2, r: 2, q: 1 }, CH_VAL = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+/* 吃子列：某方吃掉的對方棋子（依價值排）＋子力領先多少 */
+function chessCapRow(el, b, eaten, lead) {
+  if (!el) return;
+  const cnt = {}; b.forEach(function (p) { if (p) cnt[p] = (cnt[p] || 0) + 1; });
+  let h = '';
+  ['q', 'r', 'b', 'n', 'p'].forEach(function (t) {
+    const ch = eaten === 'w' ? t.toUpperCase() : t, miss = Math.max(0, CH_START[t] - (cnt[ch] || 0));
+    for (let k = 0; k < miss; k++) h += '<i class="chCapP">' + RR.ChessArt.svg(ch) + '</i>';
+  });
+  el.innerHTML = h + (lead > 0 ? '<b class="chLead">+' + lead + '</b>' : '');
+}
 function chessDraw() {
   const C = RR.Chess, s = chessS, st = C.status(s), bd = $('chessBoard');
   bd.textContent = '';
-  const chFx = chShownRef !== s ? boardDelta(chPrevB, s.b) : null; chShownRef = s; chPrevB = s.b.slice();
+  const fresh = chShownRef !== s, chFx = fresh ? boardDelta(chPrevB, s.b) : null; chShownRef = s; chPrevB = s.b.slice();
+  if (fresh) { chLast = {}; if (chFx) chFx.forEach(function (d) { chLast[d.i] = true; }); }
   const tg = {}; chessMoves.forEach(function (m) { tg[m.to] = true; });
-  for (let i = 0; i < 64; i++) {
+  const flip = (chessNet.on && chessNet.side === 'b') || (botOn('chess') && BOT_SIDE.chess === 'w');
+  const chkSq = (st.k === 'check' || st.k === 'mate') ? s.b.indexOf(s.turn === 'w' ? 'K' : 'k') : -1;
+  const FILES = 'abcdefgh';
+  for (let n = 0; n < 64; n++) {
+    const i = flip ? 63 - n : n;
     const r = Math.floor(i / 8), c = i % 8, p = s.b[i];
     const fx = chFx && chFx.find(function (d) { return d.i === i; });
-    const cls = 'chSq' + ((r + c) % 2 ? ' dk' : '') + (i === chessSel ? ' sel' : '') + (tg[i] ? ' tgt' : '') + (p ? (C.color(p) === 'w' ? ' pw' : ' pb') : '') + (fx && fx.to ? ' mv' : '') + (fx && fx.cap ? ' cap' : '');
+    const cls = 'chSq' + ((r + c) % 2 ? ' dk' : '') + (i === chessSel ? ' sel' : '') + (tg[i] ? (p ? ' tgt hit' : ' tgt') : '') + (p ? (C.color(p) === 'w' ? ' pw' : ' pb') : '') + (chLast[i] ? ' last' : '') + (i === chkSq ? ' chk' : '') + (fx && fx.to ? ' mv' : '') + (fx && fx.cap ? ' cap' : '');
     const sq = mk('button', cls, '');
     sq.type = 'button';
-    if (p) sq.innerHTML = RR.ChessArt.svg(p);
+    let h = p ? RR.ChessArt.svg(p) : '';
+    if (n % 8 === 0) h += '<span class="chCo r">' + (8 - r) + '</span>';
+    if (n >= 56) h += '<span class="chCo f">' + FILES[c] + '</span>';
+    sq.innerHTML = h;
+    sq.setAttribute('aria-label', FILES[c] + (8 - r) + (p ? ' ' + (C.color(p) === 'w' ? '白' : '黑') + ({ k: '王', q: '后', r: '車', b: '象', n: '馬', p: '兵' })[p.toLowerCase()] : ''));
     sq.addEventListener('click', (function (k) { return function () { chessTap(k); }; })(i));
     bd.appendChild(sq);
   }
+  let mw = 0, mb = 0; s.b.forEach(function (p) { if (p && p.toLowerCase() !== 'k') { if (C.color(p) === 'w') mw += CH_VAL[p.toLowerCase()]; else mb += CH_VAL[p.toLowerCase()]; } });
+  /* 上方列顯示上方那一方吃到的子 */
+  const top = flip ? 'w' : 'b', bot = flip ? 'b' : 'w';
+  chessCapRow($('chessCapTop'), s.b, top === 'w' ? 'b' : 'w', top === 'w' ? mw - mb : mb - mw);
+  chessCapRow($('chessCapBot'), s.b, bot === 'w' ? 'b' : 'w', bot === 'w' ? mw - mb : mb - mw);
   const who = s.turn === 'w' ? '白方' : '黑方';
   let msg;
   if (st.k === 'mate') msg = (st.winner === 'w' ? '白方' : '黑方') + '將死，獲勝！';
@@ -3403,12 +3429,23 @@ function seenText(t) {
 }
 function anyModalOpen() { return Array.prototype.some.call(document.querySelectorAll('.modal'), function (m) { return !m.classList.contains('hide'); }); }
 function dailyLogin() {
-  if (anyModalOpen() || document.body.classList.contains('playing')) { setTimeout(dailyLogin, 1500); return; }   // 等其他視窗都關掉、也不在遊戲中，再發每日獎勵
+  const onHome = !$('scrHub').classList.contains('hide') || !$('scrMenu').classList.contains('hide');
+  if (anyModalOpen() || document.body.classList.contains('playing') || !onHome) { setTimeout(dailyLogin, 1500); return; }   // 等其他視窗都關掉、回到主畫面（不在任何遊戲裡）再發每日獎勵
   const p = prog(), td = dayStr(0);
   if (p.login && p.login.d === td) return;
   const streak = p.login && p.login.d === dayStr(-1) ? (p.login.s | 0) + 1 : 1, gift = 20 + 10 * Math.min(streak - 1, 6);
   p.login = { d: td, s: streak }; p.coins += gift; progSave(p); renderProg();
-  say('每日登入獎勵：金幣 +' + gift + '（連續第 ' + streak + ' 天' + (streak < 7 ? '，明天再來會更多' : '') + '）');
+  dailyCard(gift, streak);
+}
+/* 每日登入：不擋畫面的獎勵卡（7 天連續格、金幣數），4.5 秒自動收起，點一下也會收起 */
+function dailyCard(gift, streak) {
+  let el = $('dailyCard');
+  if (!el) { el = mk('div', '', ''); el.id = 'dailyCard'; el.setAttribute('role', 'status'); document.body.appendChild(el); el.addEventListener('click', function () { el.classList.remove('show'); }); }
+  let dots = '';
+  for (let d = 1; d <= 7; d++) dots += '<i class="' + (d < streak ? 'done' : d === streak ? 'now' : '') + '"><b>' + (20 + 10 * (d - 1)) + '</b><span>第 ' + d + ' 天</span></i>';
+  el.innerHTML = '<div class="dcHead"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5.5" fill="none"/></svg><div><b>每日登入 +' + gift + ' 金幣</b><span>連續第 ' + streak + ' 天' + (streak < 7 ? '，明天 +' + (20 + 10 * Math.min(streak, 6)) : '，已達每日最高') + '</span></div></div><div class="dcDots">' + dots + '</div>';
+  void el.offsetWidth; el.classList.add('show'); if (Sfx && Sfx.coin) Sfx.coin();
+  clearTimeout(dailyCard.t); dailyCard.t = setTimeout(function () { el.classList.remove('show'); }, 4500);
 }
 /* ---------- 社群畫面 ---------- */
 const MODE_NAME = { coop: '回收任務', hunt: '清剿行動', td: '死守回收車', br: '廢墟生存戰', card: '怪物卡牌' };
