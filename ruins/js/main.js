@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v443', items: ['修正賽車的車況文字壓在血條上'] };
+const UPD = { v: 'v444', items: ['直拿手機時多一顆「一鍵轉成橫向」（Android）'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -4144,6 +4144,11 @@ function bind() {
     try { if (rq && !document.fullscreenElement) { const pr = rq.call(el, { navigationUI: 'hide' }); if (pr && pr.then) pr.then(lock).catch(lock); else lock(); } else lock(); } catch (e) { lock(); }
   };
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#goBtn, #joinBtn, #startBtn, #tmQuick, #tmCreate, .tmJoin')) lockLandscape(); }, true);
+  // 直式提示：支援鎖定方向的手機（Android Chrome）多一顆「一鍵轉成橫向」，不用自己轉手機
+  if ($('rotLock') && screen.orientation && typeof screen.orientation.lock === 'function' && !/iPhone|iPad|iPod/.test(navigator.userAgent) && (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) {
+    $('rotLock').classList.remove('hide');
+    $('rotLock').addEventListener('click', lockLandscape);
+  }
   // AR 抓怪：每天前 10 隻有獎勵（普通 5、稀有 15、傳說 40 金幣）；第一次抓到的外觀記進圖鑑，集滿 32 種送 300 金幣
   const AR_MAX = 10, AR_COIN = [5, 15, 40], AR_XP = [3, 8, 20];
   // 每日 AR 任務：[說明, 統計欄位, 目標, 金幣]
