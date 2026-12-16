@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v447', items: ['德國麻將：手牌可依數字或顏色排序，牌改成實體牌樣式'] };
+const UPD = { v: 'v448', items: ['21點：顯示莊家明牌點數與基本策略建議'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1544,17 +1544,33 @@ function bjLabel(who, v) {
   if (v !== '') { const i = mk('i', 'bjVal' + (v > 21 ? ' bust' : v === 21 ? ' bj' : ''), String(v)); b.appendChild(i); }
   return b;
 }
+/* 21 點基本策略（只有要牌／停牌）：依自己的點數（軟牌＝有 A 當 11）和莊家明牌給建議 */
+function bjAdvice(hand, up) {
+  let hard = 0, ace = false;
+  hand.forEach(function (c) { if (c.r === 'A') { ace = true; hard += 1; } else hard += 'JQK'.indexOf(c.r) >= 0 ? 10 : +c.r; });
+  const soft = ace && hard + 10 <= 21, tot = soft ? hard + 10 : hard;
+  const d = up.r === 'A' ? 11 : 'JQK'.indexOf(up.r) >= 0 ? 10 : +up.r;
+  let hit;
+  if (soft) hit = tot <= 17 || (tot === 18 && d >= 9);
+  else if (tot <= 11) hit = true;
+  else if (tot === 12) hit = d < 4 || d > 6;
+  else if (tot <= 16) hit = d > 6;
+  else hit = false;
+  return hit ? '要牌' : '停牌';
+}
 function bjDraw() {
   const B = RR.BJ, s = bjS, t = $('bjTable'), playing = s.phase === 'play';
   t.textContent = '';
   // 只有新發的牌播放發牌動畫；莊家暗牌在這一局結束時翻開
   const fromD = s.dealer.length < bjPrev.d ? 0 : bjPrev.d, fromP = s.player.length < bjPrev.p ? 0 : bjPrev.p;
   const flipD = bjPrev.play && !playing;
-  const dRow = mk('div', 'bjRow', null); dRow.appendChild(bjLabel('莊家', playing || !s.dealer.length ? '' : B.value(s.dealer)));
+  const dRow = mk('div', 'bjRow', null); dRow.appendChild(bjLabel('莊家', !s.dealer.length ? '' : playing ? B.value([s.dealer[0]]) + '＋?' : B.value(s.dealer)));
   s.dealer.forEach(function (c, i) { const el = bjCardEl(c, playing && i === 1); if (i >= fromD) el.classList.add('bjIn'); if (flipD && i === 1) el.classList.add('bjFlip'); dRow.appendChild(el); });
   if (!s.dealer.length) for (let i = 0; i < 2; i++) dRow.appendChild(mk('span', 'bjSlot', null));
   t.appendChild(dRow);
-  t.appendChild(mk('div', 'bjFelt', '莊家 17 點以上停牌　·　超過 21 點爆牌'));
+  const tip = playing && !(duel.on && duel.g === 'bj') ? bjAdvice(s.player, s.dealer[0]) : '';
+  const felt = mk('div', 'bjFelt' + (tip ? ' tip' : ''), tip ? '基本策略建議：' + tip : '莊家 17 點以上停牌　·　超過 21 點爆牌');
+  t.appendChild(felt);
   const pRow = mk('div', 'bjRow', null); pRow.appendChild(bjLabel('你', s.player.length ? B.value(s.player) : ''));
   s.player.forEach(function (c, i) { const el = bjCardEl(c, false); if (i >= fromP) el.classList.add('bjIn'); pRow.appendChild(el); });
   if (!s.player.length) for (let i = 0; i < 2; i++) pRow.appendChild(mk('span', 'bjSlot', null));

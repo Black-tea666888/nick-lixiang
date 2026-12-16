@@ -2126,3 +2126,4 @@ body.hudMenuOn #aim { visibility: hidden; }
   #scrRummi .rmSortRow .btn { min-height: 28px; padding: 0 10px; font-size: 12px; }
   #scrRummi #rummiTable { bottom: 168px; }
 }
+.bjFelt.tip { color: #ffe27a; letter-spacing: .06em; font-size: 13px; }
