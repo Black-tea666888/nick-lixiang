@@ -2096,3 +2096,11 @@ body.hudMenuOn #aim { visibility: hidden; }
 #raceStat { left: calc(12px + env(safe-area-inset-left)) !important; bottom: calc(46px + env(safe-area-inset-bottom)) !important; background: rgba(17, 20, 23, .78) !important; border: 1px solid #111417; border-radius: 3px !important; font-weight: 700; }
 #rotLock { margin-top: 14px; }
 #rotLock + #rotLeave { margin-top: 8px; }
+/* 飛行棋：可走的飛機與基地發光，直接點棋盤就能走 */
+.flTok.pick, .flBase.pick { cursor: pointer; }
+.flTok.pick { z-index: 3; filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 6px #ffd23a); animation: flPick 1s ease-in-out infinite; }
+.flTok.pick::before { content: ''; position: absolute; inset: -9px; }
+.flBase.pick { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #ffd23a, 0 0 14px 4px rgba(255, 210, 58, .7); animation: flBasePick 1s ease-in-out infinite; }
+@keyframes flPick { 50% { transform: rotate(var(--rot, 0deg)) scale(1.25); } }
+@keyframes flBasePick { 50% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .flTok.pick, .flBase.pick { animation: none; } }
