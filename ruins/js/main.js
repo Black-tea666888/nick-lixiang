@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v454', items: ['彈珠：修正畫面被壓扁，瞄準時預測反彈軌跡'] };
+const UPD = { v: 'v455', items: ['組隊對戰：對手離開後房號會重新生成（國際象棋、中國象棋、對戰等）'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1642,7 +1642,7 @@ function duelOnMsg(from, d) {
     const c = DUEL[duel.g]; duel.seed = d.seed | 0; c.set(c.start(duel.seed)); duel.opp = null; c.draw(); duelNote('已開局，和房主用同一組盤面。'); duelSendProg();
   } else if (d.t === 'duel_prog' && d.g === duel.g) { duel.opp = { score: Number(d.score) || 0, done: !!d.done, win: !!d.win, time: Number(d.time) || 0 }; duelShow(); }
 }
-function duelOnLeave() { if (duel.g === 'card') RR.Cards.peerLeft(); duelNote(duel.host ? '對手已離開，等待新的對手加入。' : '房主已離開。'); if (duel.host) { duel.guest = null; duel.opp = null; duelShow(); } }
+function duelOnLeave() { if (duel.g === 'card') RR.Cards.peerLeft(); if (duel.host) { duelNote('對手已離開，換新房號中…'); duelHostCreate(duel.g); return; } duelNote('房主已離開。'); }
 function duelLeave() { clearInterval(platTimer); clearInterval(marbleTimer); if (duel.g === 'bj') bjS = null; if (duel.g === 'mj') { clearTimeout(mjTimer); mjS = null; } if (duel.on) Net.leave(); duel = { on: false, host: false, g: null, guest: null, seed: 0, opp: null }; }
 function duelHostCreate(g) {
   duelLeave(); duel.g = g; duelNote('建立房間中…');
@@ -1933,7 +1933,7 @@ function duoOnMsg(from, d) {
     if (!DUO[duo.g].noNote) duoNote('你是' + DUO[duo.g].guestName + '方' + (d.s.turn === DUO[duo.g].guestSide ? '，輪到你。' : '，等房主下子。'));
   }
 }
-function duoOnLeave() { if (duo.host && duo.g === 'xq') { duoNote('對手已離開，換新房號中…'); duoHostCreate('xq'); return; } duoNote(duo.host ? '對手已離開，等待新的對手加入。' : '房主已離開。'); if (duo.host) duo.guest = null; }
+function duoOnLeave() { if (duo.host) { duoNote('對手已離開，換新房號中…'); duoHostCreate(duo.g); return; } duoNote('房主已離開。'); }
 function duoLeave() { if (duo.on) Net.leave(); duo = { on: false, host: false, g: null, guest: null }; }
 function duoHostCreate(g) {
   duoLeave(); duo.g = g; duoNote('建立房間中…');
