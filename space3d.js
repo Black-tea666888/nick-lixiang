@@ -287,9 +287,9 @@ function init() {
   const isNarrow = () => narrow;
   let zf = 1, zfT = 1; // zoom factor for the selected body (1 = framed, smaller = closer)
   const trueR = (m) => { const id = m.userData.id; return id === 'sun' ? 10 : (m.userData.rTrue != null ? m.userData.rTrue : (m.userData.r || 1)); };
-  const minZ = (m) => { const id = m.userData.id, r = id === 'sun' ? 10 : m.userData.r * (id === 'saturn' ? 2.2 : 1); const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), D0 = r / ((isNarrow() ? 0.62 : 0.6) * halfH); return Math.max(0.02, (id === 'iss' ? 0.045 : trueR(m) * (id === 'earth' ? 1.22 : 1.18)) / D0); };
+  const minZ = (m) => { const id = m.userData.id, r = id === 'sun' ? 10 : m.userData.r * (id === 'saturn' ? 2.2 : (id === 'phobos' || id === 'deimos') ? 1.45 : 1); const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), D0 = r / ((isNarrow() ? 0.62 : 0.6) * halfH); return Math.max(0.02, (id === 'iss' ? 0.045 : trueR(m) * (id === 'earth' ? 1.22 : 1.18)) / D0); };
   function featureView(m) {
-    const id = m.userData.id, r = id === 'sun' ? 10 : m.userData.r * (id === 'saturn' ? 2.2 : 1);
+    const id = m.userData.id, r = id === 'sun' ? 10 : m.userData.r * (id === 'saturn' ? 2.2 : (id === 'phobos' || id === 'deimos') ? 1.45 : 1);
     return () => {
       const p = m.getWorldPosition(new THREE.Vector3());
       const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -304,7 +304,7 @@ function init() {
       if (zd > 0 && id !== 'sun') { const toSun = p.clone().normalize().negate(); side.lerp(toSun, zd * 0.6).normalize(); }
       const pos = p.clone().add(side.clone().multiplyScalar(D));
       const fwd = p.clone().sub(pos).normalize(), right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
-      const zk = sel === m ? Math.max(0, Math.min(1, (zf - 0.35) / 0.65)) : 1; const shift = isNarrow() ? 0 : 0.44 * halfH * camera.aspect * D * zk;   // push planet to the right half (centred when zoomed in)
+      const zk = sel === m ? Math.max(0, Math.min(1, (zf - 0.35) / 0.65)) : 1; const shift = isNarrow() ? 0 : 0.40 * halfH * camera.aspect * D * zk;   // push planet to the right half (centred when zoomed in)
       const tgt = p.clone().sub(right.clone().multiplyScalar(shift));
       if (zd > 0) { const upv = new THREE.Vector3().crossVectors(right, fwd).normalize(); tgt.add(upv.multiplyScalar(trueR(m) * 1.9 * zd * zd)); }
       return [pos, tgt];
