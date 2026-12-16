@@ -378,6 +378,7 @@ function init() {
   const hidden = []; scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
   const warm = renderer.compileAsync(scene, camera); hidden.forEach((o) => { o.visible = false; });
   const cv = renderer.domElement; cv.style.opacity = 0; cv.style.transition = 'opacity .6s ease'; let shown = false;
+  const ld = document.createElement('div'); ld.className = 'gl-load'; ld.setAttribute('aria-hidden', 'true'); box.appendChild(ld);
   warm.catch(() => {}).then(() => { ready = true; checkVis(); kick(); });
   // phones: skip drawing while the page is being scrolled so the GPU stays free for scrolling
   let scrolling = 0; if (LOW) addEventListener('scroll', () => { clearTimeout(scrolling); scrolling = setTimeout(() => { scrolling = 0; }, 150); }, { passive: true });
@@ -403,7 +404,7 @@ function init() {
     else if (sel && view) { const [p1, t1] = view(); camera.position.copy(p1); controls.target.copy(t1); camera.lookAt(t1); }
     else controls.update();
     renderer.render(scene, camera); if (extras.iss) issLabels();
-    if (!shown) { shown = true; requestAnimationFrame(() => { cv.style.opacity = 1; }); }
+    if (!shown) { shown = true; requestAnimationFrame(() => { cv.style.opacity = 1; ld.classList.add('off'); setTimeout(() => ld.remove(), 700); }); }
     requestAnimationFrame(loop);
   }
 }
