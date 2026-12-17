@@ -2224,3 +2224,4 @@ body.miniBgOn #scrFlight, body.miniBgOn #scrPachi, body.miniBgOn #scrKangle, bod
   .pressFx { display: none; }
 }
 .arAgain.btn:hover, .arAgain.btn:active { transform: translateX(-50%) !important; }
+body.casLobbyOn #scrMenu.casualLobby { background: none; }

@@ -14,7 +14,7 @@
     cv = document.createElement('canvas'); cv.id = 'miniBg'; cv.setAttribute('aria-hidden', 'true'); cv.className = 'hide';
     document.body.insertBefore(cv, document.body.firstChild.nextSibling);
     cx = cv.getContext('2d');
-    let rt = 0; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (cur) paint(); }, 150); });
+    let rt = 0; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (cur === 'lobby') lobbyKick(); else if (cur) paint(); }, 150); });
     return true;
   }
 
@@ -332,18 +332,90 @@
     cx.restore(); cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over'; cx.shadowBlur = 0;
   }
 
+  /* ---------- 休閒大廳：會動的「遊戲樂園」背景 ---------- */
+  const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const LOBBY_PAL = [['#1a0b3a', '#0b2a4a', [280, 190]], ['#2a0b22', '#0b1a3a', [330, 210]], ['#0b2a22', '#1a1240', [160, 260]], ['#2a1a0b', '#0b2232', [30, 195]]];
+  let lob = null, lobRaf = 0, lobLast = 0, lobPal = -1;
+  // 漂浮物件先畫成小圖，動畫時只要貼圖，很省效能
+  function sprite(kind, s) {
+    const c = document.createElement('canvas'); c.width = c.height = Math.ceil(s * 1.6); const g = c.getContext('2d'), m = c.width / 2;
+    g.translate(m, m); g.lineWidth = Math.max(2, s * 0.06); g.strokeStyle = '#111';
+    const rr_ = function (x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+    if (kind === 'card') { rr_(-s * 0.36, -s * 0.5, s * 0.72, s, s * 0.08); g.fillStyle = '#f7f1e3'; g.fill(); g.stroke(); g.fillStyle = Math.random() < 0.5 ? '#d8342c' : '#111'; g.font = 'bold ' + Math.round(s * 0.5) + 'px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(['♠', '♥', '♦', '♣'][Math.floor(Math.random() * 4)], 0, 2); }
+    else if (kind === 'die') { rr_(-s * 0.4, -s * 0.4, s * 0.8, s * 0.8, s * 0.14); g.fillStyle = '#f2c94c'; g.fill(); g.stroke(); g.fillStyle = '#111'; [[-1, -1], [1, 1], [0, 0], [1, -1], [-1, 1]].slice(0, 1 + Math.floor(Math.random() * 5)).forEach(function (p) { g.beginPath(); g.arc(p[0] * s * 0.2, p[1] * s * 0.2, s * 0.07, 0, 7); g.fill(); }); }
+    else if (kind === 'tile') { rr_(-s * 0.32, -s * 0.44, s * 0.64, s * 0.88, s * 0.08); g.fillStyle = '#f4ecd8'; g.fill(); g.stroke(); g.fillStyle = '#2a8a4a'; g.fillRect(-s * 0.32, s * 0.22, s * 0.64, s * 0.22); g.fillStyle = '#c8302a'; g.font = 'bold ' + Math.round(s * 0.36) + 'px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(['中', '發', '萬', '東'][Math.floor(Math.random() * 4)], 0, -s * 0.08); }
+    else if (kind === 'chip') { const col = ['#d8342c', '#2a7ad8', '#2aa860', '#7a2ad8'][Math.floor(Math.random() * 4)]; g.beginPath(); g.arc(0, 0, s * 0.42, 0, 7); g.fillStyle = col; g.fill(); g.stroke(); g.setLineDash([s * 0.12, s * 0.14]); g.strokeStyle = '#fff'; g.lineWidth = s * 0.1; g.beginPath(); g.arc(0, 0, s * 0.32, 0, 7); g.stroke(); }
+    else if (kind === 'orb') { const h = Math.floor(Math.random() * 360), gr = g.createRadialGradient(-s * 0.12, -s * 0.14, s * 0.04, 0, 0, s * 0.42); gr.addColorStop(0, 'hsl(' + h + ',90%,85%)'); gr.addColorStop(1, 'hsl(' + h + ',70%,40%)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, s * 0.4, 0, 7); g.fill(); }
+    else if (kind === 'n2048') { const v = [2, 4, 8, 16, 32, 64, 128, 2048][Math.floor(Math.random() * 8)]; rr_(-s * 0.4, -s * 0.4, s * 0.8, s * 0.8, s * 0.12); g.fillStyle = v < 8 ? '#ffe0a3' : v < 128 ? '#ff7a6b' : '#ffd84a'; g.fill(); g.stroke(); g.fillStyle = v < 8 || v >= 128 ? '#1d2b4a' : '#fff'; g.font = 'bold ' + Math.round(s * (v > 99 ? 0.26 : 0.38)) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(v), 0, 1); }
+    else if (kind === 'pawn') { g.fillStyle = Math.random() < 0.5 ? '#f7f1e3' : '#222'; g.beginPath(); g.arc(0, -s * 0.22, s * 0.14, 0, 7); g.moveTo(-s * 0.1, -s * 0.1); g.lineTo(-s * 0.22, s * 0.3); g.lineTo(s * 0.22, s * 0.3); g.lineTo(s * 0.1, -s * 0.1); g.closePath(); g.fill(); g.stroke(); g.fillRect(-s * 0.3, s * 0.3, s * 0.6, s * 0.12); g.strokeRect(-s * 0.3, s * 0.3, s * 0.6, s * 0.12); }
+    else { g.fillStyle = '#ffe066'; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? s * 0.18 : s * 0.42, a = i * Math.PI / 5 - Math.PI / 2; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); g.stroke(); }
+    return c;
+  }
+  function lobbyInit() {
+    lobPal = (lobPal + 1 + Math.floor(Math.random() * (LOBBY_PAL.length - 1))) % LOBBY_PAL.length;
+    const kinds = ['card', 'die', 'tile', 'chip', 'orb', 'n2048', 'pawn', 'star'], items = [], n = Math.round(Math.min(34, 14 + (window.innerWidth * window.innerHeight) / 40000));
+    for (let i = 0; i < n; i++) {
+      const z = Math.random(), s = 26 + z * 46;
+      items.push({ img: sprite(kinds[i % kinds.length], s), x: Math.random(), y: Math.random(), z: z, vy: 0.012 + z * 0.03, sway: 10 + Math.random() * 30, ph: Math.random() * 6.3, rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.6 });
+    }
+    const stars = []; for (let i = 0; i < 70; i++) stars.push({ x: Math.random(), y: Math.random(), r: 0.5 + Math.random() * 1.4, ph: Math.random() * 6.3, sp: 1 + Math.random() * 2 });
+    lob = { pal: LOBBY_PAL[lobPal], items: items, stars: stars, t: Math.random() * 100 };
+  }
+  function lobbyKick() { if (lobRaf) cancelAnimationFrame(lobRaf); lobRaf = 0; lobLast = 0; lobbyFrame(0); }
+  function lobbyFrame(ts) {
+    lobRaf = 0;
+    if (!lob || !cv || cv.classList.contains('hide') || cur !== 'lobby') return;
+    if (!document.hidden && !reduce) lobRaf = requestAnimationFrame(lobbyFrame);
+    if (ts && ts - lobLast < 33) return;   // 最多 30 幀，省電
+    const dt = lobLast && ts ? Math.min(0.1, (ts - lobLast) / 1000) : 0.016; lobLast = ts || 0;
+    lob.t += dt;
+    const dpr = Math.min(1.25, window.devicePixelRatio || 1);
+    if (W !== window.innerWidth || H !== window.innerHeight || cv.width !== Math.round(window.innerWidth * dpr)) { W = window.innerWidth; H = window.innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const P = lob.pal, t = lob.t;
+    cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1;
+    cx.fillStyle = lin(0, 0, W * (0.5 + 0.5 * Math.sin(t * 0.05)), H, [[0, P[0]], [1, P[1]]]); cx.fillRect(0, 0, W, H);
+    cx.globalCompositeOperation = 'lighter';   // 極光：幾團柔光沿著不同軌跡慢慢飄
+    for (let k = 0; k < 3; k++) {
+      const x = W * (0.5 + 0.38 * Math.sin(t * (0.07 + k * 0.03) + k * 2)), y = H * (0.45 + 0.3 * Math.cos(t * (0.05 + k * 0.02) + k)), r = Math.max(W, H) * (0.35 + k * 0.08), h = P[2][k % 2] + Math.sin(t * 0.1 + k) * 25;
+      cx.fillStyle = rad(x, y, 0, r, [[0, 'hsla(' + h + ',85%,55%,.22)'], [1, 'rgba(0,0,0,0)']]); cx.fillRect(0, 0, W, H);
+    }
+    lob.stars.forEach(function (s) { cx.globalAlpha = 0.3 + 0.7 * Math.abs(Math.sin(t * s.sp + s.ph)); circle(s.x * W, s.y * H, s.r, '#fff'); });
+    cx.globalCompositeOperation = 'source-over';
+    lob.items.forEach(function (it) {   // 漂浮的牌、骰子、麻將、籌碼…：遠的小又淡、近的大又清楚
+      it.y -= it.vy * dt; if (it.y < -0.12) { it.y = 1.12; it.x = Math.random(); }
+      it.rot += it.vr * dt;
+      const x = it.x * W + Math.sin(t * 0.6 + it.ph) * it.sway, y = it.y * H, w = it.img.width;
+      cx.globalAlpha = 0.28 + it.z * 0.55; cx.save(); cx.translate(x, y); cx.rotate(it.rot); cx.drawImage(it.img, -w / 2, -w / 2); cx.restore();
+    });
+    cx.globalAlpha = 1; vignette(0.45);
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && cur === 'lobby' && cv && !cv.classList.contains('hide')) lobbyKick(); });
   // 畫面 id → 主題
   const SCREEN = { scrPlat: 'plat', scrMarble: 'marble', scrBj: 'bj', scrOrb: 'orb', scrMj: 'mj', scr2048: 'g2048', scrGomoku: 'gomoku', scrC4: 'c4', scrFlight: 'flight', scrPachi: 'pachi', scrKangle: 'kangle', scrRummi: 'rummi', scrXq: 'xq', scrChess: 'chess', scrCard: 'card' };
   RR.MiniBg = {
     keys: Object.keys(THEMES),
-    screen: function (id) { if (SCREEN[id]) RR.MiniBg.show(SCREEN[id]); else RR.MiniBg.hide(); },
+    screen: function (id) {
+      if (SCREEN[id]) { RR.MiniBg.show(SCREEN[id]); return; }
+      const menu = document.getElementById('scrMenu');
+      if (id === 'scrMenu' && menu && menu.classList.contains('casualLobby')) { RR.MiniBg.lobby(); return; }
+      RR.MiniBg.hide();
+    },
+    // 休閒大廳：會動的背景
+    lobby: function () {
+      if (!ensure()) return;
+      const fresh = cur !== 'lobby' || cv.classList.contains('hide');
+      cur = 'lobby'; cv.classList.remove('hide'); document.body.classList.add('miniBgOn', 'casLobbyOn');
+      if (fresh || !lob) lobbyInit();
+      if (fresh || !lobRaf) lobbyKick();
+    },
     show: function (key) {
       if (!THEMES[key] || !ensure()) { RR.MiniBg.hide(); return; }
       const fresh = cur !== key || cv.classList.contains('hide');
-      cur = key; cv.classList.remove('hide'); document.body.classList.add('miniBgOn');
+      cur = key; cv.classList.remove('hide'); document.body.classList.add('miniBgOn'); document.body.classList.remove('casLobbyOn');
       if (fresh) { seed = (Math.random() * 0x7fffffff) | 0; paint(); }
     },
     reroll: function () { if (!cur || !cv || cv.classList.contains('hide')) return; seed = (Math.random() * 0x7fffffff) | 0; paint(); },
-    hide: function () { if (cv) cv.classList.add('hide'); document.body.classList.remove('miniBgOn'); }
+    hide: function () { if (cv) cv.classList.add('hide'); document.body.classList.remove('miniBgOn', 'casLobbyOn'); if (lobRaf) { cancelAnimationFrame(lobRaf); lobRaf = 0; } }
   };
 })();
