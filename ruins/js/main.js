@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v475', items: ['所有跟電腦對戰的遊戲都能選電腦難度：簡單、普通、困難（象棋、西洋棋、五子棋、四子連珠、康樂球、麻將、德國麻將、怪物卡牌、賽車）'] };
+const UPD = { v: 'v476', items: ['跳關全面重畫：新角色撿荒者（護目鏡、會飄的紅圍巾、背包天線燈、跑步動畫、落地壓扁、衝刺殘影）', '黃昏星空、廢墟城市剪影、藤蔓拱門、螢火蟲、草地石磚、木棧台、發光裂縫牆、傳送門回收點'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
