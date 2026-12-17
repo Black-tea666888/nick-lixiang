@@ -1455,6 +1455,9 @@ Sim.prototype._raceInit = function () {
     path.slice(0, -1).forEach(function (c) { route.push(center(c[0], c[1])); });
   }
   this.race.route = route;
+  // 終點線：放在起點後的第一段直線上（起點在轉角，從側邊開過來不容易判定），要從後往前越過才算一圈
+  { const M = route.length, fi = M > 6 ? 2 : 0, a = route[fi] || [0, 0], b = route[(fi + 1) % Math.max(1, M)] || [1, 0], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    this.race.fin = { i: fi, x: a[0], z: a[1], dx: (b[0] - a[0]) / L, dz: (b[1] - a[1]) / L }; }
   const nAi = this.raceAi === 0 ? 0 : Math.max(1, Math.min(6, this.raceAi || 3));   // AI 賽車數量（0 = 雙人對決沒有 AI；其餘 1～6，預設 3）
   // AI 排在玩家後面的格位（玩家佔第 0、1 格），起點在起跑線後方，所以第一次過線不算一圈（lap 從 -1 起算）
   this.race.ai = Array.from({ length: nAi }, function (_, i) {
@@ -1470,8 +1473,15 @@ Sim.prototype._stepRace = function (dt, alive) {
   const N = R.cps.length;
   alive.forEach(function (p) {
     const rc = p.rc; if (!rc || rc.fin) return;
-    const cp = R.cps[rc.next];
-    if (Math.hypot(p.x - cp[0], p.z - cp[1]) < 2.6) {
+    const cp = R.cps[rc.next], F = R.fin;
+    // 中途檢查點：半徑放大（賽道變寬了）；回到起點那一下改成「越過終點線」
+    let hit = rc.next !== 0 && Math.hypot(p.x - cp[0], p.z - cp[1]) < 4.5;
+    if (rc.next === 0 && F) {
+      const sNow = (p.x - F.x) * F.dx + (p.z - F.z) * F.dz, lat = Math.abs(-(p.x - F.x) * F.dz + (p.z - F.z) * F.dx);
+      if (rc.ps != null && rc.ps < 0 && sNow >= 0 && lat < 5) hit = true;
+      rc.ps = sNow;
+    } else rc.ps = null;
+    if (hit) {
       if (rc.next === 0) {
         rc.lap++; self.events.push({ t: 'lap', id: p.id, lap: rc.lap, time: R.t });
         if (rc.lap >= R.laps) { rc.fin = R.t; if (self.phase === 'play') { { const rk = self._raceRanks(); self.raceRes = { time: R.t, laps: R.laps, id: p.id, name: p.name, rank: rk[p.id] || 1, n: rk._n || 1, map: self.map }; } self._end(true, 'race'); } return; }

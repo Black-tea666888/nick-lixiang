@@ -3,6 +3,7 @@
 'use strict';
 const RR = window.RR, W = RR.World, Sfx = RR.Sfx, Voice = RR.Voice;
 const CS = W.CS, WH = W.WH;
+const FOG_K = 0.6;   // 整體霧量（原本太濃，前方看不清楚）
 const $ = function (id) { return document.getElementById(id); };
 const COLORS = [0xffb84a, 0x6ecbff, 0xc79bff, 0xff7eb6];
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
@@ -354,7 +355,14 @@ function buildRaceTrack(map) {
   }
   if (pts.length < 2) return;
   const g = new THREE.Group();
-  const asphalt = new THREE.MeshBasicMaterial({ color: 0x3a3d44, fog: false });
+  // 路面加寬（6.5 公尺，佔滿大部分場地）＋柏油紋理；路以外鋪草地，一看就知道哪裡是出界
+  const RW = RACE_RW;
+  const texOf = function (base, spots, n) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = base; x.fillRect(0, 0, 128, 128); for (let i = 0; i < n; i++) { x.fillStyle = spots[i % spots.length]; x.fillRect(Math.random() * 128, Math.random() * 128, 1 + Math.random() * 2, 1 + Math.random() * 2); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
+  const aTex = texOf('#3a3d44', ['#2f3238', '#474b53', '#55595f', '#33363c'], 1400); aTex.repeat.set(2, 2);
+  const asphalt = new THREE.MeshBasicMaterial({ map: aTex, fog: false });
+  { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; pts.forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); });
+    const GW = x1 - x0 + 40, GH = z1 - z0 + 40, gTex = texOf('#3f6b34', ['#35602c', '#4a7a3c', '#2e5426', '#558744'], 2600); gTex.repeat.set(GW / 6, GH / 6);
+    const grass = new THREE.Mesh(new THREE.PlaneGeometry(GW, GH), new THREE.MeshBasicMaterial({ map: gTex, fog: false })); grass.rotation.x = -Math.PI / 2; grass.position.set((x0 + x1) / 2, 0.012, (z0 + z1) / 2); g.add(grass); }
   const curbR = new THREE.MeshBasicMaterial({ color: 0xd8342c, fog: false }), curbW = new THREE.MeshBasicMaterial({ color: 0xf2f2f2, fog: false });
   const dash = new THREE.MeshBasicMaterial({ color: 0xf7e9a8, fog: false });
   for (let i = 0; i < pts.length; i++) {
@@ -362,28 +370,36 @@ function buildRaceTrack(map) {
     if (L < 0.01) continue;
     const rot = new THREE.Euler(-Math.PI / 2, Math.atan2(-dx, -dz), 0, 'YXZ');
     const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, nx = -dz / L, nz = dx / L;
-    const road = new THREE.Mesh(new THREE.PlaneGeometry(2.6, L + 0.2), asphalt);
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(RW, L + 0.2), asphalt);
     road.rotation.copy(rot); road.position.set(mx, 0.03, mz); g.add(road);
     // 路緣：左右兩側紅白交替
     [-1, 1].forEach(function (side) {
-      const c = new THREE.Mesh(new THREE.PlaneGeometry(0.22, L + 0.2), (i % 2 === 0) ? curbR : curbW);
-      c.rotation.copy(rot); c.position.set(mx + nx * 1.4 * side, 0.035, mz + nz * 1.4 * side); g.add(c);
+      const c = new THREE.Mesh(new THREE.PlaneGeometry(0.4, L + 0.2), (i % 2 === 0) ? curbR : curbW);
+      c.rotation.copy(rot); c.position.set(mx + nx * (RW / 2 + 0.1) * side, 0.035, mz + nz * (RW / 2 + 0.1) * side); g.add(c);
     });
     // 中線：虛線
     if (i % 4 < 2) {
-      const d = new THREE.Mesh(new THREE.PlaneGeometry(0.1, L * 0.8), dash);
+      const d = new THREE.Mesh(new THREE.PlaneGeometry(0.16, L * 0.8), dash);
       d.rotation.copy(rot); d.position.set(mx, 0.04, mz); g.add(d);
     }
   }
   // 轉角補一塊方形路面，避免兩段直線之間露出地板
-  pts.forEach(function (p) { const c = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), asphalt); c.rotation.x = -Math.PI / 2; c.position.set(p[0], 0.028, p[1]); g.add(c); });
+  pts.forEach(function (p) { const c = new THREE.Mesh(new THREE.CircleGeometry(RW / 2, 20), asphalt); c.rotation.x = -Math.PI / 2; c.position.set(p[0], 0.028, p[1]); g.add(c); });
+  raceSegs = pts.slice();
   // 終點格子旗
   const cv = document.createElement('canvas'); cv.width = 64; cv.height = 16;
   const cx = cv.getContext('2d');
   for (let x = 0; x < 8; x++) for (let y = 0; y < 2; y++) { cx.fillStyle = (x + y) % 2 ? '#111' : '#fff'; cx.fillRect(x * 8, y * 8, 8, 8); }
   const chk = new THREE.CanvasTexture(cv);
-  const fin = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.6), new THREE.MeshBasicMaterial({ map: chk, fog: false }));
-  { const f0 = pts[0], f1 = pts[1 % pts.length]; fin.rotation.set(-Math.PI / 2, Math.atan2(-(f1[0] - f0[0]), -(f1[1] - f0[1])), 0, 'YXZ'); } fin.position.set(pts[0][0], 0.05, pts[0][1]); g.add(fin);
+  // 終點線：和判定一樣放在起點後第一段直線上，整條路寬的格子線＋終點拱門
+  const FI = pts.length > 6 ? 2 : 0, f0 = pts[FI], f1 = pts[(FI + 1) % pts.length], fyaw = Math.atan2(-(f1[0] - f0[0]), -(f1[1] - f0[1]));
+  chk.wrapS = THREE.RepeatWrapping; chk.repeat.set(RW / 2.6, 1);
+  const fin = new THREE.Mesh(new THREE.PlaneGeometry(RW, 1.0), new THREE.MeshBasicMaterial({ map: chk, fog: false }));
+  fin.rotation.set(-Math.PI / 2, fyaw, 0, 'YXZ'); fin.position.set(f0[0], 0.05, f0[1]); g.add(fin);
+  { const gate = new THREE.Group(), post = new THREE.MeshLambertMaterial({ color: 0xdfe4ea }), ban = new THREE.MeshBasicMaterial({ map: chk, side: THREE.DoubleSide, fog: false });
+    [-1, 1].forEach(function (sd) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.2, 0.35), post); m.position.set(sd * (RW / 2 + 0.5), 2.1, 0); gate.add(m); });
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(RW + 1.4, 0.9), ban); b.position.set(0, 3.9, 0); gate.add(b);
+    gate.position.set(f0[0], 0, f0[1]); gate.rotation.y = fyaw; g.add(gate); raceFinMesh = gate; }
   // 彈跳台：沿路線隔一段放一個；靠牆的那幾個是近道（跳過牆），顏色跟地板很像，不容易發現
   raceRamps = [];
   const rampSc = new THREE.MeshBasicMaterial({ color: 0x6b6257, fog: false }), rampN = new THREE.MeshBasicMaterial({ color: 0xff8a3a, fog: false });
@@ -398,9 +414,12 @@ function buildRaceTrack(map) {
   }
   // 道具箱：沿路線每隔一段放一個，拿到後 4 秒重生
   raceBoxes = [];
+  // 道具箱：每組一整排橫跨路面（像卡丁車遊戲），哪一線都吃得到
+  const boxTex = (function () { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const gr = x.createLinearGradient(0, 0, 64, 64); gr.addColorStop(0, '#ffe066'); gr.addColorStop(1, '#ff9f1a'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); x.strokeStyle = '#fff'; x.lineWidth = 4; x.strokeRect(4, 4, 56, 56); x.fillStyle = '#fff'; x.font = 'bold 40px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', 32, 35); return new THREE.CanvasTexture(c); })();
+  const boxMat = new THREE.MeshBasicMaterial({ map: boxTex, transparent: true, opacity: 0.95 });
   for (let i = 5; i < pts.length; i += 10) {
-    const p = pts[i], m = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), new THREE.MeshBasicMaterial({ color: 0xffd23a }));
-    m.position.set(p[0], 0.9, p[1]); g.add(m); raceBoxes.push({ x: p[0], z: p[1], m: m, on: true, t: 0 });
+    const p = pts[i], q = pts[(i + 1) % pts.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1]) / L, nz = (q[0] - p[0]) / L;
+    [-1, 0, 1].forEach(function (k) { const x = p[0] + nx * k * RW * 0.32, z = p[1] + nz * k * RW * 0.32, m = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), boxMat); m.position.set(x, 0.95, z); g.add(m); raceBoxes.push({ x: x, z: z, m: m, on: true, t: 0 }); });
   }
   // 陷阱與機關：每張賽道依地圖編號固定擺放（大家看到的一樣），每張的種類組合不同
   raceHaz = [];
@@ -416,9 +435,9 @@ function buildRaceTrack(map) {
     for (let i = 6 + Math.floor(rnd() * 3); i < pts.length - 2; i += 6 + Math.floor(rnd() * 5)) {
       const p = pts[i], q = pts[(i + 1) % pts.length], dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz) || 1, fx = dx / L, fz = dz / L, nx = -fz, nz = fx;
       if (busy.some(function (b) { return Math.hypot(b[0] - p[0], b[1] - p[1]) < 2.2; })) continue;
-      const kind = kinds[Math.floor(rnd() * kinds.length)], yaw = Math.atan2(-dx, -dz), off = (rnd() - 0.5) * 1.1;
+      const kind = kinds[Math.floor(rnd() * kinds.length)], yaw = Math.atan2(-dx, -dz), off = (rnd() - 0.5) * RACE_RW * 0.55;
       const h = { kind: kind, x: p[0] + nx * off, z: p[1] + nz * off, fx: fx, fz: fz, nx: nx, nz: nz, cd: 0, ph: rnd() * 6.28, m: null };
-      if (kind === 'pad' || kind === 'spike' || kind === 'sweep') { h.x = p[0]; h.z = p[1]; }
+      if (kind === 'pad') { h.x = p[0] + nx * off * 0.7; h.z = p[1] + nz * off * 0.7; } else if (kind === 'spike' || kind === 'sweep') { h.x = p[0]; h.z = p[1]; }
       if (kind === 'oil') {
         const m = new THREE.Mesh(new THREE.CircleGeometry(0.85, 18), oilM); m.rotation.x = -Math.PI / 2; m.position.set(h.x, 0.045, h.z); g.add(m);
         const s2 = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.6, 18), sheenM); s2.rotation.x = -Math.PI / 2; s2.position.set(h.x + 0.15, 0.05, h.z - 0.1); g.add(s2); skipMerge.add(s2);
@@ -428,9 +447,10 @@ function buildRaceTrack(map) {
       } else if (kind === 'pad') {
         const m = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.8), padM); m.rotation.set(-Math.PI / 2, yaw, 0, 'YXZ'); m.position.set(h.x, 0.05, h.z); g.add(m); skipMerge.add(m);
       } else if (kind === 'spike') {
-        const base = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.5), spikeBase); base.rotation.set(-Math.PI / 2, yaw, 0, 'YXZ'); base.position.set(h.x, 0.043, h.z); g.add(base);
+        const base = new THREE.Mesh(new THREE.PlaneGeometry(RACE_RW * 0.62, 0.5), spikeBase); base.rotation.set(-Math.PI / 2, yaw, 0, 'YXZ'); base.position.set(h.x, 0.043, h.z); g.add(base);
         const grp = new THREE.Group(); grp.position.set(h.x, 0, h.z); grp.rotation.y = yaw;
-        for (let k = 0; k < 8; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.32, 6), spikeM); c.position.set(-1.05 + k * 0.3, 0.16, 0); grp.add(c); }
+        const sw = RACE_RW * 0.62, sn = Math.round(sw / 0.3); for (let k = 0; k < sn; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.32, 6), spikeM); c.position.set(-sw / 2 + 0.15 + k * 0.3, 0.16, 0); grp.add(c); }
+        h.x = p[0] + nx * off * 0.6; h.z = p[1] + nz * off * 0.6; grp.position.set(h.x, 0, h.z); base.position.set(h.x, 0.043, h.z);
         g.add(grp); skipMerge.add(grp); h.m = grp;
       } else {
         const grp = new THREE.Group(); grp.rotation.y = yaw;
@@ -445,7 +465,8 @@ function buildRaceTrack(map) {
   mergeStatic(g, skipMerge);
   raceTrackMesh = g; scene.add(g);
 }
-let raceBoxes = [], raceUseQ = false, raceRamps = [], raceHaz = [], raceHazT = 0;
+let raceBoxes = [], raceUseQ = false, raceRamps = [], raceHaz = [], raceHazT = 0, raceSegs = [], raceFinMesh = null, raceOffT = 0, raceCkT = 0;
+const RACE_RW = 6.5;
 const RACE_ITEM = { boost: '加速', shield: '護盾' };
 /* 陷阱判定（只影響自己的車；跳在空中時不會中） */
 function raceHit(msg, dmg, slow) {
@@ -453,6 +474,34 @@ function raceHit(msg, dmg, slow) {
   me.spd *= slow; me.hitFlash = 0.3; toast(msg);
   if (dmg) { me.hp = Math.max(0, (me.hp == null ? 100 : me.hp) - dmg * myCar().armor); Sfx.noise(0.12, 0.12); if (me.hp <= 0) raceExplode(); }
   return true;
+}
+/* 出界：離開路面就慢下來；連續 2 秒在路外就自動拉回最近的路面（面向前進方向）。在路上時持續記錄復位點 */
+function raceNearest() {
+  let best = 1e9, bi = 0, bx = 0, bz = 0;
+  for (let i = 0; i < raceSegs.length; i++) {
+    const a = raceSegs[i], b = raceSegs[(i + 1) % raceSegs.length], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1;
+    const t = Math.max(0, Math.min(1, ((me.x - a[0]) * dx + (me.z - a[1]) * dz) / L2)), px = a[0] + dx * t, pz = a[1] + dz * t, d = Math.hypot(me.x - px, me.z - pz);
+    if (d < best) { best = d; bi = i; bx = px; bz = pz; }
+  }
+  return { d: best, i: bi, x: bx, z: bz };
+}
+function raceTrackCheck(dt) {
+  if (!raceSegs.length || !me.alive || me.pauseT > 0 || (view.raceT != null && view.raceT < 0)) { me.offTrack = false; return; }
+  const n = raceNearest(), air = me.y > groundAt(me.x, me.z) + 0.15;
+  me.offTrack = !air && n.d > RACE_RW / 2 + 0.6;
+  if (me.offTrack) {
+    raceOffT += dt;
+    if (raceOffT > 2) {
+      raceOffT = 0; const a = raceSegs[n.i], b = raceSegs[(n.i + 1) % raceSegs.length];
+      me.x = n.x; me.z = n.z; me.yaw = Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])); me.spd = 0; me.spinT = 0; me.slideAng = 0; me.drifting = false;
+      toast('出界！已拉回賽道'); Sfx.tone(300, 0.2, 'triangle', 0.06, 200);
+    }
+  } else {
+    raceOffT = 0; raceCkT -= dt;
+    if (raceCkT <= 0 && n.d < RACE_RW / 2) { raceCkT = 0.5; const a = raceSegs[n.i], b = raceSegs[(n.i + 1) % raceSegs.length]; me.ckX = n.x; me.ckZ = n.z; me.ckYaw = Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])); }
+  }
+  const ow = document.getElementById('raceOff');
+  if (ow) ow.classList.toggle('hide', !me.offTrack);
 }
 function raceTickHaz(dt) {
   raceHazT += dt;
@@ -462,44 +511,75 @@ function raceTickHaz(dt) {
     if (h.cd > 0) h.cd -= dt;
     let hx = h.x, hz = h.z;
     if (h.kind === 'spike') { h.up = Math.sin(raceHazT * 2.4 + h.ph) > -0.2; h.m.position.y = h.up ? 0 : -0.3; }
-    if (h.kind === 'sweep') { const o = Math.sin(raceHazT * 1.9 + h.ph) * 1.05; hx = h.x + h.nx * o; hz = h.z + h.nz * o; h.m.position.set(hx, 0, hz); }
+    if (h.kind === 'sweep') { const o = Math.sin(raceHazT * 1.9 + h.ph) * RACE_RW * 0.36; hx = h.x + h.nx * o; hz = h.z + h.nz * o; h.m.position.set(hx, 0, hz); }
     if (!me.alive || air || h.cd > 0 || me.pauseT > 0) return;
     const ddx = me.x - hx, ddz = me.z - hz, along = ddx * h.fx + ddz * h.fz, side = ddx * h.nx + ddz * h.nz, dist = Math.hypot(ddx, ddz);
     if (h.kind === 'oil' && dist < 0.85 && myCar().oil > 0) { h.cd = 1.2; if (raceHit('踩到油漬，打滑了！', 0, 0.75)) { me.spinT = 0.9; Sfx.tone(240, 0.3, 'sawtooth', 0.05, 120); } }
     else if (h.kind === 'mud' && dist < 1.1) { me.mudT = 0.12; }
     else if (h.kind === 'pad' && Math.abs(along) < 0.9 && Math.abs(side) < 0.75) { h.cd = 1; me.boostT = Math.max(me.boostT || 0, 1.0); Sfx.tone(700, 0.1, 'triangle', 0.06, 1300); raceFxRestart(document.getElementById('raceStat'), 'raceJump'); }
-    else if (h.kind === 'spike' && h.up && Math.abs(along) < 0.32 && Math.abs(side) < 1.2) { h.cd = 1.2; raceHit('撞上地刺！', 14, 0.3); }
+    else if (h.kind === 'spike' && h.up && Math.abs(along) < 0.32 && Math.abs(side) < RACE_RW * 0.31) { h.cd = 1.2; raceHit('撞上地刺！', 14, 0.3); }
     else if (h.kind === 'sweep' && dist < 0.65) { h.cd = 1; if (raceHit('撞到移動路障！', 10, 0)) { me.spd = -3; } }
   });
 }
 /* 道具：目前只有「加速」（按 E 或按鈕使用，噴射 1.3 秒）。拿到道具箱就有一個，用掉才會再拿 */
 function raceUseItem() {
   if (!me.item) { toast('還沒有道具，去撞黃色道具箱'); return; }
-  if (me.item === 'shield') { me.shieldT = 8; me.item = null; toast('護盾開啟：擋下下一個陷阱（8 秒）'); Sfx.tone(600, 0.15, 'triangle', 0.06, 900); return; }
-  me.boostT = Math.max(me.boostT || 0, 1.3); me.item = null; Sfx.tone(780, 0.1, 'triangle', 0.06, 1200);
+  const it = me.item; me.items = (me.items || []).slice(1); me.item = me.items[0] || null;
+  if (it === 'shield') { me.shieldT = 8; toast('護盾開啟：擋下下一個陷阱（8 秒）'); Sfx.tone(600, 0.15, 'triangle', 0.06, 900); return; }
+  me.boostT = Math.max(me.boostT || 0, 1.3); Sfx.tone(780, 0.1, 'triangle', 0.06, 1200);
 }
 function raceTickBoxes(dt) {
   if (!me.alive) return;
   raceBoxes.forEach(function (b) {
     if (!b.on) { b.t -= dt; if (b.t <= 0) { b.on = true; b.m.visible = true; } return; }
-    b.m.rotation.y += dt * 1.8;
-    if (me.alive && !me.item && Math.hypot(me.x - b.x, me.z - b.z) < 1.4) { b.on = false; b.t = 4; b.m.visible = false; me.item = Math.random() < 0.6 ? 'boost' : 'shield'; toast('拿到道具：' + RACE_ITEM[me.item] + '（按 E 或道具鈕）'); Sfx.tone(520, 0.08, 'square', 0.05, 880); }
+    b.m.rotation.y += dt * 1.8; b.m.position.y = 0.95 + Math.sin(raceHazT * 3 + b.x) * 0.12;
+    if (me.alive && Math.hypot(me.x - b.x, me.z - b.z) < 1.6 && me.y < groundAt(me.x, me.z) + 1.6) { b.on = false; b.t = 3; b.m.visible = false; me.items = me.items || []; if (me.items.length >= 2) { Sfx.tone(400, 0.05, 'square', 0.03); return; } const it = Math.random() < 0.6 ? 'boost' : 'shield'; me.items.push(it); me.item = me.items[0]; toast('拿到道具：' + RACE_ITEM[it] + '（按 E 或道具鈕，最多 2 個）'); Sfx.tone(520, 0.08, 'square', 0.05, 880); }
   });
 }
 document.getElementById('raceUse') && document.getElementById('raceUse').addEventListener('click', function () { if (view.mode === 'race') raceUseItem(); });
+// 甩尾火花：集氣時從後輪噴出，越集越亮（白 → 藍 → 橘），放開就停
+const sparkPool = []; let sparkGeo = null;
+function raceSparks(dt) {
+  if (!scene) return;
+  if (!sparkGeo) sparkGeo = new THREE.SphereGeometry(0.06, 4, 3);
+  sparkPool.forEach(function (m) { if (!m.visible) return; const u = m.userData; u.t += dt; if (u.t > 0.35) { m.visible = false; return; } m.position.x += u.vx * dt; m.position.y += u.vy * dt; m.position.z += u.vz * dt; u.vy -= 9 * dt; });
+  if (!(me.drifting && Math.abs(me.spd || 0) > 5)) return;
+  const c = me.charge || 0, col = c >= 2.2 ? 0xff8a1a : c >= 0.9 ? 0x4fc3ff : 0xffffff, fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), rx = -fz, rz = fx;
+  for (let k = 0; k < 2; k++) {
+    let m = sparkPool.find(function (q) { return !q.visible; });
+    if (!m) { if (sparkPool.length >= 60) return; m = new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false })); scene.add(m); sparkPool.push(m); }
+    const side = k ? 1 : -1; m.visible = true; m.material.color.setHex(col);
+    m.position.set(me.x - fx * 0.9 + rx * 0.5 * side, 0.15, me.z - fz * 0.9 + rz * 0.5 * side);
+    m.userData = { t: 0, vx: -fx * 2 + (Math.random() - 0.5) * 2 + rx * side * 1.5, vy: 1.5 + Math.random() * 1.5, vz: -fz * 2 + (Math.random() - 0.5) * 2 + rz * side * 1.5 };
+  }
+}
 function tickRaceCars(dt) {
   const on = view.mode === 'race' && me.alive;
   { const cd = myCar(); if (raceMyCar && (raceMyCar.userData.type !== cd.id || !on)) { if (!on && raceMyCar.userData.type === cd.id) { /* 留著 */ } else { scene.remove(raceMyCar); raceMyCar = null; } }
     if (on && !raceMyCar) { raceMyCar = buildRaceCar(cd.col, cd.id); scene.add(raceMyCar); } }
   if (raceMyCar && raceMyCar.userData.glow) raceMyCar.userData.glow.material.opacity = 0.5 + Math.sin(performance.now() / 160) * 0.25;
-  if (raceMyCar) { raceMyCar.visible = on; if (on) { raceMyCar.position.set(me.x, 0, me.z); raceMyCar.rotation.y = me.yaw; raceMyCar.userData.flame.visible = (me.boostT || 0) > 0 || (me.nitroT || 0) > 0; } }
+  if (raceMyCar) {
+    raceMyCar.visible = on;
+    if (on) {
+      // 車身動態：甩尾時往外側傾、加速抬頭煞車點頭，像卡丁車遊戲那樣有重量感
+      const ud = raceMyCar.userData, acc = ((me.spd || 0) - (ud.lastSpd || 0)) / Math.max(0.001, dt || 0.016); ud.lastSpd = me.spd || 0;
+      ud.roll = (ud.roll || 0) + (((me.slideAng || 0) * 0.55) - (ud.roll || 0)) * Math.min(1, (dt || 0.016) * 8);
+      ud.pitch = (ud.pitch || 0) + (Math.max(-0.08, Math.min(0.08, -acc * 0.006)) - (ud.pitch || 0)) * Math.min(1, (dt || 0.016) * 6);
+      raceMyCar.position.set(me.x, (me.y || 0) - groundAt(me.x, me.z) > 0.05 ? me.y - groundAt(me.x, me.z) : 0, me.z);
+      raceMyCar.rotation.set(ud.pitch, me.yaw, ud.roll, 'YXZ');
+      const fl = ud.flame, nit = (me.nitroT || 0) > 0; fl.visible = (me.boostT || 0) > 0 || nit;
+      if (fl.visible) { fl.scale.set(1, nit ? 1.7 + Math.random() * 0.4 : 1 + Math.random() * 0.25, 1); fl.material.color.setHex(nit ? 0xffa21a : 0x7fe6ff); }
+      raceSparks(dt || 0.016);
+    }
+  }
+  if (!on) { const ow = document.getElementById('raceOff'); if (ow) ow.classList.add('hide'); }
   const ub = document.getElementById('raceUse');
-  if (ub) { ub.classList.toggle('hide', !(view.mode === 'race' && me.alive)); ub.textContent = me.item ? RACE_ITEM[me.item] + '道具（E）' : (me.shieldT > 0 ? '護盾中' : '無道具'); ub.disabled = !me.item; }
+  if (ub) { ub.classList.toggle('hide', !(view.mode === 'race' && me.alive)); ub.textContent = me.item ? RACE_ITEM[me.item] + ((me.items || []).length > 1 ? '＋' + RACE_ITEM[me.items[1]] : '') + '（E）' : (me.shieldT > 0 ? '護盾中' : '無道具'); ub.disabled = !me.item; }
   if (keys.KeyE && !raceUseQ) { if (view.mode === 'race') raceUseItem(); }
   raceUseQ = !!keys.KeyE;
   if (view.mode === 'race' && me.ckX == null) { me.ckX = me.x; me.ckZ = me.z; me.ckYaw = me.yaw; }   // 復位點：這局開始的位置
   raceTickRamps(dt || 0.016);
-  if (view.mode === 'race') raceTickHaz(dt || 0.016);
+  if (view.mode === 'race') { raceTickHaz(dt || 0.016); raceTrackCheck(dt || 0.016); }
   if (keys.KeyN && !raceNitroQ) { if (view.mode === 'race') raceNitro(); }
   raceNitroQ = !!keys.KeyN;
   if (keys.KeyR && !raceResetQ) { if (view.mode === 'race' && me.alive) raceRespawn(false); }
@@ -607,7 +687,7 @@ function raceDrive(f, steer, dt, driftKey) {
   if (me.nitroT > 0) me.nitroT -= dt;
   const boosting = me.boostT > 0 || me.nitroT > 0;
   const CAR = myCar();
-  const vmax = RACE_VMAX * CAR.spd * (me.nitroT > 0 ? 1.7 : boosting ? 1.45 : 1) * (me.mudT > 0 ? 1 - 0.5 * CAR.mud : 1);   // 泥巴：最高速減半（依車款）
+  const vmax = RACE_VMAX * CAR.spd * (me.nitroT > 0 ? 1.7 : boosting ? 1.45 : 1) * (me.mudT > 0 ? 1 - 0.5 * CAR.mud : 1) * (me.offTrack ? 0.45 : 1);   // 出界：草地上很慢   // 泥巴：最高速減半（依車款）
   const target = f >= 0 ? vmax * f : 4 * f;                       // 倒車慢慢退
   me.spd += (target - me.spd) * Math.min(1, dt * (target > me.spd ? 2.2 * CAR.acc : 3.5));
   const frac = Math.min(1, Math.abs(me.spd) / RACE_VMAX);
@@ -1256,7 +1336,7 @@ function buildLevel() {
   const COLS = W.COLS, ROWS = W.ROWS, MAP = W.MAP, T = W.theme, VAN = W.VAN;
   // 光線：室內也調亮；開放場景（海邊、城市、太空站）沒有天花板，有天空與陽光
   const open = !!T.open, br = T.bright || 1.5, sk = SKY[T.style], skyC = open ? (sk ? sk[1] : T.sky) : 0x0a0f0d;
-  scene.fog.density = open ? T.fog : T.fog * (raceLvl ? 0.45 : 0.7); scene.fog.color.setHex(skyC); scene.background.setHex(skyC);
+  scene.fog.density = (open ? T.fog : T.fog * (raceLvl ? 0.45 : 0.7)) * FOG_K; scene.fog.color.setHex(skyC); scene.background.setHex(skyC);
   const ex = T.exp || 1;   // 每張地圖的曝光倍率（太亮的開放場景調低）
   // 室內恐怖關卡：環境光壓低，讓手電筒成為主要光源，遠處沉進黑暗裡（賽車場地維持明亮）
   const moody = !open && !raceLvl;
@@ -2066,9 +2146,9 @@ const rings = [];   // 落石警示圈
 function applyWeather(w) {
   view.weather = w | 0;
   const b = baseLight; if (!b) return;
-  const fogK = [1, 1.6, b.open ? 5 : 3.2, 1.3, b.open ? 4.5 : 2.4][view.weather], lightK = [1, 0.8, 0.85, 0.32, 0.75][view.weather];
-  // 濃霧（2）：能見度約 1 米。FogExp2 在 1 米處約 90% 被霧遮住，3 米外幾乎全白
-  scene.fog.density = view.weather === 2 ? 1.6 : b.fog * fogK;
+  const fogK = [1, 1.4, 1, 1.2, b.open ? 2.6 : 1.7][view.weather], lightK = [1, 0.8, 0.85, 0.32, 0.75][view.weather];
+  // 濃霧（2）：能見度約 10～15 米（原本只有 1 米，前方完全看不到）；其他天氣依倍率加霧
+  scene.fog.density = view.weather === 2 ? (b.open ? 0.07 : 0.11) : b.fog * fogK;
   const fc = view.weather === 4 ? (b.open ? 0xb58a5a : 0x3a2f28) : view.weather === 2 ? (b.open ? 0xc4ccd4 : 0x4a5258) : view.weather === 1 ? 0x6f7f90 : b.fogC;
   scene.fog.color.setHex(fc); scene.background.setHex(fc);
   if (skyDome) skyDome.visible = !view.weather;
@@ -2457,7 +2537,7 @@ function hitMarker() {
 }
 function isTouchDev() { return ('ontouchstart' in window) || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); }
 // 畫質依「短邊像素」決定：high = 1080、mid = 720、low = 480（不超過螢幕本身的倍率）。太卡時自動降一級。
-let quality = 'high', fpsT = 0, fpsN = 0, slowN = 0;
+let quality = 'high', fpsT = 0, fpsN = 0, slowN = 0, fastN = 0, autoLowered = false;
 function applyQuality() {
   if (!renderer) return;
   document.body.classList.toggle('qHigh', quality === 'high');   // 高畫質：畫面加一點對比與飽和度、底片顆粒
@@ -2479,8 +2559,11 @@ function fpsWatch(dt) {
   } else { const el = document.getElementById('fpsBox'); if (el) el.style.display = 'none'; }
   if (!active || document.hidden) { slowN = 0; return; }
   slowN = fps < 28 ? slowN + 1 : 0;
+  // 之前因為卡而自動降畫質：之後順了（連續 3 次超過 50 幀）就自動調回去
+  fastN = fps > 50 ? fastN + 1 : 0;
+  if (fastN >= 3 && autoLowered && quality !== 'high') { fastN = 0; quality = quality === 'low' ? 'mid' : 'high'; if (quality === 'high') autoLowered = false; applyQuality(); if (RR.Game.onQuality) RR.Game.onQuality(quality); }
   if (slowN >= 2 && quality !== 'low' && RR.Game.settings.autoQ !== false) {
-    slowN = 0; quality = quality === 'high' ? 'mid' : 'low'; applyQuality();
+    slowN = 0; fastN = 0; autoLowered = true; quality = quality === 'high' ? 'mid' : 'low'; applyQuality();
     toast('畫面有點卡，已自動降低畫質（可在設定調回）'); if (RR.Game.onQuality) RR.Game.onQuality(quality);
   }
 }
@@ -2950,7 +3033,7 @@ function updateMe(dt) {
   // 賽車：視野隨車速變寬，氮氣／加速時再寬一點，速度感更明顯
   const raceSp = view.mode === 'race' ? Math.min(1.7, Math.abs(me.spd || 0) / RACE_VMAX) : 0, raceBoost = view.mode === 'race' && ((me.nitroT || 0) > 0 || (me.boostT || 0) > 0);
   const fovT = view.mode === 'race' ? 68 + raceSp * 14 + (raceBoost ? 8 : 0) : sniping ? 24 : dashT > 0 ? 96 : wantRun ? 88 : 75;
-  { const sf2 = $('speedFx'); if (sf2) sf2.style.opacity = view.mode === 'race' ? String(Math.max(0, Math.min(0.85, (raceSp - 0.75) * 1.4 + (raceBoost ? 0.35 : 0)))) : '0'; }
+  { const sf2 = $('speedFx'); if (sf2) sf2.style.opacity = view.mode === 'race' && (me.nitroT || 0) > 0 ? '0.8' : '0'; }   // 白色速度線只在氮氣加速時出現
   if (view.mode === 'race') driftSmoke(dt);
   { const sb = $('scope'); if (sb) { sb.classList.toggle('hide', (settings.gun | 0) !== 4); sb.classList.toggle('on', sniping); } const sf = $('scopeFx'); if (sf) sf.classList.toggle('on', sniping);
     const ai = $('aim'); if (ai) ai.classList.toggle('hide', !(canControl() && me.alive && wpnMode === 'gun' && !sniping && !me.riding)); }   // 推車上不能開槍，準星與槍鍵都隱藏
