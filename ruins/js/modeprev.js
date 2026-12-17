@@ -196,7 +196,8 @@
     raf = 0;
     const live = cvs.filter(function (c) { return c.isConnected && c.offsetParent !== null; });
     if (!mode || !live.length) return;
-    if (!document.hidden && !reduce) raf = requestAnimationFrame(frame);
+    const liteOn = (function () { try { return localStorage.getItem('rr_lite') === '1'; } catch (e) { return false; } })();
+    if (!document.hidden && !reduce && !liteOn) raf = requestAnimationFrame(frame);
     if (ts && ts - last < 33) return;   // 最多 30 幀
     last = ts || 0;
     const T = ((ts || 0) - t0) / 1000, k = (T % 4) / 4, f = D[mode];

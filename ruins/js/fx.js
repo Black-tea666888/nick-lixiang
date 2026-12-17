@@ -7,7 +7,9 @@
 (function () {
   'use strict';
   const RR = window.RR = window.RR || {};
-  const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const reduce0 = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function lite() { try { return localStorage.getItem('rr_lite') === '1'; } catch (e) { return false; } }
+  let reduce = reduce0;
   const MAX = reduce ? 60 : 420;
   let cv = null, cx = null, W = 0, H = 0, dpr = 1, raf = 0, last = 0;
   const ps = [], rings = [];
@@ -71,7 +73,7 @@
 
   const FX = {
     burst: function (x, y, o) {
-      if (!ensure()) return; o = o || {};
+      if (lite() || !ensure()) return; o = o || {};
       const n = Math.max(1, Math.round((o.n || 12) * (reduce ? 0.3 : 1))), sp = o.speed || 220;
       for (let i = 0; i < n; i++) {
         const ang = Math.random() * Math.PI * 2, v = sp * (0.35 + Math.random() * 0.75);
@@ -88,11 +90,11 @@
       FX.burst(r.left + r.width / 2, r.top + r.height / 2, o);
     },
     ripple: function (x, y, color) {
-      if (!ensure() || reduce) return;
+      if (!ensure() || reduce || lite()) return;
       rings.push({ x: x, y: y, r0: 4, r1: 34, t: 0, life: 0.45, color: color || 'rgba(255,255,255,.9)' }); kick();
     },
     confetti: function () {
-      if (!ensure()) return;
+      if (lite() || !ensure()) return;
       const cols = ['#ffe066', '#ff6b6b', '#4dabf7', '#69db7c', '#da77f2', '#ffa94d', '#ffffff'], n = reduce ? 30 : 160;
       for (let i = 0; i < n; i++) {
         const fromLeft = i % 2 === 0, x = fromLeft ? -10 : W + 10, y = H * (0.55 + Math.random() * 0.35);
@@ -185,7 +187,7 @@
 
   /* ---------- 全站按鍵按下漣漪 ---------- */
   document.addEventListener('pointerdown', function (e) {
-    if (reduce || e.button > 0) return;
+    if (reduce || lite() || e.button > 0) return;
     const b = e.target.closest && e.target.closest('.btn, .icon, .mcard, .tile');
     if (!b || b.disabled) return;
     const r = b.getBoundingClientRect(); if (!r.width) return;

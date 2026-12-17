@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v484', items: ['小遊戲動作音效：落子、棋子移動、吃子、2048 合併（數字越大音越高）、轉珠消除、飛行棋撞機'] };
+const UPD = { v: 'v485', items: ['設定新增「省電模式」：關掉點擊特效、粒子、大廳動畫與模式預覽，舊手機更順'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -4890,6 +4890,8 @@ function bind() {
   $('setBtn').addEventListener('input', function () { lsSet('rr_btn', $('setBtn').value); Game.setBtnScale($('setBtn').value); });
   $('btnEditOpen').addEventListener('click', function () { $('scrHelp').classList.add('hide'); Game.editButtons(); });
   $('setSens').value = sens; $('setSfx').value = sfx; $('setVoice').value = vv; $('setMusic').value = ls('rr_music') || '0.6';
+  $('setLite').checked = ls('rr_lite') === '1';
+  $('setLite').addEventListener('change', function () { lsSet('rr_lite', $('setLite').checked ? '1' : '0'); mtoast($('setLite').checked ? '已開省電模式' : '已關省電模式', 'info'); if (RR.MiniBg && !$('scrMenu').classList.contains('hide')) RR.MiniBg.screen('scrMenu'); });
   $('setBgm').value = ls('rr_bgm') || 'classic'; RR.Music.setStyle($('setBgm').value);
   $('setBgm').addEventListener('change', function () { RR.Music.setStyle($('setBgm').value); lsSet('rr_bgm', $('setBgm').value); });
   Game.settings.sens = sens;

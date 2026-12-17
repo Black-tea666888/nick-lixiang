@@ -365,7 +365,8 @@
   function lobbyFrame(ts) {
     lobRaf = 0;
     if (!lob || !cv || cv.classList.contains('hide') || cur !== 'lobby') return;
-    if (!document.hidden && !reduce) lobRaf = requestAnimationFrame(lobbyFrame);
+    const liteOn = (function () { try { return localStorage.getItem('rr_lite') === '1'; } catch (e) { return false; } })();
+    if (!document.hidden && !reduce && !liteOn) lobRaf = requestAnimationFrame(lobbyFrame);
     if (ts && ts - lobLast < 33) return;   // 最多 30 幀，省電
     const dt = lobLast && ts ? Math.min(0.1, (ts - lobLast) / 1000) : 0.016; lobLast = ts || 0;
     lob.t += dt;
