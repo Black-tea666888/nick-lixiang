@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v471', items: ['賽車新增陷阱與機關：油漬、泥巴、地刺、移動路障、加速帶；道具箱多了護盾', '新賽道：蛇行賽道、八字賽道', '五款車可選：卡丁車、方程式、越野車、肌肉車、磁浮車，各有不同速度、加速、操控、耐久；電腦車隨機車款與顏色'] };
+const UPD = { v: 'v472', items: ['選到模式時，卡片會反覆播放該模式的玩法小動畫（休閒大廳的大預覽框也會）', '拿掉模式卡片邊邊的色條', '所有介面按鍵改成圓角'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3092,13 +3092,24 @@ const HUB_CATS = { main: ['coop', 'solo', 'hunt', 'td', 'br'], casual: ['ar', 'c
 let hubCat = null;
 // 休閒大廳中間的預覽卡：選中遊戲的圖示放大＋名稱，底色依遊戲類型
 const CAS_COL = { ar: '#2b6f5f', card: '#5a2b6f', race: '#8a2b2b', chess: '#3a3f46', xq: '#7a3a1e', rummi: '#2b4f8a', gomoku: '#6b5a2b', bj: '#1f5a3a', g2048: '#8a6a1e', orb: '#5a2b8a', mj: '#1f5a4a', c4: '#2b3f8a', flight: '#2b6a8a', pachi: '#8a2b5a', kangle: '#5a3a1e', plat: '#2b7a3a', marble: '#3a2b8a' };
+// 選到的模式卡片（休閒大廳還有大預覽框）反覆播放該模式的玩法小動畫
+function modePrevPlay(m) {
+  if (!RR.ModePrev) return;
+  document.querySelectorAll('#modeStrip .mprev').forEach(function (c) { if (c.parentNode.dataset.mode !== m) c.remove(); });
+  const card = document.querySelector('#modeStrip .mcard[data-mode="' + m + '"]'), list = [];
+  if (card && RR.ModePrev.has(m)) { let c = card.querySelector('.mprev'); if (!c) { c = document.createElement('canvas'); c.className = 'mprev'; c.setAttribute('aria-hidden', 'true'); card.insertBefore(c, card.firstChild); } list.push(c); }
+  const pc = document.querySelector('#casPrev .mprevBig'); if (pc && hubCat === 'casual') list.push(pc);
+  RR.ModePrev.show(m, list);
+}
 function casPrevSet(m) {
   const pv = $('casPrev'); if (!pv) return;
   const card = document.querySelector('#modeStrip .mcard[data-mode="' + m + '"]'), ic = card && card.querySelector('svg');
   pv.textContent = ''; pv.style.setProperty('--cp', CAS_COL[m] || '#2b4f8a');
-  const box = document.createElement('i'); if (ic) box.appendChild(ic.cloneNode(true)); pv.appendChild(box);
+  if (RR.ModePrev && RR.ModePrev.has(m)) { const c = document.createElement('canvas'); c.className = 'mprevBig'; c.setAttribute('aria-hidden', 'true'); pv.appendChild(c); }
+  else { const box = document.createElement('i'); if (ic) box.appendChild(ic.cloneNode(true)); pv.appendChild(box); }
   const t = document.createElement('b'); t.textContent = LOBBY_MODE[m] || ''; pv.appendChild(t);
   pv.classList.remove('pop'); void pv.offsetWidth; pv.classList.add('pop');
+  modePrevPlay(m);
 }
 // 主畫面「最近玩過」：記住最近 4 個從大廳開始的模式，一點就直接開
 function recentGet() { try { const a = JSON.parse(ls('rr_recent') || '[]'); return Array.isArray(a) ? a.filter(function (m) { return LOBBY_MODE[m]; }) : []; } catch (e) { return []; } }
@@ -3223,6 +3234,7 @@ function refreshLobby() {
   if (RR.MiniBg && !$('scrMenu').classList.contains('hide')) RR.MiniBg.screen('scrMenu');   // 休閒大廳用會動的背景，主玩法大廳維持廢墟   // 休閒模式：隱藏主玩法的角色、抽獎、市集等
   casPagesSync();
   Array.prototype.forEach.call($('modeStrip').querySelectorAll('.mcard'), function (b) { const on = b.dataset.mode === m; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  modePrevPlay(m);
   Array.prototype.forEach.call($('modeStrip').querySelectorAll('.mcard'), function (b) { b.classList.toggle('hide', !!hubCat && HUB_CATS[hubCat].indexOf(b.dataset.mode) < 0); });
   $('optChip').classList.toggle('hide', m !== 'coop');
   $('casHelp').classList.add('hide');   // 玩法說明直接顯示在下方，不用再點按鈕
