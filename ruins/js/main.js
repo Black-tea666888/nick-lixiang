@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v470', items: ['修正 AR 實境在手機上閃退：重複使用 3D 畫布、關閉時釋放記憶體、相機改用 720p、AR 開著時暫停後面的動態背景'] };
+const UPD = { v: 'v471', items: ['賽車新增陷阱與機關：油漬、泥巴、地刺、移動路障、加速帶；道具箱多了護盾', '新賽道：蛇行賽道、八字賽道', '五款車可選：卡丁車、方程式、越野車、肌肉車、磁浮車，各有不同速度、加速、操控、耐久；電腦車隨機車款與顏色'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1896,7 +1896,25 @@ function raceTrackThumb(k) {
   }
   return cv;
 }
+// 選車：每台車的速度、加速、操控、耐久用長條顯示
+function raceCarsRender() {
+  const box = $('raceCars'); if (!box || typeof RACE_CARS === 'undefined') return;
+  box.textContent = '';
+  const cur = ls('rr_raceCar') || 'kart', bar = function (v) { return Math.max(1, Math.min(5, Math.round(v))); };
+  RACE_CARS.forEach(function (c) {
+    const b = mk('button', 'raceCar' + (c.id === cur ? ' on' : ''), null); b.type = 'button';
+    const sw = mk('i', 'raceCarSw', ''); sw.style.background = '#' + c.col.toString(16).padStart(6, '0'); b.appendChild(sw);
+    b.appendChild(mk('b', null, c.name));
+    [['速度', 3 + (c.spd - 1) * 20], ['加速', 3 + (c.acc - 1) * 12], ['操控', 3 + (c.turn - 1) * 9], ['耐久', 3 + (1 - c.armor) * 7]].forEach(function (s) {
+      const row = mk('span', 'raceStatRow', ''); row.appendChild(mk('em', null, s[0])); const meter = mk('span', 'raceMeter', ''); meter.style.setProperty('--v', bar(s[1])); row.appendChild(meter); b.appendChild(row);
+    });
+    b.addEventListener('click', function () { lsSet('rr_raceCar', c.id); raceCarsRender(); });
+    box.appendChild(b);
+    if (c.id === cur) $('raceCarTip').textContent = c.name + '：' + c.tip;
+  });
+}
 function raceTracksRender() {
+  raceCarsRender();
   const box = $('raceTracks'); if (!box) return;
   box.textContent = '';
   const cur = parseInt(ls('rr_raceMap'), 10), sel = cur >= 0 && cur < W.ARENA_N ? cur : -1;

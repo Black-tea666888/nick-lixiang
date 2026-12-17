@@ -28,6 +28,7 @@
     "Peer": "readonly",
     "RACE_TRACKS": "readonly",
     "RACE_ARENAS": "readonly",
+    "RACE_CARS": "readonly",
     "module": "readonly",
     "globalThis": "readonly"
   }
