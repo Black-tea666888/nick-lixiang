@@ -2342,3 +2342,7 @@ body.raceMiniOn #mini { visibility: hidden; }
 @keyframes opLow { to { opacity: .45; } }
 @keyframes opFull { 50% { filter: brightness(1.5); } }
 @media (prefers-reduced-motion: reduce) { .orbProg i { animation: none !important; transition: none; } }
+/* v492 標題不再被截斷：附註（同機、戰績）換到第二行小字，主標題完整顯示 */
+.dwTitle { line-height: 1.15; }
+.dwTitle small { display: block; margin: 2px 0 0; font-size: 11px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; text-shadow: none; }
+@media (max-width: 420px) { .dwTitle { font-size: 19px; } }
