@@ -2331,3 +2331,14 @@ body.raceMiniOn #mini { visibility: hidden; }
 #scrMj .mjMini { background: linear-gradient(180deg, #fff, #efe7cf); border: 1px solid #2a2a2a; border-bottom: 3px solid #2e8a5a; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
 @media (max-width: 600px) { #scrMj .mjTile { border-bottom-width: 5px; } }
 .flDice.old { opacity: .6; filter: saturate(.5); }
+.orbProg { width: 100%; max-width: 420px; box-sizing: border-box; align-self: center; margin: 4px auto 8px; display: grid; gap: 4px; padding: 0 16px; }
+.orbProg > div { height: 10px; border-radius: 6px; background: rgba(0,0,0,.45); box-shadow: inset 0 1px 3px rgba(0,0,0,.6); overflow: hidden; }
+.orbProg .opMv { height: 6px; }
+.orbProg i { display: block; height: 100%; width: 0; border-radius: 6px; transition: width .35s ease-out; }
+.orbProg .opGoal i { background: linear-gradient(90deg, #ff6a3d, #ffcf3d, #4cd964, #3db4ff, #b46aff); background-size: 420px 100%; box-shadow: 0 0 8px rgba(255,220,120,.6); }
+.orbProg .opMv i { background: #cfd8e3; }
+.orbProg.low .opMv i { background: #ff4b4b; animation: opLow .7s ease-in-out infinite alternate; }
+.orbProg.full .opGoal i { animation: opFull 1s linear infinite; }
+@keyframes opLow { to { opacity: .45; } }
+@keyframes opFull { 50% { filter: brightness(1.5); } }
+@media (prefers-reduced-motion: reduce) { .orbProg i { animation: none !important; transition: none; } }
