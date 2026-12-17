@@ -2176,3 +2176,6 @@ body.hudMenuOn #aim { visibility: hidden; }
 #clearFx span { font-size: 18px; font-weight: 800; color: #fff; text-shadow: 0 2px 0 #000; }
 #clearFx.pop b { animation: clearPop .6s cubic-bezier(.2,1.4,.4,1) both; }
 @keyframes clearPop { 0% { transform: scale(.3); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+
+/* 小遊戲粒子特效層：蓋在畫面上但不擋點擊；通關提示（#clearFx z-index 90）在它下面，彩帶飄在字上面 */
+#fxLayer { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 95; pointer-events: none; }
