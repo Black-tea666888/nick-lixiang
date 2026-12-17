@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v461', items: ['AR 迷宮可以左右滑動畫面轉向，不用整個人一直轉身'] };
+const UPD = { v: 'v462', items: ['小遊戲特效升級：通關撒彩帶；2048 合併、轉珠消除、西洋棋吃子、棋子落下、連線、飛行棋撞機都有火花，點擊有漣漪'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3594,6 +3594,7 @@ function miniClear(title, sub) {
   const el = $('clearFx'); if (!el) return;
   el.querySelector('b').textContent = title; el.querySelector('span').textContent = sub || '';
   el.classList.remove('hide', 'pop'); void el.offsetWidth; el.classList.add('pop');
+  if (RR.FX) RR.FX.confetti();
   try { Sfx.tone(523, 0.15, 'triangle', 0.2); setTimeout(function () { Sfx.tone(784, 0.2, 'triangle', 0.2); }, 140); setTimeout(function () { Sfx.tone(1047, 0.35, 'triangle', 0.2); }, 290); } catch (e) {}
   clearTimeout(miniClear.t); miniClear.t = setTimeout(function () { el.classList.add('hide'); }, 2800);
 }
