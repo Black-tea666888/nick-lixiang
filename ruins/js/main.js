@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v479', items: ['每個小遊戲都會記錄你的戰績（勝／負／平與勝率），顯示在遊戲標題旁'] };
+const UPD = { v: 'v480', items: ['五子棋、四子連珠、中國象棋、西洋棋新增「悔棋」：對電腦時退回你和電腦各一步'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1447,6 +1447,7 @@ function xqTap(i) {
   xqDraw();
 }
 function xqDraw() {
+  undoTrack('xq', xqS);
   const X = RR.Xiangqi, s = xqS, st = X.status(s), bd = $('xqBoard');
   bd.textContent = '';
   const fresh = xqShownRef !== s, xqFx = fresh ? boardDelta(xqPrevB, s.b) : null; xqShownRef = s; xqPrevB = s.b.slice();
@@ -1962,7 +1963,37 @@ function raceTracksRender() {
     box.appendChild(b);
   }
 }
+/* 悔棋：記住每一步之前的盤面。對電腦時一次退回你和電腦各一步，同機對下退一步；線上對戰不能悔棋 */
+const UNDO = { gm: { list: [], last: null }, c4: { list: [], last: null }, xq: { list: [], last: null }, chess: { list: [], last: null } };
+let undoBusy = false;
+function undoTrack(g, s) {
+  const u = UNDO[g]; if (!u || undoBusy || !s) return;
+  if (u.last && u.last !== s) { u.list.push(u.last); if (u.list.length > 200) u.list.shift(); }
+  u.last = s; const b = $(g + 'UndoBtn'); if (b) b.disabled = !u.list.length;
+}
+const UNDO_IO = {
+  gm: { get: function () { return gmS; }, set: function (v) { gmS = v; }, draw: function () { gmDraw(); } },
+  c4: { get: function () { return c4S; }, set: function (v) { c4S = v; }, draw: function () { c4Draw(); } },
+  xq: { get: function () { return xqS; }, set: function (v) { xqS = v; xqSel = -1; xqMoves = []; }, draw: function () { xqDraw(); } },
+  chess: { get: function () { return chessS; }, set: function (v) { chessS = v; chessSel = -1; chessMoves = []; }, draw: function () { chessDraw(); } }
+};
+function undoMove(g) {
+  const online = g === 'chess' ? chessNet.on : (duo.on && duo.g === g);
+  if (online) { mtoast('線上對戰不能悔棋', 'warn'); return; }
+  const u = UNDO[g], io = UNDO_IO[g]; if (!u || !u.list.length) { mtoast('沒有可以悔的步', 'info'); return; }
+  let s = u.list.pop();
+  if (botOn(g)) { while (s && s.turn === BOT_SIDE[g] && u.list.length) s = u.list.pop(); }   // 退到輪到你下的那一步
+  undoBusy = true; io.set(s); u.last = s; delete MT[g]; MT[g] = { ended: false };
+  try { io.draw(); } finally { undoBusy = false; }
+  const b = $(g + 'UndoBtn'); if (b) b.disabled = !u.list.length;
+}
 function botBtnInit() {
+  Object.keys(UNDO).forEach(function (g) {
+    const nb = $(BOT_NEW_BTN[g]); if (!nb || $(g + 'UndoBtn')) return;
+    const b = mk('button', 'btn', '悔棋'); b.type = 'button'; b.id = g + 'UndoBtn'; b.disabled = true;
+    b.addEventListener('click', function () { undoMove(g); });
+    nb.parentNode.insertBefore(b, nb);
+  });
   aiLvBtn('mj', $('mjNew'), function () { mjNew(); });
   aiLvBtn('rm', $('rummiNew'), function () { rmNewGame(); });
   { const row = $('coOpp'); if (row && !$('ailv_card')) { const p = mk('p', null, '電腦難度'); const r = mk('div', 'row optRow', ''); const anchor = mk('span', '', ''); r.appendChild(anchor); row.parentNode.insertBefore(p, row.nextSibling); p.parentNode.insertBefore(r, p.nextSibling); aiLvBtn('card', anchor); } }
@@ -2053,6 +2084,7 @@ function gmTap(i) {
   gmDraw();
 }
 function gmDraw() {
+  undoTrack('gm', gmS);
   const G = RR.Gomoku, bd = $('gomokuBoard');
   bd.textContent = '';
   const gmFresh = gmShownRef !== gmS; gmShownRef = gmS;
@@ -2092,6 +2124,7 @@ function c4Tap(col) {
 }
 let c4ShownRef = null, gmShownRef = null;
 function c4Draw() {
+  undoTrack('c4', c4S);
   const G = RR.Connect4, bd = $('c4Board');
   bd.textContent = '';
   const c4Fresh = c4ShownRef !== c4S; c4ShownRef = c4S;   // 新的一步才播放落子動畫
@@ -2910,6 +2943,7 @@ function chessCapRow(el, b, eaten, lead) {
   el.innerHTML = h + (lead > 0 ? '<b class="chLead">+' + lead + '</b>' : '');
 }
 function chessDraw() {
+  undoTrack('chess', chessS);
   const C = RR.Chess, s = chessS, st = C.status(s), bd = $('chessBoard');
   bd.textContent = '';
   const fresh = chShownRef !== s, chFx = fresh ? boardDelta(chPrevB, s.b) : null; chShownRef = s; chPrevB = s.b.slice();
@@ -3792,7 +3826,7 @@ function matchBanner(kind, title, sub, force) {
   clearTimeout(matchBanner.t); matchBanner.t = setTimeout(function () { el.classList.add('hide'); }, kind === 'start' ? 1300 : 2800);
 }
 function miniClear(title, sub) { matchBanner('win', title, sub); }
-function matchReset(g) { delete MT[g]; }
+function matchReset(g) { delete MT[g]; if (UNDO[g]) UNDO[g] = { list: [], last: null }; }
 function matchTrack(g, over, name) {
   const m = MT[g];
   if (!m) { MT[g] = { ended: !!over }; if (!over) matchBanner('start', '對局開始', name); return; }
