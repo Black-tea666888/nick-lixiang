@@ -503,6 +503,36 @@ function raceTrackCheck(dt) {
   const ow = document.getElementById('raceOff');
   if (ow) ow.classList.toggle('hide', !me.offTrack);
 }
+/* 賽車小地圖：右上角畫整條賽道，自己金色、其他車白/紅點，道具箱黃點、陷阱紅叉；10fps 就夠 */
+let raceMiniT = 0, raceMiniBg = null, raceMiniK = null;
+function raceMiniTick(dt) {
+  let cv = document.getElementById('raceMini');
+  if (!raceSegs.length) { if (cv) cv.classList.add('hide'); document.body.classList.remove('raceMiniOn'); return; }
+  if (!cv) { cv = document.createElement('canvas'); cv.id = 'raceMini'; cv.width = cv.height = 120; document.getElementById('hud').appendChild(cv); }
+  cv.classList.remove('hide'); document.body.classList.add('raceMiniOn');
+  raceMiniT -= dt; if (raceMiniT > 0) return; raceMiniT = 0.1;
+  if (!raceMiniBg || raceMiniBg.src !== raceSegs) {
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    raceSegs.forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); });
+    const sc = 100 / Math.max(x1 - x0, z1 - z0, 1), ox = 60 - (x0 + x1) / 2 * sc, oz = 60 - (z0 + z1) / 2 * sc;
+    raceMiniK = function (x, z) { return [ox + x * sc, oz + z * sc]; };
+    const b = document.createElement('canvas'); b.width = b.height = 120; const c = b.getContext('2d');
+    c.lineJoin = c.lineCap = 'round';
+    [['rgba(0,0,0,.55)', 11], ['#55606e', 7], ['rgba(255,255,255,.25)', 1]].forEach(function (st) {
+      c.strokeStyle = st[0]; c.lineWidth = st[1]; c.beginPath();
+      raceSegs.forEach(function (q, i) { const k = raceMiniK(q[0], q[1]); if (i) c.lineTo(k[0], k[1]); else c.moveTo(k[0], k[1]); }); c.closePath(); c.stroke();
+    });
+    const f = raceMiniK(raceSegs[0][0], raceSegs[0][1]); c.fillStyle = '#fff'; c.fillRect(f[0] - 4, f[1] - 1.5, 8, 3);
+    raceMiniBg = { c: b, src: raceSegs };
+  }
+  const x = cv.getContext('2d'); x.clearRect(0, 0, 120, 120); x.drawImage(raceMiniBg.c, 0, 0);
+  raceBoxes.forEach(function (bx) { if (!bx.on) return; const k = raceMiniK(bx.x, bx.z); x.fillStyle = '#ffd23c'; x.fillRect(k[0] - 1, k[1] - 1, 2, 2); });
+  raceHaz.forEach(function (h) { const k = raceMiniK(h.x, h.z); x.strokeStyle = h.kind === 'pad' ? '#4cf' : '#ff5050'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(k[0] - 2, k[1] - 2); x.lineTo(k[0] + 2, k[1] + 2); x.moveTo(k[0] + 2, k[1] - 2); x.lineTo(k[0] - 2, k[1] + 2); x.stroke(); });
+  const dot = function (px, pz, col, r) { const k = raceMiniK(px, pz); x.fillStyle = col; x.beginPath(); x.arc(k[0], k[1], r, 0, 6.3); x.fill(); x.strokeStyle = '#000'; x.lineWidth = 1; x.stroke(); };
+  raceAiCars.forEach(function (m) { dot(m.position.x, m.position.z, '#ff6a6a', 2.6); });
+  view.players.forEach(function (p) { if (p.id !== myId && p.x != null) dot(p.x, p.z, '#e8f0ff', 2.8); });
+  dot(me.x, me.z, '#ffd23c', 3.6);
+}
 function raceTickHaz(dt) {
   raceHazT += dt;
   if (raceHaz.padTex) raceHaz.padTex.offset.y = (raceHaz.padTex.offset.y - dt * 1.6) % 1;
@@ -579,7 +609,8 @@ function tickRaceCars(dt) {
   raceUseQ = !!keys.KeyE;
   if (view.mode === 'race' && me.ckX == null) { me.ckX = me.x; me.ckZ = me.z; me.ckYaw = me.yaw; }   // 復位點：這局開始的位置
   raceTickRamps(dt || 0.016);
-  if (view.mode === 'race') { raceTickHaz(dt || 0.016); raceTrackCheck(dt || 0.016); }
+  if (view.mode === 'race') { raceTickHaz(dt || 0.016); raceTrackCheck(dt || 0.016); raceMiniTick(dt || 0.016); }
+  else { const rm = document.getElementById('raceMini'); if (rm && !rm.classList.contains('hide')) { rm.classList.add('hide'); document.body.classList.remove('raceMiniOn'); } }
   if (keys.KeyN && !raceNitroQ) { if (view.mode === 'race') raceNitro(); }
   raceNitroQ = !!keys.KeyN;
   if (keys.KeyR && !raceResetQ) { if (view.mode === 'race' && me.alive) raceRespawn(false); }
