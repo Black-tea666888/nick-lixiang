@@ -2353,3 +2353,6 @@ body.bigText .btn, body.bigText button { font-weight: 900; }
 body.bigText .dwTitle { font-size: 24px; }
 body.bigText .dwTitle small { font-size: 13px; opacity: 1; }
 body.bigText .mcard, body.bigText .btn { outline: 2px solid rgba(255,255,255,.35); outline-offset: -2px; }
+.dailyChip { display: block; margin: 8px 0 0; padding: 7px 14px; border: 0; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 900; color: #2a1a00; background: linear-gradient(180deg, #ffe680, #f3b51c); box-shadow: 0 3px 0 #a87600, 0 6px 12px rgba(0,0,0,.3); cursor: pointer; }
+.dailyChip.done { color: #0b3a1e; background: linear-gradient(180deg, #a8f0c0, #4fc77a); box-shadow: 0 3px 0 #2a8a4c, 0 6px 12px rgba(0,0,0,.3); }
+.dailyChip:active { transform: translateY(2px); box-shadow: 0 1px 0 #a87600; }

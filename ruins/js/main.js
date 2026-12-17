@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v493', items: ['設定新增「清晰模式」：字放大、說明文字改白色加陰影', '按鈕字加粗並加外框，看得更清楚'] };
+const UPD = { v: 'v494', items: ['休閒大廳新增「今日挑戰」：每天輪一個小遊戲，贏 1 場就完成', '點挑戰按鈕直接跳到那個遊戲，完成時結束通知會顯示🎯'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3355,7 +3355,7 @@ function refreshLobby() {
   $('casHelp').classList.add('hide');   // 玩法說明直接顯示在下方，不用再點按鈕
   { const ci = $('casInline'); ci.classList.toggle('hide', hubCat !== 'casual');
     if (hubCat === 'casual') casPrevSet(m);
-    if (hubCat === 'casual') { ci.textContent = ''; const t = document.createElement('b'); t.textContent = LOBBY_MODE[m]; const d = document.createElement('span'); d.textContent = CAS_HELP[m] || '這個模式的說明還沒寫好。'; ci.appendChild(t); ci.appendChild(d); } }
+    if (hubCat === 'casual') { ci.textContent = ''; const t = document.createElement('b'); t.textContent = LOBBY_MODE[m]; const d = document.createElement('span'); d.textContent = CAS_HELP[m] || '這個模式的說明還沒寫好。'; ci.appendChild(t); ci.appendChild(d); ci.appendChild(dailyChip()); } }
   $('roomOpen').classList.add('hide');   // 休閒模式不放多人房（兩人對弈在各自頁面建房）
   optNameSet();
   $('startMode').textContent = LOBBY_MODE[m] + (m === 'coop' ? '：建立房間' : '');
@@ -3844,6 +3844,18 @@ function matchTrack(g, over, name) {
   if (m.ended && !over) { m.ended = false; matchBanner('start', '對局開始', name); }
 }
 /* 各小遊戲戰績（本機）：勝／負／平，顯示在遊戲標題旁 */
+/* 今日挑戰：每天依日期輪到一個對電腦的小遊戲，贏一場就完成（記在本機） */
+function dailyList() { return [['gm', 'gomoku'], ['c4', 'c4'], ['chess', 'chess'], ['xq', 'xq'], ['rm', 'rummi'], ['orb', 'orb'], ['g2048', 'g2048'], ['mj', 'mj'], ['kg', 'kangle'], ['bj', 'bj'], ['plat', 'plat'], ['marble', 'marble']]; }
+function dailyKey() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function dailyToday() { const d = new Date(), n = Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 864e5); const L = dailyList(); return L[((n * 7) % L.length + L.length) % L.length]; }
+function dailyDone() { return ls('rr_daily_done') === dailyKey(); }
+function dailyChip() {
+  const t = dailyToday(), done = dailyDone(), b = document.createElement('button');
+  b.type = 'button'; b.className = 'dailyChip' + (done ? ' done' : '');
+  b.textContent = done ? '✅ 今日挑戰完成：' + LOBBY_MODE[t[1]] : '🎯 今日挑戰：在「' + LOBBY_MODE[t[1]] + '」贏 1 場';
+  b.addEventListener('click', function () { const c = $('modeStrip').querySelector('.mcard[data-mode="' + t[1] + '"]'); if (c) { c.click(); c.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); } });
+  return b;
+}
 function recScr() { return { xq: 'scrXq', gm: 'scrGomoku', c4: 'scrC4', chess: 'scrChess', fl: 'scrFlight', rm: 'scrRummi', orb: 'scrOrb', g2048: 'scr2048', mj: 'scrMj', kg: 'scrKangle', pc: 'scrPachi', bj: 'scrBj', plat: 'scrPlat', marble: 'scrMarble' }; }   // 用函式宣告（會提升），show() 很早就會用到
 function recGet(g) { try { const o = JSON.parse(ls('rr_rec_' + g) || '{}'); return { w: o.w | 0, l: o.l | 0, d: o.d | 0, st: o.st | 0, bst: o.bst | 0 }; } catch (e) { return { w: 0, l: 0, d: 0, st: 0, bst: 0 }; } }
 function recAdd(g, res) {
@@ -3863,6 +3875,7 @@ function matchEnd(g, res, sub, title) {
   const m = MT[g] || (MT[g] = { ended: false });
   if (m.ended) return; m.ended = true;
   recAdd(g, res);
+  if (res === 'win' && dailyToday()[0] === g && !dailyDone()) { lsSet('rr_daily_done', dailyKey()); sub = (sub ? sub + '　' : '') + '🎯 今日挑戰完成！'; }
   const st = recScr()[g] ? recGet(g).st | 0 : 0;
   if (res === 'win' && st > 1) sub = (sub ? sub + '　' : '') + '🔥 ' + st + ' 連勝！' + (st === recGet(g).bst && st > 2 ? '（新紀錄）' : '');
   matchBanner(res, title || MATCH_TITLE[res], sub);
