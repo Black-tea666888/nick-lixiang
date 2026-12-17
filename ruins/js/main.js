@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'vv501', items: ['休閒大廳：模式卡文字與圖示在格子正中間'] };
+const UPD = { v: 'v502', items: ['組隊房間：可以在大廳換造型與槍枝'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -4882,8 +4882,10 @@ function bind() {
   $('ccInput').addEventListener('keydown', function (e) { e.stopPropagation(); });
   $('ccInput').addEventListener('keyup', function (e) { e.stopPropagation(); });
   $('pickBtn').addEventListener('click', function () { pickFrom = null; show('scrPick'); });
-  function pickBack() { const f = pickFrom; pickFrom = null; if (f === 'wheel') openWheel(); else showMenu(); }
+  function pickBack() { const f = pickFrom; pickFrom = null; if (f === 'wheel') openWheel(); else if (f === 'lobby') show('scrLobby'); else showMenu(); }
   $('pickDone').addEventListener('click', pickBack);
+  // 房間大廳換造型：沿用角色頁，換好後 pushLoadout 會同步給房主
+  $('lobbyLook').addEventListener('click', function () { pickFrom = 'lobby'; show('scrPick'); });
   $('pickOk').addEventListener('click', pickBack);
   // 說明頁：主題選單 → 單一主題；遊戲中也能從右上角「說明」打開（蓋在遊戲上，關掉就回到遊戲）
   const helpList = function () { $('helpTopic').classList.add('hide'); document.querySelector('#scrHelp .helpBody').classList.remove('hide'); };
