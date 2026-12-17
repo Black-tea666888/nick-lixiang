@@ -3565,10 +3565,10 @@ RR.Game = {
       const hud = document.getElementById('raceHud');
       view.raceT = s.race[0]; raceCountdown(s.race[0]);
       // 每圈時間：圈數一增加就算出這一圈花多久；比這張賽道的最快一圈還快就跳「最快一圈！」
-      if (view.lapN == null || mineR[1] < view.lapN) { view.lapN = mineR[1]; view.lapT0 = Math.max(0, s.race[0]); view.lapLast = null; }
+      if (view.lapN == null || mineR[1] < view.lapN) { view.lapN = mineR[1]; view.lapT0 = Math.max(0, s.race[0]); view.lapLast = null; RR.raceLapBest = 0; }
       if (mineR[1] > view.lapN) {
         const lt = s.race[0] - view.lapT0, key = 'rr_bestLap_' + (W.mapIndex | 0); let best = 0; try { best = parseFloat(localStorage.getItem(key)) || 0; } catch (e) {}
-        view.lapN = mineR[1]; view.lapT0 = s.race[0]; view.lapLast = lt;
+        view.lapN = mineR[1]; view.lapT0 = s.race[0]; view.lapLast = lt; if (lt > 1 && (!RR.raceLapBest || lt < RR.raceLapBest)) RR.raceLapBest = lt;   // 這場比賽最快的一圈，結算畫面用
         if (lt > 1) {
           if (!best || lt < best) { try { localStorage.setItem(key, lt.toFixed(2)); } catch (e) {} lapFlash('最快一圈！ ' + lt.toFixed(2) + ' 秒', true); }
           else lapFlash('第 ' + mineR[1] + ' 圈 ' + lt.toFixed(2) + ' 秒（最快 ' + best.toFixed(2) + '）', false);
