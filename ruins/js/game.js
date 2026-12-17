@@ -645,6 +645,14 @@ function raceRespawn(full) {
 const RACE_VMAX = 11;
 // 起跑倒數：畫面中央大字 3、2、1、開始！，每秒一聲提示音；倒數期間車子不能動
 let raceCdLast = null;
+// 每圈完成的提示：畫面中上方大字，最快一圈是金色
+function lapFlash(text, best) {
+  let el = document.getElementById('raceLap');
+  if (!el) { el = document.createElement('div'); el.id = 'raceLap'; document.getElementById('hud').appendChild(el); }
+  el.textContent = text; el.className = best ? 'best' : ''; void el.offsetWidth; el.classList.add('show');
+  Sfx.tone(best ? 1046 : 784, best ? 0.3 : 0.15, 'triangle', 0.1, best ? 1568 : 988);
+  clearTimeout(lapFlash.t); lapFlash.t = setTimeout(function () { el.classList.remove('show'); }, 2200);
+}
 function raceCountdown(t) {
   let el = document.getElementById('raceCd');
   if (!el) { el = document.createElement('div'); el.id = 'raceCd'; el.className = 'hide'; document.getElementById('hud').appendChild(el); }
@@ -3429,7 +3437,7 @@ RR.Game = {
     $('hud').classList.toggle('hide', !active);
     if (!active) {
       view.mode = 'coop';   // 離開對局：賽車 HUD（氮氣、復位、車況、道具）跟著收起來
-      view.raceT = null; raceCdLast = null; smokePool.forEach(function (m) { m.visible = false; }); ['raceNitro', 'raceReset', 'raceStat', 'raceUse', 'raceHud', 'raceCd'].forEach(function (id) { const el = document.getElementById(id); if (el) el.classList.add('hide'); });
+      view.raceT = null; raceCdLast = null; view.lapN = null; view.lapLast = null; { const lp = document.getElementById('raceLap'); if (lp) lp.classList.remove('show'); } smokePool.forEach(function (m) { m.visible = false; }); ['raceNitro', 'raceReset', 'raceStat', 'raceUse', 'raceHud', 'raceCd'].forEach(function (id) { const el = document.getElementById(id); if (el) el.classList.add('hide'); });
       if (miniInPlay) closeMini();
       releaseTouch(); Sfx.drone(false);
       try { if (document.exitPointerLock) document.exitPointerLock(); } catch (e) {}
@@ -3525,7 +3533,17 @@ RR.Game = {
       const mineR = s.race[2].filter(function (x) { return x[0] === myId; })[0] || [myId, 0, 0];
       const hud = document.getElementById('raceHud');
       view.raceT = s.race[0]; raceCountdown(s.race[0]);
-      if (hud) { hud.classList.remove('hide'); const tt = Math.max(0, mineR[2] || s.race[0]); hud.textContent = (mineR[3] && mineR[4] > 1 ? '第 ' + mineR[3] + ' 名 / ' + mineR[4] + '　' : '') + '第 ' + Math.min(mineR[1] + 1, s.race[1]) + ' / ' + s.race[1] + ' 圈　' + tt.toFixed(1) + ' 秒'; }
+      // 每圈時間：圈數一增加就算出這一圈花多久；比這張賽道的最快一圈還快就跳「最快一圈！」
+      if (view.lapN == null || mineR[1] < view.lapN) { view.lapN = mineR[1]; view.lapT0 = Math.max(0, s.race[0]); view.lapLast = null; }
+      if (mineR[1] > view.lapN) {
+        const lt = s.race[0] - view.lapT0, key = 'rr_bestLap_' + (W.mapIndex | 0); let best = 0; try { best = parseFloat(localStorage.getItem(key)) || 0; } catch (e) {}
+        view.lapN = mineR[1]; view.lapT0 = s.race[0]; view.lapLast = lt;
+        if (lt > 1) {
+          if (!best || lt < best) { try { localStorage.setItem(key, lt.toFixed(2)); } catch (e) {} lapFlash('最快一圈！ ' + lt.toFixed(2) + ' 秒', true); }
+          else lapFlash('第 ' + mineR[1] + ' 圈 ' + lt.toFixed(2) + ' 秒（最快 ' + best.toFixed(2) + '）', false);
+        }
+      }
+      if (hud) { hud.classList.remove('hide'); const tt = Math.max(0, mineR[2] || s.race[0]); hud.textContent = (mineR[3] && mineR[4] > 1 ? '第 ' + mineR[3] + ' 名 / ' + mineR[4] + '　' : '') + '第 ' + Math.min(mineR[1] + 1, s.race[1]) + ' / ' + s.race[1] + ' 圈　' + tt.toFixed(1) + ' 秒' + (view.lapLast ? '　上圈 ' + view.lapLast.toFixed(1) : ''); }
     } else { const hud0 = document.getElementById('raceHud'); if (hud0) hud0.classList.add('hide'); }
     if (view.mode === 'td') syncTowers(s.tw);
     if (s.veh) {
