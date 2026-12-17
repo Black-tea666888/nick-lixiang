@@ -3107,7 +3107,7 @@ function frame(nowMs) {
   tickRaceCars(dt);
   if (view.mode === 'race') raceTickBoxes(dt);
   // 小遊戲與休閒大廳有自己的不透明背景，蓋住的 3D 廢墟就不用畫（省下整個畫面的 GPU，減少卡頓）
-  if (!active && document.body.classList.contains('miniBgOn')) return;
+  if (!active && (document.body.classList.contains('miniBgOn') || document.body.classList.contains('arOn'))) return;
   renderer.render(scene, camera);
 }
 

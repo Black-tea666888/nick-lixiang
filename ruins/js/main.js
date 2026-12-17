@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v469', items: ['修正卡頓：小遊戲與休閒大廳不再在背後多畫一層 3D 廢墟', '離開小遊戲後不會再跳出上一頁的勝負通知；離開交易所後不會再出現黃色通知', '新增管理員「回報收件匣」與設定裡的玩家 ID'] };
+const UPD = { v: 'v470', items: ['修正 AR 實境在手機上閃退：重複使用 3D 畫布、關閉時釋放記憶體、相機改用 720p、AR 開著時暫停後面的動態背景'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [

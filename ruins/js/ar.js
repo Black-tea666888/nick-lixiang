@@ -49,7 +49,7 @@
   }
 
   function spawn() {
-    if (mon) { scene.remove(mon.group); mon = null; }
+    if (mon) { scene.remove(mon.group); freeObj(mon.group); mon = null; }
     if (!RR.Game || !RR.Game.buildMonster) return;
     const k = Math.floor(Math.random() * KINDS.length), v = Math.floor(Math.random() * VAR_NAMES.length), rar = rollRarity();
     mon = RR.Game.buildMonster(KINDS[k], v);
@@ -216,7 +216,9 @@
     c.fillStyle = '#d9423a'; c.beginPath(); c.arc(px, pz, k * 0.4, 0, Math.PI * 2); c.fill();
     c.strokeStyle = '#d9423a'; c.lineWidth = 2; c.beginPath(); c.moveTo(px, pz); c.lineTo(px + f.x * k * 1.2, pz + f.z * k * 1.2); c.stroke();
   }
-  function clearMaze() { if (mz && scene) scene.remove(mz.root); mz = null; fwdHeld = false; if (cam) cam.position.set(0, 0, 0); }
+  // 移除並釋放一組物件的模型、材質、貼圖（避免一直累積記憶體）
+  function freeObj(o) { if (!o) return; o.traverse(function (x) { if (x.geometry) x.geometry.dispose(); const ms = x.material ? (Array.isArray(x.material) ? x.material : [x.material]) : []; ms.forEach(function (m) { if (m.map) m.map.dispose(); m.dispose(); }); }); }
+  function clearMaze() { if (mz && scene) { scene.remove(mz.root); freeObj(mz.root); } mz = null; fwdHeld = false; if (cam) cam.position.set(0, 0, 0); }
   function startCatch() { mode = 'catch'; box.classList.remove('maze'); $('arPick').classList.add('hide'); counts(); spawnT = 0; spawn(); }
 
   function frame(t) {
@@ -297,7 +299,7 @@
 
   function startCamera() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { box.classList.add('noCam'); hud('這個瀏覽器不能開相機，改用一般背景'); return; }
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }).then(function (s) {
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }).then(function (s) {
       if (!box || box.classList.contains('hide')) { s.getTracks().forEach(function (tk) { tk.stop(); }); return; }
       stream = s; video.srcObject = s; video.play().catch(function () {});
     }).catch(function () { box.classList.add('noCam'); hud('相機沒有開啟（沒有允許權限），改用一般背景'); });
@@ -331,13 +333,16 @@
     open: function (o) {
       opts = o || {}; box = $('arBox'); video = $('arVideo');
       box.classList.remove('hide', 'noCam'); $('arDex').classList.add('hide'); orient = null; dragYaw = dragPitch = 0;
+      // AR 很吃記憶體：開著時暫停大廳的動態背景與後面的 3D 場景，手機才不會因為記憶體不足閃退
+      document.body.classList.add('arOn'); if (RR.MiniBg) RR.MiniBg.hide();
       // iOS 13 起要使用者同意才能讀陀螺儀
       const DOE = window.DeviceOrientationEvent;
       if (DOE && typeof DOE.requestPermission === 'function') DOE.requestPermission().then(function (r) { if (r === 'granted') window.addEventListener('deviceorientation', onOrient); }).catch(function () {});
       else window.addEventListener('deviceorientation', onOrient);
       startCamera();
-      try { renderer = new THREE.WebGLRenderer({ canvas: $('arCanvas'), alpha: true, antialias: true }); } catch (e) { hud('這台裝置不支援 3D 畫面'); return; }
-      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setClearColor(0x000000, 0);
+      // 渲染器只建一次、之後重複使用（每次開都新建會一直累積 WebGL 記憶體）
+      if (!renderer) { try { renderer = new THREE.WebGLRenderer({ canvas: $('arCanvas'), alpha: true, antialias: true, powerPreference: 'low-power' }); } catch (e) { hud('這台裝置不支援 3D 畫面'); return; } }
+      renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1)); renderer.setClearColor(0x000000, 0);
       scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(60, 1, 0.05, 50);
       scene.add(new THREE.HemisphereLight(0xffffff, 0x404040, 1.1));
       const dl = new THREE.DirectionalLight(0xffffff, 0.9); dl.position.set(2, 4, 3); scene.add(dl);
@@ -355,8 +360,11 @@
       if (box) { box.removeEventListener('touchstart', onDown); box.removeEventListener('touchmove', onMove); box.removeEventListener('touchend', onUp); box.removeEventListener('mousedown', onDown); box.classList.add('hide'); }
       if (stream) { stream.getTracks().forEach(function (tk) { tk.stop(); }); stream = null; }
       if (video) video.srcObject = null;
-      if (renderer) { renderer.dispose(); renderer = null; }
       clearMaze(); if (box) box.classList.remove('maze');
+      // 釋放這次建的模型、材質、貼圖；渲染器留著下次用
+      freeObj(scene); if (net) { net.geometry.dispose(); }
+      if (renderer) { renderer.renderLists.dispose(); renderer.clear(); }
+      document.body.classList.remove('arOn');
       scene = null; mon = null; net = null; swipe = drag = null;
     },
     throwNet: function () { throwNet(0); },
