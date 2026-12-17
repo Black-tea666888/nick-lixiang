@@ -72,7 +72,7 @@
   function roll(s, rng) {
     if (s.win !== null || s.phase !== 'roll') return s;
     const t = clone(s);
-    t.dice = rng();
+    t.dice = rng(); t.rn = (t.rn | 0) + 1; t.ld = t.dice;   // 第幾次擲骰：畫面用來判斷要不要播翻滾動畫
     const legal = legalPlanes(t, t.dice);
     if (legal.length === 0) {
       t.msg = '沒有可以走的飛機，換下一位';

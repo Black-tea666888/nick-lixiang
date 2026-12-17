@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v489', items: ['麻將改成綠絨牌桌加木框', '牌有厚度、綠色牌背邊與陰影，選牌時金框抬起'] };
+const UPD = { v: 'v490', items: ['飛行棋骰子改成立體骰子，擲骰時會翻滾落下', '擲到沒飛機能走時也看得到點數（淡色顯示）'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -2249,7 +2249,13 @@ function flDraw() {
   }
   // 骰子：顯示這次擲出的點數
   { let dz = $('flDice'); if (!dz) { dz = mk('span', 'flDice', ''); dz.id = 'flDice'; $('flightRoll').insertAdjacentElement('afterend', dz); }
-    dz.textContent = flS.dice ? ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'][flS.dice - 1] : ''; dz.classList.toggle('hide', !flS.dice); }
+    // 立體骰子：3×3 格放點，數字一變就翻滾一下
+    const PIPS = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]], dv = flS.dice || flS.ld || 0, key = dv ? dv + ':' + (flS.rn | 0) : '';
+    if (dz.dataset.k !== key) {
+      dz.dataset.k = key; dz.textContent = '';
+      if (dv) { for (let i = 0; i < 9; i++) dz.appendChild(mk('i', PIPS[dv - 1].indexOf(i) >= 0 ? 'on' : '', '')); dz.classList.toggle('one', dv === 1); dz.classList.remove('roll'); void dz.offsetWidth; dz.classList.add('roll'); }
+    }
+    dz.classList.toggle('hide', !dv); dz.classList.toggle('old', !flS.dice); }
   const st = F.status(flS);
   $('flightRoll').disabled = !(flS.phase === 'roll' && st.k === 'play');
   matchTrack('fl', st.k === 'win', '飛行棋');
