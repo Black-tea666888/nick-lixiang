@@ -2315,3 +2315,12 @@ body.casLobbyOn #scrMenu.casualLobby { background: none; }
 #raceMini { position: absolute; left: 12px; top: 12px; width: 150px; height: 150px; z-index: 6; border-radius: 16px; background: rgba(12,18,30,.45); box-shadow: 0 2px 10px rgba(0,0,0,.4); pointer-events: none; }
 @media (max-width: 600px) { #raceMini { width: 104px; height: 104px; } }
 body.raceMiniOn #mini { visibility: hidden; }
+/* v489 麻將桌：綠絨桌面、木框、牌有厚度與陰影，牌河像真的擺在桌上 */
+#scrMj .mjHand { background: radial-gradient(ellipse at 50% 30%, #1f7a52 0%, #145c3c 55%, #0c3f29 100%); border: 0; border-radius: 18px; box-shadow: inset 0 0 0 6px #6b3f1f, inset 0 0 0 9px #3d2210, inset 0 8px 24px rgba(0,0,0,.45), 0 8px 18px rgba(0,0,0,.4); padding: 18px 14px 16px; }
+#scrMj .mjRiver { background: linear-gradient(180deg, #17603f, #0f4a30); border: 0; border-radius: 10px; box-shadow: inset 0 0 0 2px rgba(107,63,31,.9), inset 0 4px 10px rgba(0,0,0,.4); }
+#scrMj .mjRiver b { color: #d8f5e4; text-shadow: 0 1px 0 rgba(0,0,0,.5); }
+#scrMj .mjTile { background: linear-gradient(180deg, #ffffff 0%, #f7f2e2 70%, #e9e0c6 100%); border: 1.5px solid #2a2a2a; border-bottom: 7px solid #2e8a5a; box-shadow: 0 3px 0 #1d5e3c, 0 7px 10px rgba(0,0,0,.35), inset 0 1px 0 #fff; border-radius: 8px; }
+#scrMj .mjTile.sel { transform: translateY(-14px); box-shadow: 0 0 0 3px #ffd23c, 0 3px 0 #1d5e3c, 0 14px 18px rgba(0,0,0,.4); }
+#scrMj .mjTile.fresh { box-shadow: 0 0 0 2px #ffd23c, 0 3px 0 #1d5e3c, 0 7px 10px rgba(0,0,0,.35); }
+#scrMj .mjMini { background: linear-gradient(180deg, #fff, #efe7cf); border: 1px solid #2a2a2a; border-bottom: 3px solid #2e8a5a; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+@media (max-width: 600px) { #scrMj .mjTile { border-bottom-width: 5px; } }
