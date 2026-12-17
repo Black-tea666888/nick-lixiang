@@ -111,15 +111,29 @@
   // 格子 class → 特效。win 是連線的格子，重畫時會再出現，所以同一個位置 8 秒內只爆一次
   // 每條規則只在指定的小遊戲畫面生效（同一個 class 在不同遊戲意思不同，例如西洋棋的 hit 是「可以吃的格子」）
   const RULES = [
-    { scr: ['scr2048'], cls: 'mg', n: 18, size: 4.4, speed: 280, life: 0.55, useBg: true },        // 2048 合併
-    { scr: ['scrOrb'], cls: 'hit', n: 10, size: 4, speed: 230, life: 0.5, useBg: true },          // 轉珠消除
-    { scr: ['scrChess'], cls: 'cap', n: 18, size: 3.4, speed: 280, life: 0.6, color: ['#ff6b6b', '#ffe066', '#fff'] },   // 西洋棋吃子
-    { scr: ['scrChess', 'scrXq'], cls: 'mv', n: 6, size: 2.4, speed: 130, life: 0.35, g: 200, glow: false, color: ['#fff6d8', '#e8d3a0'] },   // 棋子落下的灰塵
-    { scr: ['scrFlight'], cls: 'flBoom', n: 22, size: 4, speed: 320, life: 0.7, color: ['#ff922b', '#ffe066', '#ff6b6b'] },  // 飛行棋撞機
-    { scr: ['scrRummi'], cls: 'rsNew', n: 10, size: 3, speed: 200, life: 0.5, color: ['#69db7c', '#ffe066', '#fff'] },     // 德國麻將新牌組
+    { snd: 'merge', scr: ['scr2048'], cls: 'mg', n: 18, size: 4.4, speed: 280, life: 0.55, useBg: true },        // 2048 合併
+    { snd: 'chime', scr: ['scrOrb'], cls: 'hit', n: 10, size: 4, speed: 230, life: 0.5, useBg: true },          // 轉珠消除
+    { snd: 'thud', scr: ['scrChess'], cls: 'cap', n: 18, size: 3.4, speed: 280, life: 0.6, color: ['#ff6b6b', '#ffe066', '#fff'] },   // 西洋棋吃子
+    { snd: 'tap', scr: ['scrChess', 'scrXq'], cls: 'mv', n: 6, size: 2.4, speed: 130, life: 0.35, g: 200, glow: false, color: ['#fff6d8', '#e8d3a0'] },   // 棋子落下的灰塵
+    { snd: 'boom', scr: ['scrFlight'], cls: 'flBoom', n: 22, size: 4, speed: 320, life: 0.7, color: ['#ff922b', '#ffe066', '#ff6b6b'] },  // 飛行棋撞機
+    { snd: 'chime', scr: ['scrRummi'], cls: 'rsNew', n: 10, size: 3, speed: 200, life: 0.5, color: ['#69db7c', '#ffe066', '#fff'] },     // 德國麻將新牌組
     { scr: ['scrGomoku', 'scrC4'], cls: 'win', n: 8, size: 3, speed: 170, life: 0.7, color: ['#ffe066', '#fff'], hold: 8000 },   // 連線（重畫時會再出現，8 秒內同一格只爆一次）
-    { scr: ['scrGomoku', 'scrC4'], cls: 'drop', n: 5, size: 2.4, speed: 120, life: 0.35, g: 200, color: ['#ffffff', '#ffe9a8'] }   // 落子
+    { snd: 'tock', scr: ['scrGomoku', 'scrC4'], cls: 'drop', n: 5, size: 2.4, speed: 120, life: 0.35, g: 200, color: ['#ffffff', '#ffe9a8'] }   // 落子
   ];
+  // 動作音效：同一個時間點只響一次（一次合併好幾格時不會疊成一團）
+  let sndT = 0;
+  function sound(kind, el) {
+    const S = RR.Sfx; if (!S || !S.tone) return;
+    const now = performance.now(); if (now - sndT < 60) return; sndT = now;
+    try {
+      if (kind === 'tock') { S.tone(520, 0.05, 'triangle', 0.12, 380); S.noise(0.03, 0.05); }
+      else if (kind === 'tap') { S.tone(340, 0.06, 'triangle', 0.1, 260); }
+      else if (kind === 'thud') { S.tone(160, 0.14, 'sine', 0.16, 90); S.noise(0.06, 0.08); }
+      else if (kind === 'boom') { S.noise(0.25, 0.14); S.tone(110, 0.3, 'sawtooth', 0.08, 50); }
+      else if (kind === 'chime') { S.tone(880, 0.08, 'triangle', 0.08, 1320); }
+      else if (kind === 'merge') { const v = parseInt(el && el.textContent, 10) || 4, f = 330 * Math.pow(1.12, Math.log2(v)); S.tone(f, 0.09, 'triangle', 0.09, f * 1.5); }
+    } catch (e) { /* 沒有聲音也沒關係 */ }
+  }
   const SEL = RULES.map(function (R) { return '.' + R.cls; }).join(',');
   const seen = new Map();
   function bgOf(el) {
@@ -136,6 +150,7 @@
       seen.set(key, now);
       if (seen.size > 400) seen.clear();
       if (R.confetti) { FX.confetti(); return; }
+      if (R.snd) sound(R.snd, el);
       FX.burst(r.left + r.width / 2, r.top + r.height / 2, { n: R.n, size: R.size, speed: R.speed, life: R.life, g: R.g, glow: R.glow, color: (R.useBg && bgOf(el)) || R.color });
       return;
     }
