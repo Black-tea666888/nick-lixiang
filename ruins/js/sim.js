@@ -320,7 +320,7 @@ const UPG = {
 const UPG_MODES = { coop: 1, hunt: 1, td: 1 };   // 有怪物的模式才有強化
 const MON_SH = 40;
 // 怪物血量／護盾（依強化調整）
-function monStats(up) { const lv = (up || {}).hpdown || 0, na = (up || {}).noarmor || 0; return { hp: Math.round(100 * Math.max(0.4, 1 - 0.15 * lv)), sh: na ? 0 : MON_SH }; }   // 怪物護盾：傷害先扣護盾再扣血；5 秒沒被打就每秒回 10 點
+function monStats(up, day) { const lv = (up || {}).hpdown || 0, na = (up || {}).noarmor || 0, dd = Math.max(0, (day | 0) - 1); return { hp: Math.round(100 * Math.max(0.4, 1 - 0.15 * lv) * (1 + 0.15 * dd)), sh: na ? 0 : MON_SH + 8 * dd }; }   // 隨天數變強：每多一天血量 +15%、護盾 +8   // 怪物護盾：傷害先扣護盾再扣血；5 秒沒被打就每秒回 10 點
 function monHit(m, dmg) { m.shT = 0; const a = Math.min(m.sh || 0, dmg); m.sh = (m.sh || 0) - a; m.hp -= dmg - a; }
 // 賽車場地接在廢墟地圖後面（索引 RUIN_N 起）；其他模式只用廢墟地圖
 const RUIN_N = MAPS.length;
@@ -594,7 +594,7 @@ Sim.prototype.startDay = function (day) {
   for (let i = 0; i < mc; i++) {
     const mcell = MONSTER_CELLS[i] || floorCells[Math.floor(this.rng() * floorCells.length)];   // 地圖的怪物點不夠時，隨機放在地板上
     const p = center(mcell[0], mcell[1]);
-    this.monsters.push({ statue: day >= 4 && i % 2 === 1, x: p[0], z: p[1], rot: 0, state: 'wander', path: null, goal: null, lost: 0, repath: 0, cool: 0, target: null, hp: monStats(this.upg).hp, maxHp: monStats(this.upg).hp, sh: monStats(this.upg).sh, shMax: monStats(this.upg).sh, shT: 0, dead: 0 });
+    this.monsters.push({ statue: day >= 4 && i % 2 === 1, x: p[0], z: p[1], rot: 0, state: 'wander', path: null, goal: null, lost: 0, repath: 0, cool: 0, target: null, hp: monStats(this.upg, day).hp, maxHp: monStats(this.upg, day).hp, sh: monStats(this.upg, day).sh, shMax: monStats(this.upg, day).sh, shT: 0, dead: 0 });
   }
   if (hunt || br || this.mode === 'race') this.trophy = null;
   if (this.mode === 'race') this.boardPos = null;   // 賽道上不放圈圈叉叉桌（會擋路）
