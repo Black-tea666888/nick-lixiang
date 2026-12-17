@@ -2367,3 +2367,6 @@ body.bigText .mcard, body.bigText .btn { outline: 2px solid rgba(255,255,255,.35
 .statTbl span:nth-child(5n+1) { font-weight: 800; }
 .statSum, .statNone { margin: 14px 0; color: #cdd6e4; }
 .statBox .btn { width: 100%; }
+#raceUse.rolling { animation: itemRoll .16s linear infinite; box-shadow: 0 0 0 3px #ffd23c, 0 0 18px rgba(255,210,60,.8); }
+@keyframes itemRoll { 50% { transform: scale(1.08); filter: brightness(1.35); } }
+@media (prefers-reduced-motion: reduce) { #raceUse.rolling { animation: none; } }
