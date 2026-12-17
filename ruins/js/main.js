@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v487', items: ['賽車左上角改成賽道小地圖：自己金點、對手紅白點', '小地圖標出道具箱（黃）與陷阱（紅叉）、加速墊（藍叉）'] };
+const UPD = { v: 'v488', items: ['小遊戲戰績加上連勝與最長連勝', '連勝 2 場以上，結束通知會顯示「🔥 N 連勝」，破紀錄另外標示'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3834,22 +3834,26 @@ function matchTrack(g, over, name) {
 }
 /* 各小遊戲戰績（本機）：勝／負／平，顯示在遊戲標題旁 */
 function recScr() { return { xq: 'scrXq', gm: 'scrGomoku', c4: 'scrC4', chess: 'scrChess', fl: 'scrFlight', rm: 'scrRummi', orb: 'scrOrb', g2048: 'scr2048', mj: 'scrMj', kg: 'scrKangle', pc: 'scrPachi', bj: 'scrBj', plat: 'scrPlat', marble: 'scrMarble' }; }   // 用函式宣告（會提升），show() 很早就會用到
-function recGet(g) { try { const o = JSON.parse(ls('rr_rec_' + g) || '{}'); return { w: o.w | 0, l: o.l | 0, d: o.d | 0 }; } catch (e) { return { w: 0, l: 0, d: 0 }; } }
+function recGet(g) { try { const o = JSON.parse(ls('rr_rec_' + g) || '{}'); return { w: o.w | 0, l: o.l | 0, d: o.d | 0, st: o.st | 0, bst: o.bst | 0 }; } catch (e) { return { w: 0, l: 0, d: 0, st: 0, bst: 0 }; } }
 function recAdd(g, res) {
   if (!recScr()[g] || (res !== 'win' && res !== 'lose' && res !== 'draw')) return;
   const r = recGet(g); if (res === 'win') r.w++; else if (res === 'lose') r.l++; else r.d++;
+  // 連勝：贏就 +1，輸或平手歸零；順便記最長連勝
+  r.st = res === 'win' ? (r.st | 0) + 1 : 0; r.bst = Math.max(r.bst | 0, r.st);
   lsSet('rr_rec_' + g, JSON.stringify(r)); recBadge(g);
 }
 function recBadge(g) {
   const scr = $(recScr()[g]); if (!scr) return; const t = scr.querySelector('.dwTitle'); if (!t) return;
   let b = t.querySelector('.recBadge'); if (!b) { b = mk('small', 'recBadge', ''); t.appendChild(b); }
   const r = recGet(g), n = r.w + r.l + r.d;
-  b.textContent = n ? r.w + '勝 ' + r.l + '負' + (r.d ? ' ' + r.d + '平' : '') + '　勝率 ' + Math.round(r.w / n * 100) + '%' : '';
+  b.textContent = n ? r.w + '勝 ' + r.l + '負' + (r.d ? ' ' + r.d + '平' : '') + '　勝率 ' + Math.round(r.w / n * 100) + '%' + (r.st > 1 ? '　🔥' + r.st + ' 連勝' : '') + (r.bst > 1 ? '　最長 ' + r.bst : '') : '';
 }
 function matchEnd(g, res, sub, title) {
   const m = MT[g] || (MT[g] = { ended: false });
   if (m.ended) return; m.ended = true;
   recAdd(g, res);
+  const st = recScr()[g] ? recGet(g).st | 0 : 0;
+  if (res === 'win' && st > 1) sub = (sub ? sub + '　' : '') + '🔥 ' + st + ' 連勝！' + (st === recGet(g).bst && st > 2 ? '（新紀錄）' : '');
   matchBanner(res, title || MATCH_TITLE[res], sub);
 }
 // 我是哪一方：線上對戰看房主／加入者，開電腦對手時是電腦的另一方；同機兩人輪流時回傳 null
