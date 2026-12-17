@@ -2245,3 +2245,22 @@ body.casLobbyOn #scrMenu.casualLobby { background: none; }
 .raceStatRow em { font-style: normal; width: 2.2em; flex: none; }
 .raceMeter { flex: 1; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--ink) calc(var(--v) * 20%), rgba(0,0,0,.15) 0); }
 .raceCarTip { min-height: 1.2em; }
+/* ===== 模式卡片：拿掉左邊的色條；選到時卡片上方播放玩法小動畫 ===== */
+.mcard::before, .hubCard::before { display: none !important; }
+.mcard { overflow: hidden; }
+.mcard .mprev { position: absolute; top: 0; bottom: 0; right: 0; width: 42%; height: 100%; display: block; pointer-events: none; border-left: 2px solid var(--ink); }
+.mcard.on:has(.mprev) svg { display: none; }
+.mcard.on:has(.mprev) { padding-right: calc(42% + 10px); }
+.casPrev:has(.mprevBig) { padding: 0; overflow: hidden; }
+.casPrev .mprevBig { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.casPrev:has(.mprevBig) b { position: relative; z-index: 1; align-self: flex-end; margin: auto 12px 8px auto; padding: 2px 12px; font-size: 18px; background: rgba(10,14,24,.6); border-radius: 10px; color: #fff; }
+/* ===== 所有介面按鍵改圓角（棋子、麻將牌、棋盤格等遊戲物件不動） ===== */
+.btn, .tile, .hubCard, .hubTeamTab, .itBtn, .lbCoin, .lbHubB, .lvBtn, .lvsGet, .lvsHelp, .mItem, .mapChip, .miniHome, .startBtn, .ccAsk, .dwGo,
+.resetBtn, .mailFab, .keyRow, .kickBtn, .netFoldBtn, .spCard, .upgCard, .raceTrk, .raceCar, .hrChip, .casArrow, .clanCard, .moreMenu, .fsel, .fselItem, .optRow .btn { border-radius: 14px; }
+.icon, .itX, .link { border-radius: 12px; }
+#hudBtns button, .platPad button, .sortBins button, .bjBar .btn, .rmSortRow .btn, #mkItem, #mkPrice { border-radius: 14px; }
+.mcard { border-radius: 16px; }
+/* 主玩法大廳的卡片比較窄：預覽放在卡片上半部，文字在下面 */
+.modeStrip:not(.casPaged) .mcard .mprev { left: 0; width: 100%; height: 54%; bottom: auto; border-left: 0; border-bottom: 2px solid var(--ink); }
+.modeStrip:not(.casPaged) .mcard.on:has(.mprev) { padding-right: 10px; justify-content: flex-end; }
+.modeStrip:not(.casPaged) .mcard.on:has(.mprev) span { display: none; }
