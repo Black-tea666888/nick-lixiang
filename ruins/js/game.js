@@ -563,7 +563,7 @@ function raceTickBoxes(dt) {
   raceBoxes.forEach(function (b) {
     if (!b.on) { b.t -= dt; if (b.t <= 0) { b.on = true; b.m.visible = true; } return; }
     b.m.rotation.y += dt * 1.8; b.m.position.y = 0.95 + Math.sin(raceHazT * 3 + b.x) * 0.12;
-    if (me.alive && Math.hypot(me.x - b.x, me.z - b.z) < 1.6 && me.y < groundAt(me.x, me.z) + 1.6) { b.on = false; b.t = 3; b.m.visible = false; me.items = me.items || []; if (me.items.length >= 2) { Sfx.tone(400, 0.05, 'square', 0.03); return; } const it = Math.random() < 0.6 ? 'boost' : 'shield'; me.items.push(it); me.item = me.items[0]; toast('拿到道具：' + RACE_ITEM[it] + '（按 E 或道具鈕，最多 2 個）'); Sfx.tone(520, 0.08, 'square', 0.05, 880); }
+    if (me.alive && Math.hypot(me.x - b.x, me.z - b.z) < 1.6 && me.y < groundAt(me.x, me.z) + 1.6) { b.on = false; b.t = 3; b.m.visible = false; me.items = me.items || []; if (me.items.length >= 2) { Sfx.tone(400, 0.05, 'square', 0.03); return; } const it = Math.random() < 0.6 ? 'boost' : 'shield'; me.items.push(it); me.item = me.items[0]; view.itemRoll = 0.7; view.itemRollTk = 0; toast('拿到道具：' + RACE_ITEM[it] + '（按 E 或道具鈕，最多 2 個）'); Sfx.tone(520, 0.08, 'square', 0.05, 880); }
   });
 }
 document.getElementById('raceUse') && document.getElementById('raceUse').addEventListener('click', function () { if (view.mode === 'race') raceUseItem(); });
@@ -604,7 +604,12 @@ function tickRaceCars(dt) {
   }
   if (!on) { const ow = document.getElementById('raceOff'); if (ow) ow.classList.add('hide'); }
   const ub = document.getElementById('raceUse');
-  if (ub) { ub.classList.toggle('hide', !(view.mode === 'race' && me.alive)); ub.textContent = me.item ? RACE_ITEM[me.item] + ((me.items || []).length > 1 ? '＋' + RACE_ITEM[me.items[1]] : '') + '（E）' : (me.shieldT > 0 ? '護盾中' : '無道具'); ub.disabled = !me.item; }
+  // 拿到道具時道具鈕先轉 0.7 秒（像轉盤一樣快速換圖示），再停在拿到的道具
+  const ICON = { boost: '⚡', shield: '🛡' }, rolling = (view.itemRoll || 0) > 0;
+  if (rolling) { view.itemRoll -= dt || 0.016; view.itemRollTk -= dt || 0.016; if (view.itemRollTk <= 0) { view.itemRollTk = 0.08; view.itemRollI = (view.itemRollI | 0) + 1; Sfx.tone(700 + (view.itemRollI % 2) * 200, 0.03, 'square', 0.02); } if (view.itemRoll <= 0) Sfx.tone(660, 0.12, 'triangle', 0.06, 1320); }
+  if (ub) ub.classList.toggle('rolling', rolling);
+  if (ub && rolling) { const k = Object.keys(RACE_ITEM)[(view.itemRollI | 0) % 2]; ub.textContent = ICON[k] + ' ' + RACE_ITEM[k]; ub.classList.remove('hide'); }
+  else if (ub) { ub.classList.toggle('hide', !(view.mode === 'race' && me.alive)); ub.textContent = (me.item ? ICON[me.item] + ' ' : '') + (me.item ? RACE_ITEM[me.item] + ((me.items || []).length > 1 ? '＋' + RACE_ITEM[me.items[1]] : '') + '（E）' : (me.shieldT > 0 ? '護盾中' : '無道具')); ub.disabled = !me.item; }
   if (keys.KeyE && !raceUseQ) { if (view.mode === 'race') raceUseItem(); }
   raceUseQ = !!keys.KeyE;
   if (view.mode === 'race' && me.ckX == null) { me.ckX = me.x; me.ckZ = me.z; me.ckYaw = me.yaw; }   // 復位點：這局開始的位置
