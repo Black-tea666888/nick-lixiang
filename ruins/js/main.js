@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v465', items: ['每個小遊戲都有自己的主題背景（大理石殿堂、水墨山水、枯山水、霓虹街機、藍天、咖啡桌、麻將館、賭場、寶石洞窟、星空…），每局換一版'] };
+const UPD = { v: 'v466', items: ['方塊合併改成固定盤面（可選 4×4／5×5／6×6），格子大小一致不再忽大忽小', '所有按鍵改成圓角、滑過浮起、按下回彈並有漣漪'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1517,7 +1517,7 @@ function g2Draw(fx) {
   s.board.forEach(function (row, r) { row.forEach(function (v, c_) {
     const c = document.createElement('div');
     c.className = 'g2Cell' + (v ? ' v' + Math.min(v, 2048) : '') + (String(v).length >= 4 ? ' big' : '')
-      + (fx && fx.m[r][c_] ? ' mg' : '') + (fx && fx.s[r][c_] ? ' sp' : '');
+      + (fx && fx.m[r][c_] ? ' mg' : '') + (fx && fx.s[r][c_] ? ' g2sp' : '');
     c.textContent = v ? String(v) : '';
     bd.appendChild(c);
   }); });
@@ -1528,7 +1528,7 @@ function g2Draw(fx) {
   if (s.over) matchEnd('g2048', 'end', '分數 ' + s.score + '　最大 ' + G.maxTile(s.board), '遊戲結束');
   if (s.over && !s.saved) { s.saved = true; G.saveRecord(s); g2Draw(); }
   if (duel.on && duel.g === 'g2048') duelSendProg();
-  g2UndoBtn();
+  g2UndoBtn(); g2SizeBtns();
 }
 /* 復原：每局最多 3 次，只能退回上一步（雙人對戰時不能用） */
 let g2Prev = null, g2UndoLeft = 3;
@@ -1683,8 +1683,12 @@ function duelJoin(g) {
     Net.send({ t: 'hi' }); duelNote('已加入，等待房主開局。');
   });
 }
-function g2Open() { show('scr2048'); if (!g2S) g2S = RR.G2048.start(); g2Draw(); }
-function g2New() { matchReset('g2048'); if (duel.on && duel.g === 'g2048') return duelNew('g2048'); g2S = RR.G2048.start(); g2Prev = null; g2UndoLeft = 3; g2Draw(); }
+// 盤面大小：玩家選 4／5／6，記在本機；雙人對戰固定 4×4，兩邊才公平
+function g2Size() { const n = parseInt(lsGet2048(), 10); return RR.G2048.SIZES.indexOf(n) >= 0 ? n : 4; }
+function lsGet2048() { try { return localStorage.getItem('rr_2048_n') || '4'; } catch (e) { return '4'; } }
+function g2SizeBtns() { const n = g2S ? g2S.board.length : g2Size(), duelOn = duel.on && duel.g === 'g2048'; document.querySelectorAll('#g2Size button').forEach(function (b) { b.classList.toggle('on', +b.dataset.n === n); b.disabled = duelOn; }); }
+function g2Open() { show('scr2048'); if (!g2S || g2S.board.length !== g2S.board[0].length) g2S = RR.G2048.start(null, g2Size()); g2Draw(); }
+function g2New() { matchReset('g2048'); if (duel.on && duel.g === 'g2048') return duelNew('g2048'); g2S = RR.G2048.start(null, g2Size()); g2Prev = null; g2UndoLeft = 3; g2Draw(); }
 document.addEventListener('keydown', function (e) {
   const sc = $('scr2048');
   if (!sc || sc.classList.contains('hide')) return;
@@ -4223,6 +4227,7 @@ function bind() {
   $('g2048DuelHost').addEventListener('click', function () { duelHostCreate('g2048'); });
   $('g2048DuelJoin').addEventListener('click', function () { duelJoin('g2048'); });
   $('g2048New').addEventListener('click', g2New);
+  document.querySelectorAll('#g2Size button').forEach(function (b) { b.addEventListener('click', function () { if (duel.on && duel.g === 'g2048') return; try { localStorage.setItem('rr_2048_n', b.dataset.n); } catch (e) {} if (!g2S || g2S.board.length !== +b.dataset.n) { matchReset('g2048'); g2S = RR.G2048.start(null, +b.dataset.n); g2Prev = null; g2UndoLeft = 3; g2Draw(); } }); });
   $('g2048Undo').addEventListener('click', g2Undo);
   $('c4Btn').addEventListener('click', c4Open);
   $('flightBtn').addEventListener('click', flOpen);

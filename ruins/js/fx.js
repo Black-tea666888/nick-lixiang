@@ -161,4 +161,17 @@
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
+
+  /* ---------- 全站按鍵按下漣漪 ---------- */
+  document.addEventListener('pointerdown', function (e) {
+    if (reduce || e.button > 0) return;
+    const b = e.target.closest && e.target.closest('.btn, .icon, .mcard, .tile');
+    if (!b || b.disabled) return;
+    const r = b.getBoundingClientRect(); if (!r.width) return;
+    const box = document.createElement('div'), dot = document.createElement('i'), d = Math.hypot(r.width, r.height) * 2;
+    box.className = 'pressFx'; box.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;border-radius:' + getComputedStyle(b).borderRadius;
+    dot.style.cssText = 'left:' + (e.clientX - r.left) + 'px;top:' + (e.clientY - r.top) + 'px;width:' + d + 'px;height:' + d + 'px';
+    box.appendChild(dot); document.body.appendChild(box);
+    setTimeout(function () { box.remove(); }, 550);
+  }, { passive: true, capture: true });
 })();
