@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v499', items: ['跳關記錄最快過關時間，破紀錄會顯示「新紀錄！」', '修正：今日挑戰輪到跳關時，過關也會算完成'] };
+const UPD = { v: 'v500', items: ['🎉 第 500 版！進遊戲會跳一次慶祝畫面和彩帶', '整理最近 15 版的重點更新'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3025,7 +3025,19 @@ function showMenu() {
 const MAIL_MAX = 30;
 function mailList() { try { return JSON.parse(ls('rr_mail') || '[]'); } catch (e) { return []; } }
 function mailSave(l) { lsSet('rr_mail', JSON.stringify(l.slice(0, MAIL_MAX))); }   // 新的在前面，超過 30 封就從最舊的截掉
+/* 第 500 版：只彈一次的慶祝畫面（重用更新視窗）＋彩帶 */
+function v500Show() {
+  if (UPD.v !== 'v500' || ls('rr_v500_seen') === '1') return;
+  lsSet('rr_v500_seen', '1');
+  { const h = $('updVer').parentNode, sp = $('updVer'); h.textContent = '🎉 第 500 版！'; sp.textContent = ''; h.appendChild(sp); }   // 保留 #updVer 元素，只換標題字
+  const ul = $('updList'); ul.textContent = '';
+  ['謝謝一路陪廢墟回收隊走到第 500 版！', '最近 15 版：賽車每圈計時、小地圖、道具轉盤與獎牌', '小遊戲：連勝紀錄、今日挑戰、我的戰績總表', '麻將綠絨牌桌、飛行棋立體骰子、轉珠進度條、方塊合併最高分', '設定新增清晰模式（大字、高對比）'].forEach(function (t) { ul.appendChild(mk('li', '', t)); });
+  $('updNote').classList.remove('hide'); $('updNote').classList.add('v500');
+  if (RR.FX && RR.FX.confetti) { RR.FX.confetti(); setTimeout(function () { RR.FX.confetti(); }, 700); }
+  if (RR.Sfx) RR.Sfx.tone(784, 0.15, 'triangle', 0.08, 1568);
+}
 function mailAddUpd() {
+  setTimeout(v500Show, 600);
   if (ls('rr_mail_upd') === UPD.v) return;
   mailSave([{ id: 'upd' + UPD.v, t: Date.now(), title: '更新了 ' + UPD.v, body: UPD.items.slice(), read: false }].concat(mailList()));
   lsSet('rr_mail_upd', UPD.v);
