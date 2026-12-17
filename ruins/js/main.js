@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v478', items: ['彈珠台機台升級：金屬外框跑馬燈、霓虹招牌、彩虹光暈、大獎袋閃爍'] };
+const UPD = { v: 'v479', items: ['每個小遊戲都會記錄你的戰績（勝／負／平與勝率），顯示在遊戲標題旁'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -57,6 +57,7 @@ document.addEventListener('DOMContentLoaded', function () { fancyAll(); }); fanc
 function lsSet(k, v) { const same = ls(k) === String(v); try { localStorage.setItem(k, v); } catch (e) {} if (!same && RR.Cloud) RR.Cloud.localChanged(k); }
 let showMapName = function () {};
 function show(id) { if (RR.MiniBg) RR.MiniBg.screen(id);
+  { const rg = Object.keys(recScr()).find(function (k) { return recScr()[k] === id; }); if (rg) setTimeout(function () { recBadge(rg); }, 0); }
   { const cf = $('clearFx'); if (cf && !cf.classList.contains('hide') && !show.keepFx) { cf.classList.add('hide'); clearTimeout(matchBanner.t); } const dc = $('dailyCard'); if (dc && id !== 'scrHub' && id !== 'scrMenu') dc.classList.remove('show'); }   // 換頁時收掉上一頁的通知
   const tgt = $(id), wasHid = tgt && tgt.classList.contains('hide'); SCREENS.forEach(function (s) { $(s).classList.toggle('hide', s !== id); }); if (wasHid) scrAnim(tgt); $('mailBtn').classList.toggle('hide', id !== 'scrHub'); $('hardReset').classList.toggle('hide', id !== 'scrLogin' && id !== 'scrHub'); bannerHide(); const rh = document.getElementById('raceHud'); if (rh) rh.classList.add('hide'); if (id === 'scrHub') { hubCounts(); hubMe(); hubMeWatch(); hubRecentDraw(); } }
 /** 回到大廳：先離開所有休閒模式的在玩紀錄，再更新卡片上的人數 */
@@ -1314,6 +1315,7 @@ function marbleRun() {
     clearInterval(marbleTimer);
     if (dueling) { marbleMine = { score: r.gears, done: true, win: !!r.win, time: r.round }; duelSendProg(); return; }
     RR.Marble.stop(); show('scrHub');
+    recAdd('marble', r.win ? 'win' : 'lose');
     matchBanner(r.win ? 'win' : 'lose', r.win ? '撐住了！' : '被怪物吞了', '齒輪 ' + r.gears + '（第 ' + r.round + ' 回合）', true);
     mtoast(r.win ? '撐住了！齒輪 ' + r.gears : '被怪物吞了，齒輪 ' + r.gears + '（第 ' + r.round + ' 回合）', r.win ? 'good' : '');
   }, dueling ? duel.seed : null);
@@ -1337,6 +1339,7 @@ function platRun() {
       duelSendProg(); return;
     }
     RR.Plat.stop(); show('scrHub');
+    recAdd('plat', r.win ? 'win' : 'lose');
     if (r.win) matchBanner('win', '過關！', '齒輪 ' + r.gears + '/12，用時 ' + r.time.toFixed(1) + ' 秒', true);
     else matchBanner('lose', '遊戲結束', '齒輪 ' + r.gears + '/12', true);
     mtoast(r.win ? '過關！齒輪 ' + r.gears + '/12，用時 ' + r.time.toFixed(1) + ' 秒' : '遊戲結束，齒輪 ' + r.gears + '/12', r.win ? 'good' : '');
@@ -1602,6 +1605,7 @@ function bjDraw() {
   if (playing && !bjMT.play) matchBanner('start', '對局開始', '21 點');
   if (nDone > bjMT.n) {
     const bj21 = s.player.length === 2 && B.value(s.player) === 21;
+    recAdd('bj', s.msg.indexOf('你贏') >= 0 ? 'win' : s.msg === '平手' ? 'draw' : 'lose');
     matchBanner(s.msg.indexOf('你贏') >= 0 ? 'win' : s.msg === '平手' ? 'draw' : 'lose', s.msg.indexOf('你贏') >= 0 ? (bj21 ? '黑傑克！' : '你贏了！') : s.msg === '平手' ? '平手' : '你輸了', '你 ' + B.value(s.player) + ' 點　莊家 ' + B.value(s.dealer) + ' 點');
   }
   bjMT.n = nDone; bjMT.play = playing;
@@ -3794,9 +3798,24 @@ function matchTrack(g, over, name) {
   if (!m) { MT[g] = { ended: !!over }; if (!over) matchBanner('start', '對局開始', name); return; }
   if (m.ended && !over) { m.ended = false; matchBanner('start', '對局開始', name); }
 }
+/* 各小遊戲戰績（本機）：勝／負／平，顯示在遊戲標題旁 */
+function recScr() { return { xq: 'scrXq', gm: 'scrGomoku', c4: 'scrC4', chess: 'scrChess', fl: 'scrFlight', rm: 'scrRummi', orb: 'scrOrb', g2048: 'scr2048', mj: 'scrMj', kg: 'scrKangle', pc: 'scrPachi', bj: 'scrBj', plat: 'scrPlat', marble: 'scrMarble' }; }   // 用函式宣告（會提升），show() 很早就會用到
+function recGet(g) { try { const o = JSON.parse(ls('rr_rec_' + g) || '{}'); return { w: o.w | 0, l: o.l | 0, d: o.d | 0 }; } catch (e) { return { w: 0, l: 0, d: 0 }; } }
+function recAdd(g, res) {
+  if (!recScr()[g] || (res !== 'win' && res !== 'lose' && res !== 'draw')) return;
+  const r = recGet(g); if (res === 'win') r.w++; else if (res === 'lose') r.l++; else r.d++;
+  lsSet('rr_rec_' + g, JSON.stringify(r)); recBadge(g);
+}
+function recBadge(g) {
+  const scr = $(recScr()[g]); if (!scr) return; const t = scr.querySelector('.dwTitle'); if (!t) return;
+  let b = t.querySelector('.recBadge'); if (!b) { b = mk('small', 'recBadge', ''); t.appendChild(b); }
+  const r = recGet(g), n = r.w + r.l + r.d;
+  b.textContent = n ? r.w + '勝 ' + r.l + '負' + (r.d ? ' ' + r.d + '平' : '') + '　勝率 ' + Math.round(r.w / n * 100) + '%' : '';
+}
 function matchEnd(g, res, sub, title) {
   const m = MT[g] || (MT[g] = { ended: false });
   if (m.ended) return; m.ended = true;
+  recAdd(g, res);
   matchBanner(res, title || MATCH_TITLE[res], sub);
 }
 // 我是哪一方：線上對戰看房主／加入者，開電腦對手時是電腦的另一方；同機兩人輪流時回傳 null

@@ -2276,3 +2276,5 @@ body.casLobbyOn #scrMenu.casualLobby { background: none; }
   #scrPlat .platPad button { min-height: 88px; font-size: 30px; border-radius: 18px; }
   #scrPlat .ccEmpty { display: block; padding: 10px 12px; background: rgba(15,22,40,.6); border-radius: 12px; line-height: 1.6; }
 }
+.recBadge { display: inline-block; margin-left: 8px; padding: 1px 8px; font-size: 12px; font-weight: 800; color: #1d2b4a; background: rgba(255,224,102,.9); border-radius: 10px; vertical-align: middle; text-shadow: none; }
+.recBadge:empty { display: none; }
