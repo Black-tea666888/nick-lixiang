@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v494', items: ['休閒大廳新增「今日挑戰」：每天輪一個小遊戲，贏 1 場就完成', '點挑戰按鈕直接跳到那個遊戲，完成時結束通知會顯示🎯'] };
+const UPD = { v: 'v495', items: ['賽車結算顯示獎牌（🥇🥈🥉）', '結算加上這場比賽最快的一圈'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -4245,7 +4245,8 @@ function showResult(e) {
     const duelRace = !solo && !!(e.rr && e.rr.id), rw = duelRace ? e.rr.id === S.myId : !!e.win;
     $('resTitle').textContent = rw ? '完賽！' : duelRace ? '對手先到終點' : '比賽失敗';
     let rtxt = rw && e.rr ? '用時 ' + e.rr.time.toFixed(1) + ' 秒（' + e.rr.laps + ' 圈）。' : duelRace ? e.rr.name + ' 先完賽了。' : '中途被淘汰。';
-    if (rw && e.rr && e.rr.n > 1) rtxt = '第 ' + e.rr.rank + ' 名（共 ' + e.rr.n + ' 台）・' + rtxt;
+    if (rw && e.rr && e.rr.n > 1) rtxt = (['🥇 ', '🥈 ', '🥉 '][e.rr.rank - 1] || '') + '第 ' + e.rr.rank + ' 名（共 ' + e.rr.n + ' 台）・' + rtxt;
+    if (rw && RR.raceLapBest > 1) rtxt += '最快一圈 ' + RR.raceLapBest.toFixed(2) + ' 秒。';
     // 每條賽道記住個人最佳時間（存在這台裝置上）
     if (rw && e.rr && e.rr.map != null) {
       const key = 'rr_raceBest_' + e.rr.map, old = parseFloat(ls(key));
