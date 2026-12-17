@@ -2346,3 +2346,10 @@ body.raceMiniOn #mini { visibility: hidden; }
 .dwTitle { line-height: 1.15; }
 .dwTitle small { display: block; margin: 2px 0 0; font-size: 11px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; text-shadow: none; }
 @media (max-width: 420px) { .dwTitle { font-size: 19px; } }
+/* v493 清晰模式：字放大約 15%、說明文字不再淡灰、按鈕字加粗並加深描邊 */
+body.bigText { font-size: 115%; }
+body.bigText p, body.bigText .note, body.bigText .chessStatus, body.bigText .field, body.bigText .hint { font-size: 1.12em; color: #fff; opacity: 1; text-shadow: 0 1px 2px rgba(0,0,0,.85); }
+body.bigText .btn, body.bigText button { font-weight: 900; }
+body.bigText .dwTitle { font-size: 24px; }
+body.bigText .dwTitle small { font-size: 13px; opacity: 1; }
+body.bigText .mcard, body.bigText .btn { outline: 2px solid rgba(255,255,255,.35); outline-offset: -2px; }

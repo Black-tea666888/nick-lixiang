@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v492', items: ['小遊戲標題不再被截成「…」', '同機、規則等附註改到標題下方小字'] };
+const UPD = { v: 'v493', items: ['設定新增「清晰模式」：字放大、說明文字改白色加陰影', '按鈕字加粗並加外框，看得更清楚'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -4905,6 +4905,10 @@ function bind() {
   $('setBtn').addEventListener('input', function () { lsSet('rr_btn', $('setBtn').value); Game.setBtnScale($('setBtn').value); });
   $('btnEditOpen').addEventListener('click', function () { $('scrHelp').classList.add('hide'); Game.editButtons(); });
   $('setSens').value = sens; $('setSfx').value = sfx; $('setVoice').value = vv; $('setMusic').value = ls('rr_music') || '0.6';
+  // 清晰模式：放大字級、加粗、提高對比；用 body class 讓 CSS 一次處理全部畫面
+  document.body.classList.toggle('bigText', ls('rr_big') === '1');
+  $('setBig').checked = ls('rr_big') === '1';
+  $('setBig').addEventListener('change', function () { const on = $('setBig').checked; lsSet('rr_big', on ? '1' : '0'); document.body.classList.toggle('bigText', on); mtoast(on ? '已開清晰模式' : '已關清晰模式', 'info'); });
   $('setLite').checked = ls('rr_lite') === '1';
   $('setLite').addEventListener('change', function () { lsSet('rr_lite', $('setLite').checked ? '1' : '0'); mtoast($('setLite').checked ? '已開省電模式' : '已關省電模式', 'info'); if (RR.MiniBg && !$('scrMenu').classList.contains('hide')) RR.MiniBg.screen('scrMenu'); });
   $('setBgm').value = ls('rr_bgm') || 'classic'; RR.Music.setStyle($('setBgm').value);
