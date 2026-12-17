@@ -89,7 +89,10 @@
   }
 
   // 電腦出牌：留對子、刻子與相鄰牌，優先丟孤立的字牌與邊張
-  function aiChoose(hand) {
+  // lv：0 簡單（常亂丟）、1 普通（偶爾失誤）、2 困難（每次都挑最好的）
+  function aiChoose(hand, lv) {
+    if (lv == null) lv = 1;
+    if (Math.random() < [0.45, 0.1, 0][lv]) return Math.floor(Math.random() * hand.length);
     const c = countsOf(hand);
     let best = 0, bestScore = Infinity;
     for (let i = 0; i < hand.length; i++) {

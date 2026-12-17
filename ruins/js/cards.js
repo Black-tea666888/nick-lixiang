@@ -111,7 +111,10 @@
   function aiSoon() { if (G.over) return; G.busy = true; render(); clearTimeout(G.t); G.t = setTimeout(aiTurn, 750 + Math.random() * 450); }
   function bestColor(h) { const n = [0, 0, 0, 0]; h.forEach(function (k) { if (k.c < 4) n[k.c] += 1; }); let b = 0; for (let i = 1; i < 4; i++) if (n[i] > n[b]) b = i; return n[b] ? b : Math.floor(Math.random() * 4); }
   function aiPick(who) {
-    const h = G.hands[who], nx = next(who), danger = G.hands[nx].length <= 2;
+    const h = G.hands[who], nx = next(who), lv = window.RR && RR.aiLv ? RR.aiLv('card') : 1;
+    // 簡單：常隨便出一張能出的牌；普通：偶爾隨便出；困難：每次都照策略
+    if (Math.random() < [0.6, 0.2, 0][lv]) { const ok = []; h.forEach(function (k, i) { if (canPlay(k)) ok.push(i); }); if (ok.length) return ok[Math.floor(Math.random() * ok.length)]; }
+    const danger = G.hands[nx].length <= (lv === 2 ? 3 : 2);
     let best = -1, score = -1e9;
     h.forEach(function (k, i) {
       if (!canPlay(k)) return;

@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v474', items: ['跳關直式版面修正：遊戲畫面靠上不再上下空一大段，按鍵加大，下方說明不再被切掉'] };
+const UPD = { v: 'v475', items: ['所有跟電腦對戰的遊戲都能選電腦難度：簡單、普通、困難（象棋、西洋棋、五子棋、四子連珠、康樂球、麻將、德國麻將、怪物卡牌、賽車）'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1162,7 +1162,7 @@ function startSolo(gmode) {
   S.mode = 'solo'; S.myId = 'me'; S.sim = new W.Sim(); S.sim.mode = gmode === 'hunt' || gmode === 'br' || gmode === 'td' || gmode === 'race' ? gmode : 'coop'; S.gmode = S.sim.mode; S.base = 0;
   document.body.classList.add('solo');
   S.sim.map = gmode === 'race' ? raceMapPick() : pickRuinMap();   // 賽車：玩家選的賽道（沒選就隨機）
-  S.sim.raceAi = Math.max(1, Math.min(6, +ls('rr_raceai') || 3));
+  S.sim.raceAi = Math.max(1, Math.min(6, +ls('rr_raceai') || 3)); S.sim.raceAiLv = aiLv('race');
   S.sim.addPlayer('me', myName(), myLook());
   Game.setMe('me');
   dispatch({ t: 'roster', code: null, hostId: 'me', mode: S.sim.mode, base: S.base | 0, players: S.sim.roster() });
@@ -1766,6 +1766,18 @@ function botOver(g) {
   return !kgS || kgS.winner !== null || !!kgRaf;
 }
 function botMine(g) { return botOn(g) && !botOver(g) && botTurn(g) === BOT_SIDE[g]; }
+/* 電腦難度：每個遊戲各自記住（rr_ailv_<代號>），0 簡單、1 普通（預設）、2 困難 */
+const AI_LV_NAME = ['簡單', '普通', '困難'];
+function aiLv(key) { const v = parseInt(ls('rr_ailv_' + key), 10); return v >= 0 && v <= 2 ? v : 1; }
+RR.aiLv = aiLv;
+// 「電腦難度」按鍵：點一下換下一個難度，插在指定按鍵前面
+function aiLvBtn(key, before, onChange) {
+  if (!before || $('ailv_' + key)) return;
+  const b = mk('button', 'btn aiLvBtn', ''); b.type = 'button'; b.id = 'ailv_' + key;
+  const paint = function () { b.textContent = '電腦：' + AI_LV_NAME[aiLv(key)]; };
+  b.addEventListener('click', function () { lsSet('rr_ailv_' + key, String((aiLv(key) + 1) % 3)); paint(); mtoast('電腦難度：' + AI_LV_NAME[aiLv(key)] + (onChange ? '（重新開始一局）' : ''), 'info'); if (onChange) onChange(); });
+  paint(); before.parentNode.insertBefore(b, before);
+}
 function botKick(g) {
   if (!botMine(g) || BOT_BUSY[g]) return;
   BOT_BUSY[g] = true;
@@ -1775,18 +1787,27 @@ function botMove(g) {
   if (!botMine(g)) return;
   if (g === 'gm') { const i = botPickGm(gmS); const r = i >= 0 ? RR.Gomoku.move(gmS, i) : { ok: false }; if (r.ok) { gmS = r.state; gmDraw(); } return; }
   if (g === 'c4') { const r = RR.Connect4.move(c4S, botPickC4(c4S)); if (r.ok) { c4S = r.state; c4Draw(); } return; }
-  if (g === 'xq') { const m = botBest(RR.Xiangqi, xqS, BOT_VAL_XQ); if (m) { xqS = RR.Xiangqi.apply(xqS, m); xqSel = -1; xqMoves = []; xqDraw(); } return; }
-  if (g === 'chess') { const m = botBest(RR.Chess, chessS, BOT_VAL_CH); if (m) { chessS = RR.Chess.apply(chessS, m); chessSel = -1; chessMoves = []; chessDraw(); } return; }
+  if (g === 'xq') { const m = botBest(RR.Xiangqi, xqS, BOT_VAL_XQ, aiLv(g)); if (m) { xqS = RR.Xiangqi.apply(xqS, m); xqSel = -1; xqMoves = []; xqDraw(); } return; }
+  if (g === 'chess') { const m = botBest(RR.Chess, chessS, BOT_VAL_CH, aiLv(g)); if (m) { chessS = RR.Chess.apply(chessS, m); chessSel = -1; chessMoves = []; chessDraw(); } return; }
   const mv = botPickKg(); if (mv) kgPlay(mv);
 }
 /* 象棋／象棋類：吃子價值高優先，能將死對方更優先，其餘隨機打散 */
-function botBest(lib, s, VAL) {
+// 難度：簡單＝常常亂走、不太會找將死；普通＝吃最大的子、看得到一步將死；困難＝再多想一步，避開走完馬上被吃大子的步
+function botBest(lib, s, VAL, lv) {
+  if (lv == null) lv = 1;
+  const moves = lib.legalMoves(s); if (!moves.length) return null;
+  if (lv === 0 && Math.random() < 0.45) return moves[Math.floor(Math.random() * moves.length)];
+  const val = function (p) { return p ? (VAL[p.toUpperCase()] || 0) * 10 : 0; };
   let best = null, bs = -1e18;
-  lib.legalMoves(s).forEach(function (m) {
-    const t = s.b[m.to];
-    let sc = t ? (VAL[t.toUpperCase()] || 0) * 10 : 0;
-    if (lib.status(lib.apply(s, m)).k === 'mate') sc += 1e6;
-    sc += Math.random() * 3;
+  moves.forEach(function (m) {
+    const next = lib.apply(s, m);
+    let sc = val(s.b[m.to]);
+    if ((lv > 0 || Math.random() < 0.5) && lib.status(next).k === 'mate') sc += 1e6;
+    if (lv === 2) {   // 對手回應：最大能吃回多少
+      let worst = 0; lib.legalMoves(next).forEach(function (r) { const v = val(next.b[r.to]); if (v > worst) worst = v; });
+      sc -= worst * 0.9;
+    }
+    sc += Math.random() * (lv === 0 ? 30 : 3);
     if (sc > bs) { bs = sc; best = m; }
   });
   return best;
@@ -1804,23 +1825,29 @@ function botLine(b, N, i, side) {
   return tot;
 }
 function botPickGm(s) {
-  const N = RR.Gomoku.N, me = BOT_SIDE.gm, op = me === 'w' ? 'b' : 'w';
+  const N = RR.Gomoku.N, me = BOT_SIDE.gm, op = me === 'w' ? 'b' : 'w', lv = aiLv('gm');
+  const DEF = [0.35, 0.9, 1.05][lv], NOISE = [2500, 1, 0.2][lv];   // 簡單：不太擋、很隨性；困難：擋得更積極
   let best = -1, bs = -1e18;
   for (let i = 0; i < N * N; i++) {
     if (s.b[i]) continue;
     const r0 = Math.floor(i / N), c0 = i % N;
-    const sc = botLine(s.b, N, i, me) + 0.9 * botLine(s.b, N, i, op) - (Math.abs(r0 - (N - 1) / 2) + Math.abs(c0 - (N - 1) / 2)) * 0.3 + Math.random();
+    const sc = botLine(s.b, N, i, me) + DEF * botLine(s.b, N, i, op) - (Math.abs(r0 - (N - 1) / 2) + Math.abs(c0 - (N - 1) / 2)) * 0.3 + Math.random() * NOISE;
     if (sc > bs) { bs = sc; best = i; }
   }
   return best;
 }
 function botPickC4(s) {
-  const G = RR.Connect4; let best = -1, bs = -1e18;
+  const G = RR.Connect4, lv = aiLv('c4'); let best = -1, bs = -1e18;
+  const open = []; for (let col = 0; col < G.COLS; col++) if (G.dropCell(s.b, col) >= 0) open.push(col);
+  if (lv === 0 && Math.random() < 0.35 && open.length) return open[Math.floor(Math.random() * open.length)];   // 簡單：常常亂下
   for (let col = 0; col < G.COLS; col++) {
     if (G.dropCell(s.b, col) < 0) continue;
-    let sc = (3 - Math.abs(col - 3)) * 2 + Math.random() * 0.5;
+    let sc = (3 - Math.abs(col - 3)) * 2 + Math.random() * (lv === 0 ? 4 : 0.5);
     const mine = G.move(s, col); if (mine.ok && mine.state.win) sc += 1e6;
-    const theirs = G.move(Object.assign({}, s, { turn: 'r' }), col); if (theirs.ok && theirs.state.win) sc += 5e5;
+    const theirs = G.move(Object.assign({}, s, { turn: 'r' }), col); if (theirs.ok && theirs.state.win && (lv > 0 || Math.random() < 0.5)) sc += 5e5;
+    if (lv === 2 && mine.ok && !mine.state.win) {   // 困難：不下會讓對手下一步就贏的位置
+      for (let c2 = 0; c2 < G.COLS; c2++) { const o = G.move(mine.state, c2); if (o.ok && o.state.win) { sc -= 8e5; break; } }
+    }
     if (sc > bs) { bs = sc; best = col; }
   }
   return best;
@@ -1828,7 +1855,8 @@ function botPickC4(s) {
 /* 康樂球：隨機試幾十種桿，用物理模擬挑進球最多、失分最少的那一桿 */
 function botPickKg() {
   const C = RR.Carrom; let best = null, bs = -1e18;
-  for (let t = 0; t < 24; t++) {
+  const lv = aiLv('kg'), tries = [5, 24, 60][lv];   // 試幾桿再挑：簡單只試幾桿
+  for (let t = 0; t < tries; t++) {
     const mv = { x: 60 + Math.random() * (C.W - 120), angle: (Math.random() - 0.5) * 1.2, power: 0.35 + Math.random() * 0.65 };
     const res = C.shoot(kgS, mv.x, mv.angle, mv.power);
     const sc = ((res.state.score[1] - kgS.score[1]) - (res.state.score[0] - kgS.score[0])) * 10 + Math.random() * 0.5;
@@ -1836,13 +1864,16 @@ function botPickKg() {
   }
   return best;
 }
-function botLabel(g) { return '電腦：' + (BOT[g] ? '開' : '關'); }
+function botLabel(g) { return '電腦：' + (BOT[g] ? AI_LV_NAME[aiLv(g)] : '關'); }
 function botToggle(g) {
   if ((duo.on && duo.g === g) || (g === 'chess' && chessNet.on)) { mtoast('線上對戰中不能開電腦對手', 'warn'); return; }
-  BOT[g] = !BOT[g];
+  // 點一下依序切換：關 → 簡單 → 普通 → 困難 → 關
+  if (!BOT[g]) { BOT[g] = true; lsSet('rr_ailv_' + g, '0'); }
+  else if (aiLv(g) < 2) lsSet('rr_ailv_' + g, String(aiLv(g) + 1));
+  else BOT[g] = false;
   $(g + 'BotBtn').textContent = botLabel(g);
   BOT_RESTART[g]();
-  mtoast(BOT[g] ? '已開電腦對手（你先下）' : '已切回同機雙人', 'info');
+  mtoast(BOT[g] ? '電腦對手：' + AI_LV_NAME[aiLv(g)] + '（你先下）' : '已切回同機雙人', 'info');
 }
 /* 各小遊戲的「建立房間／輸入代碼加入」預設收起來，只留一顆「線上對戰」，畫面上方不會被佔掉一大塊 */
 function netFoldInit() {
@@ -1928,6 +1959,10 @@ function raceTracksRender() {
   }
 }
 function botBtnInit() {
+  aiLvBtn('mj', $('mjNew'), function () { mjNew(); });
+  aiLvBtn('rm', $('rummiNew'), function () { rmNewGame(); });
+  { const row = $('coOpp'); if (row && !$('ailv_card')) { const p = mk('p', null, '電腦難度'); const r = mk('div', 'row optRow', ''); const anchor = mk('span', '', ''); r.appendChild(anchor); row.parentNode.insertBefore(p, row.nextSibling); p.parentNode.insertBefore(r, p.nextSibling); aiLvBtn('card', anchor); } }
+  { const t = $('raceTracks'); if (t && !$('ailv_race')) { const r = mk('div', 'row', ''); const anchor = mk('span', '', ''); r.appendChild(anchor); t.parentNode.insertBefore(r, t); aiLvBtn('race', anchor); } }
   Object.keys(BOT_NEW_BTN).forEach(function (g) {
     const nb = $(BOT_NEW_BTN[g]); if (!nb) return;
     const b = mk('button', 'btn', botLabel(g)); b.type = 'button'; b.id = g + 'BotBtn';
@@ -2748,7 +2783,7 @@ function rmAi() {
   rmBusy = true; rmDraw();
   const step = function () {
     if (rmS.over || rmS.turn === 0) { rmBusy = false; rmStartTurn(); rmDraw(); return; }
-    rmS = RR.Rummi.aiMove(rmS, rmS.turn).state;
+    rmS = RR.Rummi.aiMove(rmS, rmS.turn, aiLv('rm')).state;
     rmDraw();
     setTimeout(step, 700);
   };
@@ -3074,7 +3109,7 @@ function mjCpuTurn() {
   if (s.over) return;
   if (!M.drawTile(s, 'cpu')) { mjEnd(); return; }
   if (M.winning(s.hand.cpu)) { s.over = true; s.winner = 'cpu'; mjEnd(); return; }
-  M.discard(s, 'cpu', M.aiChoose(s.hand.cpu));
+  M.discard(s, 'cpu', M.aiChoose(s.hand.cpu, aiLv('mj')));
   if (M.canRon(s)) { mjTurn = 'ron'; mjDraw(); return; }
   mjYouDraw();
 }

@@ -169,7 +169,10 @@
   }
 
   /** 電腦走一步（簡單策略）：先找能破冰的組，破冰後能接就接，否則抽牌。回傳 {ok, state} */
-  function aiMove(s, seat) {
+  // lv：0 簡單（常常明明能出卻選擇抽牌）、1 普通、2 困難
+  function aiMove(s, seat, lv) {
+    if (lv == null) lv = 1;
+    if (Math.random() < [0.4, 0.12, 0][lv]) return draw(s, seat);
     const hand = s.hands[seat];
     const real = hand.filter(function (t) { return !t.joker; });
     if (!s.opened[seat]) {
