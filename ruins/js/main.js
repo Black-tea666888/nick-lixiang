@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v498', items: ['方塊合併顯示同尺寸的最高分，這局超越時標 🏆', '每次合併得分會跳出「+N」'] };
+const UPD = { v: 'v499', items: ['跳關記錄最快過關時間，破紀錄會顯示「新紀錄！」', '修正：今日挑戰輪到跳關時，過關也會算完成'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1340,7 +1340,10 @@ function platRun() {
     }
     RR.Plat.stop(); show('scrHub');
     recAdd('plat', r.win ? 'win' : 'lose');
-    if (r.win) matchBanner('win', '過關！', '齒輪 ' + r.gears + '/12，用時 ' + r.time.toFixed(1) + ' 秒', true);
+    // 最快過關時間記在本機；跳關不經過 matchEnd，今日挑戰也在這裡檢查
+    let bestTxt = '';
+    if (r.win) { const old = parseFloat(ls('rr_plat_best')); if (!(old > 0) || r.time < old) { lsSet('rr_plat_best', String(r.time)); bestTxt = old > 0 ? '　新紀錄！' : ''; } else bestTxt = '　最快 ' + old.toFixed(1) + ' 秒'; }
+    if (r.win) matchBanner('win', '過關！', dailyCheck('plat', 'win', '齒輪 ' + r.gears + '/12，用時 ' + r.time.toFixed(1) + ' 秒' + bestTxt), true);
     else matchBanner('lose', '遊戲結束', '齒輪 ' + r.gears + '/12', true);
     mtoast(r.win ? '過關！齒輪 ' + r.gears + '/12，用時 ' + r.time.toFixed(1) + ' 秒' : '遊戲結束，齒輪 ' + r.gears + '/12', r.win ? 'good' : '');
   });
@@ -3869,6 +3872,11 @@ function statsOpen() {
   const close = function () { ov.remove(); }; cl.addEventListener('click', close); ov.addEventListener('click', function (ev) { if (ev.target === ov) close(); });
   ov.appendChild(box); document.body.appendChild(ov); cl.focus();
 }
+// 贏了今天指定的遊戲：記下完成，回傳加上提示的副標
+function dailyCheck(g, res, sub) {
+  if (res === 'win' && dailyToday()[0] === g && !dailyDone()) { lsSet('rr_daily_done', dailyKey()); return (sub ? sub + '　' : '') + '🎯 今日挑戰完成！'; }
+  return sub;
+}
 function dailyChip() {
   const t = dailyToday(), done = dailyDone(), b = document.createElement('button');
   b.type = 'button'; b.className = 'dailyChip' + (done ? ' done' : '');
@@ -3895,7 +3903,7 @@ function matchEnd(g, res, sub, title) {
   const m = MT[g] || (MT[g] = { ended: false });
   if (m.ended) return; m.ended = true;
   recAdd(g, res);
-  if (res === 'win' && dailyToday()[0] === g && !dailyDone()) { lsSet('rr_daily_done', dailyKey()); sub = (sub ? sub + '　' : '') + '🎯 今日挑戰完成！'; }
+  sub = dailyCheck(g, res, sub);
   const st = recScr()[g] ? recGet(g).st | 0 : 0;
   if (res === 'win' && st > 1) sub = (sub ? sub + '　' : '') + '🔥 ' + st + ' 連勝！' + (st === recGet(g).bst && st > 2 ? '（新紀錄）' : '');
   matchBanner(res, title || MATCH_TITLE[res], sub);
