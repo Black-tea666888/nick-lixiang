@@ -2289,3 +2289,14 @@ body.casLobbyOn #scrMenu.casualLobby { background: none; }
 .g2Cell.v1024, .g2Cell.v2048, .g2Cell.v4096, .g2Cell.v8192 { animation: g2Shine 2.4s ease-in-out infinite; }
 @keyframes g2Shine { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.15); } }
 @media (prefers-reduced-motion: reduce) { .g2Cell.v1024, .g2Cell.v2048, .g2Cell.v4096, .g2Cell.v8192 { animation: none; } }
+/* ===== 五子棋／四子連珠：最後一手標記、勝利連線發光、四子連珠盤面光澤 ===== */
+.gmCell.last.B::before, .gmCell.last.W::before { content: ''; position: absolute; left: 50%; top: 50%; width: 22%; height: 22%; margin: -11% 0 0 -11%; border-radius: 50%; background: #e8453c; z-index: 2; animation: gmLast 1.2s ease-in-out infinite; }
+@keyframes gmLast { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5); opacity: .6; } }
+.gmCell.win::after { box-shadow: 0 0 0 2px #ffd23a, 0 0 12px 3px rgba(255,210,58,.8) !important; animation: winGlow .8s ease-in-out infinite alternate; }
+@keyframes winGlow { to { filter: brightness(1.25); } }
+.c4Board { background: linear-gradient(165deg, #3a7ad8, #1f4fa8 60%, #163a80); border: 3px solid #0e2a60; border-radius: 16px; box-shadow: 0 8px 0 #0a1f48, inset 0 2px 0 rgba(255,255,255,.25); }
+.c4Slot { box-shadow: inset 0 3px 6px rgba(0,0,0,.55); }
+.c4Slot.R, .c4Slot.Y { position: relative; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25), 0 2px 3px rgba(0,0,0,.35); }
+.c4Slot.R::after, .c4Slot.Y::after { content: ''; position: absolute; inset: 22%; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); pointer-events: none; }
+.c4Slot.win { animation: winGlow .7s ease-in-out infinite alternate; box-shadow: 0 0 0 3px #fff, 0 0 16px 4px rgba(255,255,255,.75) !important; }
+@media (prefers-reduced-motion: reduce) { .gmCell.last::before, .gmCell.win::after, .c4Slot.win { animation: none; } }
