@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v463', items: ['麻將胡牌、21 點黑傑克、彈珠台大獎撒彩帶；21 點贏局有金色火花'] };
+const UPD = { v: 'v464', items: ['所有小遊戲每局開始跳「對局開始」，結束跳「你贏了／你輸了／平手」；同機兩人對下時顯示哪一方獲勝'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1307,10 +1307,12 @@ function marbleRun() {
   clearInterval(marbleTimer);
   const dueling = duel.on && duel.g === 'marble';
   marbleMine = DUEL.marble.start();
+  matchBanner('start', '對局開始', '彈珠');
   RR.Marble.start($('marbleHost'), function (r) {
     clearInterval(marbleTimer);
     if (dueling) { marbleMine = { score: r.gears, done: true, win: !!r.win, time: r.round }; duelSendProg(); return; }
     RR.Marble.stop(); show('scrHub');
+    matchBanner(r.win ? 'win' : 'lose', r.win ? '撐住了！' : '被怪物吞了', '齒輪 ' + r.gears + '（第 ' + r.round + ' 回合）');
     mtoast(r.win ? '撐住了！齒輪 ' + r.gears : '被怪物吞了，齒輪 ' + r.gears + '（第 ' + r.round + ' 回合）', r.win ? 'good' : '');
   }, dueling ? duel.seed : null);
   if (dueling) marbleTimer = setInterval(function () {
@@ -1325,6 +1327,7 @@ let platMine = null, platTimer = 0;
 function platRun() {
   clearInterval(platTimer);
   platMine = DUEL.plat.start();
+  matchBanner('start', '對局開始', '跳關');
   RR.Plat.start($('platHost'), function (r) {
     clearInterval(platTimer);
     if (duel.on && duel.g === 'plat') {
@@ -1332,7 +1335,8 @@ function platRun() {
       duelSendProg(); return;
     }
     RR.Plat.stop(); show('scrHub');
-    if (r.win) miniClear('通關！', '齒輪 ' + r.gears + '/12，用時 ' + r.time.toFixed(1) + ' 秒');
+    if (r.win) matchBanner('win', '過關！', '齒輪 ' + r.gears + '/12，用時 ' + r.time.toFixed(1) + ' 秒');
+    else matchBanner('lose', '遊戲結束', '齒輪 ' + r.gears + '/12');
     mtoast(r.win ? '過關！齒輪 ' + r.gears + '/12，用時 ' + r.time.toFixed(1) + ' 秒' : '遊戲結束，齒輪 ' + r.gears + '/12', r.win ? 'good' : '');
   });
   if (duel.on && duel.g === 'plat') platTimer = setInterval(function () {
@@ -1342,7 +1346,7 @@ function platRun() {
 }
 function platOpen() { show('scrPlat'); pres('plat', true); platRun(); }
 function chessOpen() { show('scrChess'); pres('chess', true); if (!chessS) chessS = RR.Chess.start(); chessSel = -1; chessMoves = []; chessDraw(); }
-function chessNew() { chessS = RR.Chess.start(); chessSel = -1; chessMoves = []; chessDraw(); }
+function chessNew() { matchReset('chess'); chessS = RR.Chess.start(); chessSel = -1; chessMoves = []; chessDraw(); }
 /* 連線對戰：房主執白，加入者執黑；房主是權威，移動由房主驗證後同步整盤 */
 let chessNet = { on: false, host: false, side: 'w', guest: null };
 function chessNetUI(msg) { $('chessNetNote').textContent = msg || ''; $('chessCode').textContent = chessNet.on && chessNet.host ? '房間代碼：' + Net.code() : ''; }
@@ -1420,7 +1424,7 @@ function chessTap(i) {
 let xqS = null, xqSel = -1, xqMoves = [];
 const XQ_GLYPH = { K: '帥', A: '仕', B: '相', N: '傌', R: '俥', C: '炮', P: '兵', k: '將', a: '士', b: '象', n: '馬', r: '車', c: '砲', p: '卒' };
 function xqOpen() { show('scrXq'); if (!xqS) xqS = RR.Xiangqi.start(); xqSel = -1; xqMoves = []; xqDraw(); }
-function xqNew() { if (duo.on && duo.g === 'xq') return duoNew(); xqS = RR.Xiangqi.start(); xqSel = -1; xqMoves = []; xqDraw(); }
+function xqNew() { matchReset('xq'); if (duo.on && duo.g === 'xq') return duoNew(); xqS = RR.Xiangqi.start(); xqSel = -1; xqMoves = []; xqDraw(); }
 function xqTap(i) {
   if (oppGate('xq')) return;
   if (botMine('xq')) return;
@@ -1485,7 +1489,8 @@ function xqDraw() {
   }
   const who = s.turn === 'r' ? '紅方' : '黑方';
   let msg;
-  if (st.k === 'mate') { msg = (st.winner === 'r' ? '紅方' : '黑方') + '獲勝！（對方無子可走）'; clearOnce(s, 'win', '通關！', msg); }
+  matchTrack('xq', st.k === 'mate', '中國象棋');
+  if (st.k === 'mate') { msg = (st.winner === 'r' ? '紅方' : '黑方') + '獲勝！（對方無子可走）'; matchWin('xq', st.winner, st.winner === 'r' ? '紅方' : '黑方', '對方無子可走'); }
   else if (st.k === 'check') msg = who + '被將軍，輪到' + who + '走';
   else msg = '輪到' + who + '走';
   $('xqStatus').textContent = msg;
@@ -1518,6 +1523,8 @@ function g2Draw(fx) {
   $('g2048Status').textContent = '分數 ' + s.score + '　最大 ' + G.maxTile(s.board) + (s.over ? '　遊戲結束' : '');
   const rec = $('g2048Rec'); rec.innerHTML = '';
   G.records().forEach(function (r) { const li = document.createElement('li'); li.textContent = r.date + '　' + r.score + ' 分　最大 ' + r.max + '　' + r.size + '×' + r.size; rec.appendChild(li); });
+  matchTrack('g2048', s.over, '方塊合併');
+  if (s.over) matchEnd('g2048', 'end', '分數 ' + s.score + '　最大 ' + G.maxTile(s.board), '遊戲結束');
   if (s.over && !s.saved) { s.saved = true; G.saveRecord(s); g2Draw(); }
   if (duel.on && duel.g === 'g2048') duelSendProg();
   g2UndoBtn();
@@ -1537,7 +1544,7 @@ function g2Move(d) {
 }
 /* 21 點（撲克牌，單人對莊家） */
 let bjS = null;
-let bjWSeen = -1;
+const bjMT = { n: null, play: false };
 function bjOpen() { show('scrBj'); if (!bjS || (bjS.limit && !(duel.on && duel.g === 'bj'))) bjS = RR.BJ.start(); bjDraw(); }
 function bjCardEl(c, hidden) {
   // 撲克牌：左上與右下角標點數＋花色，中間大花色；暗牌畫牌背花紋
@@ -1587,12 +1594,15 @@ function bjDraw() {
   if (!s.player.length) for (let i = 0; i < 2; i++) pRow.appendChild(mk('span', 'bjSlot', null));
   t.appendChild(pRow);
   bjPrev = { d: s.dealer.length, p: s.player.length, play: playing };
-  // 贏一局：玩家的牌上爆一團金色火花；兩張牌 21 點（黑傑克）撒彩帶
-  if (RR.FX && bjWSeen >= 0 && s.w > bjWSeen) {
-    if (s.player.length === 2 && B.value(s.player) === 21) RR.FX.confetti();
-    else RR.FX.burstEl(pRow, { n: 26, size: 4.2, speed: 320, life: 0.7, color: ['#ffe066', '#ffd43b', '#fff'] });
+  // 每次發牌是一局：發牌時跳「對局開始」，勝／負／平的局數增加時跳結果
+  const nDone = s.w + s.l + s.t;
+  if (bjMT.n === null || nDone < bjMT.n) bjMT.n = nDone;
+  if (playing && !bjMT.play) matchBanner('start', '對局開始', '21 點');
+  if (nDone > bjMT.n) {
+    const bj21 = s.player.length === 2 && B.value(s.player) === 21;
+    matchBanner(s.msg.indexOf('你贏') >= 0 ? 'win' : s.msg === '平手' ? 'draw' : 'lose', s.msg.indexOf('你贏') >= 0 ? (bj21 ? '黑傑克！' : '你贏了！') : s.msg === '平手' ? '平手' : '你輸了', '你 ' + B.value(s.player) + ' 點　莊家 ' + B.value(s.dealer) + ' 點');
   }
-  bjWSeen = s.w;
+  bjMT.n = nDone; bjMT.play = playing;
   $('bjStatus').textContent = s.msg + '　戰績：勝 ' + s.w + ' / 負 ' + s.l + ' / 平 ' + s.t;
   $('bjDeal').disabled = playing || !!s.done; $('bjHit').disabled = !playing; $('bjStand').disabled = !playing;
   if (duel.on && duel.g === 'bj') duelSendProg();
@@ -1618,7 +1628,7 @@ function duelShow() {
   if (!o) t += '　等待對手…';
   else {
     t += '　對手 ' + lab(o);
-    if (mine && o.done) { const r = c.cmp ? c.cmp(s, o) : (c.score(s) > o.score ? 1 : c.score(s) < o.score ? -1 : 0); t += '　' + (r > 0 ? '你贏了！' : r < 0 ? '對手勝' : '平手'); }
+    if (mine && o.done) { const r = c.cmp ? c.cmp(s, o) : (c.score(s) > o.score ? 1 : c.score(s) < o.score ? -1 : 0); t += '　' + (r > 0 ? '你贏了！' : r < 0 ? '對手勝' : '平手'); matchEnd('duel-' + duel.g, r > 0 ? 'win' : r < 0 ? 'lose' : 'draw', c.name + '　你 ' + lab(s) + '　對手 ' + lab(o)); }
     else if (mine) t += '　已結束，等待對手';
   }
   $(c.key + 'DuelState').textContent = t;
@@ -1633,7 +1643,7 @@ function duelSendProg() {
 // 房主發新種子開新局（開始與重新開始都用這個）
 function duelStart(g) {
   const c = DUEL[g]; duel.seed = (Math.random() * 0x7fffffff) | 0;
-  c.set(c.start(duel.seed)); duel.opp = null;
+  c.set(c.start(duel.seed)); duel.opp = null; matchReset('duel-' + g); MT['duel-' + g] = { ended: false };
   if (duel.guest) Net.sendTo(duel.guest, { t: 'duel_start', g: g, seed: duel.seed });
   c.draw(); duelShow();
 }
@@ -1673,7 +1683,7 @@ function duelJoin(g) {
   });
 }
 function g2Open() { show('scr2048'); if (!g2S) g2S = RR.G2048.start(); g2Draw(); }
-function g2New() { if (duel.on && duel.g === 'g2048') return duelNew('g2048'); g2S = RR.G2048.start(); g2Prev = null; g2UndoLeft = 3; g2Draw(); }
+function g2New() { matchReset('g2048'); if (duel.on && duel.g === 'g2048') return duelNew('g2048'); g2S = RR.G2048.start(); g2Prev = null; g2UndoLeft = 3; g2Draw(); }
 document.addEventListener('keydown', function (e) {
   const sc = $('scr2048');
   if (!sc || sc.classList.contains('hide')) return;
@@ -1927,7 +1937,7 @@ function duoTap(mv) {
 function duoNew() {
   const c = DUO[duo.g];
   if (!duo.host) { duoNote('請房主按「重新開始」。'); return; }
-  c.set(c.lib().start()); duoSend(); c.draw();
+  matchReset(duo.g); c.set(c.lib().start()); duoSend(); c.draw();
 }
 function duoOnMsg(from, d) {
   if (!d || typeof d !== 'object' || !duo.g) return;
@@ -1965,7 +1975,7 @@ function duoJoin(g) {
   });
 }
 function gmOpen() { show('scrGomoku'); if (!gmS) gmS = RR.Gomoku.start(); gmDraw(); }
-function gmNew() { if (duo.on && duo.g === 'gm') return duoNew(); gmS = RR.Gomoku.start(); gmDraw(); }
+function gmNew() { matchReset('gm'); if (duo.on && duo.g === 'gm') return duoNew(); gmS = RR.Gomoku.start(); gmDraw(); }
 let gmGhost = -1;
 function G_over() { return !!(gmS && (gmS.win || gmS.draw)); }
 function gmTap(i) {
@@ -1999,15 +2009,16 @@ function gmDraw() {
   }
   const st = G.status(gmS);
   let msg;
-  if (st.k === 'win') { msg = (st.winner === 'b' ? '黑方' : '白方') + '連成五子，獲勝！'; clearOnce(gmS, 'win', '通關！', msg); }
-  else if (st.k === 'draw') msg = '棋盤下滿了，和局。';
+  matchTrack('gm', st.k === 'win' || st.k === 'draw', '五子棋');
+  if (st.k === 'win') { msg = (st.winner === 'b' ? '黑方' : '白方') + '連成五子，獲勝！'; matchWin('gm', st.winner, st.winner === 'b' ? '黑方' : '白方', '連成五子'); }
+  else if (st.k === 'draw') { msg = '棋盤下滿了，和局。'; matchEnd('gm', 'draw', '棋盤下滿了'); }
   else msg = (gmS.turn === 'b' ? '黑方' : '白方') + '下子';
   $('gomokuStatus').textContent = msg;
 }
 /* 四子連珠（同機雙人） */
 let c4S = null;
 function c4Open() { show('scrC4'); if (!c4S) c4S = RR.Connect4.start(); c4Draw(); }
-function c4New() { if (duo.on && duo.g === 'c4') return duoNew(); c4S = RR.Connect4.start(); c4Draw(); }
+function c4New() { matchReset('c4'); if (duo.on && duo.g === 'c4') return duoNew(); c4S = RR.Connect4.start(); c4Draw(); }
 function c4Tap(col) {
   if (oppGate('c4')) return;
   if (botMine('c4')) return;
@@ -2039,8 +2050,9 @@ function c4Draw() {
   }
   const st = G.status(c4S);
   let msg;
-  if (st.k === 'win') { msg = (st.winner === 'r' ? '紅方' : '黃方') + '連成四子，獲勝！'; clearOnce(c4S, 'win', '通關！', msg); }
-  else if (st.k === 'draw') msg = '棋盤下滿了，和局。';
+  matchTrack('c4', st.k === 'win' || st.k === 'draw', '四子連珠');
+  if (st.k === 'win') { msg = (st.winner === 'r' ? '紅方' : '黃方') + '連成四子，獲勝！'; matchWin('c4', st.winner, st.winner === 'r' ? '紅方' : '黃方', '連成四子'); }
+  else if (st.k === 'draw') { msg = '棋盤下滿了，和局。'; matchEnd('c4', 'draw', '棋盤下滿了'); }
   else msg = (c4S.turn === 'r' ? '紅方' : '黃方') + '落子';
   $('c4Status').textContent = msg;
 }
@@ -2051,7 +2063,7 @@ const FL_CLS = ['c0', 'c1', 'c2', 'c3'];
 function flOpen() { show('scrFlight'); flDraw(); }
 function flSetup() { if (flOnline()) return; flS = null; flDraw(); paintPeople(); }
 function flOnline() { return duo.on && duo.g === 'fl'; }
-function flNew(n) { if (flOnline()) return; flS = RR.Flight.start(n); flDraw(); }
+function flNew(n) { matchReset('fl'); if (flOnline()) return; flS = RR.Flight.start(n); flDraw(); }
 function flRoll() { if (!flS) return; if (flOnline()) { duoTap({ a: 'roll' }); return; } flS = RR.Flight.roll(flS, function () { return 1 + Math.floor(Math.random() * 6); }); flDraw(); }
 function flPick(j) { if (flOnline()) { duoTap({ a: 'pick', j: j }); return; } flS = RR.Flight.pick(flS, j); flDraw(); }
 function flPos(ring) {
@@ -2144,7 +2156,8 @@ function flDraw() {
     dz.textContent = flS.dice ? ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'][flS.dice - 1] : ''; dz.classList.toggle('hide', !flS.dice); }
   const st = F.status(flS);
   $('flightRoll').disabled = !(flS.phase === 'roll' && st.k === 'play');
-  if (st.k === 'win') clearOnce(flS, 'win', '通關！', FL_COLS[flS.col[st.winner]] + '方先到終點');
+  matchTrack('fl', st.k === 'win', '飛行棋');
+  if (st.k === 'win') matchWin('fl', st.winner, FL_COLS[flS.col[st.winner]] + '方', '先到終點');
   $('flightStatus').textContent = st.k === 'win' ? FL_COLS[flS.col[st.winner]] + '方獲勝！' : (FL_COLS[flS.col[flS.cur]] + '方' + (flS.phase === 'pick' ? '點一架發光的飛機移動' : '擲骰子')) + (flS.dice ? '（點數 ' + flS.dice + '）' : '') + (flS.msg && flS.msg !== '請選一架飛機移動' ? '　' + flS.msg : '');
 }
 /* 彈珠台 */
@@ -2205,6 +2218,7 @@ function pcAStep(ts) {
 function pcAFxRun() { pcDraw(); if (pcA.fx && pcA.fx.t > 0) requestAnimationFrame(pcAFxRun); }
 function pcOpen() { show('scrPachi'); if (!pcS) pcNew(); else pcDraw(); }
 function pcNew() {
+  matchReset('pc');
   if (pcOnline()) { if (duo.host) duoNew(); else duoNote('請房主按「重新開始」。'); return; }
   if (pcRaf) cancelAnimationFrame(pcRaf); pcRaf = 0; pcS = { balls: 30, won: 0, path: null, idx: 0, payout: 0, pocket: -1 }; pcDraw();
 }
@@ -2331,6 +2345,8 @@ function pcDraw() {
     let msg;
     if (an.path) msg = '彈珠滾動中…';
     else if (pcOn.over) msg = pcOn.msg;
+    matchTrack('pc', !!pcOn.over, '彈珠台');
+    if (pcOn.over && !an.path) { if (pcOn.won[0] === pcOn.won[1]) matchEnd('pc', 'draw', '回收一樣多'); else matchWin('pc', pcOn.won[0] > pcOn.won[1] ? 0 : 1, pcOn.won[0] > pcOn.won[1] ? '紅方' : '黑方', '紅 ' + pcOn.won[0] + '　黑 ' + pcOn.won[1]); }
     else msg = (pcOn.turn === 0 ? '紅方' : '黑方') + '發射' + (pcOn.msg ? '　' + pcOn.msg : '');
     $('pcStatus').textContent = msg;
     return;
@@ -2343,6 +2359,8 @@ function pcDraw() {
   let msg;
   if (pcS.path) msg = '彈珠滾動中…';
   else if (pcS.balls <= 0) msg = '彈珠用完了，按「重新開始」再玩一次。';
+  matchTrack('pc', pcS.balls <= 0 && !pcS.path, '彈珠台');
+  if (pcS.balls <= 0 && !pcS.path) matchEnd('pc', 'end', '共回收 ' + pcS.won + ' 顆', '彈珠用完');
   else if (pcS.pocket >= 0) msg = pcS.payout === 0 ? '沒有進袋，可惜。' : (pcS.pocket === 2 ? '大獎！' : '') + '回收 ' + pcS.payout + ' 顆';
   else msg = pcAim ? '力道 ' + Math.round(pcAim.power * 100) + '%，放開發射' : '在畫面上往想去的方向拉，放開發射。';
   $('pcStatus').textContent = msg;
@@ -2362,6 +2380,7 @@ const KG_LIB = {
 function kgOnline() { return duo.on && duo.g === 'kg'; }
 function kgOpen() { show('scrKangle'); if (!kgS) kgNew(); else kgDraw(); }
 function kgNew() {
+  matchReset('kg');
   if (kgOnline()) { if (duo.host) duoNew(); else duoNote('請房主按「重新開始」。'); return; }
   if (kgRaf) cancelAnimationFrame(kgRaf); kgRaf = 0; kgS = RR.Carrom.newGame(); kgDraw();
 }
@@ -2528,6 +2547,9 @@ function kgDraw() {
     kgDrawBoard(list);
   }
   $('kgScore').textContent = '紅 ' + kgS.score[0] + '　黑 ' + kgS.score[1];
+  matchTrack('kg', kgS.winner !== null, '康樂球');
+  if (kgS.winner === 'draw') matchEnd('kg', 'draw', '紅 ' + kgS.score[0] + '　黑 ' + kgS.score[1]);
+  else if (kgS.winner !== null) matchWin('kg', kgS.winner, kgS.winner === 0 ? '紅方' : '黑方', '紅 ' + kgS.score[0] + '　黑 ' + kgS.score[1]);
   const who = kgS.turn === 0 ? '紅方（下）' : '黑方（上）';
   $('kgStatus').textContent = kgS.winner !== null ? kgS.msg : (kgRaf ? '棋子滑動中…' : kgAim ? '力道 ' + Math.round(kgAim.power * 100) + '%，放開撞擊' : (kgS.msg ? kgS.msg + '　' : '') + who + '：在棋盤上往後拉，放開撞擊');
 }
@@ -2550,7 +2572,7 @@ function rmTick() {
   const r = dirty ? RR.Rummi.penalty(rmS, 0) : RR.Rummi.draw(rmS, 0);
   if (r.ok) { rmS = r.state; rmResetTurn(); rmAfter(); }
 }
-function rmNewGame() { if (rmOnline()) { if (duo.host) duoNew(); else duoNote('請房主按「重新開始」。'); return; } rmS = RR.Rummi.start(); rmBusy = false; rmResetTurn(); rmStartTurn(); rmDraw(); }
+function rmNewGame() { matchReset('rm'); if (rmOnline()) { if (duo.host) duoNew(); else duoNote('請房主按「重新開始」。'); return; } rmS = RR.Rummi.start(); rmBusy = false; rmResetTurn(); rmStartTurn(); rmDraw(); }
 function rmCopyTable() { return rmS.table.map(function (ts) { return ts.slice(); }); }
 function rmResetTurn() { rmSel = {}; rmWT = rmCopyTable(); rmLoose = []; }
 function rmIdSet(list) { const o = {}; list.forEach(function (t) { o[t.id] = 1; }); return o; }
@@ -2765,9 +2787,10 @@ function rmStatus() {
   let msg;
   if (rmS.over) {
     const sc = X.score(rmS);
-    if (rmS.winner === 0) clearOnce(rmS, 'win', '通關！', '你先出完手牌');
+    matchTrack('rm', true, '德國麻將'); matchEnd('rm', rmS.winner === 0 ? 'win' : 'lose', rmS.winner === 0 ? '你先出完手牌' : names[rmS.winner] + '先出完手牌');
     msg = (rmS.winner === 0 ? '你贏了！' : names[rmS.winner] + '贏了') + '　點數：' + sc.map(function (v, i) { return names[i] + ' ' + (v > 0 ? '+' : '') + v; }).join('、');
   } else if (rmBusy || rmS.turn !== 0) msg = names[rmS.turn] + '思考中…';
+  if (!rmS.over) matchTrack('rm', false, '德國麻將');
   else msg = (rmS.opened[0] ? '' : '你還沒破冰（需要 ' + X.OPEN_MIN + ' 點以上）。') + '輪到你出牌（剩 ' + Math.max(0, Math.ceil((rmDeadline - Date.now()) / 1000)) + ' 秒）';
   $('rummiStatus').textContent = msg;
 }
@@ -2823,8 +2846,9 @@ function chessDraw() {
   chessCapRow($('chessCapBot'), s.b, bot === 'w' ? 'b' : 'w', bot === 'w' ? mw - mb : mb - mw);
   const who = s.turn === 'w' ? '白方' : '黑方';
   let msg;
-  if (st.k === 'mate') { msg = (st.winner === 'w' ? '白方' : '黑方') + '將死，獲勝！'; clearOnce(s, 'win', '通關！', msg); }
-  else if (st.k === 'stale') msg = '逼和，平手。';
+  matchTrack('chess', st.k === 'mate' || st.k === 'stale', '西洋棋');
+  if (st.k === 'mate') { msg = (st.winner === 'w' ? '白方' : '黑方') + '將死，獲勝！'; matchWin('chess', st.winner, st.winner === 'w' ? '白方' : '黑方', '將死'); }
+  else if (st.k === 'stale') { msg = '逼和，平手。'; matchEnd('chess', 'draw', '逼和'); }
   else if (st.k === 'check') msg = who + '被將軍，輪到' + who + '走';
   else msg = '輪到' + who + '走';
   $('chessStatus').textContent = msg;
@@ -2903,7 +2927,7 @@ function recOptsOpen() {
 /* 轉珠（單人關卡）：畫面與拖動，規則在 orb.js */
 let orbS = null, orbDrag = null;
 function orbOpen() { show('scrOrb'); if (!orbS) orbS = window.RR.Orb.start(0); orbDraw(); }
-function orbNew(lv) { if (duel.on && duel.g === 'orb') return duelNew('orb'); orbS = window.RR.Orb.start(lv); orbDraw(); }
+function orbNew(lv) { matchReset('orb'); if (duel.on && duel.g === 'orb') return duelNew('orb'); orbS = window.RR.Orb.start(lv); orbDraw(); }
 function orbDraw(fx) {
   const bd = document.getElementById('orbBoard'), s = orbS, L = window.RR.Orb.LEVELS[s.level];
   bd.innerHTML = '';
@@ -2915,7 +2939,8 @@ function orbDraw(fx) {
   }
   if (fx && fx.combos >= 2) { const b = document.createElement('div'); b.className = 'orbBanner'; b.textContent = '連鎖 ×' + fx.combos; bd.appendChild(b); }
   document.getElementById('orbStatus').textContent = L.name + '　步數 ' + s.movesLeft + '　消除 ' + s.cleared + ' / ' + s.goal + '　分數 ' + s.score;
-  if (s.over && s.won) clearOnce(s, 'L' + s.level, s.level < 2 ? '過關！' : '全部通關！', '消除 ' + s.cleared + ' 顆');
+  matchTrack('orb', s.over, '轉珠　' + L.name);
+  if (s.over) { if (s.won) matchEnd('orb', 'win', '消除 ' + s.cleared + ' 顆', s.level < 2 ? '過關！' : '全部通關！'); else matchEnd('orb', 'lose', '步數用完，消除 ' + s.cleared + ' / ' + s.goal); }
   document.getElementById('orbMsg').textContent = s.over
     ? (s.won ? (s.level < 2 ? '過關！按「下一關」繼續。' : '全部通關！') : '步數用完，失敗。按「重新開始」再試一次。')
     : '拖動相鄰的珠子交換，連成 3 顆以上就會消除。';
@@ -2945,6 +2970,7 @@ let mjPrevD = 0, mjLastMsg = '';
 function fxRestart(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 function mjOpen() { show('scrMj'); if (!mjS) mjNew(); else mjDraw(); }
 function mjNew() {
+  matchReset('mj');
   clearTimeout(mjTimer); mjS = window.RR.Mj.newGame(); mjTurn = 'you';
   if (mjS.over) mjTurn = 'end';
   mjDraw();
@@ -2955,6 +2981,7 @@ function mjDuelStart(seed) {
 }
 function mjEnd() { mjTurn = 'end'; mjDraw(); }
 function mjDraw() {
+  if (mjS) matchTrack('mj', !!mjS.over, '麻將');
   const M = window.RR.Mj, s = mjS;
   // 手牌排好序；剛摸的那張固定放最右邊（像真的麻將），其他牌不會因為摸牌而整排挪動
   const dr = mjTurn === 'you' && !s.over && s.drawn && s.drawn.who === 'you' ? s.drawn.tile : -1;
@@ -3006,6 +3033,7 @@ function mjDraw() {
   if (msg !== mjLastMsg) {
     mjLastMsg = msg; mEl.classList.remove('mjWin', 'mjLose');
     if (msg) fxRestart(mEl, s.winner === 'you' ? 'mjWin' : 'mjLose');
+    if (s.over) matchEnd('mj', s.winner === 'you' ? 'win' : s.winner === 'cpu' ? 'lose' : 'draw', s.winner === 'you' ? '胡牌！' : s.winner === 'cpu' ? '電腦胡牌' : '流局');
   }
   if (duel.on && duel.g === 'mj') duelSendProg();
 }
@@ -3597,20 +3625,50 @@ const MODE_NAME = { coop: '回收任務', hunt: '清剿行動', td: '死守回�
 // 小遊戲的線上房：畫面 id → 遊戲代號（代號同時是開啟按鈕 id 前綴，例如 chess → chessBtn）
 const MINI_SCR = { scrPlat: 'plat', scrMarble: 'marble', scrBj: 'bj', scrOrb: 'orb', scrMj: 'mj', scr2048: 'g2048', scrGomoku: 'gomoku', scrC4: 'c4', scrFlight: 'flight', scrPachi: 'pachi', scrKangle: 'kangle', scrRummi: 'rummi', scrXq: 'xq', scrChess: 'chess' };
 const MINI_KEYS = Object.keys(MINI_SCR).map(function (k) { return MINI_SCR[k]; });
-/* 通關提示：每場（同一個遊戲狀態）只跳一次，避免每一幀重複 */
-const clearSeen = new WeakMap();
-function miniClear(title, sub) {
+/* 對局開始／結束通知（全部小遊戲共用）
+ * 各遊戲重畫時呼叫 matchTrack(代號, 是否已結束, 名稱)：從「已結束」變成「進行中」就跳「對局開始」；
+ * 結束時呼叫 matchEnd，同一局只通知一次。按「重新開始」時 matchReset 清掉記錄。 */
+const MT = {};
+const MATCH_TITLE = { win: '你贏了！', lose: '你輸了', draw: '平手', end: '對局結束' };
+function matchBanner(kind, title, sub) {
   const el = $('clearFx'); if (!el) return;
   el.querySelector('b').textContent = title; el.querySelector('span').textContent = sub || '';
-  el.classList.remove('hide', 'pop'); void el.offsetWidth; el.classList.add('pop');
-  if (RR.FX) RR.FX.confetti();
-  try { Sfx.tone(523, 0.15, 'triangle', 0.2); setTimeout(function () { Sfx.tone(784, 0.2, 'triangle', 0.2); }, 140); setTimeout(function () { Sfx.tone(1047, 0.35, 'triangle', 0.2); }, 290); } catch (e) {}
-  clearTimeout(miniClear.t); miniClear.t = setTimeout(function () { el.classList.add('hide'); }, 2800);
+  el.className = 'k-' + kind; void el.offsetWidth; el.classList.add('pop');
+  try {
+    if (kind === 'win') {
+      Sfx.tone(523, 0.15, 'triangle', 0.2); setTimeout(function () { Sfx.tone(784, 0.2, 'triangle', 0.2); }, 140); setTimeout(function () { Sfx.tone(1047, 0.35, 'triangle', 0.2); }, 290);
+      if (RR.FX) RR.FX.confetti();
+    } else if (kind === 'lose') { Sfx.tone(392, 0.25, 'triangle', 0.18); setTimeout(function () { Sfx.tone(311, 0.45, 'triangle', 0.18); }, 220); }
+    else if (kind === 'start') { Sfx.tone(660, 0.08, 'triangle', 0.14); setTimeout(function () { Sfx.tone(880, 0.12, 'triangle', 0.14); }, 90); }
+    else Sfx.tone(587, 0.3, 'triangle', 0.16);
+  } catch (e) {}
+  clearTimeout(matchBanner.t); matchBanner.t = setTimeout(function () { el.classList.add('hide'); }, kind === 'start' ? 1300 : 2800);
 }
-function clearOnce(obj, key, title, sub) {
-  if (!obj) return;
-  let seen = clearSeen.get(obj); if (!seen) { seen = new Set(); clearSeen.set(obj, seen); }
-  if (seen.has(key)) return; seen.add(key); miniClear(title, sub);
+function miniClear(title, sub) { matchBanner('win', title, sub); }
+function matchReset(g) { delete MT[g]; }
+function matchTrack(g, over, name) {
+  const m = MT[g];
+  if (!m) { MT[g] = { ended: !!over }; if (!over) matchBanner('start', '對局開始', name); return; }
+  if (m.ended && !over) { m.ended = false; matchBanner('start', '對局開始', name); }
+}
+function matchEnd(g, res, sub, title) {
+  const m = MT[g] || (MT[g] = { ended: false });
+  if (m.ended) return; m.ended = true;
+  matchBanner(res, title || MATCH_TITLE[res], sub);
+}
+// 我是哪一方：線上對戰看房主／加入者，開電腦對手時是電腦的另一方；同機兩人輪流時回傳 null
+function matchSide(g) {
+  if (g === 'chess') { if (chessNet.on) return chessNet.side; }
+  else if (duo.on && duo.g === g && DUO[g]) return duo.host ? DUO[g].hostSide : DUO[g].guestSide;
+  const MINE = { gm: 'b', c4: 'r', xq: 'r', chess: 'w', kg: 0 };
+  if (g in MINE && botOn(g)) return MINE[g];
+  return null;
+}
+// 有勝方時：知道我是哪一方就顯示你贏了／你輸了，同機輪流就顯示「某方獲勝！」
+function matchWin(g, winner, sideName, sub) {
+  const me = matchSide(g);
+  if (me === null) matchEnd(g, 'end', sub, sideName + '獲勝！');
+  else matchEnd(g, winner === me ? 'win' : 'lose', sub);
 }
 function miniScreenOf(key) { return Object.keys(MINI_SCR).filter(function (k) { return MINI_SCR[k] === key; })[0] || null; }
 /* 小遊戲加入：切到該遊戲、填入房號並按加入（快速組隊與邀請連結共用） */
