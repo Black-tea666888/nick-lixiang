@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v473', items: ['賽車：終點線改成真的「越過線」才算一圈並加上終點拱門；路面加寬佔滿場地、柏油與草地材質；出界會減速、2 秒自動拉回', '道具箱改成一整排橫跨路面、可存 2 個道具；車身會傾斜、甩尾有火花；白色速度線只在氮氣時出現；卡頓自動降畫質後順了會自動調回', '主玩法的霧變淡，濃霧天也看得到前方', '中國象棋同機對下時棋盤不再每回合翻轉'] };
+const UPD = { v: 'v474', items: ['跳關直式版面修正：遊戲畫面靠上不再上下空一大段，按鍵加大，下方說明不再被切掉'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [

@@ -2267,3 +2267,12 @@ body.casLobbyOn #scrMenu.casualLobby { background: none; }
 #raceOff { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); z-index: 6; padding: 8px 18px; font-size: 22px; font-weight: 900; color: #fff; background: rgba(200,30,40,.85); border: 3px solid #fff; border-radius: 14px; pointer-events: none; animation: raceOffBlink .5s ease-in-out infinite alternate; }
 #raceOff.hide { display: none; }
 @keyframes raceOffBlink { to { opacity: .55; } }
+/* 跳關（直式）：遊戲區不要撐滿整個螢幕高再置中（上下會空一大段、下面說明被切掉）；畫面靠上、按鍵加大、說明完整顯示 */
+@media (orientation: portrait) {
+  #scrPlat { overflow-y: auto; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
+  #scrPlat .platHost { height: auto; justify-content: flex-start; gap: 12px; margin-top: 4px; }
+  #scrPlat .platCanvas { width: 100%; max-width: none; border-radius: 12px; }
+  #scrPlat .platPad { width: 100%; gap: 10px; }
+  #scrPlat .platPad button { min-height: 88px; font-size: 30px; border-radius: 18px; }
+  #scrPlat .ccEmpty { display: block; padding: 10px 12px; background: rgba(15,22,40,.6); border-radius: 12px; line-height: 1.6; }
+}
