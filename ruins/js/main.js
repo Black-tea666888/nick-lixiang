@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v480', items: ['五子棋、四子連珠、中國象棋、西洋棋新增「悔棋」：對電腦時退回你和電腦各一步'] };
+const UPD = { v: 'v481', items: ['方塊合併方塊外觀升級：圓角光澤、128 以上每個數字不同顏色、512 以上發光、1024 以上閃耀'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1521,7 +1521,7 @@ function g2Draw(fx) {
   bd.innerHTML = '';
   s.board.forEach(function (row, r) { row.forEach(function (v, c_) {
     const c = document.createElement('div');
-    c.className = 'g2Cell' + (v ? ' v' + Math.min(v, 2048) : '') + (String(v).length >= 4 ? ' big' : '')
+    c.className = 'g2Cell' + (v ? ' v' + Math.min(v, 8192) + (v >= 512 ? ' hot' : '') : '') + (String(v).length >= 4 ? ' big' : '')
       + (fx && fx.m[r][c_] ? ' mg' : '') + (fx && fx.s[r][c_] ? ' g2sp' : '');
     c.textContent = v ? String(v) : '';
     bd.appendChild(c);
