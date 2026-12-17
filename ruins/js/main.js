@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v490', items: ['飛行棋骰子改成立體骰子，擲骰時會翻滾落下', '擲到沒飛機能走時也看得到點數（淡色顯示）'] };
+const UPD = { v: 'v491', items: ['轉珠加上過關進度條（彩虹）與剩餘步數條', '剩 3 步以下步數條變紅閃，達標時進度條發亮'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3073,6 +3073,11 @@ function orbDraw(fx) {
   }
   if (fx && fx.combos >= 2) { const b = document.createElement('div'); b.className = 'orbBanner'; b.textContent = '連鎖 ×' + fx.combos; bd.appendChild(b); }
   document.getElementById('orbStatus').textContent = L.name + '　步數 ' + s.movesLeft + '　消除 ' + s.cleared + ' / ' + s.goal + '　分數 ' + s.score;
+  // 目標進度條：消除進度（彩色）＋剩餘步數（剩 3 步以下變紅閃）
+  { let pb = $('orbProg'); if (!pb) { pb = mk('div', 'orbProg', ''); pb.id = 'orbProg'; pb.innerHTML = '<div class="opGoal"><i></i></div><div class="opMv"><i></i></div>'; $('orbStatus').insertAdjacentElement('afterend', pb); }
+    const gp = Math.min(1, s.cleared / s.goal), mp = Math.max(0, s.movesLeft / (L.moves || 20));
+    pb.querySelector('.opGoal i').style.width = (gp * 100) + '%'; pb.querySelector('.opMv i').style.width = (mp * 100) + '%';
+    pb.classList.toggle('full', gp >= 1); pb.classList.toggle('low', s.movesLeft <= 3 && gp < 1); }
   matchTrack('orb', s.over, '轉珠　' + L.name);
   if (s.over) { if (s.won) matchEnd('orb', 'win', '消除 ' + s.cleared + ' 顆', s.level < 2 ? '過關！' : '全部通關！'); else matchEnd('orb', 'lose', '步數用完，消除 ' + s.cleared + ' / ' + s.goal); }
   document.getElementById('orbMsg').textContent = s.over
