@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v495', items: ['賽車結算顯示獎牌（🥇🥈🥉）', '結算加上這場比賽最快的一圈'] };
+const UPD = { v: 'v496', items: ['休閒大廳新增「📊 我的戰績」：各小遊戲勝負、勝率、最長連勝一覽', '顯示總勝負與今日挑戰是否完成'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3355,7 +3355,7 @@ function refreshLobby() {
   $('casHelp').classList.add('hide');   // 玩法說明直接顯示在下方，不用再點按鈕
   { const ci = $('casInline'); ci.classList.toggle('hide', hubCat !== 'casual');
     if (hubCat === 'casual') casPrevSet(m);
-    if (hubCat === 'casual') { ci.textContent = ''; const t = document.createElement('b'); t.textContent = LOBBY_MODE[m]; const d = document.createElement('span'); d.textContent = CAS_HELP[m] || '這個模式的說明還沒寫好。'; ci.appendChild(t); ci.appendChild(d); ci.appendChild(dailyChip()); } }
+    if (hubCat === 'casual') { ci.textContent = ''; const t = document.createElement('b'); t.textContent = LOBBY_MODE[m]; const d = document.createElement('span'); d.textContent = CAS_HELP[m] || '這個模式的說明還沒寫好。'; ci.appendChild(t); ci.appendChild(d); { const row = mk('div', 'dailyRow', ''); row.appendChild(dailyChip()); const sb = mk('button', 'statChip', '📊 我的戰績'); sb.type = 'button'; sb.addEventListener('click', statsOpen); row.appendChild(sb); ci.appendChild(row); } } }
   $('roomOpen').classList.add('hide');   // 休閒模式不放多人房（兩人對弈在各自頁面建房）
   optNameSet();
   $('startMode').textContent = LOBBY_MODE[m] + (m === 'coop' ? '：建立房間' : '');
@@ -3849,6 +3849,22 @@ function dailyList() { return [['gm', 'gomoku'], ['c4', 'c4'], ['chess', 'chess'
 function dailyKey() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 function dailyToday() { const d = new Date(), n = Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 864e5); const L = dailyList(); return L[((n * 7) % L.length + L.length) % L.length]; }
 function dailyDone() { return ls('rr_daily_done') === dailyKey(); }
+/* 我的戰績：把各小遊戲在本機的勝負、勝率、連勝整理成一張表 */
+function statsOpen() {
+  const ov = mk('div', 'statOv', ''), box = mk('div', 'statBox', ''), sc = recScr(), names = { gm: 'gomoku', rm: 'rummi', kg: 'kangle', pc: 'pachi', fl: 'flight' };
+  box.appendChild(mk('h3', '', '我的戰績'));
+  const tb = mk('div', 'statTbl', ''); let any = false, W0 = 0, L0 = 0;
+  ['遊戲', '勝', '負', '勝率', '最長連勝'].forEach(function (h) { tb.appendChild(mk('b', '', h)); });
+  Object.keys(sc).forEach(function (g) {
+    const r = recGet(g), n = r.w + r.l + r.d; if (!n) return; any = true; W0 += r.w; L0 += r.l;
+    [LOBBY_MODE[names[g] || g] || g, r.w, r.l, Math.round(r.w / n * 100) + '%', r.bst ? (r.st > 1 ? r.bst + '（🔥' + r.st + '）' : r.bst) : '–'].forEach(function (v) { tb.appendChild(mk('span', '', String(v))); });
+  });
+  box.appendChild(any ? tb : mk('p', 'statNone', '還沒有紀錄。和電腦下一場，結果就會出現在這裡。'));
+  if (any) box.appendChild(mk('p', 'statSum', '總計 ' + W0 + ' 勝 ' + L0 + ' 負　今日挑戰' + (dailyDone() ? '已完成 ✅' : '未完成')));
+  const cl = mk('button', 'btn', '關閉'); cl.type = 'button'; box.appendChild(cl);
+  const close = function () { ov.remove(); }; cl.addEventListener('click', close); ov.addEventListener('click', function (ev) { if (ev.target === ov) close(); });
+  ov.appendChild(box); document.body.appendChild(ov); cl.focus();
+}
 function dailyChip() {
   const t = dailyToday(), done = dailyDone(), b = document.createElement('button');
   b.type = 'button'; b.className = 'dailyChip' + (done ? ' done' : '');
