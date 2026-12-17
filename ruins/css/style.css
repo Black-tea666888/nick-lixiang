@@ -2187,3 +2187,10 @@ body.hudMenuOn #aim { visibility: hidden; }
 #clearFx.k-lose.pop b { animation: matchLose .6s ease-out both; }
 @keyframes matchLose { 0% { transform: translateY(-30px); opacity: 0; } 70% { transform: translateY(4px); opacity: 1; } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { #clearFx.pop b { animation: none !important; } }
+/* 小遊戲專屬背景：蓋住主玩法的 3D 廢墟，小遊戲畫面本身改成透明 */
+#miniBg { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 9; pointer-events: none; animation: mbgIn .5s ease-out; }
+#miniBg.hide { display: none; }
+@keyframes mbgIn { from { opacity: 0; } to { opacity: 1; } }
+body.miniBgOn #scrPlat, body.miniBgOn #scrMarble, body.miniBgOn #scrBj, body.miniBgOn #scrOrb, body.miniBgOn #scrMj, body.miniBgOn #scr2048, body.miniBgOn #scrGomoku, body.miniBgOn #scrC4,
+body.miniBgOn #scrFlight, body.miniBgOn #scrPachi, body.miniBgOn #scrKangle, body.miniBgOn #scrRummi, body.miniBgOn #scrXq, body.miniBgOn #scrChess, body.miniBgOn #scrCard { background: none; text-shadow: 0 1px 3px rgba(0,0,0,.75); }
+@media (prefers-reduced-motion: reduce) { #miniBg { animation: none; } }
