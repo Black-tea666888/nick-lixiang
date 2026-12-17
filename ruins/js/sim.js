@@ -1460,9 +1460,10 @@ Sim.prototype._raceInit = function () {
     this.race.fin = { i: fi, x: a[0], z: a[1], dx: (b[0] - a[0]) / L, dz: (b[1] - a[1]) / L }; }
   const nAi = this.raceAi === 0 ? 0 : Math.max(1, Math.min(6, this.raceAi || 3));   // AI 賽車數量（0 = 雙人對決沒有 AI；其餘 1～6，預設 3）
   // AI 排在玩家後面的格位（玩家佔第 0、1 格），起點在起跑線後方，所以第一次過線不算一圈（lap 從 -1 起算）
+  const self = this;
   this.race.ai = Array.from({ length: nAi }, function (_, i) {
     const g = raceGrid(route, i + 2) || [route[0] ? route[0][0] : 0, route[0] ? route[0][1] : 0, 0];
-    return { id: 'ai' + i, x: g[0], z: g[1], yaw: g[2], k: g[3] || 1, lap: g[4] || 0, fin: 0, sp: 8.4 + i * 0.6 };
+    return { id: 'ai' + i, x: g[0], z: g[1], yaw: g[2], k: g[3] || 1, lap: g[4] || 0, fin: 0, sp: [7.2, 8.4, 9.6][self.raceAiLv == null ? 1 : self.raceAiLv] + i * 0.6 };   // 電腦難度：簡單／普通／困難
   });
 };
 Sim.prototype._stepRace = function (dt, alive) {
