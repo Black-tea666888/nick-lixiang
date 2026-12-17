@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v472', items: ['選到模式時，卡片會反覆播放該模式的玩法小動畫（休閒大廳的大預覽框也會）', '拿掉模式卡片邊邊的色條', '所有介面按鍵改成圓角'] };
+const UPD = { v: 'v473', items: ['賽車：終點線改成真的「越過線」才算一圈並加上終點拱門；路面加寬佔滿場地、柏油與草地材質；出界會減速、2 秒自動拉回', '道具箱改成一整排橫跨路面、可存 2 個道具；車身會傾斜、甩尾有火花；白色速度線只在氮氣時出現；卡頓自動降畫質後順了會自動調回', '主玩法的霧變淡，濃霧天也看得到前方', '中國象棋同機對下時棋盤不再每回合翻轉'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1474,7 +1474,7 @@ function xqDraw() {
   const river = document.createElement('div'); river.className = 'xqRiver'; river.innerHTML = '<span>楚　河</span><span>漢　界</span>'; bd.appendChild(river);
   const tg = {}; xqMoves.forEach(function (m) { tg[m.to] = true; });
   /* 棋盤轉向：線上照自己的方（黑方在下），同機雙人照輪到的那方（下完一步就轉到對手面前） */
-  const online = duo.on && duo.g === 'xq', flip = (online ? (duo.host ? DUO.xq.hostSide : DUO.xq.guestSide) : s.turn) === 'b';
+  const online = duo.on && duo.g === 'xq', flip = online && (duo.host ? DUO.xq.hostSide : DUO.xq.guestSide) === 'b';   // 同機對下不轉盤：紅方固定在下面；線上時自己那方在下面
   const pos = function (el, i) { const r = Math.floor(i / 9), c = i % 9, dc = flip ? 8 - c : c, dr = flip ? 9 - r : r; el.style.left = ((PX(dc) + M) / (90 + 2 * M) * 100) + '%'; el.style.top = ((PY(dr) + M) / (100 + 2 * M) * 100) + '%'; };
   if (xqLast.from != null && !s.b[xqLast.from]) { const f = mk('i', 'xqFrom', ''); pos(f, xqLast.from); bd.appendChild(f); }
   const chk = (st.k === 'check' || st.k === 'mate') ? s.b.indexOf(s.turn === 'r' ? 'K' : 'k') : -1;
