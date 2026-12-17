@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v462', items: ['小遊戲特效升級：通關撒彩帶；2048 合併、轉珠消除、西洋棋吃子、棋子落下、連線、飛行棋撞機都有火花，點擊有漣漪'] };
+const UPD = { v: 'v463', items: ['麻將胡牌、21 點黑傑克、彈珠台大獎撒彩帶；21 點贏局有金色火花'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1537,6 +1537,7 @@ function g2Move(d) {
 }
 /* 21 點（撲克牌，單人對莊家） */
 let bjS = null;
+let bjWSeen = -1;
 function bjOpen() { show('scrBj'); if (!bjS || (bjS.limit && !(duel.on && duel.g === 'bj'))) bjS = RR.BJ.start(); bjDraw(); }
 function bjCardEl(c, hidden) {
   // 撲克牌：左上與右下角標點數＋花色，中間大花色；暗牌畫牌背花紋
@@ -1586,6 +1587,12 @@ function bjDraw() {
   if (!s.player.length) for (let i = 0; i < 2; i++) pRow.appendChild(mk('span', 'bjSlot', null));
   t.appendChild(pRow);
   bjPrev = { d: s.dealer.length, p: s.player.length, play: playing };
+  // 贏一局：玩家的牌上爆一團金色火花；兩張牌 21 點（黑傑克）撒彩帶
+  if (RR.FX && bjWSeen >= 0 && s.w > bjWSeen) {
+    if (s.player.length === 2 && B.value(s.player) === 21) RR.FX.confetti();
+    else RR.FX.burstEl(pRow, { n: 26, size: 4.2, speed: 320, life: 0.7, color: ['#ffe066', '#ffd43b', '#fff'] });
+  }
+  bjWSeen = s.w;
   $('bjStatus').textContent = s.msg + '　戰績：勝 ' + s.w + ' / 負 ' + s.l + ' / 平 ' + s.t;
   $('bjDeal').disabled = playing || !!s.done; $('bjHit').disabled = !playing; $('bjStand').disabled = !playing;
   if (duel.on && duel.g === 'bj') duelSendProg();
@@ -2192,6 +2199,7 @@ function pcAStep(ts) {
   const P = RR.Pachinko, pw = P.W / P.PAYOUT.length, cx = pcA.pocket * pw + pw / 2, parts = [];
   for (let i = 0; i < (pcA.pocket === 2 ? 26 : 12); i++) parts.push({ x: cx, y: P.H - 36, vx: (Math.random() - 0.5) * 3.2, vy: -Math.random() * 3.6 - 1, life: 30 + Math.random() * 14 });
   pcA.fx = { pocket: pcA.pocket, payout: pcA.payout, t: 44, parts: parts, jackpot: pcA.pocket === 2 };
+  if (pcA.fx.jackpot && pcA.payout && RR.FX) RR.FX.confetti();   // 中大獎撒彩帶
   pcDraw(); pcAFxRun();
 }
 function pcAFxRun() { pcDraw(); if (pcA.fx && pcA.fx.t > 0) requestAnimationFrame(pcAFxRun); }
@@ -2243,6 +2251,7 @@ function pcStep() {
   const P = RR.Pachinko, pw = P.W / P.PAYOUT.length, cx = pcS.pocket * pw + pw / 2, parts = [];
   for (let i = 0; i < (pcS.pocket === 2 ? 26 : 12); i++) parts.push({ x: cx, y: P.H - 36, vx: (Math.random() - 0.5) * 3.2, vy: -Math.random() * 3.6 - 1, life: 30 + Math.random() * 14 });
   pcS.fx = { pocket: pcS.pocket, payout: pcS.payout, t: 44, parts: parts, jackpot: pcS.pocket === 2 };
+  if (pcS.fx.jackpot && pcS.payout && RR.FX) RR.FX.confetti();   // 中大獎撒彩帶
   pcDraw(); pcFxRun();
 }
 function pcFxRun() {

@@ -118,6 +118,7 @@
     { scr: ['scrFlight'], cls: 'flBoom', n: 22, size: 4, speed: 320, life: 0.7, color: ['#ff922b', '#ffe066', '#ff6b6b'] },  // 飛行棋撞機
     { scr: ['scrRummi'], cls: 'rsNew', n: 10, size: 3, speed: 200, life: 0.5, color: ['#69db7c', '#ffe066', '#fff'] },     // 德國麻將新牌組
     { scr: ['scrGomoku', 'scrC4'], cls: 'win', n: 8, size: 3, speed: 170, life: 0.7, color: ['#ffe066', '#fff'], hold: 8000 },   // 連線（重畫時會再出現，8 秒內同一格只爆一次）
+    { scr: ['scrMj'], cls: 'mjWin', confetti: true },   // 麻將胡牌
     { scr: ['scrGomoku', 'scrC4'], cls: 'drop', n: 5, size: 2.4, speed: 120, life: 0.35, g: 200, color: ['#ffffff', '#ffe9a8'] }   // 落子
   ];
   const SEL = RULES.map(function (R) { return '.' + R.cls; }).join(',');
@@ -135,6 +136,7 @@
       if (now - (seen.get(key) || 0) < (R.hold || 250)) return;
       seen.set(key, now);
       if (seen.size > 400) seen.clear();
+      if (R.confetti) { FX.confetti(); return; }
       FX.burst(r.left + r.width / 2, r.top + r.height / 2, { n: R.n, size: R.size, speed: R.speed, life: R.life, g: R.g, glow: R.glow, color: (R.useBg && bgOf(el)) || R.color });
       return;
     }
