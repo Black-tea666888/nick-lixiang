@@ -2278,3 +2278,14 @@ body.casLobbyOn #scrMenu.casualLobby { background: none; }
 }
 .recBadge { display: inline-block; margin-left: 8px; padding: 1px 8px; font-size: 12px; font-weight: 800; color: #1d2b4a; background: rgba(255,224,102,.9); border-radius: 10px; vertical-align: middle; text-shadow: none; }
 .recBadge:empty { display: none; }
+/* ===== 2048 方塊外觀：圓角、光澤、每個數字不同顏色、大數字發光 ===== */
+.g2048Board { padding: 6px; background: linear-gradient(160deg, #3a3048, #241c30); border-radius: 16px; box-shadow: 0 8px 0 rgba(0,0,0,.35), inset 0 0 0 3px rgba(255,255,255,.06); box-sizing: border-box; }
+.g2Cell { border-radius: 12px; border: 0 !important; background: rgba(255,255,255,.07); box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
+.g2Cell[class*=" v"] { background-image: linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 45%); box-shadow: inset 0 -4px 0 rgba(0,0,0,.18), 0 3px 0 rgba(0,0,0,.25); }
+.g2Cell.v128 { background-color: #f9d45a; color: #4a3200; } .g2Cell.v256 { background-color: #f7c23a; color: #4a3200; }
+.g2Cell.v512 { background-color: #f39c32; color: #fff; } .g2Cell.v1024 { background-color: #e86a3a; color: #fff; }
+.g2Cell.v2048 { background-color: #d94a8a; color: #fff; } .g2Cell.v4096 { background-color: #8a4adc; color: #fff; } .g2Cell.v8192 { background-color: #2a8adc; color: #fff; }
+.g2Cell.hot { box-shadow: inset 0 -4px 0 rgba(0,0,0,.18), 0 0 14px rgba(255,200,80,.55); }
+.g2Cell.v1024, .g2Cell.v2048, .g2Cell.v4096, .g2Cell.v8192 { animation: g2Shine 2.4s ease-in-out infinite; }
+@keyframes g2Shine { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.15); } }
+@media (prefers-reduced-motion: reduce) { .g2Cell.v1024, .g2Cell.v2048, .g2Cell.v4096, .g2Cell.v8192 { animation: none; } }
