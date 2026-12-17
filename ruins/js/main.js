@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v504', items: ['回報問題移到「更多」選單，不再佔用大廳的按鈕'] };
+const UPD = { v: 'v505', items: ['組隊回收移到「更多 → 建立房間」，大廳模式列不再出現；大廳預設單人'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3273,7 +3273,7 @@ function hubEnter(cat) {
 }
 // 大廳：選模式（卡片只選取）、開始鍵顯示模式與地圖、中間的角色
 const LOBBY_MODE = { bj: '21點', g2048: '方塊合併', orb: '轉珠', mj: '麻將', coop: '組隊回收', solo: '單人拾荒', hunt: '清剿行動', td: '死守回收車', br: '廢墟生存戰', ar: 'AR 實境', card: '怪物卡牌', race: '賽車', chess: '國際象棋', xq: '中國象棋', rummi: '德國麻將', gomoku: '五子棋', c4: '四子連珠', flight: '飛行棋', pachi: '彈珠台', kangle: '康樂球', plat: '跳關', marble: '彈珠' };
-function selMode() { const m = ls('rr_mode') || 'coop'; if (LOBBY_MODE[m]) return m; return hubCat && HUB_CATS[hubCat] ? HUB_CATS[hubCat][0] : 'coop'; }   // 休閒分類下退回該分類第一個模式，不跳回組隊
+function selMode() { let m = ls('rr_mode') || 'solo'; if (m === 'coop') m = 'solo'; if (LOBBY_MODE[m]) return m; return hubCat && HUB_CATS[hubCat] ? HUB_CATS[hubCat][0] : 'solo'; }   // 組隊回收已移到「建立房間」，大廳預設單人   // 休閒分類下退回該分類第一個模式，不跳回組隊
 // 休閒模式的玩法說明（點大廳的「玩法說明」看）
 const CAS_HELP = {
   ar: '在迷宮裡找怪物，用 AR 相機抓住它。\n迷宮會隨機生成，找到出口或抓滿怪物即可過關。',
@@ -4419,6 +4419,7 @@ function bind() {
   $('misClose').addEventListener('click', function () { $('misModal').classList.add('hide'); });
   $('coinBtn').addEventListener('click', function () { $('wheelOpen').click(); });
   $('createBtn').addEventListener('click', function () { createRoom(); });
+  $('moreCreate').addEventListener('click', function () { createRoom(); });
   $('raceOptsOk').addEventListener('click', function () { $('raceOpts').classList.add('hide'); });
   $('raceSolo').addEventListener('click', function () { $('raceOpts').classList.add('hide'); startSolo('race'); });
   $('raceDuelHost').addEventListener('click', function () { $('raceOpts').classList.add('hide'); createRoom('race'); });

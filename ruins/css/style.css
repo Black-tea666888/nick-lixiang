@@ -2379,3 +2379,6 @@ body.bigText .mcard, body.bigText .btn { outline: 2px solid rgba(255,255,255,.35
 #updNote.v500 .panel { background: linear-gradient(160deg, #2b1a4a, #1a2f4a); border: 3px solid #ffd23c; box-shadow: 0 0 40px rgba(255,210,60,.45); }
 #updNote.v500 h2 { color: #ffd23c; font-size: 28px; text-align: center; }
 #updNote.v500 li { margin: 6px 0; color: #f2f4f8; }
+
+/* 組隊回收不在大廳模式列出現（改從「更多 → 建立房間」進入） */
+.mcard.coopCard[hidden] { display: none !important; }
