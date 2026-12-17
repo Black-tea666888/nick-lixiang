@@ -2370,3 +2370,6 @@ body.bigText .mcard, body.bigText .btn { outline: 2px solid rgba(255,255,255,.35
 #raceUse.rolling { animation: itemRoll .16s linear infinite; box-shadow: 0 0 0 3px #ffd23c, 0 0 18px rgba(255,210,60,.8); }
 @keyframes itemRoll { 50% { transform: scale(1.08); filter: brightness(1.35); } }
 @media (prefers-reduced-motion: reduce) { #raceUse.rolling { animation: none; } }
+.g2Pop { position: absolute; left: 50%; top: -4px; transform: translateX(-50%); color: #ffd23c; font-weight: 900; font-size: 18px; text-shadow: 0 2px 0 rgba(0,0,0,.5); pointer-events: none; animation: g2Pop .8s ease-out forwards; }
+@keyframes g2Pop { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -26px); } }
+@media (prefers-reduced-motion: reduce) { .g2Pop { animation: none; opacity: 0; } }

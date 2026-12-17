@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v497', items: ['賽車拿到道具時道具鈕會像轉盤一樣快速轉 0.7 秒再停下', '道具加上圖示（⚡加速、🛡護盾）與轉盤音效'] };
+const UPD = { v: 'v498', items: ['方塊合併顯示同尺寸的最高分，這局超越時標 🏆', '每次合併得分會跳出「+N」'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1526,7 +1526,11 @@ function g2Draw(fx) {
     c.textContent = v ? String(v) : '';
     bd.appendChild(c);
   }); });
-  $('g2048Status').textContent = '分數 ' + s.score + '　最大 ' + G.maxTile(s.board) + (s.over ? '　遊戲結束' : '');
+  // 最高分：取同尺寸的歷史紀錄；這局超過時標🏆。每次得分在分數旁跳「+N」
+  const best = G.records().filter(function (r) { return r.size === nc; }).reduce(function (m, r) { return Math.max(m, r.score | 0); }, 0);
+  $('g2048Status').textContent = '分數 ' + s.score + (s.score > best && best > 0 ? ' 🏆' : '') + '　最高 ' + Math.max(best, s.score) + '　最大 ' + G.maxTile(s.board) + (s.over ? '　遊戲結束' : '');
+  if (g2Draw.ps != null && s.score > g2Draw.ps) { const st = $('g2048Status'), pop = mk('span', 'g2Pop', '+' + (s.score - g2Draw.ps)); pop.setAttribute('aria-hidden', 'true'); pop.style.top = (st.offsetTop - 24) + 'px'; st.parentNode.style.position = 'relative'; st.parentNode.appendChild(pop); setTimeout(function () { pop.remove(); }, 800); }
+  g2Draw.ps = s.score;   // 狀態每步都是新物件，上一步分數記在函式上
   const rec = $('g2048Rec'); rec.innerHTML = '';
   G.records().forEach(function (r) { const li = document.createElement('li'); li.textContent = r.date + '　' + r.score + ' 分　最大 ' + r.max + '　' + r.size + '×' + r.size; rec.appendChild(li); });
   matchTrack('g2048', s.over, '方塊合併');
