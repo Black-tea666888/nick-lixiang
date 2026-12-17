@@ -15,10 +15,11 @@
   const AIM_DEG = 11, SPAWN_DIST = 5, RING_T = 1.8, MAX_ESCAPE = 3;
   let box = null, video = null, stream = null, renderer = null, scene = null, cam = null, raf = 0, last = 0;
   let mon = null, monYaw = 0, monT = 0, spawnT = 0, net = null, netT = 0, shakeT = 0, gone = 0, escapes = 0, ringT = 0;
-  let orient = null, dragYaw = 0, dragPitch = 0, drag = null, swipe = null, opts = {};
+  let orient = null, dragYaw = 0, dragPitch = 0, turnYaw = 0, drag = null, swipe = null, opts = {};
   // 迷宮：N×N 個房間，牆和通道都是一格（格子大小 MZ_S 公尺）
   const MZ_N = 6, MZ_S = 1.4, MZ_SPEED = 1.6, EYE = 1.5;
   let mode = 'pick', mz = null, fwdHeld = false;
+  const turnQ = new THREE.Quaternion(), upAxis = new THREE.Vector3(0, 1, 0);
   const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)), zee = new THREE.Vector3(0, 0, 1), eul = new THREE.Euler();
 
   function $(id) { return document.getElementById(id); }
@@ -37,6 +38,8 @@
     } else {
       cam.rotation.set(dragPitch, dragYaw, 0, 'YXZ');
     }
+    // 迷宮：左右滑動的轉向疊在手機朝向上，玩家不用整個人轉身
+    if (mode === 'maze' && turnYaw) cam.quaternion.premultiply(turnQ.setFromAxisAngle(upAxis, turnYaw));
   }
 
   function rollRarity() {
@@ -139,7 +142,7 @@
     return false;
   }
   function startMaze() {
-    mode = 'maze'; box.classList.add('maze'); $('arPick').classList.add('hide');
+    mode = 'maze'; turnYaw = 0; box.classList.add('maze'); $('arPick').classList.add('hide');
     const grid = makeMaze(), W = grid.length, root = new THREE.Group();
     let walls = 0; grid.forEach(function (row) { row.forEach(function (v) { walls += v; }); });
     const tex = brickTex(); tex.repeat.set(1, 2);
@@ -167,7 +170,7 @@
     root.rotation.y = rot; scene.add(root);
     const st = cellPos(1, 1);
     mz = { grid: grid, root: root, beam: beam, exit: ex, parts: parts, got: 0, x: st.x, z: st.z, t: 0, done: false, rot: rot };
-    hud('轉動手機看方向，按住「前進」走。撿 3 個零件，找到發光的出口');
+    hud('左右滑動畫面轉向，按住「前進」走。撿 3 個零件，找到發光的出口');
   }
   function mazeFrame(dt) {
     const cr = Math.cos(mz.rot), sr = Math.sin(mz.rot);
@@ -275,11 +278,14 @@
   function onDown(e) {
     if (e.target.closest && e.target.closest('button, .arDex')) return;
     const p = pt(e);
+    if (mode === 'maze') { drag = { x: p.clientX, y: p.clientY }; return; }
     if (p.clientY > window.innerHeight * 0.62) { swipe = { x: p.clientX, y: p.clientY }; return; }
     if (!orient) drag = { x: p.clientX, y: p.clientY };
   }
   function onMove(e) {
-    if (!drag || orient) return; const p = pt(e);
+    if (!drag) return; const p = pt(e);
+    if (mode === 'maze') { turnYaw -= (p.clientX - drag.x) * 0.005; drag = { x: p.clientX, y: p.clientY }; return; }
+    if (orient) return;
     dragYaw += (p.clientX - drag.x) * 0.005; dragPitch = Math.max(-1.2, Math.min(1.2, dragPitch + (p.clientY - drag.y) * 0.005));
     drag = { x: p.clientX, y: p.clientY };
   }
