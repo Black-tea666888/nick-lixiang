@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v468', items: ['彈珠全面重畫：會眨眼看彈珠的怪物方塊、發光彈珠拖尾、星空背景、會轉的砲台、危險線警示、新的資訊列'] };
+const UPD = { v: 'v469', items: ['修正卡頓：小遊戲與休閒大廳不再在背後多畫一層 3D 廢墟', '離開小遊戲後不會再跳出上一頁的勝負通知；離開交易所後不會再出現黃色通知', '新增管理員「回報收件匣」與設定裡的玩家 ID'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -57,6 +57,7 @@ document.addEventListener('DOMContentLoaded', function () { fancyAll(); }); fanc
 function lsSet(k, v) { const same = ls(k) === String(v); try { localStorage.setItem(k, v); } catch (e) {} if (!same && RR.Cloud) RR.Cloud.localChanged(k); }
 let showMapName = function () {};
 function show(id) { if (RR.MiniBg) RR.MiniBg.screen(id);
+  { const cf = $('clearFx'); if (cf && !cf.classList.contains('hide') && !show.keepFx) { cf.classList.add('hide'); clearTimeout(matchBanner.t); } const dc = $('dailyCard'); if (dc && id !== 'scrHub' && id !== 'scrMenu') dc.classList.remove('show'); }   // 換頁時收掉上一頁的通知
   const tgt = $(id), wasHid = tgt && tgt.classList.contains('hide'); SCREENS.forEach(function (s) { $(s).classList.toggle('hide', s !== id); }); if (wasHid) scrAnim(tgt); $('mailBtn').classList.toggle('hide', id !== 'scrHub'); $('hardReset').classList.toggle('hide', id !== 'scrLogin' && id !== 'scrHub'); bannerHide(); const rh = document.getElementById('raceHud'); if (rh) rh.classList.add('hide'); if (id === 'scrHub') { hubCounts(); hubMe(); hubMeWatch(); hubRecentDraw(); } }
 /** 回到大廳：先離開所有休閒模式的在玩紀錄，再更新卡片上的人數 */
 function pres(m, on) { if (RR.Cloud) RR.Cloud.presence(m, on); }
@@ -522,7 +523,7 @@ function marketOpen() {
   C.marketPayouts(function (err, rows) {
     if (err || !rows.length) return;
     const q = prog(); let sum = 0; rows.forEach(function (r) { sum += r.price; tradeLogAdd('sell', r.label, r.price, r.buyerName); }); q.coins += sum; progSave(q); mkCoins();
-    bannerShow('交易成功：賣出 ' + (rows.length > 1 ? rows.length + ' 件' : rows[0].label), '收到 ' + sum + ' 金幣');
+    if (!$('scrMarket').classList.contains('hide')) bannerShow('交易成功：賣出 ' + (rows.length > 1 ? rows.length + ' 件' : rows[0].label), '收到 ' + sum + ' 金幣');   // 已經離開交易所就不跳黃色通知（金幣照樣入帳）
     say('交易所收款：' + rows.map(function (r) { return r.buyerName + ' 買了你的' + r.label + '（' + r.price + ' 金幣）'; }).join('、') + '。共收到 ' + sum + ' 金幣。');
   });
   mkFillSelect();
@@ -1313,7 +1314,7 @@ function marbleRun() {
     clearInterval(marbleTimer);
     if (dueling) { marbleMine = { score: r.gears, done: true, win: !!r.win, time: r.round }; duelSendProg(); return; }
     RR.Marble.stop(); show('scrHub');
-    matchBanner(r.win ? 'win' : 'lose', r.win ? '撐住了！' : '被怪物吞了', '齒輪 ' + r.gears + '（第 ' + r.round + ' 回合）');
+    matchBanner(r.win ? 'win' : 'lose', r.win ? '撐住了！' : '被怪物吞了', '齒輪 ' + r.gears + '（第 ' + r.round + ' 回合）', true);
     mtoast(r.win ? '撐住了！齒輪 ' + r.gears : '被怪物吞了，齒輪 ' + r.gears + '（第 ' + r.round + ' 回合）', r.win ? 'good' : '');
   }, dueling ? duel.seed : null);
   if (dueling) marbleTimer = setInterval(function () {
@@ -1336,8 +1337,8 @@ function platRun() {
       duelSendProg(); return;
     }
     RR.Plat.stop(); show('scrHub');
-    if (r.win) matchBanner('win', '過關！', '齒輪 ' + r.gears + '/12，用時 ' + r.time.toFixed(1) + ' 秒');
-    else matchBanner('lose', '遊戲結束', '齒輪 ' + r.gears + '/12');
+    if (r.win) matchBanner('win', '過關！', '齒輪 ' + r.gears + '/12，用時 ' + r.time.toFixed(1) + ' 秒', true);
+    else matchBanner('lose', '遊戲結束', '齒輪 ' + r.gears + '/12', true);
     mtoast(r.win ? '過關！齒輪 ' + r.gears + '/12，用時 ' + r.time.toFixed(1) + ' 秒' : '遊戲結束，齒輪 ' + r.gears + '/12', r.win ? 'good' : '');
   });
   if (duel.on && duel.g === 'plat') platTimer = setInterval(function () {
@@ -3626,6 +3627,43 @@ function dailyCard(gift, streak) {
   void el.offsetWidth; el.classList.add('show'); if (Sfx && Sfx.coin) Sfx.coin();
   clearTimeout(dailyCard.t); dailyCard.t = setTimeout(function () { el.classList.remove('show'); }, 4500);
 }
+/* ---------- 回報收件匣（管理員）：讀得到 reports 的帳號才會出現這個入口 ---------- */
+let inboxOff = null, inboxRows = [], inboxSeen = 0;
+const RP_KIND = { bug: '遊戲錯誤', stuck: '卡住', lag: '畫面卡', idea: '建議' };
+function inboxStart() {
+  if (inboxOff) { inboxOff(); inboxOff = null; }
+  const C = RR.Cloud; if (!C || !C.ready() || !C.reportsWatch) return;
+  { const u = C.uid && C.uid(); if (u && $('myUid')) $('myUid').textContent = u + '（點一下複製）'; }
+  try { inboxSeen = +localStorage.getItem('rr_inbox_seen') || 0; } catch (e) { inboxSeen = 0; }
+  inboxOff = C.reportsWatch(function (err, rows) {
+    if (err) { $('inboxOpen').classList.add('hide'); if (inboxOff) { inboxOff(); inboxOff = null; } return; }   // 不是管理員：讀不到就安靜收起
+    const fresh = rows.filter(function (r) { return (r.t || 0) > inboxSeen; }).length, before = inboxRows.length;
+    inboxRows = rows; $('inboxOpen').classList.remove('hide');
+    $('inboxN').textContent = fresh ? String(fresh) : '';
+    if (before && rows.length > before && rows[0] && (rows[0].t || 0) > inboxSeen) mtoast('收到新的玩家回報：' + String(rows[0].text || '').slice(0, 24), 'good');
+    if (!$('inboxModal').classList.contains('hide')) inboxDraw();
+  });
+}
+function inboxDraw() {
+  const box = $('inboxList'); box.textContent = '';
+  $('inboxNote').textContent = inboxRows.length ? '共 ' + inboxRows.length + ' 則（最新在上）。處理完按「完成」就會刪掉。' : '目前沒有回報。';
+  inboxRows.forEach(function (r) {
+    const it = mk('div', 'inboxItem' + ((r.t || 0) > inboxSeen ? ' new' : ''), '');
+    const d = new Date(r.t || 0), when = (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    it.appendChild(mk('b', '', (RP_KIND[r.kind] || r.kind || '回報') + '　' + (r.name || '玩家') + '　' + when));
+    it.appendChild(mk('p', '', r.text || ''));
+    it.appendChild(mk('small', '', [r.ver, r.screen, r.mode, (r.w | 0) + '×' + (r.h | 0), String(r.ua || '').replace(/\(.*?\)/g, '').slice(0, 60)].filter(Boolean).join('　·　')));
+    const done = mk('button', 'btn', '完成'); done.type = 'button';
+    done.addEventListener('click', function () { done.disabled = true; RR.Cloud.reportDone(r.id, function (err) { if (err) { done.disabled = false; mtoast(RR.Cloud.message(err), 'warn'); } }); });
+    it.appendChild(done); box.appendChild(it);
+  });
+}
+function inboxOpen() {
+  inboxDraw(); $('inboxModal').classList.remove('hide');
+  inboxSeen = inboxRows.reduce(function (m, r) { return Math.max(m, r.t || 0); }, inboxSeen);
+  try { localStorage.setItem('rr_inbox_seen', String(inboxSeen)); } catch (e) {}
+  $('inboxN').textContent = '';
+}
 /* ---------- 社群畫面 ---------- */
 const MODE_NAME = { coop: '回收任務', hunt: '清剿行動', td: '死守回收車', br: '廢墟生存戰', card: '怪物卡牌' };
 // 小遊戲的線上房：畫面 id → 遊戲代號（代號同時是開啟按鈕 id 前綴，例如 chess → chessBtn）
@@ -3636,8 +3674,10 @@ const MINI_KEYS = Object.keys(MINI_SCR).map(function (k) { return MINI_SCR[k]; }
  * 結束時呼叫 matchEnd，同一局只通知一次。按「重新開始」時 matchReset 清掉記錄。 */
 const MT = {};
 const MATCH_TITLE = { win: '你贏了！', lose: '你輸了', draw: '平手', end: '對局結束' };
-function matchBanner(kind, title, sub) {
+function miniVisible() { return Object.keys(MINI_SCR).concat(['scrCard']).some(function (id) { const e = $(id); return e && !e.classList.contains('hide'); }); }
+function matchBanner(kind, title, sub, force) {
   const el = $('clearFx'); if (!el) return;
+  if (!force && !miniVisible()) return;   // 已經離開那個小遊戲（例如電腦還在背景下完）就不要跳到別的畫面
   el.querySelector('b').textContent = title; el.querySelector('span').textContent = sub || '';
   el.className = 'k-' + kind; void el.offsetWidth; el.classList.add('pop');
   if (kind === 'start' && RR.MiniBg) RR.MiniBg.reroll();   // 每局換一版背景
@@ -4306,6 +4346,9 @@ function bind() {
     try { navigator.clipboard.writeText(url).then(function () { Game.toast('已複製'); chatAdd(null, '邀請連結已複製'); }, fallback); } catch (e) { fallback(); }
   });
   /* 遊戲內回報：附上目前畫面、遊戲模式與版本；送到 Firebase reports（需登入） */
+  $('inboxOpen').addEventListener('click', inboxOpen);
+  $('inboxClose').addEventListener('click', function () { $('inboxModal').classList.add('hide'); });
+  $('myUid').addEventListener('click', function () { const u = RR.Cloud && RR.Cloud.uid && RR.Cloud.uid(); if (!u) { mtoast('要先登入才有玩家 ID', 'warn'); return; } try { navigator.clipboard.writeText(u); mtoast('已複製玩家 ID', 'good'); } catch (e) { mtoast(u); } });
   $('reportOpen').addEventListener('click', function () { $('rpNote').textContent = ''; $('rpText').value = ''; $('reportModal').classList.remove('hide'); });
   $('rpCancel').addEventListener('click', function () { $('reportModal').classList.add('hide'); });
   $('rpSend').addEventListener('click', function () {
@@ -4764,7 +4807,7 @@ function boot() {
     if (!user) { lastUid = null; invWatchStop(); RR.Cloud.onUser(null); if (S.mode) leave(); else show('scrLogin'); return; }
     if (!S.mode) showMenu();
     markPlayDay();
-    if (user.uid !== lastUid) { lastUid = user.uid; RR.Cloud.onUser(user, function () { markPlayDay(); renderProg(); if (!S.mode) dailyLogin(); checkWeekReward(); pendingFriend(); invWatchStart(); }); }
+    if (user.uid !== lastUid) { lastUid = user.uid; RR.Cloud.onUser(user, function () { markPlayDay(); renderProg(); if (!S.mode) dailyLogin(); checkWeekReward(); pendingFriend(); invWatchStart(); inboxStart(); }); }
   });
 }
 boot();

@@ -276,10 +276,22 @@ const Cloud = {
       const rows = []; q.forEach(function (d) { const x = d.data(); x.id = d.id; rows.push(x); }); onRows(null, rows);
     }, fail(onRows));
   },
-  /** 遊戲內回報：登入的人可以新增，不能讀（開發者在 Firebase 後台看） */
+  /** 遊戲內回報：登入的人可以新增；只有管理員（admins/<uid>）讀得到，會出現在遊戲內的回報收件匣 */
   report: function (info, cb) {
     if (!Cloud.ready()) { cb({ code: 'offline' }); return; }
     db.collection('reports').add({ uid: uid, name: profile().name, kind: clean(info.kind, 12), text: clean(info.text, 300), screen: clean(info.screen, 40), mode: clean(info.mode, 20), ua: clean(info.ua, 160), ver: clean(info.ver, 12), w: info.w | 0, h: info.h | 0, t: Date.now() }).then(function () { cb(null); }).catch(fail(cb));
+  },
+  /** 開發者收件匣：只有在 Firestore 建了 admins/<自己的 uid> 的帳號讀得到。onRows(err, rows)（新到舊） */
+  reportsWatch: function (onRows) {
+    if (!Cloud.ready()) { onRows({ code: 'offline' }); return function () {}; }
+    return db.collection('reports').orderBy('t', 'desc').limit(100).onSnapshot(function (q) {
+      const rows = []; q.forEach(function (d) { const x = d.data(); x.id = d.id; rows.push(x); }); onRows(null, rows);
+    }, fail(onRows));
+  },
+  /** 處理完的回報從收件匣刪掉（只有管理員可以） */
+  reportDone: function (id, cb) {
+    if (!Cloud.ready()) { if (cb) cb({ code: 'offline' }); return; }
+    db.collection('reports').doc(id).delete().then(function () { if (cb) cb(null); }).catch(fail(cb));
   },
   worldSay: function (text, cb) {
     if (!Cloud.ready()) { cb({ code: 'offline' }); return; }

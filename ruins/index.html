@@ -22,7 +22,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="廢墟回收隊">
 <style>html:not(.css) body{visibility:hidden}</style>
-<link rel="stylesheet" href="css/style.css?v=468" onload="document.documentElement.classList.add('css')">
+<link rel="stylesheet" href="css/style.css?v=469" onload="document.documentElement.classList.add('css')">
 <script>setTimeout(function(){document.documentElement.classList.add('css')},4000)</script>
 </head>
 <body>
@@ -189,6 +189,7 @@
       <button class="tile" id="shopOpen" type="button"><b>市集</b><span id="shopSub">每日精選、免費補給</span></button>
       <button class="tile" id="exOpen" type="button"><b>交易所</b><span>世界頻道、玩家掛單</span></button>
       <button class="tile" id="reportOpen" type="button"><b>回報問題</b><span>遊戲錯誤、卡住、畫面卡、建議</span></button>
+      <button class="tile hide" id="inboxOpen" type="button"><b>回報收件匣 <em class="inboxN" id="inboxN"></em></b><span>玩家送來的回報（只有管理員看得到）</span></button>
     </nav>
     <div class="lbStage"><canvas id="lobbyChar" width="300" height="380" aria-hidden="true"></canvas><div class="lbName" id="lbName"></div><div class="casPrev" id="casPrev" aria-hidden="true"></div></div>
     <footer class="lbBottom">
@@ -387,6 +388,12 @@
   <textarea id="rpText" maxlength="300" rows="4" placeholder="發生了什麼事？在哪個遊戲、哪個畫面？"></textarea>
   <p class="note" id="rpNote"></p>
   <div class="row"><button class="btn" id="rpCancel" type="button">取消</button><button class="btn primary" id="rpSend" type="button">送出</button></div>
+</div></div>
+<div class="modal hide" id="inboxModal"><div class="panel">
+  <b class="mTitle">回報收件匣</b>
+  <p class="note" id="inboxNote"></p>
+  <div class="inboxList" id="inboxList"></div>
+  <div class="row"><button class="btn primary" id="inboxClose" type="button">關閉</button></div>
 </div></div>
 <div class="modal hide" id="spModal"><div class="panel small spBuy">
   <canvas id="spCanvas" width="280" height="200" aria-hidden="true"></canvas>
@@ -716,6 +723,7 @@
       <label class="field">視角靈敏度<input id="setSens" type="range" min="0.4" max="2" step="0.1"></label>
       <label class="field">音效音量<input id="setSfx" type="range" min="0" max="1" step="0.05"></label>
       <label class="field">背景音樂<input id="setMusic" type="range" min="0" max="1" step="0.05"></label>
+      <div class="field">我的玩家 ID<button class="btn" id="myUid" type="button">（登入後顯示）</button></div>
       <label class="field">背景音樂風格<select id="setBgm"><option value="classic">廢墟（預設）</option><option value="dream">夢境</option><option value="chip">像素</option><option value="lofi">咖啡館</option><option value="deep">深淵</option><option value="adventure">冒險</option></select></label>
       <label class="field">語音音量<input id="setVoice" type="range" min="0" max="1.5" step="0.05"></label>
       <div class="col"><button class="btn" id="delData" type="button" style="flex:none;font-size:13px;padding:8px 10px">刪除我的資料</button></div>
@@ -1003,37 +1011,37 @@
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/firebase-app-compat.js"></script>
 <script src="vendor/firebase-auth-compat.js"></script>
-<script src="js/config.js?v=468"></script>
-<script src="js/race_tracks.js?v=468"></script>
-<script src="js/race_arenas.js?v=468"></script>
-<script src="js/sim.js?v=468"></script>
-<script src="js/audio.js?v=468"></script>
-<script src="js/auth.js?v=468"></script>
-<script src="js/cloud.js?v=468"></script>
-<script src="js/net.js?v=468"></script>
-<script src="js/game.js?v=468"></script>
-<script src="js/minigames.js?v=468"></script>
-<script src="js/ar.js?v=468"></script>
-<script src="js/padnav.js?v=468"></script>
-<script src="js/cards.js?v=468"></script>
-<script src="js/chess.js?v=468"></script>
-<script src="js/chess_art.js?v=468"></script>
-<script src="js/xiangqi.js?v=468"></script>
-<script src="js/rummi.js?v=468"></script>
-<script src="js/gomoku.js?v=468"></script>
-<script src="js/blackjack.js?v=468"></script>
-<script src="js/g2048.js?v=468"></script>
-<script src="js/orb.js?v=468"></script>
-<script src="js/mahjong.js?v=468"></script>
-<script src="js/connect4.js?v=468"></script>
-<script src="js/flight.js?v=468"></script>
-<script src="js/pachinko.js?v=468"></script>
-<script src="js/carrom.js?v=468"></script>
-<script src="js/platform.js?v=468"></script>
-<script src="js/marble.js?v=468"></script>
-<script src="js/minibg.js?v=468"></script>
-<script src="js/fx.js?v=468"></script>
-<script src="js/main.js?v=468"></script>
+<script src="js/config.js?v=469"></script>
+<script src="js/race_tracks.js?v=469"></script>
+<script src="js/race_arenas.js?v=469"></script>
+<script src="js/sim.js?v=469"></script>
+<script src="js/audio.js?v=469"></script>
+<script src="js/auth.js?v=469"></script>
+<script src="js/cloud.js?v=469"></script>
+<script src="js/net.js?v=469"></script>
+<script src="js/game.js?v=469"></script>
+<script src="js/minigames.js?v=469"></script>
+<script src="js/ar.js?v=469"></script>
+<script src="js/padnav.js?v=469"></script>
+<script src="js/cards.js?v=469"></script>
+<script src="js/chess.js?v=469"></script>
+<script src="js/chess_art.js?v=469"></script>
+<script src="js/xiangqi.js?v=469"></script>
+<script src="js/rummi.js?v=469"></script>
+<script src="js/gomoku.js?v=469"></script>
+<script src="js/blackjack.js?v=469"></script>
+<script src="js/g2048.js?v=469"></script>
+<script src="js/orb.js?v=469"></script>
+<script src="js/mahjong.js?v=469"></script>
+<script src="js/connect4.js?v=469"></script>
+<script src="js/flight.js?v=469"></script>
+<script src="js/pachinko.js?v=469"></script>
+<script src="js/carrom.js?v=469"></script>
+<script src="js/platform.js?v=469"></script>
+<script src="js/marble.js?v=469"></script>
+<script src="js/minibg.js?v=469"></script>
+<script src="js/fx.js?v=469"></script>
+<script src="js/main.js?v=469"></script>
 <div id="clearFx" class="hide" aria-live="polite"><b></b><span></span></div>
 </body>
 </html>

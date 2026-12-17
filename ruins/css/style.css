@@ -2225,3 +2225,14 @@ body.miniBgOn #scrFlight, body.miniBgOn #scrPachi, body.miniBgOn #scrKangle, bod
 }
 .arAgain.btn:hover, .arAgain.btn:active { transform: translateX(-50%) !important; }
 body.casLobbyOn #scrMenu.casualLobby { background: none; }
+/* 回報收件匣 */
+.inboxN { display: inline-block; min-width: 18px; padding: 0 6px; margin-left: 4px; font-style: normal; font-size: 12px; line-height: 18px; text-align: center; color: #fff; background: #d33; border-radius: 9px; }
+.inboxN:empty { display: none; }
+.inboxList { display: flex; flex-direction: column; gap: 8px; max-height: 60vh; overflow-y: auto; margin: 8px 0; }
+.inboxItem { padding: 10px 12px; background: var(--kraft-l); color: var(--ink); border: 2px solid var(--ink); border-radius: 12px; }
+.inboxItem.new { box-shadow: 0 0 0 3px var(--haz); }
+.inboxItem b { display: block; font-size: 14px; }
+.inboxItem p { margin: 6px 0; white-space: pre-wrap; word-break: break-word; }
+.inboxItem small { display: block; font-size: 11px; color: var(--ink-2); margin-bottom: 6px; word-break: break-all; }
+.inboxItem .btn { min-height: 34px; padding: 4px 14px; }
+#myUid { font-size: 12px; word-break: break-all; text-align: left; }

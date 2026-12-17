@@ -13,7 +13,13 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid
         && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 300
         && request.resource.data.t is number;
-      allow read, update, delete: if false;
+      // 管理員：在 Firebase 後台建一個 admins/<自己的 uid> 文件，就能在遊戲內的「回報收件匣」看到與刪除回報
+      allow read, delete: if signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      allow update: if false;
+    }
+    match /admins/{aid} {
+      allow read: if signedIn() && request.auth.uid == aid;
+      allow write: if false;
     }
 
     // 玩家資料：登入的人都能讀（好友列表要看名字與上線狀態），只有本人能寫
