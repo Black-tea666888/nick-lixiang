@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v464', items: ['所有小遊戲每局開始跳「對局開始」，結束跳「你贏了／你輸了／平手」；同機兩人對下時顯示哪一方獲勝'] };
+const UPD = { v: 'v465', items: ['每個小遊戲都有自己的主題背景（大理石殿堂、水墨山水、枯山水、霓虹街機、藍天、咖啡桌、麻將館、賭場、寶石洞窟、星空…），每局換一版'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -56,7 +56,8 @@ new MutationObserver(function (list) { list.forEach(function (m) { m.addedNodes.
 document.addEventListener('DOMContentLoaded', function () { fancyAll(); }); fancyAll();
 function lsSet(k, v) { const same = ls(k) === String(v); try { localStorage.setItem(k, v); } catch (e) {} if (!same && RR.Cloud) RR.Cloud.localChanged(k); }
 let showMapName = function () {};
-function show(id) { const tgt = $(id), wasHid = tgt && tgt.classList.contains('hide'); SCREENS.forEach(function (s) { $(s).classList.toggle('hide', s !== id); }); if (wasHid) scrAnim(tgt); $('mailBtn').classList.toggle('hide', id !== 'scrHub'); $('hardReset').classList.toggle('hide', id !== 'scrLogin' && id !== 'scrHub'); bannerHide(); const rh = document.getElementById('raceHud'); if (rh) rh.classList.add('hide'); if (id === 'scrHub') { hubCounts(); hubMe(); hubMeWatch(); hubRecentDraw(); } }
+function show(id) { if (RR.MiniBg) RR.MiniBg.screen(id);
+  const tgt = $(id), wasHid = tgt && tgt.classList.contains('hide'); SCREENS.forEach(function (s) { $(s).classList.toggle('hide', s !== id); }); if (wasHid) scrAnim(tgt); $('mailBtn').classList.toggle('hide', id !== 'scrHub'); $('hardReset').classList.toggle('hide', id !== 'scrLogin' && id !== 'scrHub'); bannerHide(); const rh = document.getElementById('raceHud'); if (rh) rh.classList.add('hide'); if (id === 'scrHub') { hubCounts(); hubMe(); hubMeWatch(); hubRecentDraw(); } }
 /** 回到大廳：先離開所有休閒模式的在玩紀錄，再更新卡片上的人數 */
 function pres(m, on) { if (RR.Cloud) RR.Cloud.presence(m, on); }
 function scrAnim(el) {
@@ -3634,6 +3635,7 @@ function matchBanner(kind, title, sub) {
   const el = $('clearFx'); if (!el) return;
   el.querySelector('b').textContent = title; el.querySelector('span').textContent = sub || '';
   el.className = 'k-' + kind; void el.offsetWidth; el.classList.add('pop');
+  if (kind === 'start' && RR.MiniBg) RR.MiniBg.reroll();   // 每局換一版背景
   try {
     if (kind === 'win') {
       Sfx.tone(523, 0.15, 'triangle', 0.2); setTimeout(function () { Sfx.tone(784, 0.2, 'triangle', 0.2); }, 140); setTimeout(function () { Sfx.tone(1047, 0.35, 'triangle', 0.2); }, 290);
