@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v466', items: ['方塊合併改成固定盤面（可選 4×4／5×5／6×6），格子大小一致不再忽大忽小', '所有按鍵改成圓角、滑過浮起、按下回彈並有漣漪'] };
+const UPD = { v: 'v467', items: ['休閒大廳換成會動的遊戲樂園背景（漂浮的牌、骰子、麻將、籌碼、極光與星光），每次進來換配色', '畫面任何地方點一下都有小漣漪與星火'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3200,7 +3200,8 @@ function casPagesSync() {
 function refreshLobby() {
   { const m0 = selMode(); lsSet('rr_mode_' + (HUB_CATS.main.indexOf(m0) >= 0 ? 'main' : 'casual'), m0); }
   const m = selMode();
-  $('scrMenu').classList.toggle('casualLobby', hubCat === 'casual');   // 休閒模式：隱藏主玩法的角色、抽獎、市集等
+  $('scrMenu').classList.toggle('casualLobby', hubCat === 'casual');
+  if (RR.MiniBg && !$('scrMenu').classList.contains('hide')) RR.MiniBg.screen('scrMenu');   // 休閒大廳用會動的背景，主玩法大廳維持廢墟   // 休閒模式：隱藏主玩法的角色、抽獎、市集等
   casPagesSync();
   Array.prototype.forEach.call($('modeStrip').querySelectorAll('.mcard'), function (b) { const on = b.dataset.mode === m; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
   Array.prototype.forEach.call($('modeStrip').querySelectorAll('.mcard'), function (b) { b.classList.toggle('hide', !!hubCat && HUB_CATS[hubCat].indexOf(b.dataset.mode) < 0); });

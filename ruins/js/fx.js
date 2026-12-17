@@ -153,14 +153,20 @@
           });
         });
       }).observe(scr, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
-      // 點棋盤、按鈕時的小漣漪
-      scr.addEventListener('pointerdown', function (e) {
-        if (e.target.closest && e.target.closest('input, select, textarea')) return;
-        FX.ripple(e.clientX, e.clientY);
-      }, { passive: true });
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
+
+  /* ---------- 畫面任何一處點擊：小漣漪＋幾點星火（3D 遊戲進行中和 AR 不加，避免干擾操作） ---------- */
+  const TAP_COL = ['#ffe066', '#8fe3ff', '#ffffff', '#ffb3d9'];
+  document.addEventListener('pointerdown', function (e) {
+    if (e.button > 0) return;
+    const b = document.body;
+    if (b.classList.contains('playing') || b.classList.contains('racing')) return;
+    const t = e.target; if (t.closest && t.closest('input, select, textarea, #arBox')) return;
+    FX.ripple(e.clientX, e.clientY);
+    FX.burst(e.clientX, e.clientY, { n: 5, size: 2.2, speed: 110, life: 0.32, g: 60, color: [TAP_COL[Math.floor(Math.random() * TAP_COL.length)], '#fff'], glow: true });
+  }, { passive: true, capture: true });
 
   /* ---------- 全站按鍵按下漣漪 ---------- */
   document.addEventListener('pointerdown', function (e) {
