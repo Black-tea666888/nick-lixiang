@@ -2179,3 +2179,11 @@ body.hudMenuOn #aim { visibility: hidden; }
 
 /* 小遊戲粒子特效層：蓋在畫面上但不擋點擊；通關提示（#clearFx z-index 90）在它下面，彩帶飄在字上面 */
 #fxLayer { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 95; pointer-events: none; }
+/* 對局通知的種類：輸了偏紅、平手白色、開始較小且很快消失 */
+#clearFx.k-lose b { color: #ff8f8f; text-shadow: 0 4px 0 #3a0a0a, 0 0 24px rgba(255,100,100,.55); }
+#clearFx.k-draw b, #clearFx.k-end b { color: #f4f1ea; text-shadow: 0 4px 0 #1a1a1a, 0 0 20px rgba(255,255,255,.4); }
+#clearFx.k-start { background: rgba(0,0,0,.14); }
+#clearFx.k-start b { font-size: 44px; color: #8fe3ff; text-shadow: 0 3px 0 #0a2a3a, 0 0 20px rgba(120,220,255,.6); }
+#clearFx.k-lose.pop b { animation: matchLose .6s ease-out both; }
+@keyframes matchLose { 0% { transform: translateY(-30px); opacity: 0; } 70% { transform: translateY(4px); opacity: 1; } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { #clearFx.pop b { animation: none !important; } }
