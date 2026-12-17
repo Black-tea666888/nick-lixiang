@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v477', items: ['康樂球棋盤升級：立體木框、中央八角花紋、銅圈深洞、棋子刻點、射子金色光圈'] };
+const UPD = { v: 'v478', items: ['彈珠台機台升級：金屬外框跑馬燈、霓虹招牌、彩虹光暈、大獎袋閃爍'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -2276,6 +2276,8 @@ function pcAStep(ts) {
 }
 function pcAFxRun() { pcDraw(); if (pcA.fx && pcA.fx.t > 0) requestAnimationFrame(pcAFxRun); }
 function pcOpen() { show('scrPachi'); if (!pcS) pcNew(); else pcDraw(); }
+// 彈珠台閒置時也讓跑馬燈慢慢跑（約每秒 8 次重畫，只在彈珠台畫面開著、沒有球在跑時）
+setInterval(function () { const s = $('scrPachi'); if (s && !s.classList.contains('hide') && !pcRaf && !document.hidden) pcDraw(); }, 125);
 function pcNew() {
   matchReset('pc');
   if (pcOnline()) { if (duo.host) duoNew(); else duoNote('請房主按「重新開始」。'); return; }
@@ -2345,6 +2347,19 @@ function pcDraw() {
   // 機台背景：深藍漸層＋四周暗角
   { const g = ctx.createLinearGradient(0, 0, 0, P.H); g.addColorStop(0, '#22385a'); g.addColorStop(1, '#0f1a2a'); ctx.fillStyle = g; ctx.fillRect(0, 0, P.W, P.H);
     const v = ctx.createRadialGradient(P.W / 2, P.H / 2, P.W * 0.2, P.W / 2, P.H / 2, P.W * 0.85); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.45)'); ctx.fillStyle = v; ctx.fillRect(0, 0, P.W, P.H); }
+  // 機台裝飾：彩虹光暈、上方霓虹招牌、外框跑馬燈
+  { const tN = performance.now() / 1000;
+    [[0.25, 0.35, '#ff3fa4'], [0.75, 0.55, '#2ad8ff'], [0.5, 0.2, '#ffd23f']].forEach(function (c) { const rg = ctx.createRadialGradient(P.W * c[0], P.H * c[1], 0, P.W * c[0], P.H * c[1], P.W * 0.45); rg.addColorStop(0, c[2] + '33'); rg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = rg; ctx.fillRect(0, 0, P.W, P.H); });
+    const fr = ctx.createLinearGradient(0, 0, P.W, 0); fr.addColorStop(0, '#8a96a8'); fr.addColorStop(0.5, '#e8eef6'); fr.addColorStop(1, '#8a96a8');
+    ctx.strokeStyle = fr; ctx.lineWidth = 6; ctx.strokeRect(3, 3, P.W - 6, P.H - 6); ctx.strokeStyle = '#c8962e'; ctx.lineWidth = 1.5; ctx.strokeRect(7, 7, P.W - 14, P.H - 14);
+    const per = 2 * (P.W + P.H), n = 44, step = per / n;
+    for (let k = 0; k < n; k++) {
+      let d = k * step, x, y; if (d < P.W) { x = d; y = 3; } else if ((d -= P.W) < P.H) { x = P.W - 3; y = d; } else if ((d -= P.H) < P.W) { x = P.W - d; y = P.H - 3; } else { d -= P.W; x = 3; y = P.H - d; }
+      const on = (k + Math.floor(tN * 6)) % 3 === 0;
+      ctx.fillStyle = on ? ['#ffe066', '#ff6bd5', '#6bf0ff'][k % 3] : 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(x, y, on ? 2.6 : 1.8, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.font = 'bold 15px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.shadowColor = '#ff3fa4'; ctx.shadowBlur = 10 + Math.sin(tN * 4) * 4;
+    ctx.fillStyle = '#ffe6f6'; ctx.fillText('彈 珠 台', P.W / 2, 44); ctx.shadowBlur = 0; ctx.textAlign = 'left'; }
   // 袋子：中間大獎袋金色，其餘依獎勵深淺
   const pw = P.W / P.PAYOUT.length, pmax = Math.max.apply(null, P.PAYOUT);
   P.PAYOUT.forEach(function (v, i) {
@@ -2352,6 +2367,7 @@ function pcDraw() {
     gg.addColorStop(0, big ? 'rgba(255,214,90,.75)' : 'rgba(120,170,230,' + (0.18 + v / pmax * 0.3).toFixed(2) + ')'); gg.addColorStop(1, big ? 'rgba(200,140,20,.75)' : 'rgba(40,70,120,.5)');
     ctx.fillStyle = gg; ctx.fillRect(x0, P.H - 36, pw - 4, 34);
     ctx.strokeStyle = big ? '#ffe28a' : 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.5; ctx.strokeRect(x0 + 0.5, P.H - 35.5, pw - 5, 33);
+    if (big) { ctx.strokeStyle = 'rgba(255,230,120,' + (0.4 + 0.4 * Math.sin(performance.now() / 180)).toFixed(2) + ')'; ctx.lineWidth = 3; ctx.strokeRect(x0 - 1, P.H - 37, pw - 2, 36); }
     ctx.fillStyle = big ? '#3a2400' : '#fff'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(v + '顆', i * pw + pw / 2, P.H - 14);
   });
