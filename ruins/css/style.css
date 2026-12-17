@@ -2236,3 +2236,12 @@ body.casLobbyOn #scrMenu.casualLobby { background: none; }
 .inboxItem small { display: block; font-size: 11px; color: var(--ink-2); margin-bottom: 6px; word-break: break-all; }
 .inboxItem .btn { min-height: 34px; padding: 4px 14px; }
 #myUid { font-size: 12px; word-break: break-all; text-align: left; }
+.raceCars { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 6px 0; }
+.raceCar { display: flex; flex-direction: column; gap: 3px; padding: 8px; font: inherit; text-align: left; color: var(--ink); background: var(--kraft-l); border: 2px solid var(--ink); border-radius: 12px; cursor: pointer; }
+.raceCar.on { background: var(--haz); box-shadow: 0 0 0 3px var(--ink) inset; }
+.raceCar b { font-size: 14px; font-weight: 900; }
+.raceCarSw { display: block; height: 6px; border-radius: 3px; }
+.raceStatRow { display: flex; align-items: center; gap: 4px; font-size: 10px; }
+.raceStatRow em { font-style: normal; width: 2.2em; flex: none; }
+.raceMeter { flex: 1; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--ink) calc(var(--v) * 20%), rgba(0,0,0,.15) 0); }
+.raceCarTip { min-height: 1.2em; }
