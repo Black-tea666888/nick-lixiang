@@ -22,7 +22,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="廢墟回收隊">
 <style>html:not(.css) body{visibility:hidden}</style>
-<link rel="stylesheet" href="css/style.css?v=465" onload="document.documentElement.classList.add('css')">
+<link rel="stylesheet" href="css/style.css?v=466" onload="document.documentElement.classList.add('css')">
 <script>setTimeout(function(){document.documentElement.classList.add('css')},4000)</script>
 </head>
 <body>
@@ -472,14 +472,15 @@
   <div class="cc">
     <header class="dwTop">
       <button class="icon" id="g2048Back" type="button" aria-label="返回">‹</button>
-      <b class="dwTitle">方塊合併<small>（無限板）</small></b>
+      <b class="dwTitle">方塊合併</b>
       <button class="btn" id="g2048New" type="button">重新開始</button>
     </header>
     <p class="chessStatus" id="g2048Status" aria-live="polite"></p>
     <div class="duoNet"><button class="btn" id="g2048DuelHost" type="button">建立雙人房間</button><div class="row join"><input id="g2048DuelJoinCode" type="text" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="房間代碼"><button class="btn primary" id="g2048DuelJoin" type="button">加入</button></div><p class="note" id="g2048DuelCode"></p><p class="note" id="g2048DuelNote"></p><p class="chessStatus" id="g2048DuelState"></p></div>
+    <div class="g2Size" id="g2Size" role="group" aria-label="盤面大小"><button class="btn" type="button" data-n="4">4×4</button><button class="btn" type="button" data-n="5">5×5</button><button class="btn" type="button" data-n="6">6×6</button></div>
     <div class="g2Undo"><button class="btn" id="g2048Undo" type="button" disabled>復原一步</button><span class="g2Gain" id="g2Gain" aria-hidden="true"></span></div>
     <div class="g2048Board" id="g2048Board"></div>
-    <p class="ccEmpty">用方向鍵或在棋盤上滑動。貼到邊就會多開一排。</p>
+    <p class="ccEmpty">用方向鍵或在棋盤上滑動，相同數字合併。換盤面大小會重新開始。</p>
     <h3 class="sec">紀錄板（前 10 名）</h3>
     <ol class="g2048Rec" id="g2048Rec"></ol>
   </div>
@@ -1002,37 +1003,37 @@
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/firebase-app-compat.js"></script>
 <script src="vendor/firebase-auth-compat.js"></script>
-<script src="js/config.js?v=465"></script>
-<script src="js/race_tracks.js?v=465"></script>
-<script src="js/race_arenas.js?v=465"></script>
-<script src="js/sim.js?v=465"></script>
-<script src="js/audio.js?v=465"></script>
-<script src="js/auth.js?v=465"></script>
-<script src="js/cloud.js?v=465"></script>
-<script src="js/net.js?v=465"></script>
-<script src="js/game.js?v=465"></script>
-<script src="js/minigames.js?v=465"></script>
-<script src="js/ar.js?v=465"></script>
-<script src="js/padnav.js?v=465"></script>
-<script src="js/cards.js?v=465"></script>
-<script src="js/chess.js?v=465"></script>
-<script src="js/chess_art.js?v=465"></script>
-<script src="js/xiangqi.js?v=465"></script>
-<script src="js/rummi.js?v=465"></script>
-<script src="js/gomoku.js?v=465"></script>
-<script src="js/blackjack.js?v=465"></script>
-<script src="js/g2048.js?v=465"></script>
-<script src="js/orb.js?v=465"></script>
-<script src="js/mahjong.js?v=465"></script>
-<script src="js/connect4.js?v=465"></script>
-<script src="js/flight.js?v=465"></script>
-<script src="js/pachinko.js?v=465"></script>
-<script src="js/carrom.js?v=465"></script>
-<script src="js/platform.js?v=465"></script>
-<script src="js/marble.js?v=465"></script>
-<script src="js/minibg.js?v=465"></script>
-<script src="js/fx.js?v=465"></script>
-<script src="js/main.js?v=465"></script>
+<script src="js/config.js?v=466"></script>
+<script src="js/race_tracks.js?v=466"></script>
+<script src="js/race_arenas.js?v=466"></script>
+<script src="js/sim.js?v=466"></script>
+<script src="js/audio.js?v=466"></script>
+<script src="js/auth.js?v=466"></script>
+<script src="js/cloud.js?v=466"></script>
+<script src="js/net.js?v=466"></script>
+<script src="js/game.js?v=466"></script>
+<script src="js/minigames.js?v=466"></script>
+<script src="js/ar.js?v=466"></script>
+<script src="js/padnav.js?v=466"></script>
+<script src="js/cards.js?v=466"></script>
+<script src="js/chess.js?v=466"></script>
+<script src="js/chess_art.js?v=466"></script>
+<script src="js/xiangqi.js?v=466"></script>
+<script src="js/rummi.js?v=466"></script>
+<script src="js/gomoku.js?v=466"></script>
+<script src="js/blackjack.js?v=466"></script>
+<script src="js/g2048.js?v=466"></script>
+<script src="js/orb.js?v=466"></script>
+<script src="js/mahjong.js?v=466"></script>
+<script src="js/connect4.js?v=466"></script>
+<script src="js/flight.js?v=466"></script>
+<script src="js/pachinko.js?v=466"></script>
+<script src="js/carrom.js?v=466"></script>
+<script src="js/platform.js?v=466"></script>
+<script src="js/marble.js?v=466"></script>
+<script src="js/minibg.js?v=466"></script>
+<script src="js/fx.js?v=466"></script>
+<script src="js/main.js?v=466"></script>
 <div id="clearFx" class="hide" aria-live="polite"><b></b><span></span></div>
 </body>
 </html>

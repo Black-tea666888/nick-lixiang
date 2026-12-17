@@ -1544,7 +1544,7 @@ body.touch.playing #dash, body.btnedit #hud > #dash { display: none !important; 
 /* 合成與出現特效 */
 .g2Cell.mg { animation: g2Merge .26s ease-out; }
 .g2Cell.mg::after { content: ''; position: absolute; inset: 0; background: #fff; animation: g2Flash .35s ease-out forwards; pointer-events: none; }
-.g2Cell.sp { animation: g2Spawn .18s ease-out; }
+.g2Cell.g2sp { animation: g2Spawn .18s ease-out; }
 @keyframes g2Merge { 0% { transform: scale(.85); } 50% { transform: scale(1.14); } 100% { transform: none; } }
 @keyframes g2Flash { from { opacity: .8; } to { opacity: 0; } }
 @keyframes g2Spawn { from { transform: scale(.25); opacity: .4; } to { transform: none; opacity: 1; } }
@@ -1554,7 +1554,7 @@ body.touch.playing #dash, body.btnedit #hud > #dash { display: none !important; 
 @keyframes orbFall { from { transform: translateY(-60%); } to { transform: none; } }
 .orbBanner { position: absolute; left: 50%; top: 50%; z-index: 2; pointer-events: none; font: 900 clamp(22px, 7vw, 40px)/1 system-ui, sans-serif; color: #fff; white-space: nowrap; text-shadow: 0 3px 0 #15181b, 0 0 14px rgba(255, 220, 90, .9); animation: orbBanner .9s ease-out forwards; }
 @keyframes orbBanner { 0% { transform: translate(-50%, -50%) scale(.4); opacity: 0; } 25% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; } 70% { transform: translate(-50%, -50%); opacity: 1; } 100% { transform: translate(-50%, -75%); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .g2Cell.mg, .g2Cell.sp, .g2Cell.mg::after, .orbCell.hit, .orbCell.fall, .orbBanner { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .g2Cell.mg, .g2Cell.g2sp, .g2Cell.mg::after, .orbCell.hit, .orbCell.fall, .orbBanner { animation: none; } }
 
 /* 21 點：發牌與翻牌 */
 .bjCard.bjIn { animation: bjIn .3s ease-out both; }
@@ -2194,3 +2194,33 @@ body.hudMenuOn #aim { visibility: hidden; }
 body.miniBgOn #scrPlat, body.miniBgOn #scrMarble, body.miniBgOn #scrBj, body.miniBgOn #scrOrb, body.miniBgOn #scrMj, body.miniBgOn #scr2048, body.miniBgOn #scrGomoku, body.miniBgOn #scrC4,
 body.miniBgOn #scrFlight, body.miniBgOn #scrPachi, body.miniBgOn #scrKangle, body.miniBgOn #scrRummi, body.miniBgOn #scrXq, body.miniBgOn #scrChess, body.miniBgOn #scrCard { background: none; text-shadow: 0 1px 3px rgba(0,0,0,.75); }
 @media (prefers-reduced-motion: reduce) { #miniBg { animation: none; } }
+.g2Size { display: flex; justify-content: center; gap: 8px; margin: 6px 0; }
+.g2Size .btn { min-width: 64px; }
+.g2Size .btn.on { background: var(--haz); color: var(--ink); }
+
+/* ===== 按鍵互動升級：圓角、柔和光澤、滑過浮起、按下回彈、鍵盤焦點光圈 ===== */
+.btn, .icon, .mcard, .tile { -webkit-tap-highlight-color: transparent;
+  transition: transform .16s cubic-bezier(.2,.9,.3,1.3), box-shadow .16s ease, background-color .16s ease, filter .16s ease; }
+.btn { border-radius: 14px; background-image: linear-gradient(180deg, rgba(255,255,255,.38), rgba(255,255,255,0) 58%); }
+.icon { border-radius: 12px; background-image: linear-gradient(180deg, rgba(255,255,255,.32), rgba(255,255,255,0) 60%); }
+.mcard { border-radius: 16px; }
+.btn.primary { box-shadow: 0 4px 0 var(--ink), 0 6px 16px rgba(240,192,0,.28); }
+@media (hover: hover) {
+  .btn:hover:not(:disabled), .icon:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 0 var(--ink), 0 10px 18px rgba(0,0,0,.22); filter: brightness(1.04); }
+  .mcard:hover { transform: translateY(-3px); box-shadow: 3px 7px 0 rgba(17,20,23,.5), 0 12px 22px rgba(0,0,0,.2); }
+}
+.btn:active:not(:disabled), .icon:active:not(:disabled) { transform: translateY(3px) scale(.97); box-shadow: 0 1px 0 var(--ink); filter: brightness(.96); transition-duration: .06s; }
+.mcard:active { transform: translateY(1px) scale(.97); transition-duration: .06s; }
+.btn:focus-visible, .icon:focus-visible, .mcard:focus-visible { outline: 3px solid var(--haz); outline-offset: 3px; }
+.btn:disabled { filter: grayscale(.35); }
+.btn.on, .mcard.on { transition: transform .22s cubic-bezier(.2,1.4,.4,1), background-color .2s ease, box-shadow .2s ease; }
+/* 按下的漣漪：疊在按鍵上方的獨立圖層，不改按鍵本身的排版 */
+.pressFx { position: fixed; z-index: 96; pointer-events: none; overflow: hidden; }
+.pressFx i { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.75) 0, rgba(255,255,255,.35) 45%, rgba(255,255,255,0) 70%); transform: translate(-50%, -50%) scale(0); animation: pressFx .5s cubic-bezier(.2,.8,.3,1) forwards; }
+@keyframes pressFx { to { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .btn, .icon, .mcard, .tile { transition: none; }
+  .btn:hover, .icon:hover, .mcard:hover, .btn:active, .icon:active, .mcard:active { transform: none !important; }
+  .pressFx { display: none; }
+}
+.arAgain.btn:hover, .arAgain.btn:active { transform: translateX(-50%) !important; }
