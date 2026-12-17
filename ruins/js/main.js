@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v476', items: ['跳關全面重畫：新角色撿荒者（護目鏡、會飄的紅圍巾、背包天線燈、跑步動畫、落地壓扁、衝刺殘影）', '黃昏星空、廢墟城市剪影、藤蔓拱門、螢火蟲、草地石磚、木棧台、發光裂縫牆、傳送門回收點'] };
+const UPD = { v: 'v477', items: ['康樂球棋盤升級：立體木框、中央八角花紋、銅圈深洞、棋子刻點、射子金色光圈'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -2501,7 +2501,17 @@ function kgDrawBoard(list) {
       g.beginPath(); g.moveTo(a[0] + a[2] * 50, a[1] + a[3] * 50); g.lineTo(a[0] - a[2] * 18, a[1] - a[3] * 18); g.stroke();
       g.beginPath(); g.arc(a[0] + a[2] * 50, a[1] + a[3] * 50, 7, 0, Math.PI * 2); g.stroke();
     });
-    g.strokeStyle = '#5a3412'; g.lineWidth = 6; g.strokeRect(3, 3, C.W - 6, C.H - 6);
+    // 中央花紋：八角星＋紅金色瓣
+    g.save(); g.translate(C.W / 2, C.H / 2);
+    for (let k = 0; k < 8; k++) { g.rotate(Math.PI / 4); g.fillStyle = k % 2 ? 'rgba(160,30,30,.55)' : 'rgba(200,150,40,.55)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-9, -30); g.lineTo(0, -58); g.lineTo(9, -30); g.closePath(); g.fill(); }
+    g.fillStyle = 'rgba(160,30,30,.8)'; g.beginPath(); g.arc(0, 0, 10, 0, Math.PI * 2); g.fill(); g.restore();
+    // 底線兩端的紅圈
+    [C.BASE_Y[0], C.BASE_Y[1]].forEach(function (y) { [60, C.W - 60].forEach(function (x) { g.fillStyle = 'rgba(170,30,30,.75)'; g.beginPath(); g.arc(x, y, 8, 0, Math.PI * 2); g.fill(); g.strokeStyle = 'rgba(60,20,8,.6)'; g.lineWidth = 1.5; g.stroke(); }); });
+    // 外框：立體木框＋四角銅片
+    const fw = 14, fr = g.createLinearGradient(0, 0, 0, C.H); fr.addColorStop(0, '#6a3a16'); fr.addColorStop(0.5, '#4a2810'); fr.addColorStop(1, '#2e1808');
+    g.fillStyle = fr; g.fillRect(0, 0, C.W, fw); g.fillRect(0, C.H - fw, C.W, fw); g.fillRect(0, 0, fw, C.H); g.fillRect(C.W - fw, 0, fw, C.H);
+    g.strokeStyle = 'rgba(255,220,170,.25)'; g.lineWidth = 2; g.strokeRect(fw + 1, fw + 1, C.W - fw * 2 - 2, C.H - fw * 2 - 2);
+    g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 3; g.strokeRect(fw - 1, fw - 1, C.W - fw * 2 + 2, C.H - fw * 2 + 2);
     kgDrawBoard.bg = bg;
   }
   ctx.drawImage(kgDrawBoard.bg, 0, 0);
@@ -2509,8 +2519,11 @@ function kgDrawBoard(list) {
   ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(60,30,10,.5)';
   [C.BASE_Y[0], C.BASE_Y[1]].forEach(function (y) { ctx.beginPath(); ctx.moveTo(60, y); ctx.lineTo(C.W - 60, y); ctx.stroke(); });
   // 洞
-  ctx.fillStyle = '#1e120a';
-  C.POCKETS.forEach(function (p) { ctx.beginPath(); ctx.arc(p[0], p[1], C.POCKET_R, 0, Math.PI * 2); ctx.fill(); });
+  C.POCKETS.forEach(function (p) {   // 洞：有深度的漸層＋銅圈
+    const pg = ctx.createRadialGradient(p[0], p[1], 1, p[0], p[1], C.POCKET_R); pg.addColorStop(0, '#000'); pg.addColorStop(0.7, '#1e120a'); pg.addColorStop(1, '#3a2412');
+    ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(p[0], p[1], C.POCKET_R, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#c8962e'; ctx.lineWidth = 2.5; ctx.stroke();
+  });
   // 棋子與射子
   list.forEach(function (b) {
     const isS = b.c === 's';
@@ -2521,6 +2534,8 @@ function kgDrawBoard(list) {
     ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, Math.PI * 2); ctx.fillStyle = gr; ctx.fill();
     ctx.strokeStyle = '#3a2412'; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.strokeStyle = b.c === 'b' ? 'rgba(255,255,255,.25)' : 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.arc(b.x, b.y, r * 0.6, 0, Math.PI * 2); ctx.stroke();   // 棋子上的刻紋圈
+    if (!isS) { ctx.fillStyle = b.c === 'b' ? 'rgba(255,255,255,.3)' : 'rgba(0,0,0,.22)'; for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; ctx.beginPath(); ctx.arc(b.x + Math.cos(a) * r * 0.6, b.y + Math.sin(a) * r * 0.6, 1, 0, Math.PI * 2); ctx.fill(); } }
+    else { ctx.strokeStyle = 'rgba(232,180,60,' + (0.6 + 0.4 * Math.sin(performance.now() / 200)).toFixed(2) + ')'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(b.x, b.y, r + 2, 0, Math.PI * 2); ctx.stroke(); }
   });
   // 進洞閃光
   kgFlash.forEach(function (f) {
