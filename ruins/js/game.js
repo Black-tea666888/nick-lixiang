@@ -1647,6 +1647,18 @@ function drawMonBar(m) {
   m.barTex.needsUpdate = true;
 }
 
+// 飛行怪的翅膀（左右各一片，會拍動）
+function makeWings() {
+  const g = new THREE.Group(), mat = litMat({ color: 0x1a1020, emissive: 0x20102a, side: THREE.DoubleSide, shininess: 10 });
+  [-1, 1].forEach(function (sd) { const w = part(new THREE.BoxGeometry(0.9, 0.03, 0.55), mat, sd * 0.45, 2.1, -0.15); w.geometry.translate(sd * 0.45, 0, 0); w.position.x = 0; w.rotation.y = 0; g.add(w); });
+  g.children[0].rotation.z = 0.25; g.children[1].rotation.z = -0.25;
+  return g;
+}
+// 鑽地怪潛入地下後留下的一小堆土
+function makeMound() {
+  const m = part(new THREE.SphereGeometry(0.45, 14, 10), litMat({ color: 0x4a3a28, shininess: 2 }), 0, 0, 0);
+  m.scale.set(1, 0.3, 1); m.visible = false; return m;
+}
 function buildMonster(kind, v) {
   const col = MON_COL[kind] || MON_COL.fire;
   v = (v | 0) % 8;   // 怪物外觀變化：每隻怪固定一種輪廓，全部都是黑色系（玩家不能自訂）
@@ -3186,8 +3198,10 @@ function interpolate(dt, now) {
     if (!m.group.visible) { m.bar.visible = false; continue; }
     drawMonBar(m);
     m.x += (m.tx - m.x) * k; m.z += (m.tz - m.z) * k; m.rot = lerpAngle(m.rot, m.trot, Math.min(1, dt * 8));
-    m.group.position.set(m.x, Math.sin(now * (m.chase ? 14 : 5) + i) * 0.05, m.z);
+    m.group.position.set(m.x, m.fly ? 1.5 + Math.sin(now * 6 + i) * 0.12 : Math.sin(now * (m.chase ? 14 : 5) + i) * 0.05, m.z);
     m.group.rotation.y = m.rot;
+    if (m.wings) { const fl = Math.sin(now * (m.chase ? 22 : 12) + i) * 0.5; m.wings.children[0].rotation.z = 0.25 + fl; m.wings.children[1].rotation.z = -0.25 - fl; }
+    if (m.mound && m.mound.visible) m.mound.position.set(m.x, 0.03, m.z);
     if (m.hitT > 0) { m.hitT -= dt; const hs = 1 + Math.max(0, m.hitT) * 1.2; m.group.scale.x = hs; m.group.scale.z = hs; } else if (m.group.scale.x !== 1) { m.group.scale.x = 1; m.group.scale.z = 1; }
     if (m.arms) { const sw = Math.sin(now * (m.chase ? 11 : 3.5) + i); m.arms[0].rotation.x = m.chase ? -1.25 + sw * 0.25 : sw * 0.35; m.arms[1].rotation.x = m.chase ? -1.25 - sw * 0.25 : -sw * 0.35; }
   }
@@ -3656,6 +3670,13 @@ RR.Game = {
       if (m.fresh) { m.x = m.tx; m.z = m.tz; m.rot = m.trot; m.fresh = false; }
       m.group.visible = a[4] !== 0;   // 清剿行動：被擊倒的怪物先消失，重生後再出現
       if (!m.group.visible) m.fresh = true;
+      // 怪物種類：1 飛行（有翅膀、浮在空中）、2 鑽地（地下時只剩一堆土，看不到本體）
+      const ty = a[8] | 0, un = !!a[9];
+      if (ty === 1 && !m.wings) { m.wings = makeWings(); m.group.add(m.wings); }
+      if (ty === 2 && !m.mound) { m.mound = makeMound(); scene.add(m.mound); }
+      m.fly = ty === 1; m.under = un && ty === 2;
+      if (m.under) m.group.visible = false;
+      if (m.mound) m.mound.visible = m.under && a[4] !== 0;
     }
     if (s.it && s.it.length === view.items.length) {
       for (let i = 0; i < view.items.length; i++) {

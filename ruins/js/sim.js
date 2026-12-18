@@ -594,7 +594,8 @@ Sim.prototype.startDay = function (day) {
   for (let i = 0; i < mc; i++) {
     const mcell = MONSTER_CELLS[i] || floorCells[Math.floor(this.rng() * floorCells.length)];   // 地圖的怪物點不夠時，隨機放在地板上
     const p = center(mcell[0], mcell[1]);
-    this.monsters.push({ statue: day >= 4 && i % 2 === 1, x: p[0], z: p[1], rot: 0, state: 'wander', path: null, goal: null, lost: 0, repath: 0, cool: 0, target: null, hp: monStats(this.upg, day).hp, maxHp: monStats(this.upg, day).hp, sh: monStats(this.upg, day).sh, shMax: monStats(this.upg, day).sh, shT: 0, dead: 0 });
+    const type = day >= 3 && i % 4 === 3 ? 2 : day >= 2 && i % 4 === 1 ? 1 : 0, st = monStats(this.upg, day), fk = type === 1 ? 0.7 : 1;
+    this.monsters.push({ type: type, statue: type === 0 && day >= 4 && i % 2 === 1, x: p[0], z: p[1], rot: 0, state: 'wander', path: null, goal: null, lost: 0, repath: 0, cool: 0, target: null, hp: Math.round(st.hp * fk), maxHp: Math.round(st.hp * fk), sh: st.sh, shMax: st.sh, shT: 0, dead: 0, under: false, ut: 2 + this.rng() * 3 });
   }
   if (hunt || br || this.mode === 'race') this.trophy = null;
   if (this.mode === 'race') this.boardPos = null;   // 賽道上不放圈圈叉叉桌（會擋路）
@@ -729,7 +730,7 @@ Sim.prototype.shoot = function (id, yaw) {
     let hit = -1, hd = G.range;
     for (let i = 0; i < this.monsters.length; i++) {
       const m = this.monsters[i];
-      if (m.dead > 0) continue;
+      if (m.dead > 0 || m.under) continue;
       const dx = m.x - p.x, dz = m.z - p.z, along = dx * fx + dz * fz;
       if (along <= 0 || along > hd || Math.abs(dx * fz - dz * fx) > G.w) continue;
       if (!los(p.x, p.z, m.x, m.z)) continue;
@@ -1170,7 +1171,7 @@ Sim.prototype._stepTD = function (dt) {
     let best = -1, bd = 11;
     for (let i = 0; i < self.monsters.length; i++) {
       const m = self.monsters[i];
-      if (m.idle) continue;
+      if (m.idle || m.under) continue;
       const d = Math.hypot(m.x - t.x, m.z - t.z);
       if (d < bd && los(t.x, t.z, m.x, m.z)) { bd = d; best = i; }
     }
@@ -1189,6 +1190,7 @@ Sim.prototype._monster = function (m, mi, dt, alive) {
   if (m.cool > 0) { m.cool -= dt; return; }
   // 無眼雕像（第 4 天起，每隔一隻）：只要有人在 15 公尺內看得到牠，就停在原地不動；沒人看就照常追人
   if (m.statue && alive.some(function (p) { return p.alive && Math.hypot(p.x - m.x, p.z - m.z) < 15 && los(m.x, m.z, p.x, p.z); })) return;
+  if (m.type === 2) { m.ut -= dt; if (m.ut <= 0) { m.under = !m.under; m.ut = m.under ? 4 : 3; } }   // 鑽地：地下 4 秒、地上 3 秒
   let best = null, bd = 1e9, bestSees = false;
   for (let i = 0; i < alive.length; i++) {
     const wx = this.weather || 0, hf = WX_HEAR[wx], sightMul = 1 / (1 - 0.15 * ((this.upg || {}).sight || 0));
@@ -1233,10 +1235,11 @@ Sim.prototype._monster = function (m, mi, dt, alive) {
   }
   const ddx = tx - m.x, ddz = tz - m.z, dd = Math.hypot(ddx, ddz);
   // 紅色（火）怪物追逐時較快；藍色（冰）怪物的減速光環在客戶端計算
-  const sp = m.state === 'chase' ? this.chaseSpeed * KIND_CHASE[mi % 4] : this.wanderSpeed * (mi % 4 === 2 ? 0.8 : 1);
+  const sp = (m.state === 'chase' ? this.chaseSpeed * KIND_CHASE[mi % 4] : this.wanderSpeed * (mi % 4 === 2 ? 0.8 : 1)) * (m.type === 1 ? 1.25 : 1) * (m.under ? 1.5 : 1);
+  if (m.type === 1) direct = true;   // 飛行：直線飛過牆與障礙
   if (dd > 0.05) {
     const step = Math.min(dd, sp * dt), mx = ddx / dd * step, mz = ddz / dd * step;
-    if (direct) {
+    if (direct && m.type !== 1) {
       if (!blocked(m.x + mx, m.z, 0.4)) m.x += mx;
       if (!blocked(m.x, m.z + mz, 0.4)) m.z += mz;
     } else { m.x += mx; m.z += mz; }
@@ -1244,7 +1247,7 @@ Sim.prototype._monster = function (m, mi, dt, alive) {
   }
   for (let i = 0; i < alive.length; i++) {
     const p = alive[i];
-    if (p.alive && !(p.shieldT > 0) && !p.air && !inBase(this, p) && Math.hypot(p.x - m.x, p.z - m.z) < 1.15) {   // 跳在空中時、在光圈裡抓不到
+    if (p.alive && !m.under && !(p.shieldT > 0) && !p.air && !inBase(this, p) && Math.hypot(p.x - m.x, p.z - m.z) < 1.15) {   // 跳在空中時、在光圈裡抓不到
       if (hasAcc(p, 6) && !p.esc) { p.esc = true; m.cool = 2.5; m.state = 'wander'; m.path = null; this.events.push({ t: 'escape', id: p.id }); break; }   // 急救針
       if ((p.monCd || 0) > 0) continue;   // 剛被打過，短暫無敵，不會連續被扣
       p.monCd = 1.5;
@@ -1522,7 +1525,7 @@ Sim.prototype.snapshot = function () {
     tr: this.trophy ? [r2(this.trophy[0]), r2(this.trophy[1])] : null,
     bp: this.boardPos ? [r2(this.boardPos[0]), r2(this.boardPos[1])] : null,
     tt: this.tt ? [this.tt.cells.map(function (c) { return c || '.'; }).join(''), this.tt.turn, this.tt.x, this.tt.o, this.tt.over, this.tt.winner] : null,
-    m: this.monsters.map(function (m) { return [r2(m.x), r2(m.z), r2(m.rot), m.state === 'chase' ? 1 : 0, m.dead > 0 ? 0 : Math.max(1, Math.round(m.hp)), Math.round(m.sh || 0), m.maxHp || 100, m.shMax || MON_SH]; }),
+    m: this.monsters.map(function (m) { return [r2(m.x), r2(m.z), r2(m.rot), m.state === 'chase' ? 1 : 0, m.dead > 0 ? 0 : Math.max(1, Math.round(m.hp)), Math.round(m.sh || 0), m.maxHp || 100, m.shMax || MON_SH, m.type | 0, m.under ? 1 : 0]; }),
     race: this.race ? [Math.round(this.race.t * 10) / 10, this.race.laps, (function (self) { const rk = self._raceRanks(); return self.players.map(function (p) { return p.rc ? [p.id, p.rc.lap, p.rc.fin ? Math.round(p.rc.fin * 10) / 10 : 0, rk[p.id] || 0, rk._n] : [p.id, 0, 0, 0, rk._n]; }); })(this), this.race.ai.map(function (a) { return [a.id, r2(a.x), r2(a.z), r2(a.yaw), a.lap]; })] : undefined,
     it: it };
 };
