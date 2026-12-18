@@ -2608,6 +2608,23 @@ function impactFx(to, hitMon) {
     if (t > 0.45) { clearInterval(id); bits.forEach(function (m) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }); scene.remove(dust); dust.material.dispose(); }
   }, 16);
 }
+// 怪物被擊倒：地上一圈紫光擴散＋幾顆光點往上飄（像魂散掉），0.9 秒消失
+function deathFx(x, z) {
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.32, 32), new THREE.MeshBasicMaterial({ color: 0xb48cff, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(x, 0.06, z); scene.add(ring);
+  const motes = [];
+  for (let k = 0; k < 10; k++) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: getPuffTex(), color: k % 2 ? 0xd9c2ff : 0x8fe3ff, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    const a = k / 10 * Math.PI * 2; s.position.set(x + Math.cos(a) * 0.35, 0.5 + Math.random() * 0.6, z + Math.sin(a) * 0.35); s.scale.setScalar(0.18); s.userData.vy = 1.2 + Math.random() * 1.2; scene.add(s); motes.push(s);
+  }
+  const t0 = Date.now(); let last = t0;
+  const id = setInterval(function () {
+    const now = Date.now(), dt = (now - last) / 1000, t = (now - t0) / 1000; last = now;
+    ring.scale.setScalar(1 + t * 7); ring.material.opacity = Math.max(0, 0.9 - t * 1.1);
+    motes.forEach(function (s) { s.position.y += s.userData.vy * dt; s.material.opacity = Math.max(0, 0.9 - t * 1.1); });
+    if (t > 0.9) { clearInterval(id); scene.remove(ring); ring.geometry.dispose(); ring.material.dispose(); motes.forEach(function (s) { scene.remove(s); s.material.dispose(); }); }
+  }, 16);
+}
 const GUN_SND = [[0.09, 0.22, 520, 140], [0.22, 0.32, 220, 60], [0.07, 0.2, 620, 180], [0.05, 0.15, 720, 220], [0.32, 0.36, 160, 40]];
 function showShot(e) {
   const mine = e.id === myId, sy = Math.sin(me.yaw), cy = Math.cos(me.yaw);
@@ -2629,6 +2646,7 @@ function showShot(e) {
     if (k >= 1) { clearInterval(id); scene.remove(tr); tr.geometry.dispose(); tr.material.dispose(); }
   }, 16);
   impactFx(to, e.mi >= 0 || !!e.pk);
+  if (e.kill) deathFx(e.hx, e.hz);
   if (e.q) return;   // 霰彈的其他顆：只畫彈道
   const snd = GUN_SND[e.g | 0] || GUN_SND[0], d = Math.hypot(e.x - me.x, e.z - me.z), v = mine ? snd[1] : Math.max(0.03, snd[1] - d * 0.006);
   Sfx.noise(snd[0], v); Sfx.tone(snd[2], 0.07, 'square', v * 0.6, snd[3]);
@@ -3865,7 +3883,7 @@ RR.Game = {
     } else if (e.t === 'nobomb') {
       if (e.id === myId) toast('炸藥沒有炸開東西');
     } else if (e.t === 'tshot') {
-      showTowerShot(e); if (e.kill) floatText('+$50');
+      showTowerShot(e); if (e.kill) { floatText('+$50'); deathFx(e.hx, e.hz); }
     } else if (e.t === 'leak') {
       toast('怪物闖進回收車！核心剩 ' + e.core); shakeT = Math.max(shakeT, 0.35); Sfx.tone(140, 0.3, 'sawtooth', 0.16, 60);
     } else if (e.t === 'tower') {
