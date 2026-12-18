@@ -2141,9 +2141,18 @@ function buildWeapon(w) {
   return g;
 }
 
+// 別人看到的槍：同一組槍身模型，縮到角色手上大小，槍口朝角色前方（本地 -z）
+function buildGunProp(i) {
+  const gp = gunParts(i | 0), geo = mergeGeos(gp[0]); bevelGun(geo);
+  geo.computeBoundingBox(); const c = geo.boundingBox.getCenter(new THREE.Vector3());
+  geo.translate(-c.x, -c.y, -c.z);
+  const g = new THREE.Group(); g.add(new THREE.Mesh(geo, litMat({ vertexColors: true, shininess: 70, specular: 0x666666 })));
+  g.scale.setScalar(1.25); return g;
+}
 function buildAvatar(p) {
   const g = buildChar(p.c || 0, p.slot, p.h || 0, p.o || 0, p.pet || 0);
   const wg = buildWeapon(p.w || 0), hd = g.userData.hand || [0.37, 0.67, 0.3]; wg.position.set(hd[0], hd[1], hd[2]); wg.rotation.x = 0.5; wg.rotation.z = -0.4; g.add(wg);   // 握在右手上
+  const gn = buildGunProp(p.gun | 0); gn.position.set(hd[0], hd[1] - 0.05, hd[2] - 0.2); g.add(gn); wg.visible = false;   // 有槍就拿槍（近戰武器先收起）
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
   const c = cv.getContext('2d');
   c.font = 'bold 30px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -3548,9 +3557,9 @@ RR.Game = {
     list.forEach(function (r) {
       seen[r.id] = true;
       let p = view.players.get(r.id);
-      if (p && (p.name !== r.name || p.slot !== r.slot || p.c !== r.c || p.w !== r.w || (p.h || 0) !== (r.h || 0) || (p.o || 0) !== (r.o || 0) || (p.pet || 0) !== (r.pet || 0))) { if (p.avatar) scene.remove(p.avatar); view.players.delete(r.id); p = null; }
+      if (p && (p.name !== r.name || p.slot !== r.slot || p.c !== r.c || p.w !== r.w || (p.h || 0) !== (r.h || 0) || (p.o || 0) !== (r.o || 0) || (p.pet || 0) !== (r.pet || 0) || (p.gun | 0) !== (r.gun | 0))) { if (p.avatar) scene.remove(p.avatar); view.players.delete(r.id); p = null; }
       if (!p) {
-        p = { id: r.id, name: r.name, slot: r.slot, c: r.c || 0, w: r.w || 0, h: r.h || 0, o: r.o || 0, pet: r.pet || 0, bt: r.bt | 0, eq: r.eq || [], gems: r.gems || [0, 0, 0], swingT: 0, x: W.VAN[0], z: W.VAN[1], yaw: 0, tx: W.VAN[0], tz: W.VAN[1], tyaw: 0, alive: true, bagN: 0, flags: 0, avatar: null, row: null, fresh: true };
+        p = { id: r.id, name: r.name, slot: r.slot, c: r.c || 0, w: r.w || 0, gun: r.gun | 0, h: r.h || 0, o: r.o || 0, pet: r.pet || 0, bt: r.bt | 0, eq: r.eq || [], gems: r.gems || [0, 0, 0], swingT: 0, x: W.VAN[0], z: W.VAN[1], yaw: 0, tx: W.VAN[0], tz: W.VAN[1], tyaw: 0, alive: true, bagN: 0, flags: 0, avatar: null, row: null, fresh: true };
         if (r.id !== myId) { p.avatar = buildAvatar(p); p.avatar.visible = false; }
         else setViewWeapon(p.w);
         view.players.set(r.id, p);
