@@ -3726,6 +3726,7 @@ RR.Game = {
       const ty = a[8] | 0, un = !!a[9];
       if (ty === 1 && !m.wings) { m.wings = makeWings(); m.group.add(m.wings); }
       if (ty === 2 && !m.mound) { m.mound = makeMound(); scene.add(m.mound); }
+      if (ty === 3 && !m.big) { m.big = true; m.group.scale.multiplyScalar(1.45); }   // 重型：體型放大
       m.fly = ty === 1; m.under = un && ty === 2;
       if (m.under) m.group.visible = false;
       if (m.mound) m.mound.visible = m.under && a[4] !== 0;

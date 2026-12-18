@@ -602,7 +602,7 @@ Sim.prototype.startDay = function (day) {
   for (let i = 0; i < mc; i++) {
     const mcell = MONSTER_CELLS[i] || floorCells[Math.floor(this.rng() * floorCells.length)];   // 地圖的怪物點不夠時，隨機放在地板上
     const p = center(mcell[0], mcell[1]);
-    const type = day >= 3 && i % 4 === 3 ? 2 : day >= 2 && i % 4 === 1 ? 1 : 0, st = monStats(this.upg, day, this.diff), fk = type === 1 ? 0.7 : 1;
+    const type = day >= 3 && i % 4 === 3 ? 2 : day >= 2 && i % 4 === 1 ? 1 : day >= 4 && i % 4 === 2 ? 3 : 0, st = monStats(this.upg, day, this.diff), fk = type === 1 ? 0.7 : type === 3 ? 2.2 : 1;   // 3 重型：血厚、走得慢、體型大
     this.monsters.push({ type: type, statue: type === 0 && day >= 4 && i % 2 === 1, x: p[0], z: p[1], rot: 0, state: 'wander', path: null, goal: null, lost: 0, repath: 0, cool: 0, target: null, hp: Math.round(st.hp * fk), maxHp: Math.round(st.hp * fk), sh: st.sh, shMax: st.sh, shT: 0, dead: 0, under: false, ut: 2 + this.rng() * 3 });
   }
   if (hunt || br || this.mode === 'race') this.trophy = null;
@@ -1259,7 +1259,7 @@ Sim.prototype._monster = function (m, mi, dt, alive) {
   }
   const ddx = tx - m.x, ddz = tz - m.z, dd = Math.hypot(ddx, ddz);
   // 紅色（火）怪物追逐時較快；藍色（冰）怪物的減速光環在客戶端計算
-  const sp = (m.state === 'chase' ? this.chaseSpeed * KIND_CHASE[mi % 4] : this.wanderSpeed * (mi % 4 === 2 ? 0.8 : 1)) * (m.type === 1 ? 1.25 : 1) * (m.under ? 1.5 : 1);
+  const sp = (m.state === 'chase' ? this.chaseSpeed * KIND_CHASE[mi % 4] : this.wanderSpeed * (mi % 4 === 2 ? 0.8 : 1)) * (m.type === 1 ? 1.25 : m.type === 3 ? 0.65 : 1) * (m.under ? 1.5 : 1);
   if (m.type === 1) direct = true;   // 飛行：直線飛過牆與障礙
   if (dd > 0.05) {
     const step = Math.min(dd, sp * dt), mx = ddx / dd * step, mz = ddz / dd * step;
