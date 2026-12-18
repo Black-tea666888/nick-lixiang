@@ -789,8 +789,14 @@ let specId = null, beatT = 0, toastT = 0, fullHintT = 0, loudT = 0, spk = false,
 let itemGeos = null, skinGeos = null;
 
 // 飄字（賣出金額、受傷）
-function floatText(text, bad) {
-  const el = document.createElement('span'); el.textContent = text; if (bad) el.className = 'bad';
+// 準星命中標記：短暫閃一下
+function hitMarker() {
+  let el = $('hitMark');
+  if (!el) { el = document.createElement('div'); el.id = 'hitMark'; document.body.appendChild(el); }
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+}
+function floatText(text, bad, cls) {
+  const el = document.createElement('span'); el.textContent = text; if (bad) el.className = 'bad'; if (cls) el.classList.add(cls);
   $('floats').appendChild(el); setTimeout(function () { el.remove(); }, 1350);
 }
 let ksN = 0, ksT = 0, uavT = 0, airCdT = 0;   // 連殺數、最後擊倒時間、無人機剩餘秒數、空襲冷卻
@@ -3809,8 +3815,14 @@ RR.Game = {
     } else if (e.t === 'shot') {
       showShot(e);
       if (e.kill && e.id === myId) addKill();
-      if (e.kill) { Sfx.tone(180, 0.35, 'sawtooth', 0.14, 60); floatText('+$50'); toast((e.id === myId ? '你' : nameOf(e.id)) + '擊倒了怪物！'); }
-      else if (e.mi >= 0 && e.id === myId && view.mode !== 'hunt') toast('命中！怪物暈 2.5 秒');
+      // 命中回饋：藍字＝打掉護盾、紅字＝打到血；準星閃一下
+      if (e.md && e.id === myId) {
+        if (e.md[0] > 0) floatText('護盾 -' + e.md[0], false, 'sh');
+        if (e.md[1] > 0) floatText('血 -' + e.md[1], true);
+        hitMarker();
+      }
+      if (e.kill) { Sfx.tone(180, 0.35, 'sawtooth', 0.14, 60); floatText(e.id === myId ? '擊倒！+$50' : '擊倒！', false, 'kill'); toast((e.id === myId ? '你' : nameOf(e.id)) + '擊倒了怪物！'); }
+      else if (e.mi >= 0 && e.id === myId && view.mode !== 'hunt' && !e.md) toast('命中！怪物暈 2.5 秒');
     } else if (e.t === 'air') {
       Sfx.noise(0.5, 0.5); shakeT = Math.max(shakeT, 0.6);
       if (e.id === myId) { for (let k = 0; k < (e.kills | 0); k++) addKill(); toast(e.kills ? '空中掃射擊倒 ' + e.kills + ' 隻！' : '空中掃射沒有命中'); }
