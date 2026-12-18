@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-18
+- **Now**: Ruins Salvage Crew is the featured card, with a link to play.
+- **Journey**: added the game's launch (2026.11).
+- **Ask Lixiang**: suggestion chips hide after the first question so answers get the room on phones; Clear brings them back. Header text no longer runs into the buttons.
+- **Footer**: Site links now include Projects, Journey and Contact.
+
 ## 2026-12-09
 - **Projects**: category filters (Satellite / Web / Apps · hardware / Games / Finance); case studies open from shareable links (`#case-gs`, `#case-ed`, …) with a copy-link button.
 - **Space**: the address bar always links to the current body (`#space/mars`); "Surprise me" picks a random body; ← → keys switch bodies; phones scroll back to the 3D view after picking.
