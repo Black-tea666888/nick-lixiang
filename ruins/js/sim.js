@@ -1335,12 +1335,14 @@ Sim.prototype.step = function (dt) {
       else if (p.ride) { p.ride = false; v.pass = v.pass.filter(function (q) { return q !== p.id; }); this.events.push({ t: 'veh', id: p.id, on: false, pass: true }); }
       else if (p.alive && Math.hypot(p.x - v.x, p.z - v.z) < 2.4) {
         if (!v.rider) { p.veh = true; v.rider = p.id; this.events.push({ t: 'veh', id: p.id, on: true }); }
-        else if (v.pass.length < 2) { p.ride = true; v.pass.push(p.id); this.events.push({ t: 'veh', id: p.id, on: true, pass: true }); }   // 有人開車：坐上後座（最多 2 人）
+        else if (v.pass.length < 1) { p.ride = true; v.pass.push(p.id); this.events.push({ t: 'veh', id: p.id, on: true, pass: true }); }   // 有人開車：坐上後座（雙人車：開車的人 + 1 位乘客）
       }
     }
     if (v.rider) { const rp = this.player(v.rider); if (rp && rp.veh) { v.x = rp.x; v.z = rp.z; } else v.rider = null; }
     // 乘客跟著車子走（坐在車子兩側）
-    const sim = this; (v.pass || []).forEach(function (id, k) { const q = sim.player(id); if (q) { q.x = v.x + (k ? -0.75 : 0.75); q.z = v.z + 0.4; } });
+    // 乘客坐在車尾（車頭朝向跟著開車的人轉）
+    const sim = this, drv = v.rider ? this.player(v.rider) : null, ry = drv ? drv.yaw : 0;
+    (v.pass || []).forEach(function (id) { const q = sim.player(id); if (q) { q.x = v.x + Math.sin(ry) * 0.9; q.z = v.z + Math.cos(ry) * 0.9; } });
   }
   // 救援：按住 E 站在倒地隊友 2 公尺內 2 秒，把隊友救起（血量 50，身上廢料留在原地）
   for (let k = 0; k < alive.length; k++) {

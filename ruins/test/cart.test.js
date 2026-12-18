@@ -1,0 +1,22 @@
+// 推車冒煙測試：一人上車、第二人上後座（車尾），第三人不能再上；乘客要跟著車尾走
+const fs = require('fs'), path = require('path'), assert = require('assert');
+const dir = path.join(__dirname, '..', 'js');
+for (const f of ['race_tracks.js', 'race_arenas.js']) eval.call(global, fs.readFileSync(path.join(dir, f), 'utf8').replace(/^const (RACE_\w+)/m, 'global.$1'));
+const W = require(path.join(dir, 'sim.js'));
+const S = new W.Sim(); S.mode = 'coop'; S.map = 0;
+S.addPlayer('a', 'a', {}); S.addPlayer('b', 'b', {}); S.addPlayer('c', 'c', {});
+S.startDay(1);
+assert.ok(S.veh, '推車生成');
+const v = S.veh;
+const pa = S.player('a'), pb = S.player('b'), pc = S.player('c');
+[pa, pb, pc].forEach(function (p) { p.alive = true; p.x = v.x + 0.5; p.z = v.z + 0.5; });
+pa.yaw = 0.6; pa.vq = true; S.step(0.1);
+assert.ok(pa.veh && v.rider === 'a', '開車的人上車');
+pb.vq = true; S.step(0.1);
+assert.ok(pb.ride && v.pass.indexOf('b') >= 0, '第二人坐上後座');
+pc.vq = true; S.step(0.1);
+assert.ok(!pc.ride && !pc.veh, '第三人不能再上');
+for (let i = 0; i < 5; i++) S.step(0.1);
+const ex = v.x + Math.sin(pa.yaw) * 0.9, ez = v.z + Math.cos(pa.yaw) * 0.9;
+assert.ok(Math.hypot(pb.x - ex, pb.z - ez) < 0.2, '乘客在車尾座位：' + pb.x + ',' + pb.z);
+console.log('cart ok');
