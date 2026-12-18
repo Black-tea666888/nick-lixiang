@@ -2215,7 +2215,7 @@ body.hudMenuOn #aim { visibility: hidden; }
 #miniBg.hide { display: none; }
 @keyframes mbgIn { from { opacity: 0; } to { opacity: 1; } }
 body.miniBgOn #scrPlat, body.miniBgOn #scrMarble, body.miniBgOn #scrBj, body.miniBgOn #scrOrb, body.miniBgOn #scrMj, body.miniBgOn #scr2048, body.miniBgOn #scrGomoku, body.miniBgOn #scrC4,
-body.miniBgOn #scrFlight, body.miniBgOn #scrPachi, body.miniBgOn #scrKangle, body.miniBgOn #scrRummi, body.miniBgOn #scrXq, body.miniBgOn #scrChess, body.miniBgOn #scrCard { background: none; text-shadow: 0 1px 3px rgba(0,0,0,.75); }
+body.miniBgOn #scrFlight, body.miniBgOn #scrPachi, body.miniBgOn #scrKangle, body.miniBgOn #scrRummi, body.miniBgOn #scrXq, body.miniBgOn #scrChess, body.miniBgOn #scrCard, body.miniBgOn #scrWhack { background: none; text-shadow: 0 1px 3px rgba(0,0,0,.75); }
 @media (prefers-reduced-motion: reduce) { #miniBg { animation: none; } }
 .g2Size { display: flex; justify-content: center; gap: 8px; margin: 6px 0; }
 .g2Size .btn { min-width: 64px; }
@@ -2475,3 +2475,18 @@ body.bigText .mcard, body.bigText .btn { outline: 2px solid rgba(255,255,255,.35
 .casGrid .mcard { padding-right: 52px; }
 .casGrid .mcard.on:has(.mprev) { padding: 66px 12px 8px 14px; justify-content: flex-start; }
 .casGrid .mcard .mprev { left: 0; right: 0; width: 100%; height: 58px; bottom: auto; border-left: 0; border-bottom: 2px solid var(--ink); }
+
+/* 打地鼠：洞口改成土堆＋草邊，打中有星形衝擊、盤面輕震，點擊處揮槌子 */
+.whHole { background: radial-gradient(ellipse 50% 44% at 50% 56%, #120a04 0 60%, #3a2410 74%, rgba(0,0,0,0) 76%), radial-gradient(ellipse 56% 50% at 50% 58%, #8a5f34 0 80%, #6a4524 92%, rgba(0,0,0,0) 94%);
+  box-shadow: 0 8px 0 -2px rgba(40,90,20,.55), 0 10px 18px rgba(0,0,0,.25); }
+.whStar { position: absolute; left: 50%; top: 38%; width: 86%; aspect-ratio: 1; transform: translate(-50%, -50%) scale(.3); pointer-events: none; z-index: 1;
+  background: radial-gradient(circle, #fff 0 18%, #ffe15a 19% 40%, rgba(255,225,90,0) 41%); clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  animation: whStar .34s ease-out forwards; }
+@keyframes whStar { 0% { opacity: 1; transform: translate(-50%, -50%) scale(.3) rotate(0); } 60% { opacity: 1; transform: translate(-50%, -50%) scale(1.05) rotate(18deg); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.2) rotate(24deg); } }
+.whackGrid.thump { animation: whThump .16s ease-out; }
+@keyframes whThump { 0% { transform: translateY(0); } 40% { transform: translateY(4px); } 100% { transform: translateY(0); } }
+.whHammer { position: fixed; z-index: 60; width: 64px; height: 64px; margin: -54px 0 0 -10px; pointer-events: none; transform-origin: 30% 90%; animation: whHammer .3s ease-out forwards; }
+.whHammer svg { width: 100%; height: 100%; display: block; }
+@keyframes whHammer { 0% { transform: rotate(-55deg); opacity: 1; } 45% { transform: rotate(12deg); opacity: 1; } 100% { transform: rotate(4deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .whStar, .whackGrid.thump, .whHammer { animation: none; } .whHammer { display: none; } }
+.whHole { background-color: transparent !important; }

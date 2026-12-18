@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v527', items: ['休閒模式卡片：文字不再被右邊圖示蓋住，選中的卡片預覽改放上方，字不會被擠成三行', '進入畫面加上黃昏天色與遠方廢墟剪影，背景有緩慢飄的塵埃', '卡片與按鈕加上紙面受光質感，模式圖示加上依類型上色的圓底'] };
+const UPD = { v: 'v528', items: ['打地鼠換上晴天草地背景，洞口變成土堆，點擊處會揮槌子，打中有星形衝擊與盤面輕震，沒打中會揚起土', '所有小遊戲裡的格子、棋子、牌按下時都有按壓特效'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -2154,9 +2154,15 @@ function whackBuild() {
   const g = $('whackGrid'); if (!g || g.childElementCount) return;
   for (let i = 0; i < 9; i++) {
     const b = mk('button', 'whHole', ''); b.type = 'button'; b.innerHTML = WH_MOLE;
-    b.addEventListener('pointerdown', function (e) { e.preventDefault(); whackHit(i); });
+    b.addEventListener('pointerdown', function (e) { e.preventDefault(); whackHammer(e.clientX, e.clientY); whackHit(i); });
     g.appendChild(b);
   }
+}
+// 槌子：點哪裡就在那裡揮一下（純畫面效果）
+const WH_HAMMER = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="21" y="16" width="6" height="30" rx="2" fill="#8a5a2b" stroke="#2a1a0a" stroke-width="2"/><rect x="6" y="4" width="36" height="16" rx="4" fill="#d6463a" stroke="#2a1a0a" stroke-width="2"/><rect x="6" y="4" width="8" height="16" rx="2" fill="#b8352a"/><rect x="34" y="4" width="8" height="16" rx="2" fill="#b8352a"/></svg>';
+function whackHammer(x, y) {
+  const h = mk('i', 'whHammer', ''); h.innerHTML = WH_HAMMER; h.style.left = x + 'px'; h.style.top = y + 'px';
+  document.body.appendChild(h); setTimeout(function () { h.remove(); }, 320);
 }
 function whackDraw() {
   const g = $('whackGrid'); if (!g || !whS) return;
@@ -2205,11 +2211,13 @@ function whackHit(i) {
       hole.classList.add('hit'); setTimeout(function () { hole.classList.remove('hit'); }, 220);
       const pop = mk('span', 'whPop', '+' + (1 + Math.min(4, Math.floor((whS.combo - 1) / 3))));   // 打中時在洞口冒出分數
       hole.appendChild(pop); setTimeout(function () { pop.remove(); }, 620);
+      const star = mk('i', 'whStar', ''); hole.appendChild(star); setTimeout(function () { star.remove(); }, 360);   // 打中的星形衝擊
+      const gr = $('whackGrid'); if (gr) { gr.classList.remove('thump'); void gr.offsetWidth; gr.classList.add('thump'); }   // 整個盤面輕震
     }
     const st = $('whackStatus'); if (st) { st.classList.remove('pulse'); void st.offsetWidth; if (whS.combo >= 3) st.classList.add('pulse'); }   // 連擊 3 次以上讓狀態列跳一下
   } else {
     whS.combo = 0;
-    if (hole) { hole.classList.remove('miss'); void hole.offsetWidth; hole.classList.add('miss'); }
+    if (hole) { hole.classList.remove('miss'); void hole.offsetWidth; hole.classList.add('miss'); if (RR.FX) { const r = hole.getBoundingClientRect(); RR.FX.burst(r.left + r.width / 2, r.top + r.height * 0.6, { n: 8, size: 3, speed: 150, life: 0.4, g: 380, glow: false, color: ['#7a5230', '#9a6d42', '#5a3b1f'] }); } }   // 沒打中：揚起一點土
   }
   whackDraw();
 }

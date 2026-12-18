@@ -204,7 +204,7 @@
   /* ---------- 全站按鍵按下漣漪 ---------- */
   document.addEventListener('pointerdown', function (e) {
     if (reduce || lite() || e.button > 0) return;
-    const b = e.target.closest && e.target.closest('.btn, .icon, .mcard, .tile');
+    const b = e.target.closest && e.target.closest('.btn, .icon, .mcard, .tile, .screen:not(#scrMenu):not(#scrHub) button, .g2Cell, .orbCell, .chSq, .xqPt, .gmCell, .c4Slot, .dwCell, .bjCard, .rmTile, .cgCard');   // 小遊戲裡的格子、棋子、牌也有按下效果
     if (!b || b.disabled) return;
     const r = b.getBoundingClientRect(); if (!r.width) return;
     const box = document.createElement('div'), dot = document.createElement('i'), d = Math.hypot(r.width, r.height) * 2;
