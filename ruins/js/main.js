@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v548', items: ['打地鼠新增金色地鼠（打中 +3 分）和炸彈地鼠（不要打，打到扣 3 分、盤面大震；放走不算失誤）'] };
+const UPD = { v: 'v549', items: ['抽一次按鈕下方顯示保底進度條（例：保底 17/30）'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -330,6 +330,7 @@ function wheelDraw() {
   $('wheelSpin').querySelector('b').textContent = free ? '免費抽' : '抽一次';
   $('dwGrid').classList.toggle('rareRound', wheelRare(wheelRound(p, wheelI)));   // 極稀有批次：格子換金色
   $('mCost').textContent = free ? '今天免費一次' : wheelCost(p, wheelI) + ' 金幣'; $('mCost11').textContent = (wheelCost(p, wheelI) * 10) + ' 金幣';
+  { const pv = Array.isArray(p.pity) ? p.pity[wheelI] | 0 : 0; $('pityFill').style.width = (pv / PITY_N * 100) + '%'; $('pityN').textContent = '保底 ' + pv + '/' + PITY_N; }   // 保底進度
   $('coinTag3').textContent = p.coins;
   $('mName').textContent = M_NAME[wheelI];
   Array.prototype.forEach.call($('wheelSel').children, function (b, k) { b.classList.toggle('on', k === wheelI); b.setAttribute('aria-selected', k === wheelI); });
