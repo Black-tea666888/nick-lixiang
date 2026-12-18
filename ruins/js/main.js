@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v514', items: ['角色身形不同：機器人寬壯、太空人厚重、貓貓小巧、恐龍駝背有尾巴、外星人瘦高有觸角，不再只換衣服', '機器人有天線、貓貓有尾巴'] };
+const UPD = { v: 'v515', items: ['小遊戲勝負改用圖示：贏是金色勾、輸是紅色叉、平手是灰色槓，不再用大字'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3907,11 +3907,22 @@ const MINI_KEYS = Object.keys(MINI_SCR).map(function (k) { return MINI_SCR[k]; }
  * 結束時呼叫 matchEnd，同一局只通知一次。按「重新開始」時 matchReset 清掉記錄。 */
 const MT = {};
 const MATCH_TITLE = { win: '你贏了！', lose: '你輸了', draw: '平手', end: '對局結束' };
+const MB_ICON = {
+  win: '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#ffc24a" stroke="#1c1f23" stroke-width="4"/><path d="M18 33 L28 43 L46 22" fill="none" stroke="#1c1f23" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  lose: '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#ff6b5b" stroke="#1c1f23" stroke-width="4"/><path d="M22 22 L42 42 M42 22 L22 42" stroke="#1c1f23" stroke-width="6" stroke-linecap="round"/></svg>',
+  draw: '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#b8c2cc" stroke="#1c1f23" stroke-width="4"/><path d="M20 26 H44 M20 38 H44" stroke="#1c1f23" stroke-width="6" stroke-linecap="round"/></svg>'
+};
 function miniVisible() { return Object.keys(MINI_SCR).concat(['scrCard']).some(function (id) { const e = $(id); return e && !e.classList.contains('hide'); }); }
 function matchBanner(kind, title, sub, force) {
   const el = $('clearFx'); if (!el) return;
   if (!force && !miniVisible()) return;   // 已經離開那個小遊戲（例如電腦還在背景下完）就不要跳到別的畫面
   el.querySelector('b').textContent = title; el.querySelector('span').textContent = sub || '';
+  // 勝負用圖示代替大字：金色勾＝贏、紅色叉＝輸、灰色槓＝平手（標題文字仍保留給螢幕閱讀器）
+  let ic = el.querySelector('.mbIcon');
+  if (!ic) { ic = document.createElement('i'); ic.className = 'mbIcon'; el.insertBefore(ic, el.firstChild); }
+  const icon = MB_ICON[kind] || '';
+  ic.innerHTML = icon; ic.style.display = icon ? '' : 'none';
+  el.querySelector('b').classList.toggle('iconOnly', !!icon);
   el.className = 'k-' + kind; void el.offsetWidth; el.classList.add('pop');
   if (kind === 'start' && RR.MiniBg) RR.MiniBg.reroll();   // 每局換一版背景
   try {
