@@ -2490,3 +2490,17 @@ body.bigText .mcard, body.bigText .btn { outline: 2px solid rgba(255,255,255,.35
 @keyframes whHammer { 0% { transform: rotate(-55deg); opacity: 1; } 45% { transform: rotate(12deg); opacity: 1; } 100% { transform: rotate(4deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .whStar, .whackGrid.thump, .whHammer { animation: none; } .whHammer { display: none; } }
 .whHole { background-color: transparent !important; }
+
+/* 抽獎機極稀有批次：整盤金色邊框、獎品格淡金光 */
+#dwGrid.rareRound { box-shadow: 0 0 0 3px #ffd24a, 0 0 24px rgba(255,200,60,.55); }
+#dwGrid.rareRound .dwCell:not(.t-coin) { background-image: linear-gradient(160deg, rgba(255,226,120,.55), rgba(255,255,255,0) 60%); }
+
+/* 抽獎機稀有度標籤（左上角） */
+.dwCell { position: relative; }
+.dwCell .rTag { position: absolute; left: 4px; top: 4px; padding: 1px 6px; border-radius: 6px; font-style: normal; font-size: 10px; font-weight: 900; line-height: 1.5; color: #fff; background: #7a8390; }
+.dwCell.r0 .rTag { display: none; }
+.dwCell.r1 .rTag { background: #d9822b; }
+.dwCell.r2 .rTag { background: #3f9a3a; }
+.dwCell.r3 .rTag { background: #1d1f24; color: #ffd24a; }
+.dwCell.r4 .rTag { background: linear-gradient(90deg, #ff5ea8, #ffd24a, #5ad1ff); color: #1d1f24; }
+.dwCell.r4 { box-shadow: 0 0 0 2px #ffd24a, 0 0 14px rgba(255,200,60,.7); }

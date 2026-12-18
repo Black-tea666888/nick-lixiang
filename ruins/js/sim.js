@@ -1583,15 +1583,17 @@ function genHsl(h, s, l) {
   return (f(0) << 16) | (f(8) << 8) | f(4);
 }
 function genName(k) { const a = k % GEN_ADJ.length, q = Math.floor(k / GEN_ADJ.length); return GEN_ADJ[a] + GEN_NOUN[(43 * q + 7 * a) % GEN_NOUN.length]; }   // 980 個名字都不重複，相鄰編號也不同字尾
-function genFxCol(k) { return genHsl((k * 0.6180339) % 1, 0.75 + (k % 3) * 0.08, 0.6 + (k % 4) * 0.05); }
+function genRare(k) { return ((Math.floor(k / 2) % 98) + 3) % 10 === 0; }   // 每 10 批一次的極稀有批次
+function genFxCol(k) { return genRare(k) ? genHsl((k * 0.6180339) % 1, 1, 0.72) : genHsl((k * 0.6180339) % 1, 0.75 + (k % 3) * 0.08, 0.6 + (k % 4) * 0.05); }
 function genGunSkin(k) {
   const h = (k * 0.6180339 + 0.13) % 1, h2 = (h + 0.08 + (k % 5) * 0.09) % 1, lt = 0.22 + (k % 4) * 0.08;
   const sk = { dark: genHsl(h, 0.55, lt), poly: genHsl(h2, 0.5, lt + 0.1), steel: genHsl(h, 0.25, lt + 0.3), green: genHsl(h2, 0.6, lt + 0.05), wood: genHsl(h, 0.45, lt - 0.06) };
   if (k % 4 === 1) sk.shine = 1;
   if (k % 5 === 2) sk.glow = genHsl(h2, 0.8, 0.12);
+  if (genRare(k)) { sk.shine = 1; sk.glow = genHsl(h2, 1, 0.22); sk.steel = genHsl(h, 0.9, 0.7); }   // 極稀有：金屬亮面＋發光
   return sk;
 }
-const api = { GEN_N: GEN_N, genName: genName, genFxCol: genFxCol, genGunSkin: genGunSkin, RUIN_N: RUIN_N, ARENA_N: ARENA_N, arenaIdx: arenaIdx, arenaNext: arenaNext, RARITY: RARITY, BAG_TIERS: BAG_TIERS, bagTierOf: bagTierOf, BASE_STYLES: BASE_STYLES, MAPS: MAPS, CS: CS, WH: WH, BAG_MAX: BAG_MAX, DAY_TIME: DAY_TIME, MAX_PLAYERS: MAX_PLAYERS,
+const api = { GEN_N: GEN_N, genRare: genRare, genName: genName, genFxCol: genFxCol, genGunSkin: genGunSkin, RUIN_N: RUIN_N, ARENA_N: ARENA_N, arenaIdx: arenaIdx, arenaNext: arenaNext, RARITY: RARITY, BAG_TIERS: BAG_TIERS, bagTierOf: bagTierOf, BASE_STYLES: BASE_STYLES, MAPS: MAPS, CS: CS, WH: WH, BAG_MAX: BAG_MAX, DAY_TIME: DAY_TIME, MAX_PLAYERS: MAX_PLAYERS,
   KINDS: KINDS, CHARS: CHARS, WEAPONS: WEAPONS, GUNS: GUNS, BASE_R: BASE_R, HATS: HATS, COSTUMES: COSTUMES, PETS: PETS, WEATHERS: WEATHERS, ACCS: ACCS, ACC_NOTE: ACC_NOTE, GEMS: GEMS, GEM_NOTE: GEM_NOTE, isWall: isWall, breakWall: breakWall, restoreMap: restoreMap, restoreCell: restoreCell, WALL_REGEN: WALL_REGEN, cellOf: cellOf, center: center, blocked: blocked, los: los, bfs: bfs,
   quotaFor: quotaFor, Sim: Sim, setMap: setMap };
 
