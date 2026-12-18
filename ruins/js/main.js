@@ -5,8 +5,8 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v506', items: ['不支援 3D 畫面的裝置不會再卡在提示視窗：按「好」後可以登入、逛選單、玩小遊戲，主模式和賽車會說明暫時不能玩'] };
-const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
+const UPD = { v: 'v507', items: ['新增休閒小遊戲「打地鼠」：30 秒、連擊加分，放進休閒第三頁，休閒共 18 款', '不支援 3D 畫面的裝置不會再卡在提示視窗：按「好」後可以登入、逛選單、玩小遊戲，主模式和賽車會說明暫時不能玩'] };
+const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
   ['鼓舞', '6 公尺內隊友移動加速 5 秒', '均衡型'],
@@ -2125,6 +2125,68 @@ function gmDraw() {
 }
 /* 四子連珠（同機雙人） */
 let c4S = null;
+
+// ===== 打地鼠（休閒，30 秒）=====
+let whS = null, whT = null;
+const WH_MOLE = '<svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="26" rx="14" ry="11" fill="#7a5230"/><ellipse cx="20" cy="22" rx="11" ry="9" fill="#9a6d42"/><circle cx="15" cy="20" r="2.2" fill="#1d1208"/><circle cx="25" cy="20" r="2.2" fill="#1d1208"/><ellipse cx="20" cy="25" rx="2" ry="1.4" fill="#2d1a0e"/></svg>';
+function whackBuild() {
+  const g = $('whackGrid'); if (!g || g.childElementCount) return;
+  for (let i = 0; i < 9; i++) {
+    const b = mk('button', 'whHole', ''); b.type = 'button'; b.innerHTML = WH_MOLE;
+    b.addEventListener('pointerdown', function (e) { e.preventDefault(); whackHit(i); });
+    g.appendChild(b);
+  }
+}
+function whackDraw() {
+  const g = $('whackGrid'); if (!g || !whS) return;
+  const hs = g.children;
+  for (let i = 0; i < hs.length; i++) hs[i].classList.toggle('up', whS.on === i);
+  $('whackStatus').textContent = '時間 ' + Math.max(0, Math.ceil(whS.left)) + ' 秒　得分 ' + whS.score + '　連擊 ' + whS.combo;
+}
+function whackOpen() { show('scrWhack'); whackBuild(); if (!whS) { $('whackStatus').textContent = '按「開始」開始一局'; } else whackDraw(); }
+function whackNew() {
+  matchReset('whack'); whackBuild();
+  if (whT) clearInterval(whT);
+  whS = { score: 0, combo: 0, best: 0, left: 30, on: -1, ttl: 0, next: 0.5, last: -1, done: false };
+  whackDraw(); whT = setInterval(whackTick, 100);
+}
+function whackTick() {
+  if (!whS || whS.done) return;
+  whS.left -= 0.1;
+  if (whS.left <= 0) {
+    whS.left = 0; clearInterval(whT); whS.done = true; whackDraw();
+    const win = whS.score >= 15;
+    matchEnd('whack', win ? 'win' : 'lose', '得分 ' + whS.score + '　最佳連擊 ' + whS.best, win ? '打得好！' : '再來一局');
+    return;
+  }
+  if (whS.on >= 0) {
+    whS.ttl -= 0.1;
+    if (whS.ttl <= 0) { whS.on = -1; whS.combo = 0; whS.next = 0.2 + Math.random() * 0.3; }
+  } else {
+    whS.next -= 0.1;
+    if (whS.next <= 0) {
+      let i; do { i = Math.floor(Math.random() * 9); } while (i === whS.last);
+      whS.last = i; whS.on = i;
+      const pace = Math.min(1, (30 - whS.left) / 30);
+      whS.ttl = Math.max(0.5, 1.1 - pace * 0.6);
+    }
+  }
+  whackDraw();
+}
+function whackHit(i) {
+  if (!whS || whS.done) return;
+  const g = $('whackGrid'); const hole = g && g.children[i];
+  if (whS.on === i) {
+    whS.combo += 1; whS.best = Math.max(whS.best, whS.combo);
+    whS.score += 1 + Math.min(4, Math.floor(whS.combo / 3));
+    whS.on = -1; whS.next = 0.15 + Math.random() * 0.2;
+    if (hole) { hole.classList.add('hit'); setTimeout(function () { hole.classList.remove('hit'); }, 220); }
+  } else {
+    whS.combo = 0;
+    if (hole) { hole.classList.remove('miss'); void hole.offsetWidth; hole.classList.add('miss'); }
+  }
+  whackDraw();
+}
 function c4Open() { show('scrC4'); if (!c4S) c4S = RR.Connect4.start(); c4Draw(); }
 function c4New() { matchReset('c4'); if (duo.on && duo.g === 'c4') return duoNew(); c4S = RR.Connect4.start(); c4Draw(); }
 function c4Tap(col) {
@@ -3228,10 +3290,10 @@ function mjYouDraw() {
 function mjRon() { window.RR.Mj.ron(mjS); mjEnd(); }
 function mjPass() { if (mjTurn !== 'ron') return; mjYouDraw(); }
 
-const HUB_CATS = { main: ['coop', 'solo', 'hunt', 'td', 'br'], casual: ['ar', 'card', 'race', 'chess', 'xq', 'rummi', 'gomoku', 'bj', 'g2048', 'orb', 'mj', 'c4', 'flight', 'pachi', 'kangle', 'plat', 'marble'] };
+const HUB_CATS = { main: ['coop', 'solo', 'hunt', 'td', 'br'], casual: ['ar', 'card', 'race', 'chess', 'xq', 'rummi', 'gomoku', 'bj', 'g2048', 'orb', 'mj', 'c4', 'flight', 'pachi', 'kangle', 'plat', 'marble', 'whack'] };
 let hubCat = null;
 // 休閒大廳中間的預覽卡：選中遊戲的圖示放大＋名稱，底色依遊戲類型
-const CAS_COL = { ar: '#2b6f5f', card: '#5a2b6f', race: '#8a2b2b', chess: '#3a3f46', xq: '#7a3a1e', rummi: '#2b4f8a', gomoku: '#6b5a2b', bj: '#1f5a3a', g2048: '#8a6a1e', orb: '#5a2b8a', mj: '#1f5a4a', c4: '#2b3f8a', flight: '#2b6a8a', pachi: '#8a2b5a', kangle: '#5a3a1e', plat: '#2b7a3a', marble: '#3a2b8a' };
+const CAS_COL = { whack: '#6b4a2b', ar: '#2b6f5f', card: '#5a2b6f', race: '#8a2b2b', chess: '#3a3f46', xq: '#7a3a1e', rummi: '#2b4f8a', gomoku: '#6b5a2b', bj: '#1f5a3a', g2048: '#8a6a1e', orb: '#5a2b8a', mj: '#1f5a4a', c4: '#2b3f8a', flight: '#2b6a8a', pachi: '#8a2b5a', kangle: '#5a3a1e', plat: '#2b7a3a', marble: '#3a2b8a' };
 // 選到的模式卡片（休閒大廳還有大預覽框）反覆播放該模式的玩法小動畫
 function modePrevPlay(m) {
   if (!RR.ModePrev) return;
@@ -3278,10 +3340,11 @@ function hubEnter(cat) {
   });
 }
 // 大廳：選模式（卡片只選取）、開始鍵顯示模式與地圖、中間的角色
-const LOBBY_MODE = { bj: '21點', g2048: '方塊合併', orb: '轉珠', mj: '麻將', coop: '組隊回收', solo: '單人拾荒', hunt: '清剿行動', td: '死守回收車', br: '廢墟生存戰', ar: 'AR 實境', card: '怪物卡牌', race: '賽車', chess: '國際象棋', xq: '中國象棋', rummi: '德國麻將', gomoku: '五子棋', c4: '四子連珠', flight: '飛行棋', pachi: '彈珠台', kangle: '康樂球', plat: '跳關', marble: '彈珠' };
+const LOBBY_MODE = { whack: '打地鼠', bj: '21點', g2048: '方塊合併', orb: '轉珠', mj: '麻將', coop: '組隊回收', solo: '單人拾荒', hunt: '清剿行動', td: '死守回收車', br: '廢墟生存戰', ar: 'AR 實境', card: '怪物卡牌', race: '賽車', chess: '國際象棋', xq: '中國象棋', rummi: '德國麻將', gomoku: '五子棋', c4: '四子連珠', flight: '飛行棋', pachi: '彈珠台', kangle: '康樂球', plat: '跳關', marble: '彈珠' };
 function selMode() { let m = ls('rr_mode') || 'solo'; if (m === 'coop') m = 'solo'; if (LOBBY_MODE[m]) return m; return hubCat && HUB_CATS[hubCat] ? HUB_CATS[hubCat][0] : 'solo'; }   // 組隊回收已移到「建立房間」，大廳預設單人   // 休閒分類下退回該分類第一個模式，不跳回組隊
 // 休閒模式的玩法說明（點大廳的「玩法說明」看）
 const CAS_HELP = {
+  whack: '地鼠會從洞裡冒出來，點到就得分，連續打中會有連擊加分。\n30 秒內得 15 分以上就算過關。',
   ar: '在迷宮裡找怪物，用 AR 相機抓住它。\n迷宮會隨機生成，找到出口或抓滿怪物即可過關。',
   card: '每回合出一張卡，和電腦輪流對戰。\n先把電腦的血量打到 0 就獲勝。',
   race: '在廢墟賽道上計時跑圈，越快越好。\n按氮氣加速，撞牆會減速；跑完成績會記進排行。',
@@ -3336,7 +3399,7 @@ function casSetOpen() {
 const CAS_PAGES = [
   { n: '賽車・動作', m: ['race', 'ar', 'plat', 'marble', 'pachi', 'kangle'] },
   { n: '卡牌・益智', m: ['card', 'mj', 'bj', 'rummi', 'g2048', 'orb'] },
-  { n: '棋盤遊戲', m: ['chess', 'xq', 'gomoku', 'c4', 'flight'] }
+  { n: '棋盤・反應', m: ['chess', 'xq', 'gomoku', 'c4', 'flight', 'whack'] }
 ];
 let casOrig = null;   // 所有模式卡的原始順序（離開休閒模式時還原）
 function casPagesSync() {
@@ -3837,7 +3900,7 @@ function inboxOpen() {
 /* ---------- 社群畫面 ---------- */
 const MODE_NAME = { coop: '回收任務', hunt: '清剿行動', td: '死守回收車', br: '廢墟生存戰', card: '怪物卡牌' };
 // 小遊戲的線上房：畫面 id → 遊戲代號（代號同時是開啟按鈕 id 前綴，例如 chess → chessBtn）
-const MINI_SCR = { scrPlat: 'plat', scrMarble: 'marble', scrBj: 'bj', scrOrb: 'orb', scrMj: 'mj', scr2048: 'g2048', scrGomoku: 'gomoku', scrC4: 'c4', scrFlight: 'flight', scrPachi: 'pachi', scrKangle: 'kangle', scrRummi: 'rummi', scrXq: 'xq', scrChess: 'chess' };
+const MINI_SCR = { scrWhack: 'whack', scrPlat: 'plat', scrMarble: 'marble', scrBj: 'bj', scrOrb: 'orb', scrMj: 'mj', scr2048: 'g2048', scrGomoku: 'gomoku', scrC4: 'c4', scrFlight: 'flight', scrPachi: 'pachi', scrKangle: 'kangle', scrRummi: 'rummi', scrXq: 'xq', scrChess: 'chess' };
 const MINI_KEYS = Object.keys(MINI_SCR).map(function (k) { return MINI_SCR[k]; });
 /* 對局開始／結束通知（全部小遊戲共用）
  * 各遊戲重畫時呼叫 matchTrack(代號, 是否已結束, 名稱)：從「已結束」變成「進行中」就跳「對局開始」；
@@ -3902,7 +3965,7 @@ function dailyChip() {
   b.addEventListener('click', function () { const c = $('modeStrip').querySelector('.mcard[data-mode="' + t[1] + '"]'); if (c) { c.click(); c.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); } });
   return b;
 }
-function recScr() { return { xq: 'scrXq', gm: 'scrGomoku', c4: 'scrC4', chess: 'scrChess', fl: 'scrFlight', rm: 'scrRummi', orb: 'scrOrb', g2048: 'scr2048', mj: 'scrMj', kg: 'scrKangle', pc: 'scrPachi', bj: 'scrBj', plat: 'scrPlat', marble: 'scrMarble' }; }   // 用函式宣告（會提升），show() 很早就會用到
+function recScr() { return { whack: 'scrWhack', xq: 'scrXq', gm: 'scrGomoku', c4: 'scrC4', chess: 'scrChess', fl: 'scrFlight', rm: 'scrRummi', orb: 'scrOrb', g2048: 'scr2048', mj: 'scrMj', kg: 'scrKangle', pc: 'scrPachi', bj: 'scrBj', plat: 'scrPlat', marble: 'scrMarble' }; }   // 用函式宣告（會提升），show() 很早就會用到
 function recGet(g) { try { const o = JSON.parse(ls('rr_rec_' + g) || '{}'); return { w: o.w | 0, l: o.l | 0, d: o.d | 0, st: o.st | 0, bst: o.bst | 0 }; } catch (e) { return { w: 0, l: 0, d: 0, st: 0, bst: 0 }; } }
 function recAdd(g, res) {
   if (!recScr()[g] || (res !== 'win' && res !== 'lose' && res !== 'draw')) return;
@@ -4496,6 +4559,9 @@ function bind() {
   document.querySelectorAll('#g2Size button').forEach(function (b) { b.addEventListener('click', function () { if (duel.on && duel.g === 'g2048') return; try { localStorage.setItem('rr_2048_n', b.dataset.n); } catch (e) {} if (!g2S || g2S.board.length !== +b.dataset.n) { matchReset('g2048'); g2S = RR.G2048.start(null, +b.dataset.n); g2Prev = null; g2UndoLeft = 3; g2Draw(); } }); });
   $('g2048Undo').addEventListener('click', g2Undo);
   $('c4Btn').addEventListener('click', c4Open);
+  $('whackBtn').addEventListener('click', whackOpen);
+  $('whackNew').addEventListener('click', whackNew);
+  $('whackBack').addEventListener('click', function () { if (whT) clearInterval(whT); whS = null; showMenu(); });
   $('flightBtn').addEventListener('click', flOpen);
   $('pachiBtn').addEventListener('click', pcOpen);
   botBtnInit(); netFoldInit();
