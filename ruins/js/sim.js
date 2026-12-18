@@ -614,7 +614,8 @@ Sim.prototype.startDay = function (day) {
     const o = SPAWN_OFF[p.slot % 4];
     p.lk = null; p.lkCd = 0; p.lw = null;
     const sp = td ? mapCenterSpawn : null;   // 死守：出生在地圖正中間（最近的地板）
-    p.alive = true; p.bag = []; p.x = (sp ? sp[0] : VAN[0]) + o[0]; p.z = (sp ? sp[1] : VAN[1]) + o[1]; p.yaw = -Math.PI * 0.75;
+    p.alive = true; p.bag = []; p.x = (sp ? sp[0] : VAN[0]) + o[0]; p.z = (sp ? sp[1] : VAN[1]) + o[1];
+    if (blocked(p.x, p.z, 0.45)) { const f = this._freeNear(p.x, p.z); p.x = f[0]; p.z = f[1]; }   // 出生點卡在牆裡：找附近空地 p.yaw = -Math.PI * 0.75;
     if (self.mode === 'race' && self.race) { const g = raceGrid(self.race.route, p.slot | 0); if (g) { p.x = g[0]; p.z = g[1]; p.yaw = g[2]; } }   // 賽車：站在起跑線上、面向賽道
     p.bombs = 99;   // 炸藥不限量（顯示成 ∞）
     p.run = p.loud = false; p.hp = maxHp(p); p.atkCd = 0; p.hurtT = 99; p.esc = false;
@@ -1024,6 +1025,14 @@ Sim.prototype._skill = function (p) {
 };
 
 // 在 (cx, cz) 周圍 lo～hi 公尺的可走地板上隨機找一點
+// 找離 (x,z) 最近、不卡牆的位置（螺旋往外找）
+Sim.prototype._freeNear = function (x, z) {
+  for (let r = 0.5; r <= 8; r += 0.5) for (let a = 0; a < 16; a++) {
+    const nx = x + Math.cos(a * Math.PI / 8) * r, nz = z + Math.sin(a * Math.PI / 8) * r;
+    if (!blocked(nx, nz, 0.45)) return [nx, nz];
+  }
+  return [x, z];
+};
 Sim.prototype._spotAt = function (cx, cz, lo, hi) {
   const pool = [];
   for (let i = 0; i < floorCells.length; i++) {
