@@ -3595,7 +3595,7 @@ RR.Game = {
       zoneMesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 30, 64, 1, true), new THREE.MeshBasicMaterial({ color: 0x8fd0ff, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false, fog: false }));
       zoneMesh.position.set(view.zone[0], 15, view.zone[1]); zoneMesh.scale.set(view.zr, 1, view.zr); scene.add(zoneMesh);
     }
-    $('moneyLbl').textContent = view.mode === 'td' ? '資金' : view.mode === 'hunt' ? '擊倒得分' : view.mode === 'br' ? '存活' : view.mode === 'escape' ? '逃出' : '收入'; me.ammo = view.mode === 'coop' ? 6 : 12; me.reloading = false;
+    $('moneyLbl').textContent = view.mode === 'td' ? '資金' : view.mode === 'hunt' ? '擊倒得分' : view.mode === 'br' ? '存活' : view.mode === 'escape' ? '逃出' : view.mode === 'relic' ? '奪寶' : '收入'; me.ammo = view.mode === 'coop' ? 6 : 12; me.reloading = false;
     view.phase = 'play'; view.day = info.day; view.quota = info.quota; view.time = info.time; view.money = 0;
     view.players.forEach(function (p) {
       const s = info.spawns[p.id] || W.VAN;
@@ -3760,7 +3760,7 @@ RR.Game = {
       if (e.id === myId) { me.x = e.x; me.z = e.z; toast('已傳回基地'); }
       else { const p = view.players.get(e.id); if (p) { p.x = p.tx = e.x; p.z = p.tz = e.z; } }
     } else if (e.t === 'trophy') {
-      toast(e.id === myId ? '搶到獎盃！+120' : nameOf(e.id) + ' 搶到獎盃！');
+      toast((e.id === myId ? '搶到獎盃！+120' : nameOf(e.id) + ' 搶到獎盃！') + (e.n ? '（' + e.n + '/3）' : ''));
       Sfx.tone(523, 0.2, 'triangle', 0.15, 784); Sfx.tone(784, 0.4, 'triangle', 0.15, 1046);
     } else if (e.t === 'ttmove') {
       Sfx.tone(e.mark === 'X' ? 440 : 330, 0.12, 'square', 0.1);
@@ -3802,7 +3802,7 @@ RR.Game = {
       if (e.id === myId) { RR.Game.setGun(e.gun); toast('換成' + ((W.GUNS[e.gun] || {}).name || '槍')); }
     } else if (e.t === 'reload') {
       if (e.id === myId) { Sfx.tone(180, 0.08, 'square', 0.05, 120); }
-    } else if (e.t === 'escape') {
+    } else if (e.t === 'exitok') {
       if (e.id === myId) { toast('你逃出去了！'); Sfx.tone(660, 0.12, 'triangle', 0.12, 990); } else toast(nameOf(e.id) + ' 逃出了出口');
     } else if (e.t === 'veh') {
       cartHop = 0.45;   // 上車／下車：車子跳一下
