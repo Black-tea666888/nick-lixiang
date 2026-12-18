@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v529', items: ['抽獎機越後面的批次越貴（每批 +15%），最多到原價 3 倍', '金幣格最多只拿回當次價格的 60%，抽獎不會讓人越抽越有錢'] };
+const UPD = { v: 'v530', items: ['抽獎機改成像貓咪大戰爭的稀有度：基本、稀有、激稀有、超激稀有、傳說稀有，越稀有越難抽，點獎品可看出現機率', '一般批次價格逐批提高、最高 1000；每 10 批一次的傳說批次 1000～10000，轉 3 次或過一天就換回', '金幣格最多只拿回當次價格的 60%，不會越抽越有錢'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -272,8 +272,20 @@ function catExhausted(p, cat) {
 const WHEEL_MAX = 100, WHEEL_ROUND_SPINS = 10;
 function wheelRound(p, i) { return 1 + ((p.wr && p.wr[i]) | 0); }
 // 第 r 盤的獎品：第 1 盤原本的、第 2 盤原本的第二輪；第 3 盤起每盤都有 4 款全新造型（2 款槍枝造型＋2 款彈道特效），金幣也逐盤提高
-// 每轉一次的價格：越後面的批次越貴（每批 +15%），最多到原價的 3 倍
-function wheelCostAt(w, r) { return Math.min(w.cost * 3, Math.round(w.cost * (1 + 0.15 * (r - 1)))); }
+// 稀有度（像貓咪大戰爭）：基本＝金幣，越稀有越難抽到
+const RARE_T = [{ n: '基本', w: 14, c: 'r0' }, { n: '稀有', w: 16, c: 'r1' }, { n: '激稀有', w: 8, c: 'r2' }, { n: '超激稀有', w: 3, c: 'r3' }, { n: '傳說稀有', w: 0.6, c: 'r4' }];
+function segRarity(sg) {
+  if (sg[0] === 'coin') return 0;
+  if (sg.length === 1) return 1;
+  const g = sg[0] === 'gs' ? sg[1] - GEN_GS0 : sg[0] === 'fx' ? sg[1] - GEN_FX0 : -1;
+  if (g >= 0) { const b = g % 2, fx = sg[0] === 'fx'; return W.genRare(g) ? (b ? 4 : 3) : (b ? (fx ? 3 : 2) : 1); }   // 一般批次：稀有、稀有、激稀有、超激稀有；傳說批次：超激稀有、傳說稀有
+  return isWheel2Only(sg[0], sg[1]) ? 2 : 1;
+}
+function segOdds(seg) { const ws = seg.map(function (sg) { return RARE_T[segRarity(sg)].w; }), t = ws.reduce(function (a, b) { return a + b; }, 0); return ws.map(function (x) { return x / t; }); }
+function pickSeg(seg) { const o = segOdds(seg); let r = Math.random(); for (let k = 0; k < o.length; k++) { r -= o[k]; if (r < 0) return k; } return o.length - 1; }
+// 每轉一次的價格：一般批次每批貴約 6%，最高 1000；每 10 批一次的極稀有批次 = 批次 × 100（1000～10000）
+function wheelRare(r) { return r >= 10 && r % 10 === 0; }
+function wheelCostAt(w, r) { return wheelRare(r) ? r * 100 : Math.min(1000, Math.round(w.cost * Math.pow(1.06, r - 1))); }
 function wheelCost(p, i) { return wheelCostAt(WHEELS[i], wheelRound(p, i)); }
 // 金幣格最多只拿回當次價格的 60%，抽獎不會讓人越抽越有錢
 function capCoin(sg, cost) { return sg[0] === 'coin' ? ['coin', Math.min(sg[1], Math.floor(cost * 0.6))] : sg; }
@@ -292,7 +304,10 @@ function wheelAdvance(p, i) {
   const r = wheelRound(p, i);
   if (r < WHEEL_MAX) {
     const done = roundSeg(w, i, r).every(function (sg) { return sg[0] === 'coin' || (sg.length > 1 ? owns(p, sg[0], sg[1]) : catExhausted(p, sg[0])); });
-    if (done || (p.ws[i] | 0) >= WHEEL_ROUND_SPINS) { p.wr[i] = r; p.ws[i] = 0; progSave(p); return true; }   // 不跳通知，獎品直接換新
+    p.wt = Array.isArray(p.wt) ? p.wt : []; if (!p.wt[i]) p.wt[i] = Date.now();
+    // 極稀有批次很貴：轉 3 次或放著超過一天就換回一般批次，不會因為金幣不夠卡住
+    const rare = wheelRare(r), stale = rare && Date.now() - p.wt[i] > 864e5;
+    if (done || stale || (p.ws[i] | 0) >= (rare ? 3 : WHEEL_ROUND_SPINS)) { p.wr[i] = r; p.ws[i] = 0; p.wt[i] = Date.now(); progSave(p); return true; }   // 不跳通知，獎品直接換新
   }
   return false;
 }
@@ -300,7 +315,7 @@ function dwPreview(i) {
   const p = prog(), sg = wheelSeg(p, wheelI)[i], look = myLook(); dwSel = i;
   Array.prototype.forEach.call($('dwGrid').querySelectorAll('.dwCell'), function (c) { c.classList.toggle('sel', +c.dataset.i === i); });
   $('dwKind').textContent = sg[0] === 'coin' ? '金幣' : sg.length === 1 ? '隨機' + CAT_LABEL[sg[0]] : CAT_LABEL[sg[0]];
-  $('dwName').textContent = segLabel(sg); $('dwDesc').textContent = segDesc(sg, p);
+  $('dwName').textContent = segLabel(sg); $('dwDesc').textContent = RARE_T[segRarity(sg)].n + '・出現機率 ' + (segOdds(wheelSeg(p, wheelI))[i] * 100).toFixed(1) + '%。' + segDesc(sg, p);
   const cv = $('dwCanvas'), ic = $('dwIcon'); let three = false;
   if (sg.length > 1 && sg[0] === 'gs') { Game.gunPreview(cv, look.gun, sg[1]); three = true; }
   else if (sg.length > 1 && (sg[0] === 'o' || sg[0] === 'pet' || sg[0] === 'hat')) { Game.preview(cv, look.c, look.w, sg[0] === 'hat' ? sg[1] : look.h, sg[0] === 'o' ? sg[1] : look.o, sg[0] === 'pet' ? sg[1] : look.pet, true); three = true; }
@@ -308,8 +323,9 @@ function dwPreview(i) {
 }
 function wheelDraw() {
   const wh = WHEELS[wheelI], p = prog(), seg = wheelSeg(p, wheelI);
-  const free = wheelI === 0 && p.freeDay !== today();
+  const free = wheelI === 0 && p.freeDay !== today() && !wheelRare(wheelRound(p, wheelI));   // 傳說批次不能用每日免費
   $('wheelSpin').querySelector('b').textContent = free ? '免費抽' : '抽一次';
+  $('dwGrid').classList.toggle('rareRound', wheelRare(wheelRound(p, wheelI)));   // 極稀有批次：格子換金色
   $('mCost').textContent = free ? '今天免費一次' : wheelCost(p, wheelI) + ' 金幣';
   $('coinTag3').textContent = p.coins;
   $('mName').textContent = M_NAME[wheelI];
@@ -319,12 +335,13 @@ function wheelDraw() {
     const ri = RING.indexOf(pos);
     if (ri < 0) {   // 中間：說明
       const c = document.createElement('div'); c.className = 'dwMid';
-      c.innerHTML = '<b></b><span></span>'; c.querySelector('b').textContent = M_NAME[wheelI]; c.querySelector('span').textContent = '每格 12.5%，點獎品看預覽';
+      c.innerHTML = '<b></b><span></span>'; c.querySelector('b').textContent = M_NAME[wheelI]; c.querySelector('span').textContent = '越稀有越難抽，點獎品看機率';
       g.appendChild(c); continue;
     }
     const sg = seg[ri], own = sg.length > 1 && sg[0] !== 'coin' && owns(p, sg[0], sg[1]);
     const c = document.createElement('button'); c.type = 'button'; c.className = 'dwCell t-' + segTier(sg) + (own ? ' own' : '') + (ri === dwWin ? ' won' : ''); c.dataset.i = ri;
-    c.innerHTML = iconSvg(sg[0]) + '<b></b><small></small>';
+    const rt = RARE_T[segRarity(sg)]; c.classList.add(rt.c);
+    c.innerHTML = '<em class="rTag"></em>' + iconSvg(sg[0]) + '<b></b><small></small>'; c.querySelector('.rTag').textContent = rt.n;
     c.querySelector('b').textContent = segLabel(sg); c.querySelector('small').textContent = own ? '已擁有' : sg.length === 1 && sg[0] !== 'coin' ? poolStatus(p, sg) : segKind(sg);
     c.addEventListener('click', function () { if (!wheelBusy) dwPreview(ri); });
     g.appendChild(c);
@@ -333,13 +350,13 @@ function wheelDraw() {
 }
 function wheelSpin() {
   if (wheelBusy) return;
-  const wh = WHEELS[wheelI], p = prog(), free = wheelI === 0 && p.freeDay !== today();
+  const wh = WHEELS[wheelI], p = prog(), free = wheelI === 0 && p.freeDay !== today() && !wheelRare(wheelRound(p, wheelI));   // 傳說批次不能用每日免費
   if (wheelAdvance(p, wheelI)) wheelDrawKeep();   // 換新一批：先把格子換掉，再在新格子上轉
   const cost = wheelCost(p, wheelI);
   if (!wheelSeg(p, wheelI).some(function (sg) { return sg[0] === 'coin' || !owns(p, sg[0], sg[1]); })) say('這台的獎品已經全部收集，之後抽到會換成金幣。');
   if (!free && p.coins < cost) { say('金幣不夠：這台一次要 ' + cost + ' 金幣，你有 ' + p.coins + '。過關、每日任務和小遊戲可以賺金幣。'); return; }
   if (free) p.freeDay = today(); else p.coins -= cost;
-  const seg = wheelSeg(p, wheelI), idx = Math.floor(Math.random() * seg.length), sg = seg[idx];
+  const seg = wheelSeg(p, wheelI), idx = pickSeg(seg), sg = seg[idx];   // 依稀有度加權抽
   let msg, fresh = false, shown = sg;
   if (sg[0] === 'coin') { p.coins += sg[1]; msg = '金幣 +' + sg[1]; }
   else {
