@@ -2517,3 +2517,10 @@ body.bigText .mcard, body.bigText .btn { outline: 2px solid rgba(255,255,255,.35
 .lbSide .tile .tIc { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .modeStrip .mcard > span, .hubCard > span { display: none; }
 .modeStrip .mcard { justify-content: flex-end; }
+
+/* 最後 10 秒：時間每秒放大跳一下 */
+#timer.tick { display: inline-block; animation: timeTick .5s ease-out; }
+@keyframes timeTick { 0% { transform: scale(1.45); } 100% { transform: scale(1); } }
+/* 本週主打模式卡片：右下角 ×1.5 */
+.mcard.feat::after { content: "×1.5"; position: absolute; right: 8px; bottom: 8px; padding: 1px 7px; border: 2px solid var(--ink); border-radius: 8px; font-size: 12px; font-weight: 900; color: var(--ink); background: #ffd24a; }
+@media (prefers-reduced-motion: reduce) { #timer.tick { animation: none; } }

@@ -3350,7 +3350,8 @@ function updateHud() {
   const noLimit = view.mode === 'race', tb = $('timer').parentElement;
   if (tb) tb.classList.toggle('hide', noLimit);
   $('timer').textContent = mm + ':' + (ss < 10 ? '0' : '') + ss;
-  $('timer').className = s <= 30 ? 'low' : '';
+  $('timer').className = s <= 10 && s > 0 ? 'low crit' : s <= 30 ? 'low' : '';
+  if (s <= 10 && s > 0) { const t = $('timer'); t.classList.remove('tick'); void t.offsetWidth; t.classList.add('tick'); }   // 最後 10 秒每秒跳一下
 }
 function buildPlist() {
   const el = $('plist'); el.textContent = '';

@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v538', items: ['新成就：逃生專家、逃脫大師、尋寶人、奪寶王', '逃離出口、奪寶的勝場會記錄，戰績顯示模式名稱'] };
+const UPD = { v: 'v539', items: ['每週主打模式：大廳卡片標 ×1.5，打這個模式金幣 ×1.5（每週輪換）', '限時模式最後 10 秒，時間每秒跳動提醒'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1052,10 +1052,13 @@ function renderProg() {
   });
   { const fm = $('fsMis'); if (fm) fm.textContent = p.done.filter(Boolean).length + ' / ' + MISSIONS.length + ' 完成'; }
 }
+// 本週主打模式：每週輪一個主玩法，打這個模式金幣 ×1.5（大廳卡片標 ×1.5）
+const FEAT_MODES = ['hunt', 'escape', 'td', 'relic', 'coop'];
+function featMode() { return FEAT_MODES[((RR.Cloud.weekId() % FEAT_MODES.length) + FEAT_MODES.length) % FEAT_MODES.length]; }
 // 一局結束時結算：回傳要顯示的文字
 function progOnResult(e, stars) {
-  const p = prog();
-  const coins = e.win ? Math.floor(e.money / 10) + stars * 10 : Math.floor(e.money / 20), xp = coins + 10;
+  const p = prog(), fm = (S.gmode || 'coop') === featMode() ? 1.5 : 1;
+  const coins = Math.round((e.win ? Math.floor(e.money / 10) + stars * 10 : Math.floor(e.money / 20)) * fm), xp = coins + 10;
   const lv0 = levelOf(p.xp);
   p.coins += coins; p.xp += xp;
   const bagUp = W.bagTierOf(levelOf(p.xp)) > W.bagTierOf(lv0) ? W.BAG_TIERS[W.bagTierOf(levelOf(p.xp))] : '';
@@ -3394,6 +3397,11 @@ let hubCat = null;
 // 休閒大廳中間的預覽卡：選中遊戲的圖示放大＋名稱，底色依遊戲類型
 const CAS_COL = { whack: '#6b4a2b', ar: '#2b6f5f', card: '#5a2b6f', race: '#8a2b2b', chess: '#3a3f46', xq: '#7a3a1e', rummi: '#2b4f8a', gomoku: '#6b5a2b', bj: '#1f5a3a', g2048: '#8a6a1e', orb: '#5a2b8a', mj: '#1f5a4a', c4: '#2b3f8a', flight: '#2b6a8a', pachi: '#8a2b5a', kangle: '#5a3a1e', plat: '#2b7a3a', marble: '#3a2b8a' };
 // 選到的模式卡片（休閒大廳還有大預覽框）反覆播放該模式的玩法小動畫
+// 大廳：本週主打模式的卡片加上 ×1.5 標記（回收任務的卡片是「單人拾荒」）
+function featMark() {
+  const fm = featMode(), key = fm === 'coop' ? 'solo' : fm;
+  document.querySelectorAll('#modeStrip .mcard').forEach(function (c) { c.classList.toggle('feat', c.dataset.mode === key); });
+}
 function modePrevPlay(m) {
   if (!RR.ModePrev) return;
   document.querySelectorAll('#modeStrip .mprev').forEach(function (c) { if (c.parentNode.dataset.mode !== m) c.remove(); });
@@ -3531,6 +3539,7 @@ function casPagesSync() {
   casOrig.forEach(function (c) { if (placed.indexOf(c) < 0) strip.appendChild(c); });   // 主玩法卡保留在列內（隱藏）
 }
 function refreshLobby() {
+  featMark();
   { const m0 = selMode(); lsSet('rr_mode_' + (HUB_CATS.main.indexOf(m0) >= 0 ? 'main' : 'casual'), m0); }
   const m = selMode();
   $('scrMenu').classList.toggle('casualLobby', hubCat === 'casual');
