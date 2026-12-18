@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v537', items: ['新怪物：重型（第 4 關起出現，體型大、血量 2.2 倍、走得慢）'] };
+const UPD = { v: 'v538', items: ['新成就：逃生專家、逃脫大師、尋寶人、奪寶王', '逃離出口、奪寶的勝場會記錄，戰績顯示模式名稱'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3690,10 +3690,14 @@ const ACH = [
   ['hunt20', '清剿老手', '清剿行動通過第 20 關', function (t) { return t.hunt >= 20; }, 500],
   ['td20', '城牆守護者', '死守回收車通過第 20 關', function (t) { return t.td >= 20; }, 500],
   ['br10', '逃殺之王', '廢墟生存戰拿到第 1 名 10 次', function (t) { return t.brWins >= 10; }, 800],
-  ['rich10000', '億萬富翁', '同時持有 10000 金幣', function (t, p) { return p.coins >= 10000; }, 800]
+  ['rich10000', '億萬富翁', '同時持有 10000 金幣', function (t, p) { return p.coins >= 10000; }, 800],
+  ['esc1', '逃生專家', '逃離出口成功 1 次', function (t) { return (t.esc | 0) >= 1; }, 100],
+  ['esc10', '逃脫大師', '逃離出口成功 10 次', function (t) { return (t.esc | 0) >= 10; }, 300],
+  ['rel1', '尋寶人', '奪寶成功 1 次', function (t) { return (t.rel | 0) >= 1; }, 100],
+  ['rel10', '奪寶王', '奪寶成功 10 次', function (t) { return (t.rel | 0) >= 10; }, 300]
 ];
 // 任務進度：每個成就的（統計欄位, 目標數）；金幣看目前持有量。列表上會顯示「目前 / 目標」
-const ACH_GOAL = { first: ['games', 1], win1: ['wins', 1], day5: ['coop', 5], day10: ['coop', 10], hunt3: ['hunt', 3], td3: ['td', 3], br1: ['brWins', 1], mk50: ['mk', 50], g20: ['games', 20], rich: ['coins', 1000], mk10: ['mk', 10], mk200: ['mk', 200], wins10: ['wins', 10], wins50: ['wins', 50], g50: ['games', 50], g100: ['games', 100], coop20: ['coop', 20], hunt10: ['hunt', 10], td10: ['td', 10], br3: ['brWins', 3], rich300: ['coins', 300], rich5000: ['coins', 5000], wins3: ['wins', 3], mk500: ['mk', 500], mk1000: ['mk', 1000], wins100: ['wins', 100], g200: ['games', 200], coop30: ['coop', 30], hunt20: ['hunt', 20], td20: ['td', 20], br10: ['brWins', 10], rich10000: ['coins', 10000] };
+const ACH_GOAL = { first: ['games', 1], win1: ['wins', 1], day5: ['coop', 5], day10: ['coop', 10], hunt3: ['hunt', 3], td3: ['td', 3], br1: ['brWins', 1], mk50: ['mk', 50], g20: ['games', 20], rich: ['coins', 1000], mk10: ['mk', 10], mk200: ['mk', 200], wins10: ['wins', 10], wins50: ['wins', 50], g50: ['games', 50], g100: ['games', 100], coop20: ['coop', 20], hunt10: ['hunt', 10], td10: ['td', 10], br3: ['brWins', 3], rich300: ['coins', 300], rich5000: ['coins', 5000], wins3: ['wins', 3], mk500: ['mk', 500], mk1000: ['mk', 1000], wins100: ['wins', 100], g200: ['games', 200], coop30: ['coop', 30], hunt20: ['hunt', 20], td20: ['td', 20], br10: ['brWins', 10], rich10000: ['coins', 10000] , esc1: ['esc', 1], esc10: ['esc', 10], rel1: ['rel', 1], rel10: ['rel', 10] };
 function achProgress(a, p) {
   const g = ACH_GOAL[a[0]]; if (!g) return null;
   const cur = g[0] === 'coins' ? (p.coins | 0) : ((p.st && p.st[g[0]]) | 0);
@@ -3815,7 +3819,7 @@ function stDraw() {
     cell.res = res;
     cell.score = mk('span', 'stNum', String(r.score | 0));
     cell.kd = mk('span', 'stNum', (r.kills | 0) + ' / ' + (r.deaths | 0));
-    const md = mk('span', 'stMode'); md.appendChild(mk('b', null, (MODE_NAME[r.mode] || r.mode) + (r.mode !== 'br' ? '・第 ' + (r.day | 0) + (r.mode === 'coop' ? ' 天' : ' 關') : '')));
+    const md = mk('span', 'stMode'); md.appendChild(mk('b', null, (MODE_NAME[r.mode] || r.mode) + (r.mode !== 'br' && r.mode !== 'escape' && r.mode !== 'relic' ? '・第 ' + (r.day | 0) + (r.mode === 'coop' ? ' 天' : ' 關') : '')));
     const d = new Date(r.t || 0); md.appendChild(mk('small', null, (r.map ? r.map + '　' : '') + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')));
     cell.mode = md;
     cols.forEach(function (c) { row.appendChild(cell[c[0]]); });
@@ -3848,6 +3852,7 @@ function afterMatch(mode, win, day, myStat, coins, info) {
   t.games++; if (win) t.wins++;
   t.mk += (myStat && myStat.mk) | 0;
   if (mode === 'br') { if (win) t.brWins++; }
+  else if (mode === 'escape' || mode === 'relic') { if (win) { const k = mode === 'escape' ? 'esc' : 'rel'; t[k] = (t[k] | 0) + 1; } }   // 新模式：記成功次數
   else if (win && day > t[mode]) t[mode] = day;
   const got = [];
   ACH.forEach(function (a) { if (p.ach.indexOf(a[0]) < 0 && a[3](t, p)) { p.ach.push(a[0]); p.coins += a[4]; got.push(a[1] + ' +' + a[4]); } });
@@ -4000,7 +4005,7 @@ function inboxOpen() {
   $('inboxN').textContent = '';
 }
 /* ---------- 社群畫面 ---------- */
-const MODE_NAME = { coop: '回收任務', hunt: '清剿行動', td: '死守回收車', br: '廢墟生存戰', card: '怪物卡牌' };
+const MODE_NAME = { coop: '回收任務', hunt: '清剿行動', td: '死守回收車', br: '廢墟生存戰', card: '怪物卡牌', escape: '逃離出口', relic: '奪寶' };
 // 小遊戲的線上房：畫面 id → 遊戲代號（代號同時是開啟按鈕 id 前綴，例如 chess → chessBtn）
 const MINI_SCR = { scrWhack: 'whack', scrPlat: 'plat', scrMarble: 'marble', scrBj: 'bj', scrOrb: 'orb', scrMj: 'mj', scr2048: 'g2048', scrGomoku: 'gomoku', scrC4: 'c4', scrFlight: 'flight', scrPachi: 'pachi', scrKangle: 'kangle', scrRummi: 'rummi', scrXq: 'xq', scrChess: 'chess' };
 const MINI_KEYS = Object.keys(MINI_SCR).map(function (k) { return MINI_SCR[k]; });
@@ -4447,7 +4452,7 @@ function showResult(e) {
   for (let k = 0; k < 3; k++) { const x = document.createElement(k < stars ? 'span' : 'i'); x.textContent = '★'; sb.appendChild(x); }
   { const c0 = prog().coins, txt = progOnResult(e, stars), mine = (e.stats || []).filter(function (q) { return q.id === S.myId; })[0];
     let best = null; (e.stats || []).forEach(function (q) { if (q.earned > 0 && (!best || q.earned > best.earned)) best = q; });
-    gainSet(txt + afterMatch(S.gmode === 'hunt' || S.gmode === 'td' ? S.gmode : 'coop', !!e.win, e.day, mine, prog().coins - c0,
+    gainSet(txt + afterMatch(['hunt', 'td', 'escape', 'relic'].indexOf(S.gmode) >= 0 ? S.gmode : 'coop', !!e.win, e.day, mine, prog().coins - c0,
       { score: mine ? (mine.earned | 0) : (e.money | 0), kills: mine ? mine.mk | 0 : 0, deaths: mine && !mine.alive ? 1 : 0, mvp: !!(mine && best && best.id === mine.id && (e.stats || []).length > 1), n: (e.stats || []).length })); }
   let top = null; if (e.stats) e.stats.forEach(function (p) { if (p.earned > 0 && (!top || p.earned > top.earned)) top = p; });
   const hunt = S.gmode === 'hunt', td = S.gmode === 'td';
