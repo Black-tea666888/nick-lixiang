@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v526', items: ['背包裡還沒抽到的造型真正隱藏（先前仍會顯示）', '抽獎機換新一批時，抽到的獎品和亮起的格子對得上', '逃離出口、奪寶的上方進度顯示人數／座數，開場提示與教學改成該模式的目標', '奪寶的下一座獎盃一定換到別的地方', '新特效：打中地鼠、抽獎中獎爆出火花，金幣與收入增加時數字輕彈，遊戲中賣出／搶到獎盃／逃出時畫面四周亮金光'] };
+const UPD = { v: 'v527', items: ['休閒模式卡片：文字不再被右邊圖示蓋住，選中的卡片預覽改放上方，字不會被擠成三行', '進入畫面加上黃昏天色與遠方廢墟剪影，背景有緩慢飄的塵埃', '卡片與按鈕加上紙面受光質感，模式圖示加上依類型上色的圓底'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
