@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v541', items: ['連續擊倒：4 秒內接連擊倒會在準星旁顯示 ×2、×3，音調越來越高', '擊倒提示字變短，自己的擊倒不再重複跳文字'] };
+const UPD = { v: 'v542', items: ['抽獎機右上角新增紀錄按鈕，可看最近 50 次抽到什麼'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -364,6 +364,17 @@ function pickWithPity(p, seg) {
   p.pity[wheelI] = segRarity(seg[idx]) >= 3 ? 0 : (p.pity[wheelI] | 0) + 1;
   return idx;
 }
+// 抽獎紀錄：最近 50 次（稀有度、內容）
+function logPull(p, r, t) { p.wlog = Array.isArray(p.wlog) ? p.wlog : []; p.wlog.unshift([r, t]); if (p.wlog.length > 50) p.wlog.length = 50; }
+function wheelLogShow() {
+  const p = prog(), list = Array.isArray(p.wlog) ? p.wlog : [];
+  const old = $('dw11List'); if (old) old.remove();
+  say(list.length ? '最近 ' + list.length + ' 次' : '還沒有紀錄', function () { const b = $('dw11List'); if (b) b.remove(); });
+  if (!list.length) return;
+  const box = document.createElement('div'); box.id = 'dw11List';
+  list.forEach(function (g) { const i = document.createElement('i'); i.className = 'r' + g[0]; i.textContent = RARE_T[g[0]].n + '　' + g[1]; box.appendChild(i); });
+  $('msgText').after(box);
+}
 // 把一格獎品發給玩家（不存檔）；回傳訊息、是否新到手、實際給的東西
 function wheelAward(p, sg) {
   if (sg[0] === 'coin') { p.coins += sg[1]; return { msg: '金幣 +' + sg[1], fresh: false, shown: sg }; }
@@ -382,7 +393,7 @@ function wheelSpin11() {
   if (p.coins < cost) { say('金幣不夠：11 連要 ' + cost + ' 金幣，你有 ' + p.coins + '。'); return; }
   p.coins -= cost;
   const seg = wheelSeg(p, wheelI), got = [];
-  for (let n = 0; n < 11; n++) { const idx = pickWithPity(p, seg), sg = seg[idx], a = wheelAward(p, sg); got.push({ r: segRarity(sg), t: sg[0] === 'coin' ? a.msg : segLabel(a.shown), fresh: a.fresh }); }
+  for (let n = 0; n < 11; n++) { const idx = pickWithPity(p, seg), sg = seg[idx], a = wheelAward(p, sg), tx = sg[0] === 'coin' ? a.msg : segLabel(a.shown); got.push({ r: segRarity(sg), t: tx, fresh: a.fresh }); logPull(p, segRarity(sg), tx); }
   p.ws = Array.isArray(p.ws) ? p.ws : []; p.ws[wheelI] = (p.ws[wheelI] | 0) + 11;
   progSave(p); $('coinTag3').textContent = p.coins; wheelDrawKeep();
   got.sort(function (a, b) { return b.r - a.r; });
@@ -403,6 +414,7 @@ function wheelSpin() {
   if (free) p.freeDay = today(); else p.coins -= cost;
   const seg = wheelSeg(p, wheelI), idx = pickWithPity(p, seg), sg = seg[idx];   // 依稀有度加權抽（含保底）
   const aw = wheelAward(p, sg), msg = aw.msg, fresh = aw.fresh, shown = aw.shown;
+  logPull(p, segRarity(sg), sg[0] === 'coin' ? msg : segLabel(shown));
   p.ws = Array.isArray(p.ws) ? p.ws : []; p.ws[wheelI] = (p.ws[wheelI] | 0) + 1;
   progSave(p); $('coinTag3').textContent = p.coins;
   wheelBusy = true; dwWin = -1; $('wheelSpin').disabled = true; $('wheelWear').classList.add('hide');
@@ -5053,7 +5065,7 @@ function bind() {
   const openWheel = function () { dwWin = -1; $('wheelWear').classList.add('hide'); show('scrWheel'); wheelDraw(); };
   $('wheelOpen').addEventListener('click', openWheel); $('wheelOpen2').addEventListener('click', openWheel);
   $('wheelDone').addEventListener('click', function () { if (!wheelBusy) showMenu(); });
-  $('wheelSpin').addEventListener('click', wheelSpin); $('wheelSpin11').addEventListener('click', wheelSpin11);
+  $('wheelSpin').addEventListener('click', wheelSpin); $('wheelSpin11').addEventListener('click', wheelSpin11); $('wheelLog').addEventListener('click', wheelLogShow);
   $('shopOpen').addEventListener('click', function () { show('scrShop'); shopDraw(); });
   $('shopDone').addEventListener('click', function () { showMenu(); });
   $('spCancel').addEventListener('click', function () { $('spModal').classList.add('hide'); });
