@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v550', items: ['新增怪物種類自動測試；推車、逃離出口、奪寶、怪物測試都加進每次更新的自動檢查'] };
+const UPD = { v: 'v551', items: ['小遊戲裡按「世界頻道」或「快速組隊」後，按返回會回到原本的小遊戲，不再跳回大廳'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -630,12 +630,12 @@ function marketOpen() {
   });
   mkFillSelect();
 }
-let clanFrom = null, pickFrom = null;
-function marketClose(keep) { if (wcOff) wcOff(); if (mkOff) mkOff(); if (tmOff) tmOff(); wcOff = mkOff = tmOff = null; bannerHide(); if (!keep) showMenu(); }
+let clanFrom = null, pickFrom = null, mkFrom = null;   // mkFrom：從小遊戲線上面板打開時記住那個小遊戲畫面，返回鍵回到那裡
+function marketClose(keep) { if (wcOff) wcOff(); if (mkOff) mkOff(); if (tmOff) tmOff(); wcOff = mkOff = tmOff = null; bannerHide(); if (keep) return; const f = mkFrom; mkFrom = null; if (f && SCREENS.indexOf(f) >= 0) show(f); else showMenu(); }
 /* 快速組隊：列出別人公開的房間，點「加入」或「快速加入」直接進房 */
 let tmOff = null, tmRows = [];
 function tmNote(t) { const l = $('tmList'); l.textContent = ''; l.appendChild(mk('p', 'ccEmpty', t)); }
-function tmJoin(code) { if (wcOff) wcOff(); if (mkOff) mkOff(); if (tmOff) tmOff(); wcOff = mkOff = tmOff = null; $('scrMarket').classList.add('hide'); $('codeInput').value = code; joinRoom(); }
+function tmJoin(code) { mkFrom = null; if (wcOff) wcOff(); if (mkOff) mkOff(); if (tmOff) tmOff(); wcOff = mkOff = tmOff = null; $('scrMarket').classList.add('hide'); $('codeInput').value = code; joinRoom(); }
 function tmDraw() {
   const l = $('tmList'); l.textContent = '';
   if (!tmRows.length) { tmNote('目前沒有公開的房間。按「建立房間」開一個，別人就能快速加入。'); return; }
@@ -4163,6 +4163,7 @@ function matchWin(g, winner, sideName, sub) {
 function miniScreenOf(key) { return Object.keys(MINI_SCR).filter(function (k) { return MINI_SCR[k] === key; })[0] || null; }
 /* 小遊戲加入：切到該遊戲、填入房號並按加入（快速組隊與邀請連結共用） */
 function miniJoin(key, code) {
+  mkFrom = null;
   if (wcOff) wcOff(); if (mkOff) mkOff(); if (tmOff) tmOff(); wcOff = mkOff = tmOff = null;
   const scr = miniScreenOf(key), btn = $(key + 'Btn');
   if (!scr || !btn) { mtoast('找不到這個小遊戲', 'warn'); return; }
@@ -4824,8 +4825,8 @@ function bind() {
   /* 小遊戲線上房：每個線上面板都有「世界頻道／快速組隊」；點房號可複製連結（?room=代碼&g=遊戲）；房主建房後自動公開到快速組隊列表 */
   document.querySelectorAll('.duoNet, .chessNet').forEach(function (box) {
     const row = mk('div', 'miniTools');
-    const wc = mk('button', 'btn', '世界頻道'); wc.type = 'button'; wc.addEventListener('click', function () { marketOpen(); mkSetTab('chat'); });
-    const tm = mk('button', 'btn', '快速組隊'); tm.type = 'button'; tm.addEventListener('click', function () { marketOpen(); mkSetTab('team'); });
+    const wc = mk('button', 'btn', '世界頻道'); wc.type = 'button'; wc.addEventListener('click', function () { const sc = box.closest('.screen'); mkFrom = sc ? sc.id : null; marketOpen(); mkSetTab('chat'); });
+    const tm = mk('button', 'btn', '快速組隊'); tm.type = 'button'; tm.addEventListener('click', function () { const sc = box.closest('.screen'); mkFrom = sc ? sc.id : null; marketOpen(); mkSetTab('team'); });
     row.appendChild(wc); row.appendChild(tm); box.insertBefore(row, box.firstChild);
   });
   const miniKeyOf = function (el) { const sc = el && el.closest && el.closest('.screen'); return sc ? MINI_SCR[sc.id] || null : null; };
@@ -5085,7 +5086,7 @@ function bind() {
   $('spOk').addEventListener('click', shopBuy);
   setInterval(function () { if (!$('scrShop').classList.contains('hide')) shopDraw(); }, 30000);
   $('marketOpen').addEventListener('click', marketOpen);
-  $('exOpen').addEventListener('click', function () { mkTab = 'shop'; marketOpen(); });
+  $('exOpen').addEventListener('click', function () { mkFrom = null; mkTab = 'shop'; marketOpen(); });
   $('mkDone').addEventListener('click', function () { marketClose(); });
   /* 滑鼠可以橫向滑動大廳的模式／功能列：滾輪轉成橫向、按住拖曳（不用捲軸，避免跳格） */
   document.querySelectorAll('.lbSide, .modeStrip').forEach(function (el) {
@@ -5111,7 +5112,7 @@ function bind() {
     RR.Cloud.worldSay(v, function (err) { if (err) mtoast(RR.Cloud.message(err), 'warn'); else $('wcInput').value = ''; });
   });
   $('mkForm').addEventListener('submit', function (e) { e.preventDefault(); mkPost(); });
-  $('tmCreate').addEventListener('click', function () { marketClose(); lsSet('rr_mode', 'coop'); createRoom(); });
+  $('tmCreate').addEventListener('click', function () { mkFrom = null; marketClose(); lsSet('rr_mode', 'coop'); createRoom(); });
   $('tmQuick').addEventListener('click', function () {
     const r = tmRows.filter(function (x) { return !x.play; })[0] || tmRows[0];
     if (r) tmJoin(r.code); else mtoast('目前沒有可以加入的房間，先建立一個吧', 'warn');
