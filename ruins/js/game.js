@@ -3762,7 +3762,16 @@ RR.Game = {
       const ty = a[8] | 0, un = !!a[9];
       if (ty === 1 && !m.wings) { m.wings = makeWings(); m.group.add(m.wings); }
       if (ty === 2 && !m.mound) { m.mound = makeMound(); scene.add(m.mound); }
-      if (ty === 3 && !m.big) { m.big = true; m.group.scale.multiplyScalar(1.45); }   // 重型：體型放大
+      if (ty === 3 && !m.big) {   // 重型：體型放大＋肩甲與胸甲（深色鐵片＋鉚釘），一眼看得出不一樣
+        m.big = true; m.group.scale.multiplyScalar(1.45);
+        const iron = litMat({ color: 0x3a3f46, shininess: 60, specular: 0x888888 }), rivet = litMat({ color: 0xc9a14a, shininess: 90 }), arm = new THREE.Group();
+        const chest = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.46, 0.12), iron); chest.position.set(0, 1.72, 0.3); arm.add(chest);
+        [-1, 1].forEach(function (sd) {
+          const sh = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.1, 0.34), iron); sh.position.set(sd * 0.32, 2.08, 0); sh.rotation.z = sd * -0.35; arm.add(sh);
+          const rv = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4), rivet); rv.position.set(sd * 0.2, 1.86, 0.37); arm.add(rv);
+        });
+        m.group.add(arm);
+      }
       m.fly = ty === 1; m.under = un && ty === 2;
       if (m.under) m.group.visible = false;
       if (m.mound) m.mound.visible = m.under && a[4] !== 0;
