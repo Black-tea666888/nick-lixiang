@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v539', items: ['每週主打模式：大廳卡片標 ×1.5，打這個模式金幣 ×1.5（每週輪換）', '限時模式最後 10 秒，時間每秒跳動提醒'] };
+const UPD = { v: 'v540', items: ['抽到超激稀有時整盤閃金光並噴出火花，傳說稀有會有彩虹外框和彩帶'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -415,6 +415,11 @@ function wheelSpin() {
     const won = $('dwGrid').querySelector('.dwCell[data-i="' + idx + '"]');
     if (won && fresh) { const st = document.createElement('i'); st.className = 'stamp'; st.textContent = '新到手'; won.appendChild(st); }
     toastMsg(msg, fresh);
+    { const rr = segRarity(sg), gd = $('dwGrid');   // 超激稀有以上：金光；傳說稀有：彩虹外框＋彩帶
+      if (rr >= 3 && gd) { gd.classList.remove('revealG', 'revealL'); void gd.offsetWidth; gd.classList.add(rr >= 4 ? 'revealL' : 'revealG');
+        if (won && RR.FX) { const r = won.getBoundingClientRect(); RR.FX.burst(r.left + r.width / 2, r.top + r.height / 2, { n: rr >= 4 ? 60 : 34, size: 4, speed: 340, life: 0.9, color: rr >= 4 ? ['#ff5ea8', '#ffd24a', '#5ad1ff', '#fff'] : ['#ffd24a', '#fff3b0', '#fff'] }); }
+        if (rr >= 4 && RR.FX) RR.FX.confetti();
+        Sfx.tone(784, 0.18, 'triangle', 0.16, 1175); setTimeout(function () { Sfx.tone(1568, 0.35, 'triangle', 0.14, 2093); }, 160); } }
     $('wheelWear').classList.toggle('hide', !fresh || shown[0] === 'coin');
     if (fresh) { Sfx.tone(660, 0.12, 'triangle', 0.14, 880); setTimeout(function () { Sfx.tone(990, 0.22, 'triangle', 0.14, 1320); }, 120); }
     else Sfx.tone(520, 0.15, 'triangle', 0.1, 600);
