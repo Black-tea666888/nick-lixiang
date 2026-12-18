@@ -51,6 +51,24 @@
         if (r > 30) { dot(g, x, y, 5, '#c0392b'); if ((T * 4 + i) % 1 < 0.5) { g.strokeStyle = '#ffe066'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx + Math.sign(Math.cos(a)) * 26, cy + Math.sign(Math.sin(a)) * 18); g.lineTo(x, y); g.stroke(); } }
       }
     },
+    escape: function (g, w, h, k, T) {   // 逃離出口：隊員沿路跑向右上角發光的出口，跑到就消失
+      maze(g, w, h, '#2f3b4a'); const ex = w * 0.86, ey = h * 0.18;
+      g.fillStyle = 'rgba(255,194,74,' + (0.25 + 0.15 * Math.sin(T * 5)) + ')'; g.beginPath(); g.arc(ex, ey, 14, 0, TAU); g.fill();
+      g.strokeStyle = '#ffc24a'; g.lineWidth = 2; g.beginPath(); g.arc(ex, ey, 9, 0, TAU); g.stroke();
+      [['#4dabf7', 0], ['#69db7c', 0.18], ['#ff8787', 0.36]].forEach(function (p) {
+        const q = Math.max(0, Math.min(1, (k - p[1]) / 0.55)); if (q >= 1) return;
+        dot(g, w * 0.12 + (ex - w * 0.12) * ease(q), h * 0.85 + (ey - h * 0.85) * ease(q), 5, p[0]);
+      });
+      const m = (k * 1.6) % 1; dot(g, w * (0.1 + m * 0.5), h * 0.6, 6, '#c0392b');
+    },
+    relic: function (g, w, h, k, T) {   // 奪寶：獎盃一座座出現，被搶走後換位置，右上角計數
+      maze(g, w, h, '#4a3f2b'); const spots = [[0.25, 0.3], [0.75, 0.65], [0.5, 0.2]], n = Math.min(2, Math.floor(k * 3)), f = (k * 3) % 1, sp = spots[n];
+      const tx = w * sp[0], ty = h * sp[1], px = w * 0.5 + (tx - w * 0.5) * ease(Math.min(1, f * 1.6)), py = h * 0.85 + (ty - h * 0.85) * ease(Math.min(1, f * 1.6));
+      if (f < 0.8) { g.fillStyle = '#ffd43b'; g.fillRect(tx - 4, ty - 6, 8, 7); g.fillRect(tx - 1, ty + 1, 2, 3); g.fillRect(tx - 4, ty + 4, 8, 2); }
+      else { g.strokeStyle = 'rgba(255,212,59,' + (1 - (f - 0.8) * 5) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(tx, ty, 6 + (f - 0.8) * 50, 0, TAU); g.stroke(); }
+      if (f > 0.55 && f < 0.8) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(px, py, 9, -Math.PI / 2, -Math.PI / 2 + TAU * (f - 0.55) / 0.25); g.stroke(); }
+      dot(g, px, py, 5, '#4dabf7'); txt(g, (n + (f >= 0.8 ? 1 : 0)) + '/3', w - 18, 12, 11, '#ffd43b');
+    },
     br: function (g, w, h, k) {
       g.fillStyle = '#2b3a2b'; g.fillRect(0, 0, w, h); const r = Math.max(w, h) * (0.65 - 0.4 * ease(k));
       g.fillStyle = 'rgba(180,40,60,.45)'; g.fillRect(0, 0, w, h); g.save(); g.globalCompositeOperation = 'destination-out'; dot(g, w / 2, h / 2, r, '#000'); g.restore();

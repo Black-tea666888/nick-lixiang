@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v523', items: ['大廳主玩法按鈕排列修正：不再有一張被拉長、旁邊空一格；選中的卡片不會往上跑'] };
+const UPD = { v: 'v524', items: ['抽獎機第 3 盤起每盤都有 4 款全新造型（槍枝造型與彈道特效），不再顯示第幾盤', '背包只顯示已擁有的造型，還沒擁有的只在抽獎機出現', '離開拉密畫面後不會再跳「超時了，抽一張」', '逃離出口、奪寶卡片加上預覽動畫'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -207,6 +207,8 @@ function applyLocalSkins() {
   const ms = own('ms', n('rr_ms')); if ((Game.settings.monSkin | 0) !== ms) Game.setMonSkin(ms);
 }
 const SKIN_NAMES = { is: ['預設', '糖果', '寶石'], ms: ['預設', '骸骨白', '霓虹'], fx: ['金黃', '冰藍', '粉紅', '紫光', '熔岩紅', '星塵銀', '極光綠', '霓虹藍'], gs: ['原廠', '沙漠迷彩', '叢林迷彩', '黃金', '黑金', '霓虹粉', '寒冰', '極地迷彩', '熔岩裂紋', '全息', '鈦合金', '暗夜霓虹'] };
+const GEN_FX0 = SKIN_NAMES.fx.length, GEN_GS0 = SKIN_NAMES.gs.length;   // 生成造型從這兩個編號開始
+for (let k = 0; k < W.GEN_N; k++) { SKIN_NAMES.fx.push(W.genName(k) + '彈道'); SKIN_NAMES.gs.push(W.genName(k)); }
 // 第二輪才會抽到的造型：不進商店（只能靠轉蛋機）
 const WHEEL2_ONLY = { fx: 4, gs: 7 };
 const PET_NOTE = ['', '速度 +5%', '偵測 +8m', '賣出 +10%', '體力 +20%'];
@@ -269,17 +271,22 @@ function catExhausted(p, cat) {
 // 盤數：每台機器從第 1 盤開始，最多到第 100 盤。進入下一盤的條件：這盤的獎品全部收集，或這盤已轉滿 10 次（避免隨機格永遠抽不完而卡住）
 const WHEEL_MAX = 100, WHEEL_ROUND_SPINS = 10;
 function wheelRound(p, i) { return 1 + ((p.wr && p.wr[i]) | 0); }
+// 第 r 盤的獎品：第 1 盤原本的、第 2 盤原本的第二輪；第 3 盤起每盤都有 4 款全新造型（2 款槍枝造型＋2 款彈道特效），金幣也逐盤提高
+function roundSeg(w, i, r) {
+  if (r < 2) return w.seg;
+  if (r < 3) return w.seg2 || w.seg;
+  const k = (i * (WHEEL_MAX - 2) + (r - 3)) * 2, m = 1 + (r - 2) * 0.1;
+  return [['gs', GEN_GS0 + k], ['coin', Math.round(40 * m)], ['fx', GEN_FX0 + k], ['coin', Math.round(60 * m)],
+    ['gs', GEN_GS0 + k + 1], ['coin', Math.round(80 * m)], ['fx', GEN_FX0 + k + 1], ['coin', Math.round(100 * m)]];
+}
 function wheelSeg(p, i) {
   const w = WHEELS[i]; p.wr = Array.isArray(p.wr) ? p.wr : []; p.ws = Array.isArray(p.ws) ? p.ws : [];
   const r = wheelRound(p, i);
   if (r < WHEEL_MAX) {
-    const done = w.seg.every(function (sg) { return sg[0] === 'coin' || (sg.length > 1 ? owns(p, sg[0], sg[1]) : catExhausted(p, sg[0])); });
-    if (done || (p.ws[i] | 0) >= WHEEL_ROUND_SPINS) { p.wr[i] = r; p.ws[i] = 0; progSave(p); say('「' + w.n + '」進入第 ' + (r + 1) + ' 盤！'); }
+    const done = roundSeg(w, i, r).every(function (sg) { return sg[0] === 'coin' || (sg.length > 1 ? owns(p, sg[0], sg[1]) : catExhausted(p, sg[0])); });
+    if (done || (p.ws[i] | 0) >= WHEEL_ROUND_SPINS) { p.wr[i] = r; p.ws[i] = 0; progSave(p); say('「' + w.n + '」換上一批新造型！'); }
   }
-  const nr = wheelRound(p, i), base = nr >= 2 && w.seg2 ? w.seg2 : w.seg;
-  if (nr < 3) return base;
-  // 第 3 盤起，金幣獎勵隨盤數提高（每盤多 10%）
-  return base.map(function (sg) { return sg[0] === 'coin' ? ['coin', Math.round(sg[1] * (1 + (nr - 2) * 0.1))] : sg; });
+  return roundSeg(w, i, wheelRound(p, i));
 }
 function dwPreview(i) {
   const p = prog(), sg = wheelSeg(p, wheelI)[i], look = myLook(); dwSel = i;
@@ -297,7 +304,7 @@ function wheelDraw() {
   $('wheelSpin').querySelector('b').textContent = free ? '免費抽' : '抽一次';
   $('mCost').textContent = free ? '今天免費一次' : wh.cost + ' 金幣';
   $('coinTag3').textContent = p.coins;
-  $('mName').textContent = M_NAME[wheelI] + '　第 ' + wheelRound(p, wheelI) + ' / ' + WHEEL_MAX + ' 盤';
+  $('mName').textContent = M_NAME[wheelI];
   Array.prototype.forEach.call($('wheelSel').children, function (b, k) { b.classList.toggle('on', k === wheelI); b.setAttribute('aria-selected', k === wheelI); });
   const g = $('dwGrid'); g.textContent = '';
   for (let pos = 0; pos < 9; pos++) {
@@ -2782,6 +2789,7 @@ function rmOpen() { show('scrRummi'); if (!rmS) rmS = RR.Rummi.start(); rmResetT
 function rmStartTurn() { rmDeadline = Date.now() + RM_TURN_MS; }
 /** 每秒檢查：時間到就結束這回合（桌面亂了抽 3 張懲罰，沒動就抽 1 張） */
 function rmTick() {
+  { const sc = $('scrRummi'); if (!sc || sc.classList.contains('hide')) return; }   // 離開拉密畫面後不再計時，不會跳「超時了」
   if (rmOnline()) {
     if (!duo.host || !rmS || rmS.over || rmBusy) return;
     if (rmS.turn === 1 && Date.now() >= rmDeadline) { const r = RR.Rummi.draw(rmS, 1); if (r.ok) rmS = r.state; rmHostAfter(); return; }   // 客人超時就替他抽一張
@@ -4902,9 +4910,10 @@ function bind() {
     pushLoadout();
     const pg = prog();
     hBtns.forEach(function (b, i) { const own = pg.hats.indexOf(i) >= 0; b.classList.toggle('lock', !own); b.lastChild.textContent = own ? (i === look.h ? '使用中' : '已擁有') : HAT_COST[i] + ' 金幣'; });
+    // 還沒擁有的造型只在抽獎機出現，背包不顯示
     wardrobe.forEach(function (wd) {
       const cur = parseInt(ls(wd.key) || '0', 10) || 0, sel = owns(pg, wd.cat, cur) ? cur : 0;
-      wd.btns.forEach(function (b, i) { const own = owns(pg, wd.cat, i); b.classList.toggle('lock', !own); b.classList.toggle('on', i === sel); b.lastChild.textContent = !own ? '抽獎機取得' : i === sel ? '使用中' : wd.cat === 'pet' && i ? PET_NOTE[i] : '已擁有'; });
+      wd.btns.forEach(function (b, i) { const own = owns(pg, wd.cat, i); b.hidden = !own && i > 0; b.classList.toggle('lock', !own); b.classList.toggle('on', i === sel); b.lastChild.textContent = !own ? '抽獎機取得' : i === sel ? '使用中' : wd.cat === 'pet' && i ? PET_NOTE[i] : '已擁有'; });
     });
     look.o = owns(pg, 'o', look.o) ? look.o : 0; look.pet = owns(pg, 'pet', look.pet) ? look.pet : 0;
     applyLocalSkins();
