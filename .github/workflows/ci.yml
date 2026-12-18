@@ -22,3 +22,11 @@ jobs:
         run: node ruins/test/race.test.js
       - name: 主模式冒煙測試（回收、清剿、死守、大逃殺各跑 60 秒）
         run: node ruins/test/modes.test.js
+      - name: 推車測試
+        run: node ruins/test/cart.test.js
+      - name: 逃離出口測試
+        run: node ruins/test/escape.test.js
+      - name: 奪寶測試
+        run: node ruins/test/relic.test.js
+      - name: 怪物種類測試
+        run: node ruins/test/monsters.test.js
