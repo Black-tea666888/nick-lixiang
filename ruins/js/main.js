@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v525', items: ['抽獎機換新一批造型時不再跳通知視窗，獎品直接換新'] };
+const UPD = { v: 'v526', items: ['背包裡還沒抽到的造型真正隱藏（先前仍會顯示）', '抽獎機換新一批時，抽到的獎品和亮起的格子對得上', '逃離出口、奪寶的上方進度顯示人數／座數，開場提示與教學改成該模式的目標', '奪寶的下一座獎盃一定換到別的地方', '新特效：打中地鼠、抽獎中獎爆出火花，金幣與收入增加時數字輕彈，遊戲中賣出／搶到獎盃／逃出時畫面四周亮金光'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -208,7 +208,7 @@ function applyLocalSkins() {
 }
 const SKIN_NAMES = { is: ['預設', '糖果', '寶石'], ms: ['預設', '骸骨白', '霓虹'], fx: ['金黃', '冰藍', '粉紅', '紫光', '熔岩紅', '星塵銀', '極光綠', '霓虹藍'], gs: ['原廠', '沙漠迷彩', '叢林迷彩', '黃金', '黑金', '霓虹粉', '寒冰', '極地迷彩', '熔岩裂紋', '全息', '鈦合金', '暗夜霓虹'] };
 const GEN_FX0 = SKIN_NAMES.fx.length, GEN_GS0 = SKIN_NAMES.gs.length;   // 生成造型從這兩個編號開始
-for (let k = 0; k < W.GEN_N; k++) { SKIN_NAMES.fx.push(W.genName(k) + '彈道'); SKIN_NAMES.gs.push(W.genName(k)); }
+for (let k = 0; k < W.GEN_N; k++) { SKIN_NAMES.fx.push(W.genName((k * 3 + 7) % W.GEN_N) + '彈道'); SKIN_NAMES.gs.push(W.genName(k)); }   // 同一格位的彈道與槍枝名稱不同
 // 第二輪才會抽到的造型：不進商店（只能靠轉蛋機）
 const WHEEL2_ONLY = { fx: 4, gs: 7 };
 const PET_NOTE = ['', '速度 +5%', '偵測 +8m', '賣出 +10%', '體力 +20%'];
@@ -279,14 +279,17 @@ function roundSeg(w, i, r) {
   return [['gs', GEN_GS0 + k], ['coin', Math.round(40 * m)], ['fx', GEN_FX0 + k], ['coin', Math.round(60 * m)],
     ['gs', GEN_GS0 + k + 1], ['coin', Math.round(80 * m)], ['fx', GEN_FX0 + k + 1], ['coin', Math.round(100 * m)]];
 }
-function wheelSeg(p, i) {
+// 只讀：目前這一批獎品（不會換批，抽完結果後畫面才不會對不上）
+function wheelSeg(p, i) { p.wr = Array.isArray(p.wr) ? p.wr : []; return roundSeg(WHEELS[i], i, wheelRound(p, i)); }
+// 按「抽一次」時才檢查要不要換下一批
+function wheelAdvance(p, i) {
   const w = WHEELS[i]; p.wr = Array.isArray(p.wr) ? p.wr : []; p.ws = Array.isArray(p.ws) ? p.ws : [];
   const r = wheelRound(p, i);
   if (r < WHEEL_MAX) {
     const done = roundSeg(w, i, r).every(function (sg) { return sg[0] === 'coin' || (sg.length > 1 ? owns(p, sg[0], sg[1]) : catExhausted(p, sg[0])); });
-    if (done || (p.ws[i] | 0) >= WHEEL_ROUND_SPINS) { p.wr[i] = r; p.ws[i] = 0; progSave(p); }   // 不跳通知，獎品直接換新
+    if (done || (p.ws[i] | 0) >= WHEEL_ROUND_SPINS) { p.wr[i] = r; p.ws[i] = 0; progSave(p); return true; }   // 不跳通知，獎品直接換新
   }
-  return roundSeg(w, i, wheelRound(p, i));
+  return false;
 }
 function dwPreview(i) {
   const p = prog(), sg = wheelSeg(p, wheelI)[i], look = myLook(); dwSel = i;
@@ -326,6 +329,7 @@ function wheelDraw() {
 function wheelSpin() {
   if (wheelBusy) return;
   const wh = WHEELS[wheelI], p = prog(), free = wheelI === 0 && p.freeDay !== today();
+  if (wheelAdvance(p, wheelI)) wheelDrawKeep();   // 換新一批：先把格子換掉，再在新格子上轉
   if (!wheelSeg(p, wheelI).some(function (sg) { return sg[0] === 'coin' || !owns(p, sg[0], sg[1]); })) say('這台的獎品已經全部收集，之後抽到會換成金幣。');
   if (!free && p.coins < wh.cost) { say('金幣不夠：這台一次要 ' + wh.cost + ' 金幣，你有 ' + p.coins + '。過關、每日任務和小遊戲可以賺金幣。'); return; }
   if (free) p.freeDay = today(); else p.coins -= wh.cost;
@@ -3575,7 +3579,9 @@ const TUT = [
 ];
 let tutI = 0;
 function tutShow(i) {
-  tutI = i; $('tutN').textContent = (i + 1) + ' / ' + TUT.length; $('tutTitle').textContent = TUT[i][0]; $('tutText').textContent = TUT[i][1];
+  tutI = i; $('tutN').textContent = (i + 1) + ' / ' + TUT.length; $('tutTitle').textContent = TUT[i][0];
+  const gm = S.sim ? S.sim.mode : S.gmode, goal = { escape: '跟著金色光柱找到出口，150 秒內讓一半以上的人逃出去。逃出去的人就安全了。', relic: '找到地圖上的獎盃，站在旁邊按住 E 3 秒搶走。150 秒內搶到 3 座就過關。', hunt: '用槍擊倒足夠數量的怪物就過關。', td: '守住回收車，開槍打怪、花錢蓋砲塔。' };
+  $('tutText').textContent = i === 0 && goal[gm] ? goal[gm] : TUT[i][1];   // 第一步依模式說明目標
   $('tutNext').textContent = i === TUT.length - 1 ? '開始' : '下一步'; $('tut').classList.remove('hide');
 }
 function tutDone() { $('tut').classList.add('hide'); lsSet('rr_tut', '1'); }

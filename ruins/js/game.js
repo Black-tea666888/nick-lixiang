@@ -806,6 +806,11 @@ function makeExitGate() {
   beam.position.y = 5; g.add(beam);
   return g;
 }
+// 好事發生時（賣出、搶到獎盃、逃出）畫面四周亮一圈淡金光，0.6 秒淡出
+function goodGlow() {
+  let el = $('goodGlow'); if (!el) { el = document.createElement('div'); el.id = 'goodGlow'; document.body.appendChild(el); }
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+}
 function floatText(text, bad, cls) {
   const el = document.createElement('span'); el.textContent = text; if (bad) el.className = 'bad'; if (cls) el.classList.add(cls);
   $('floats').appendChild(el); setTimeout(function () { el.remove(); }, 1350);
@@ -3323,6 +3328,7 @@ function voiceSpatial(playing, L) {
 function updateHud() {
   if (view.mode === 'br') { let al = 0; view.players.forEach(function (p) { if (p.id === myId ? me.alive : p.alive) al++; }); $('money').textContent = al; $('quota').textContent = view.players.size + ' 人'; }
   else if (view.mode === 'td' && view.td) { $('money').textContent = '$' + view.money; $('quota').textContent = '核心 ' + view.td[0] + '｜剩 ' + view.td[1] + ' 隻'; }
+  else if ((view.mode === 'escape' || view.mode === 'relic') && view.ec) { $('money').textContent = view.ec[0]; $('quota').textContent = view.ec[1] + (view.mode === 'escape' ? ' 人' : ' 座'); }
   else { $('money').textContent = '$' + view.money; $('quota').textContent = '$' + view.quota; }
   $('bag').textContent = me.bagN;
   const bm = $('bombs'), bt = '∞'; if (bm.textContent !== bt) bm.textContent = bt;
@@ -3610,12 +3616,13 @@ RR.Game = {
     $('flash').style.opacity = 0; $('warn').style.opacity = 0; $('spec').classList.add('hide');
     Sfx.drone(true);
     updateHud();
-    toast(view.mode === 'race' ? '賽車：跑完 3 圈，沿著瀝青路面走，撞黃色箱子拿道具' : view.mode === 'td' ? '死守第 ' + info.day + ' 關：守住回收車！開槍打怪，按「塔」花 $100 蓋砲塔' : view.mode === 'br' ? '廢墟生存戰：活到最後！白圈外會扣血，補給箱：綠 急救、藍 護甲、紅 火力' : view.mode === 'hunt' ? '清剿第 ' + info.day + ' 關：用槍擊倒 ' + (info.quota / 50) + ' 隻怪物（每隻 $50）' : '第 ' + info.day + ' 天：把廢料帶回金色回收車，賺到 $' + info.quota);
+    toast(view.mode === 'race' ? '賽車：跑完 3 圈，沿著瀝青路面走，撞黃色箱子拿道具' : view.mode === 'td' ? '死守第 ' + info.day + ' 關：守住回收車！開槍打怪，按「塔」花 $100 蓋砲塔' : view.mode === 'br' ? '廢墟生存戰：活到最後！白圈外會扣血，補給箱：綠 急救、藍 護甲、紅 火力' : view.mode === 'hunt' ? '清剿第 ' + info.day + ' 關：用槍擊倒 ' + (info.quota / 50) + ' 隻怪物（每隻 $50）' : view.mode === 'escape' ? '逃離出口：跟著金色光柱，150 秒內讓一半以上的人逃出去' : view.mode === 'relic' ? '奪寶：找到獎盃按住 E 3 秒，150 秒內搶到 3 座' : '第 ' + info.day + ' 天：把廢料帶回金色回收車，賺到 $' + info.quota);
     lockPointer();
   },
   onSnapshot: function (s) {
-    const prevSec = Math.ceil(view.time), prevMoney = view.money, prevBag = me.bagN;
+    const prevSec = Math.ceil(view.time), prevMoney = view.money, prevBag = me.bagN, prevEc = view.ec ? view.ec.join() : '';
     // 搶獎盃與圈圈叉叉棋盤
+    view.ec = s.ec || null;
     if (s.tr && !trophyMesh) {
       trophyMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.3, 0.8, 12), litMat({ color: 0xffc83a, emissive: 0x553300, shininess: 80 }));
       trophyMesh.position.y = 0.6; scene.add(trophyMesh);
@@ -3725,7 +3732,7 @@ RR.Game = {
       }
     }
     const sec = Math.ceil(view.time);
-    if (sec !== prevSec || view.money !== prevMoney || me.bagN !== prevBag) {
+    if (sec !== prevSec || view.money !== prevMoney || me.bagN !== prevBag || (view.ec ? view.ec.join() : '') !== prevEc) {   // 逃出／奪寶進度變了也要更新
       updateHud();
       if (sec !== prevSec && s.ph === 'play' && sec <= 10 && sec > 0) Sfx.tone(880, 0.05, 'square', 0.05);
     }
@@ -3738,7 +3745,7 @@ RR.Game = {
       if (e.id === myId && it) { Sfx.tone(660, 0.09, 'triangle', 0.12, 990); if (W.KINDS[it.kind].rar) setTimeout(function () { Sfx.tone(1320, 0.25, 'sine', 0.1, 1760); }, 90); floatText('+$' + it.value); toast('撿到' + (W.KINDS[it.kind].rar ? W.RARITY[W.KINDS[it.kind].rar] + '的' : ' ') + W.KINDS[it.kind].n + '（$' + it.value + '）'); }
     } else if (e.t === 'sell') {
       Sfx.tone(523, 0.12, 'triangle', 0.14); setTimeout(function () { Sfx.tone(784, 0.2, 'triangle', 0.14); }, 110);
-      toast((e.id === myId ? '賣出' : nameOf(e.id) + ' 賣出') + ' +$' + e.sum); floatText('+$' + e.sum);
+      toast((e.id === myId ? '賣出' : nameOf(e.id) + ' 賣出') + ' +$' + e.sum); floatText('+$' + e.sum); if (e.id === myId) goodGlow();
     } else if (e.t === 'weather') {
       applyWeather(e.w); toast('天氣變了：' + (e.w ? W.WEATHERS[e.w] : '晴朗'));
     } else if (e.t === 'swap') {
@@ -3761,6 +3768,7 @@ RR.Game = {
       if (e.id === myId) { me.x = e.x; me.z = e.z; toast('已傳回基地'); }
       else { const p = view.players.get(e.id); if (p) { p.x = p.tx = e.x; p.z = p.tz = e.z; } }
     } else if (e.t === 'trophy') {
+      if (e.id === myId) goodGlow();
       toast((e.id === myId ? '搶到獎盃！+120' : nameOf(e.id) + ' 搶到獎盃！') + (e.n ? '（' + e.n + '/3）' : ''));
       Sfx.tone(523, 0.2, 'triangle', 0.15, 784); Sfx.tone(784, 0.4, 'triangle', 0.15, 1046);
     } else if (e.t === 'ttmove') {
@@ -3804,7 +3812,7 @@ RR.Game = {
     } else if (e.t === 'reload') {
       if (e.id === myId) { Sfx.tone(180, 0.08, 'square', 0.05, 120); }
     } else if (e.t === 'exitok') {
-      if (e.id === myId) { toast('你逃出去了！'); Sfx.tone(660, 0.12, 'triangle', 0.12, 990); } else toast(nameOf(e.id) + ' 逃出了出口');
+      if (e.id === myId) { goodGlow(); toast('你逃出去了！'); Sfx.tone(660, 0.12, 'triangle', 0.12, 990); } else toast(nameOf(e.id) + ' 逃出了出口');
     } else if (e.t === 'veh') {
       cartHop = 0.45;   // 上車／下車：車子跳一下
       if (e.id === myId) toast(e.pass ? (e.on ? '坐上推車後座：隊友開車，你可以開槍掩護' : '下車了') : e.on ? '推上推車：速度快、多放 2 件，但很吵，不能跳、衝、開槍；隊友可以坐後座' : '下車了');
