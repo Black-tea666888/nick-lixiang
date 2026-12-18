@@ -2540,3 +2540,13 @@ body.bigText .mcard, body.bigText .btn { outline: 2px solid rgba(255,255,255,.35
 
 #dw11List { max-height: 52vh; overflow-y: auto; }
 .dwTop #wheelLog { margin-left: auto; }
+
+/* 打地鼠：金色地鼠（+3）、炸彈地鼠（別打） */
+.whHole.gold svg { filter: sepia(1) saturate(5) hue-rotate(5deg) brightness(1.15) drop-shadow(0 0 8px rgba(255,210,74,.9)); }
+.whHole.bomb svg { filter: grayscale(1) brightness(.4) drop-shadow(0 0 8px rgba(255,60,40,.95)); animation: whBomb .3s ease-in-out infinite alternate; }
+@keyframes whBomb { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(0) rotate(4deg); } }
+.whPop.gold { color: #fff3b0; font-size: 30px; }
+.whPop.bad { color: #ff5a4a; }
+.whackGrid.boom { animation: whBoom .35s ease-out; }
+@keyframes whBoom { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(-6px, 3px); } 40% { transform: translate(5px, -3px); } 60% { transform: translate(-4px, 2px); } 80% { transform: translate(3px, -1px); } }
+@media (prefers-reduced-motion: reduce) { .whHole.bomb svg, .whackGrid.boom { animation: none; } }

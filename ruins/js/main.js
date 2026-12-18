@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v547', items: ['重型怪物加上鐵製肩甲與胸甲，一眼就認得出來'] };
+const UPD = { v: 'v548', items: ['打地鼠新增金色地鼠（打中 +3 分）和炸彈地鼠（不要打，打到扣 3 分、盤面大震；放走不算失誤）'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -2251,7 +2251,7 @@ function whackHammer(x, y) {
 function whackDraw() {
   const g = $('whackGrid'); if (!g || !whS) return;
   const hs = g.children;
-  for (let i = 0; i < hs.length; i++) hs[i].classList.toggle('up', whS.on === i);
+  for (let i = 0; i < hs.length; i++) { const u = whS.on === i; hs[i].classList.toggle('up', u); hs[i].classList.toggle('gold', u && whS.kind === 1); hs[i].classList.toggle('bomb', u && whS.kind === 2); }
   $('whackStatus').textContent = '時間 ' + Math.max(0, Math.ceil(whS.left)) + ' 秒　得分 ' + whS.score + '　連擊 ' + whS.combo;
 }
 function whackOpen() { show('scrWhack'); whackBuild(); if (!whS) { $('whackStatus').textContent = '按「開始」開始一局'; } else whackDraw(); }
@@ -2272,7 +2272,7 @@ function whackTick() {
   }
   if (whS.on >= 0) {
     whS.ttl -= 0.1;
-    if (whS.ttl <= 0) { whS.on = -1; whS.combo = 0; whS.next = 0.2 + Math.random() * 0.3; }
+    if (whS.ttl <= 0) { if (whS.kind !== 2) whS.combo = 0; whS.on = -1; whS.next = 0.2 + Math.random() * 0.3; }   // 炸彈地鼠放走不算失誤
   } else {
     whS.next -= 0.1;
     if (whS.next <= 0) {
@@ -2280,6 +2280,7 @@ function whackTick() {
       whS.last = i; whS.on = i;
       const pace = Math.min(1, (30 - whS.left) / 30);
       whS.ttl = Math.max(0.5, 1.1 - pace * 0.6);
+      const rk = Math.random(); whS.kind = rk < 0.12 ? 1 : pace > 0.15 && rk < 0.25 ? 2 : 0;   // 1 金色（+3）、2 炸彈（別打）
     }
   }
   whackDraw();
@@ -2287,13 +2288,23 @@ function whackTick() {
 function whackHit(i) {
   if (!whS || whS.done) return;
   const g = $('whackGrid'); const hole = g && g.children[i];
+  if (whS.on === i && whS.kind === 2) {   // 打到炸彈地鼠：扣 3 分、連擊歸零、盤面大震
+    whS.score = Math.max(0, whS.score - 3); whS.combo = 0; whS.on = -1; whS.next = 0.3;
+    if (hole) { const pop = mk('span', 'whPop bad', '-3'); hole.appendChild(pop); setTimeout(function () { pop.remove(); }, 620);
+      if (RR.FX) { const r = hole.getBoundingClientRect(); RR.FX.burst(r.left + r.width / 2, r.top + r.height / 2, { n: 26, size: 4, speed: 320, life: 0.6, color: ['#ff4b3a', '#ffb43a', '#333'] }); } }
+    const gr = $('whackGrid'); if (gr) { gr.classList.remove('boom'); void gr.offsetWidth; gr.classList.add('boom'); }
+    try { Sfx.noise(0.25, 0.3); } catch (e) {}
+    whackDraw(); return;
+  }
   if (whS.on === i) {
     whS.combo += 1; whS.best = Math.max(whS.best, whS.combo);
-    whS.score += 1 + Math.min(4, Math.floor(whS.combo / 3));
+    const gold = whS.kind === 1;
+    whS.score += 1 + Math.min(4, Math.floor(whS.combo / 3)) + (gold ? 3 : 0);
     whS.on = -1; whS.next = 0.15 + Math.random() * 0.2;
     if (hole) {
       hole.classList.add('hit'); setTimeout(function () { hole.classList.remove('hit'); }, 220);
-      const pop = mk('span', 'whPop', '+' + (1 + Math.min(4, Math.floor((whS.combo - 1) / 3))));   // 打中時在洞口冒出分數
+      const pop = mk('span', 'whPop' + (gold ? ' gold' : ''), '+' + (1 + Math.min(4, Math.floor((whS.combo - 1) / 3)) + (gold ? 3 : 0)));   // 打中時在洞口冒出分數
+      if (gold && RR.FX) { const r = hole.getBoundingClientRect(); RR.FX.burst(r.left + r.width / 2, r.top + r.height / 2, { n: 22, size: 4, speed: 280, life: 0.7, color: ['#ffd24a', '#fff3b0', '#fff'] }); }
       hole.appendChild(pop); setTimeout(function () { pop.remove(); }, 620);
       const star = mk('i', 'whStar', ''); hole.appendChild(star); setTimeout(function () { star.remove(); }, 360);   // 打中的星形衝擊
       const gr = $('whackGrid'); if (gr) { gr.classList.remove('thump'); void gr.offsetWidth; gr.classList.add('thump'); }   // 整個盤面輕震
