@@ -2185,7 +2185,7 @@ function lkExitSpot() {
   for (let i = 0; i < d.length; i++) { const x = base[0] + d[i][0] * 1.1, z = base[1] + d[i][1] * 1.1; if (!W.blocked(x, z, 0.3) && !hitSolid(x, z, 0)) { me.x = x; me.z = z; return; } }
 }
 /* ---------- 天氣、災害、載具 ---------- */
-let baseLight = null, rain = null, quakeT = 0, vhQ = false, cartMesh = null, cartView = null;
+let baseLight = null, rain = null, quakeT = 0, vhQ = false, cartMesh = null, cartView = null, cartOne = null, cartTwo = null, cartHop = 0;
 const rings = [];   // 落石警示圈
 function applyWeather(w) {
   view.weather = w | 0;
@@ -2259,13 +2259,24 @@ function showBoom(x, z) {
   Sfx.noise(0.5, Math.max(0.05, 0.4 - d * 0.02)); Sfx.tone(90, 0.5, 'sawtooth', Math.max(0.03, 0.25 - d * 0.012), 40);
   if (d < 10) shakeT = Math.max(shakeT, 0.5 - d * 0.04);
 }
-function buildCart() {
+// 推車模型：一人（短車）／雙人（加長、車尾有座位與扶手、上方有棚）。車頭在 -z，車尾在 +z
+function buildCart(two) {
   const g = new THREE.Group(), body = pmat(0xd9902f, 0.25), dark = pmat(0x1c2026, 0.05), steel = pmat(0x9aa3a8, 0.15);
-  g.add(part(new THREE.BoxGeometry(0.8, 0.45, 1.1), body, 0, 0.5, 0), part(new THREE.BoxGeometry(0.7, 0.05, 1.0), dark, 0, 0.74, 0),
+  const L = two ? 1.6 : 1.1, zc = two ? 0.25 : 0;
+  g.add(part(new THREE.BoxGeometry(0.8, 0.45, L), body, 0, 0.5, zc), part(new THREE.BoxGeometry(0.7, 0.05, L - 0.1), dark, 0, 0.74, zc),
     part(new THREE.CylinderGeometry(0.02, 0.02, 0.7, 8), steel, -0.3, 0.95, -0.55), part(new THREE.CylinderGeometry(0.02, 0.02, 0.7, 8), steel, 0.3, 0.95, -0.55), part(new THREE.CylinderGeometry(0.025, 0.025, 0.66, 8), steel, 0, 1.3, -0.55));
   g.children[4].rotation.z = Math.PI / 2;
-  [[-0.42, 0.38], [0.42, 0.38], [-0.42, -0.38], [0.42, -0.38]].forEach(function (q) { const w = part(new THREE.CylinderGeometry(0.16, 0.16, 0.08, 14), dark, q[0], 0.16, q[1]); w.rotation.z = Math.PI / 2; g.add(w); });
-  addShadow(g, 0.7);
+  const rearZ = two ? 0.85 : 0.38;
+  [[-0.42, 0.38], [0.42, 0.38], [-0.42, rearZ], [0.42, rearZ]].forEach(function (q) { const w = part(new THREE.CylinderGeometry(0.16, 0.16, 0.08, 14), dark, q[0], 0.16, q[1]); w.rotation.z = Math.PI / 2; g.add(w); });
+  if (two) {
+    // 車尾座位：座墊、靠背、扶手
+    const seat = pmat(0x3b4a5c, 0.2), canopy = pmat(0x3b4a5c, 0.3);
+    g.add(part(new THREE.BoxGeometry(0.7, 0.1, 0.5), seat, 0, 0.86, 0.62), part(new THREE.BoxGeometry(0.7, 0.42, 0.08), seat, 0, 1.08, 0.84));
+    g.add(part(new THREE.CylinderGeometry(0.02, 0.02, 0.8, 8), steel, -0.36, 1.25, 0.84), part(new THREE.CylinderGeometry(0.02, 0.02, 0.8, 8), steel, 0.36, 1.25, 0.84));
+    const bar = part(new THREE.CylinderGeometry(0.02, 0.02, 0.8, 8), steel, 0, 1.65, 0.84); bar.rotation.z = Math.PI / 2; g.add(bar);
+    g.add(part(new THREE.BoxGeometry(0.9, 0.06, 0.9), canopy, 0, 1.66, 0.6));   // 棚頂
+  }
+  addShadow(g, two ? 0.95 : 0.7);
   g.scale.setScalar(1.25);   // 推車模型放大（底部仍貼地）
   return g;
 }
@@ -3008,8 +3019,8 @@ function updateMe(dt) {
   if (keys.ArrowRight) me.yaw -= 2.2 * dt;
   if (me.inLk) { if (lkPos) { me.x = lkPos[0]; me.z = lkPos[1]; } return; }   // 躲在櫃子裡不能移動
   if (me.passenger && view.veh) {   // 坐後座：跟著車子走，可以轉頭、開槍
-    let vx = view.veh[0], vz = view.veh[1]; const rp = view.players.get(view.veh[2]); if (rp) { vx = rp.x; vz = rp.z; }
-    me.x = vx + (me.passIdx ? -0.75 : 0.75); me.z = vz + 0.4; return;
+    let vx = view.veh[0], vz = view.veh[1], ry = 0; const rp = view.players.get(view.veh[2]); if (rp) { vx = rp.x; vz = rp.z; ry = rp.yaw || 0; }
+    me.x = vx + Math.sin(ry) * 0.9; me.z = vz + Math.cos(ry) * 0.9; return;   // 車尾座位
   }
   let f = 0, s = 0;
   if (keys.KeyW || keys.ArrowUp) f += 1;
@@ -3305,6 +3316,8 @@ function frame(nowMs) {
   if (lvl > 0.16) loudT = 0.6; else loudT = Math.max(0, loudT - dt);
   const playing = active && view.phase === 'play';
   if (atkT > 0) atkT -= dt;
+  if (cartHop > 0) cartHop = Math.max(0, cartHop - dt);
+  if (cartMesh) { const hk = cartHop / 0.45, up = cartHop > 0 ? Math.sin(hk * Math.PI) : 0; cartMesh.position.y = up * 0.3; cartMesh.rotation.x = -up * 0.1; }   // 上下車／換車：車子跳一下
   if (swingT > 0) swingT = Math.max(0, swingT - dt);
   if (pipe) {
     const k = Math.sin((1 - swingT / 0.28) * Math.PI) * (swingT > 0 ? 1 : 0);
@@ -3583,9 +3596,14 @@ RR.Game = {
     } else { const hud0 = document.getElementById('raceHud'); if (hud0) hud0.classList.add('hide'); }
     if (view.mode === 'td') syncTowers(s.tw);
     if (s.veh) {
-      if (!cartMesh) { cartMesh = buildCart(); scene.add(cartMesh); }
       const rid = s.veh[2]; me.riding = rid === myId && me.alive;
       const ps = s.veh[3] || []; me.passIdx = me.alive ? ps.indexOf(myId) : -1; me.passenger = me.passIdx >= 0;
+      // 車子外觀跟人數變：一人是短車，開車的人加上乘客就換成雙人車（換車時跳一下）
+      const twoNow = ((rid ? 1 : 0) + ps.length) >= 2;
+      if (!cartOne) { cartOne = buildCart(false); scene.add(cartOne); }
+      if (!cartTwo) { cartTwo = buildCart(true); scene.add(cartTwo); }
+      if (cartMesh && cartMesh !== (twoNow ? cartTwo : cartOne)) { cartHop = 0.45; cartMesh.visible = false; }
+      cartMesh = twoNow ? cartTwo : cartOne;
       let cx = s.veh[0], cz = s.veh[1], cyaw = cartMesh.rotation.y;
       if (rid && rid !== myId) { const rp = view.players.get(rid); if (rp) { cx = rp.x; cz = rp.z; cyaw = rp.yaw; } }
       // 沒人開的推車若落在箱子、櫃子裡，就移到附近的空地（最多 1.5 格，玩家仍在上車距離內）
@@ -3598,8 +3616,9 @@ RR.Game = {
         if (fixed) { cx = fixed[0]; cz = fixed[1]; }
       }
       cartMesh.visible = rid !== myId; cartMesh.position.set(cx, 0, cz); cartMesh.rotation.y = cyaw;
+      (twoNow ? cartOne : cartTwo).visible = false;
       view.veh = [cx, cz, s.veh[2], s.veh[3]];
-    } else { if (cartMesh) cartMesh.visible = false; view.veh = null; me.riding = false; me.passenger = false; }
+    } else { if (cartOne) cartOne.visible = false; if (cartTwo) cartTwo.visible = false; view.veh = null; me.riding = false; me.passenger = false; }
     if (cartView) cartView.visible = !!me.riding;
     const seatFree = !view.veh || !view.veh[2] || (view.veh[3] || []).length < 2;   // 沒人開車可以開；有人開車可以坐後座（最多 2 人）
     const nearV = view.veh && me.alive && (me.riding || me.passenger || (seatFree && Math.hypot(view.veh[0] - me.x, view.veh[1] - me.z) < 2.4));
@@ -3720,6 +3739,7 @@ RR.Game = {
     } else if (e.t === 'reload') {
       if (e.id === myId) { Sfx.tone(180, 0.08, 'square', 0.05, 120); }
     } else if (e.t === 'veh') {
+      cartHop = 0.45;   // 上車／下車：車子跳一下
       if (e.id === myId) toast(e.pass ? (e.on ? '坐上推車後座：隊友開車，你可以開槍掩護' : '下車了') : e.on ? '推上推車：速度快、多放 2 件，但很吵，不能跳、衝、開槍；隊友可以坐後座' : '下車了');
       else if (e.on && e.pass && view.veh && view.veh[2] === myId) toast(nameOf(e.id) + ' 坐上你的推車');
       Sfx.tone(e.on ? 300 : 220, 0.12, 'triangle', 0.1, e.on ? 450 : 160);
