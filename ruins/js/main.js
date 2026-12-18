@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v534', items: ['21 點、麻將：建立雙人房間失敗後再按一次，或代碼打錯後改按建立房間，發牌、要牌、出牌都按了沒反應，已修正'] };
+const UPD = { v: 'v534', items: ['寶石等級上限提高到 Lv.10，依玩家等級開放（Lv.10／20／35／50／70 各開 1 級），未開放時顯示要幾等'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -162,6 +162,9 @@ function pushEquip(eq) {
   if (S.mode === 'client') Net.send({ t: 'eq', eq: eq, gems: prog().gems });
   else { const me = S.sim.player(S.myId); S.sim.setEquip(S.myId, eq); if (me) me.gems = prog().gems.slice(); hostBroadcast(rosterAny()); }
 }
+// 寶石等級上限依玩家等級開放（像貓咪大戰爭的等級上限）：一開始 Lv.5，Lv.10／20／35／50／70 各開放 +1，最高 Lv.10
+const GEM_TOP = 10, GEM_OPEN = [10, 20, 35, 50, 70];
+function gemCap(plv) { return 5 + GEM_OPEN.filter(function (x) { return plv >= x; }).length; }
 function renderGear() {
   const p = prog(), eq = myEquip(p);
   $('coinTag4').textContent = p.coins; $('eqCount').textContent = eq.length;
@@ -186,9 +189,9 @@ function renderGear() {
   })(i);
   const gl = $('gemList'); gl.textContent = '';
   W.GEMS.forEach(function (g, i) {
-    const lv = p.gems[i], cost = 40 * (lv + 1);
-    gl.appendChild(mk(lv ? ' on' : '', g + '　Lv.' + lv, W.GEM_NOTE[i], lv >= 5 ? '已滿級' : '升級 ' + cost, function () {
-      const q = prog(); if (q.gems[i] >= 5) return;
+    const lv = p.gems[i], cost = 40 * (lv + 1), cap = gemCap(levelOf(p.xp)), next = GEM_OPEN[cap - 5];
+    gl.appendChild(mk(lv ? ' on' : '', g + '　Lv.' + lv + ' / ' + cap, W.GEM_NOTE[i], lv >= GEM_TOP ? '已滿級' : lv >= cap ? '🔒 Lv.' + next : '升級 ' + cost, function () {
+      const q = prog(); if (q.gems[i] >= gemCap(levelOf(q.xp))) return;
       const c = 40 * (q.gems[i] + 1);
       if (q.coins < c) { say('金幣不夠：升級要 ' + c + ' 金幣，你有 ' + q.coins + '。'); return; }
       q.coins -= c; q.gems[i]++; progSave(q); pushEquip(myEquip(q)); renderGear(); renderProg();
@@ -555,7 +558,7 @@ function tradeTake(p, kind, it) {
 function tradeGive(p, kind, it) {
   if (kind === 'skin') (it.cat === 'hat' ? p.hats : p.own[it.cat]).push(it.i);
   else if (kind === 'acc') p.acc.push(it.i);
-  else p.gems[it.i] = Math.min(5, p.gems[it.i] + 1);
+  else p.gems[it.i] = Math.min(GEM_TOP, p.gems[it.i] + 1);
 }
 function mkCoins() { const c = prog().coins; $('coinTag6').textContent = c; renderProg(); }
 function marketOpen() {
@@ -1261,7 +1264,7 @@ function wireNet() {
       else if (d.t === 'reload') S.sim.reloadGun(from);
       else if (d.t === 'gunsw') S.sim.switchGun(from);
       else if (d.t === 'air') S.sim.airStrike(from, d.x, d.z);
-      else if (d.t === 'eq') { const pl = S.sim.player(from); if (pl && S.sim.setEquip(from, d.eq)) { if (Array.isArray(d.gems)) pl.gems = [0, 1, 2].map(function (k) { return Math.max(0, Math.min(5, d.gems[k] | 0)); }); hostBroadcast(rosterMsg()); } }
+      else if (d.t === 'eq') { const pl = S.sim.player(from); if (pl && S.sim.setEquip(from, d.eq)) { if (Array.isArray(d.gems)) pl.gems = [0, 1, 2].map(function (k) { return Math.max(0, Math.min(GEM_TOP, d.gems[k] | 0)); }); hostBroadcast(rosterMsg()); } }
       else if (d.t === 'bye') { Net.drop(from); hostRemove(from); }
     } else if (S.mode === 'client') { S.lastHost = Date.now(); dispatch(d); }
   });
