@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v531', items: ['多人房間的房主可以切換到逃離出口、奪寶', '逃離出口、奪寶的結算畫面顯示逃出人數／搶到座數與剩餘時間，星等依剩餘時間（不再顯示 $0 目標）'] };
+const UPD = { v: 'v532', items: ['大廳側邊改成圖示＋短名（裝備、抽獎、市集、交易所）', '模式卡和進入畫面卡只留名字，說明拿掉', '抽獎機拿掉長說明，預覽只顯示稀有度和機率', '開局提示縮短'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -315,7 +315,7 @@ function dwPreview(i) {
   const p = prog(), sg = wheelSeg(p, wheelI)[i], look = myLook(); dwSel = i;
   Array.prototype.forEach.call($('dwGrid').querySelectorAll('.dwCell'), function (c) { c.classList.toggle('sel', +c.dataset.i === i); });
   $('dwKind').textContent = sg[0] === 'coin' ? '金幣' : sg.length === 1 ? '隨機' + CAT_LABEL[sg[0]] : CAT_LABEL[sg[0]];
-  $('dwName').textContent = segLabel(sg); $('dwDesc').textContent = RARE_T[segRarity(sg)].n + '・出現機率 ' + (segOdds(wheelSeg(p, wheelI))[i] * 100).toFixed(1) + '%。' + segDesc(sg, p);
+  $('dwName').textContent = segLabel(sg); $('dwDesc').textContent = RARE_T[segRarity(sg)].n + '　' + (segOdds(wheelSeg(p, wheelI))[i] * 100).toFixed(1) + '%' + (sg[0] === 'coin' ? '' : sg.length === 1 ? '　' + poolStatus(p, sg) : owns(p, sg[0], sg[1]) ? '　✓ 已有（換 25 金幣）' : '') + (sg[0] === 'pet' && sg.length > 1 ? '　' + PET_NOTE[sg[1]] : '');
   const cv = $('dwCanvas'), ic = $('dwIcon'); let three = false;
   if (sg.length > 1 && sg[0] === 'gs') { Game.gunPreview(cv, look.gun, sg[1]); three = true; }
   else if (sg.length > 1 && (sg[0] === 'o' || sg[0] === 'pet' || sg[0] === 'hat')) { Game.preview(cv, look.c, look.w, sg[0] === 'hat' ? sg[1] : look.h, sg[0] === 'o' ? sg[1] : look.o, sg[0] === 'pet' ? sg[1] : look.pet, true); three = true; }
@@ -335,7 +335,7 @@ function wheelDraw() {
     const ri = RING.indexOf(pos);
     if (ri < 0) {   // 中間：說明
       const c = document.createElement('div'); c.className = 'dwMid';
-      c.innerHTML = '<b></b><span></span>'; c.querySelector('b').textContent = M_NAME[wheelI]; c.querySelector('span').textContent = '越稀有越難抽，點獎品看機率';
+      c.innerHTML = '<b></b><span></span>'; c.querySelector('b').textContent = M_NAME[wheelI]; c.querySelector('span').textContent = '';
       g.appendChild(c); continue;
     }
     const sg = seg[ri], own = sg.length > 1 && sg[0] !== 'coin' && owns(p, sg[0], sg[1]);

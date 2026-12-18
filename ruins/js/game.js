@@ -3616,7 +3616,7 @@ RR.Game = {
     $('flash').style.opacity = 0; $('warn').style.opacity = 0; $('spec').classList.add('hide');
     Sfx.drone(true);
     updateHud();
-    toast(view.mode === 'race' ? '賽車：跑完 3 圈，沿著瀝青路面走，撞黃色箱子拿道具' : view.mode === 'td' ? '死守第 ' + info.day + ' 關：守住回收車！開槍打怪，按「塔」花 $100 蓋砲塔' : view.mode === 'br' ? '廢墟生存戰：活到最後！白圈外會扣血，補給箱：綠 急救、藍 護甲、紅 火力' : view.mode === 'hunt' ? '清剿第 ' + info.day + ' 關：用槍擊倒 ' + (info.quota / 50) + ' 隻怪物（每隻 $50）' : view.mode === 'escape' ? '逃離出口：跟著金色光柱，150 秒內讓一半以上的人逃出去' : view.mode === 'relic' ? '奪寶：找到獎盃按住 E 3 秒，150 秒內搶到 3 座' : '第 ' + info.day + ' 天：把廢料帶回金色回收車，賺到 $' + info.quota);
+    toast(view.mode === 'race' ? '3 圈　撞黃箱拿道具' : view.mode === 'td' ? '死守 ' + info.day + '　守住回收車' : view.mode === 'br' ? '活到最後　白圈外扣血' : view.mode === 'hunt' ? '清剿 ' + info.day + '　擊倒 ' + (info.quota / 50) + ' 隻' : view.mode === 'escape' ? '找金色光柱　150 秒' : view.mode === 'relic' ? '搶 3 座獎盃（按住 E）' : '第 ' + info.day + ' 天　目標 $' + info.quota);
     lockPointer();
   },
   onSnapshot: function (s) {
