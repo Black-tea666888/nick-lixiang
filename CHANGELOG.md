@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-19
+- **Hero**: "Currently focused on" now includes multiplayer web games, and cycles through every focus area (it used to stop after the first four, so "3D on the web" and "IoT integration" never showed).
+- **Skills**: the Web tile and the tech strip mention WebRTC, used for the game's multiplayer.
+
 ## 2026-12-18
 - **Now**: Ruins Salvage Crew is the featured card, with a link to play.
 - **Journey**: added the game's launch (2026.11).
