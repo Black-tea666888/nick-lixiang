@@ -1238,7 +1238,9 @@ function makeFloorTex(style, base) {
   for (let i = 0; i < 3000; i++) { g.fillStyle = 'rgba(0,0,0,' + (R() * 0.05).toFixed(3) + ')'; g.fillRect(R() * 128, R() * 128, 0.3, 0.3); }
   const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = maxAniso; return t;
 }
-let wallsMesh = null, wallIdx = {}, brokenVis = {}, cellInst = {}, brokenSave = {};
+let wallsMesh = null, wallIdx = {}, cellTopH = {}, brokenVis = {}, cellInst = {}, brokenSave = {};
+// 每格牆的實際高度（外景的牆比室內矮，站在牆上要用這格的高度，不能一律用室內牆高）
+function topAt(x, z) { const k = Math.floor(z / CS) * W.COLS + Math.floor(x / CS); return cellTopH[k] != null ? cellTopH[k] : WH; }
 // 炸開的牆過一段時間長回來：還原那一格的牆與布景矩陣、重畫小地圖
 function healWall(c, r) {
   const key = r * W.COLS + c;
@@ -1287,7 +1289,7 @@ let solids = [];   // 擺設的碰撞圓（櫃子、木箱、鐵桶）：[x, z, 
 // 腳的高度 y 已經高過擺設頂端就不擋（跳上木箱、鐵桶）
 function hitSolid(x, z, y) { for (let i = 0; i < solids.length; i++) { const q = solids[i]; if ((y || 0) < (q[3] || 9) - 0.3 && Math.hypot(q[0] - x, q[1] - z) < q[2] + 0.34) return true; } return false; }
 // 這個位置腳下的高度：站在擺設上就是它的頂端
-function groundAt(x, z) { let g = W.isWall(Math.floor(x / CS), Math.floor(z / CS)) ? WH : 0; /* 站在牆頂 */ for (let i = 0; i < solids.length; i++) { const q = solids[i]; if (q[3] && q[3] < 1.5 && Math.hypot(q[0] - x, q[1] - z) < q[2] + 0.12) g = Math.max(g, q[3]); } return g; }
+function groundAt(x, z) { let g = W.isWall(Math.floor(x / CS), Math.floor(z / CS)) ? topAt(x, z) : 0; /* 站在牆頂 */ for (let i = 0; i < solids.length; i++) { const q = solids[i]; if (q[3] && q[3] < 1.5 && Math.hypot(q[0] - x, q[1] - z) < q[2] + 0.12) g = Math.max(g, q[3]); } return g; }
 let vanRing = null, inBaseNow = false;
 let level = null, builtMap = -1, ambient = null, hemi = null, sun = null, torchBase = 2.2;
 
@@ -1382,7 +1384,7 @@ function buildLevel() {
     level.traverse(function (o) { if (o.geometry && !o.userData.keep) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
   }
   const raceLvl = !!(W.MAPS && W.MAPS[W.mapIndex] && W.MAPS[W.mapIndex].track);   // MAPS 在 sim.js 的 W 裡，game.js 直接讀不到
-  level = new THREE.Group(); lockerMeshes = []; builtMap = W.mapIndex; solids = []; wallIdx = {}; brokenVis = {}; cellInst = {}; brokenSave = {};
+  level = new THREE.Group(); lockerMeshes = []; builtMap = W.mapIndex; solids = []; wallIdx = {}; cellTopH = {}; brokenVis = {}; cellInst = {}; brokenSave = {};
   const COLS = W.COLS, ROWS = W.ROWS, MAP = W.MAP, T = W.theme, VAN = W.VAN;
   // 光線：室內也調亮；開放場景（海邊、城市、太空站）沒有天花板，有天空與陽光
   const open = !!T.open, br = T.bright || 1.5, sk = SKY[T.style], skyC = open ? (sk ? sk[1] : T.sky) : 0x0a0f0d;
@@ -1435,7 +1437,7 @@ function buildLevel() {
     else if (style === 'snow') hgt = edge ? 1.6 : 2.6 + hr() * 0.6;
     else if (style === 'site') hgt = edge ? 2.0 : 2.6 + Math.floor(hr() * 3) * 0.6;
     v3.set(c * CS + CS / 2, hgt / 2, r * CS + CS / 2); sc3.set(1, hgt, 1); m4.compose(v3, q4, sc3); walls.setMatrixAt(i++, m4);
-    wallIdx[r * COLS + c] = i - 1;
+    wallIdx[r * COLS + c] = i - 1; cellTopH[r * COLS + c] = hgt;
     if (!edge) tops.push([c * CS + CS / 2, hgt, r * CS + CS / 2, r * COLS + c]);
     caps.push([c * CS + CS / 2, hgt, r * CS + CS / 2, r * COLS + c]);
   }
@@ -3081,7 +3083,7 @@ function updateMe(dt) {
   const bx0 = me.x, bz0 = me.z;
   // 人在牆上（怪物打不到）超過 5 秒就跳警告，離開牆頂就重算
   const inS = hitSolid(me.x, me.z, me.y);   // 萬一已經卡在擺設裡就放行，讓玩家走得出來
-  const onTop = me.y >= WH - 0.25 && (W.isWall(Math.floor(me.x / CS), Math.floor(me.z / CS)) || W.blocked(me.x, me.z, 1.1));   // 在牆頂（或牆邊起跳上牆）才可以走過牆；空中飄在空地上不行
+  const onTop = me.y >= topAt(me.x, me.z) - 0.25 && (W.isWall(Math.floor(me.x / CS), Math.floor(me.z / CS)) || W.blocked(me.x, me.z, 1.1));   // 在牆頂（或牆邊起跳上牆）才可以走過牆；空中飄在空地上不行
   if (onTop && me.alive) { me.wallT = (me.wallT || 0) + dt; if (me.wallT > 5 && !me.wallWarned) { me.wallWarned = true; toast('‼️ 你在牆上太久了！快下來，不然會被發現', 'bad'); Sfx.tone(180, 0.25, 'square', 0.1); } }
   else { me.wallT = 0; me.wallWarned = false; }
   const inW = W.blocked(me.x, me.z, R);   // 萬一掉進牆體裡（例如從牆頂墜落），放行讓玩家走出來
