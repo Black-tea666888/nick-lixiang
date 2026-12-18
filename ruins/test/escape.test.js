@@ -19,6 +19,7 @@ assert.strictEqual(S.phase, 'play', '只有一人逃出時還沒過關');
 pb.x = S.exit[0] + 0.5; pb.z = S.exit[1];
 for (let i = 0; i < 3; i++) S.step(0.1);
 assert.strictEqual(S.phase, 'won', '一半以上逃出就過關');
+{ const end = S.events.filter(function (e) { return e.t === 'end'; })[0]; assert.ok(end && end.ec && end.ec[0] >= end.ec[1], '結束事件帶進度 ' + JSON.stringify(end && end.ec)); }
 // 時限到
 const T = new W.Sim(); T.mode = 'escape'; T.map = 0; T.addPlayer('a', 'a', {}); T.addPlayer('b', 'b', {}); T.addPlayer('c', 'c', {}); T.startDay(1);
 T.time = 0.05; T.step(0.1);
