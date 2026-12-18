@@ -726,6 +726,12 @@ details.fold #missions, details.fold #accList, details.fold #gemList, details.fo
 .dwGo { flex: 1; min-height: 64px; }
 .dwGo:disabled { opacity: .7; }
 .dwFoot #wheelWear { flex: none; }
+.dw11 { flex: .7; background-image: linear-gradient(160deg, #ffe48a, #ffb43a); }
+#dw11List { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; margin-top: 8px; }
+#dw11List i { font-style: normal; font-size: 12px; font-weight: 800; padding: 6px 8px; border: 2px solid var(--ink); border-radius: 8px; background: #fff6dc; }
+#dw11List i.r3, #dw11List i.r4 { background: #1d1f24; color: #ffd24a; }
+#dw11List i.r2 { background: #e3f4dc; }
+#dw11List i.new::after { content: ' ✓'; color: #2f9a2f; }
 .dwNote { grid-area: note; margin: 0; font-size: 11px; line-height: 1.5; color: var(--chalk-2); text-align: center; }
 @media (orientation: landscape) and (max-height: 520px) {
   .dw { max-width: none; grid-template-columns: 130px minmax(0, 1fr) 250px; grid-template-rows: auto 1fr auto; grid-template-areas: "top top top" "tabs board view" "tabs foot foot"; gap: 8px; }

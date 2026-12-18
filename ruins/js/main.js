@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v535', items: ['逃離出口、奪寶的指南針改指向出口／獎盃，並顯示距離'] };
+const UPD = { v: 'v536', items: ['抽獎機新增 11 連（付 10 次的錢抽 11 次），結果依稀有度排好列出', '保底：同一台連續 30 次沒抽到超激稀有以上，下一次一定給這盤還沒有的最高稀有度'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -329,7 +329,7 @@ function wheelDraw() {
   const free = wheelI === 0 && p.freeDay !== today() && !wheelRare(wheelRound(p, wheelI));   // 傳說批次不能用每日免費
   $('wheelSpin').querySelector('b').textContent = free ? '免費抽' : '抽一次';
   $('dwGrid').classList.toggle('rareRound', wheelRare(wheelRound(p, wheelI)));   // 極稀有批次：格子換金色
-  $('mCost').textContent = free ? '今天免費一次' : wheelCost(p, wheelI) + ' 金幣';
+  $('mCost').textContent = free ? '今天免費一次' : wheelCost(p, wheelI) + ' 金幣'; $('mCost11').textContent = (wheelCost(p, wheelI) * 10) + ' 金幣';
   $('coinTag3').textContent = p.coins;
   $('mName').textContent = M_NAME[wheelI];
   Array.prototype.forEach.call($('wheelSel').children, function (b, k) { b.classList.toggle('on', k === wheelI); b.setAttribute('aria-selected', k === wheelI); });
@@ -351,6 +351,48 @@ function wheelDraw() {
   }
   dwPreview(Math.min(dwSel, seg.length - 1));
 }
+// 保底：同一台連續 30 次沒抽到超激稀有以上，下一次一定給這盤還沒擁有的最高稀有度
+const PITY_N = 30;
+function pickWithPity(p, seg) {
+  p.pity = Array.isArray(p.pity) ? p.pity : [];
+  let idx = pickSeg(seg);
+  if ((p.pity[wheelI] | 0) >= PITY_N - 1) {
+    let best = -1, br = 2;
+    seg.forEach(function (sg, k) { const r = segRarity(sg); if (r > br && sg[0] !== 'coin' && (sg.length === 1 || !owns(p, sg[0], sg[1]))) { br = r; best = k; } });
+    if (best >= 0) idx = best;
+  }
+  p.pity[wheelI] = segRarity(seg[idx]) >= 3 ? 0 : (p.pity[wheelI] | 0) + 1;
+  return idx;
+}
+// 把一格獎品發給玩家（不存檔）；回傳訊息、是否新到手、實際給的東西
+function wheelAward(p, sg) {
+  if (sg[0] === 'coin') { p.coins += sg[1]; return { msg: '金幣 +' + sg[1], fresh: false, shown: sg }; }
+  const cat = sg[0], names = catNames(cat);
+  let pickI = sg[1];
+  if (pickI == null) { const r2 = !!((p.wr[wheelI] | 0) && WHEELS[wheelI].seg2), pool = []; for (let k = 1; k < names.length; k++) if (!owns(p, cat, k) && !(cat === 'hat' && k === LIMITED_HAT) && (r2 || !isWheel2Only(cat, k))) pool.push(k); pickI = pool.length ? pool[Math.floor(Math.random() * pool.length)] : 1 + Math.floor(Math.random() * (names.length - 1)); }
+  const shown = [cat, pickI];
+  if (owns(p, cat, pickI)) { p.coins += 25; return { msg: '「' + names[pickI] + '」已經有了，換成金幣 +25', fresh: false, shown: shown }; }
+  if (cat === 'hat') p.hats.push(pickI); else p.own[cat].push(pickI);
+  return { msg: '抽到' + CAT_LABEL[cat] + '「' + names[pickI] + '」', fresh: true, shown: shown };
+}
+// 11 連：付 10 次的價錢抽 11 次（不能用每日免費），結果列成一張表
+function wheelSpin11() {
+  if (wheelBusy) return;
+  const p = prog(); wheelAdvance(p, wheelI); const cost = wheelCost(p, wheelI) * 10;
+  if (p.coins < cost) { say('金幣不夠：11 連要 ' + cost + ' 金幣，你有 ' + p.coins + '。'); return; }
+  p.coins -= cost;
+  const seg = wheelSeg(p, wheelI), got = [];
+  for (let n = 0; n < 11; n++) { const idx = pickWithPity(p, seg), sg = seg[idx], a = wheelAward(p, sg); got.push({ r: segRarity(sg), t: sg[0] === 'coin' ? a.msg : segLabel(a.shown), fresh: a.fresh }); }
+  p.ws = Array.isArray(p.ws) ? p.ws : []; p.ws[wheelI] = (p.ws[wheelI] | 0) + 11;
+  progSave(p); $('coinTag3').textContent = p.coins; wheelDrawKeep();
+  got.sort(function (a, b) { return b.r - a.r; });
+  const box = document.createElement('div'); box.id = 'dw11List';
+  got.forEach(function (g) { const i = document.createElement('i'); i.className = 'r' + g.r + (g.fresh ? ' new' : ''); i.textContent = RARE_T[g.r].n + '　' + g.t; box.appendChild(i); });
+  const best = got[0].r; Sfx.tone(660, 0.12, 'triangle', 0.14, 880); if (best >= 3) setTimeout(function () { Sfx.tone(990, 0.3, 'triangle', 0.16, 1480); if (RR.FX) RR.FX.confetti(); }, 150);
+  const old11 = $('dw11List'); if (old11) old11.remove();
+  say('11 連', function () { const b2 = $('dw11List'); if (b2) b2.remove(); }); $('msgText').after(box);
+  renderProg(); if (window.RR_refreshWardrobe) window.RR_refreshWardrobe();
+}
 function wheelSpin() {
   if (wheelBusy) return;
   const wh = WHEELS[wheelI], p = prog(), free = wheelI === 0 && p.freeDay !== today() && !wheelRare(wheelRound(p, wheelI));   // 傳說批次不能用每日免費
@@ -359,17 +401,8 @@ function wheelSpin() {
   if (!wheelSeg(p, wheelI).some(function (sg) { return sg[0] === 'coin' || !owns(p, sg[0], sg[1]); })) say('這台的獎品已經全部收集，之後抽到會換成金幣。');
   if (!free && p.coins < cost) { say('金幣不夠：這台一次要 ' + cost + ' 金幣，你有 ' + p.coins + '。過關、每日任務和小遊戲可以賺金幣。'); return; }
   if (free) p.freeDay = today(); else p.coins -= cost;
-  const seg = wheelSeg(p, wheelI), idx = pickSeg(seg), sg = seg[idx];   // 依稀有度加權抽
-  let msg, fresh = false, shown = sg;
-  if (sg[0] === 'coin') { p.coins += sg[1]; msg = '金幣 +' + sg[1]; }
-  else {
-    const cat = sg[0], names = catNames(cat);
-    let pickI = sg[1];
-    if (pickI == null) { const r2 = !!((p.wr[wheelI] | 0) && WHEELS[wheelI].seg2), pool = []; for (let k = 1; k < names.length; k++) if (!owns(p, cat, k) && !(cat === 'hat' && k === LIMITED_HAT) && (r2 || !isWheel2Only(cat, k))) pool.push(k); pickI = pool.length ? pool[Math.floor(Math.random() * pool.length)] : 1 + Math.floor(Math.random() * (cat === 'hat' ? LIMITED_HAT - 1 : names.length - 1)); }
-    shown = [cat, pickI];
-    if (owns(p, cat, pickI)) { p.coins += 25; msg = '「' + names[pickI] + '」已經有了，換成金幣 +25'; }
-    else { if (cat === 'hat') p.hats.push(pickI); else p.own[cat].push(pickI); fresh = true; msg = '抽到' + CAT_LABEL[cat] + '「' + names[pickI] + '」'; }
-  }
+  const seg = wheelSeg(p, wheelI), idx = pickWithPity(p, seg), sg = seg[idx];   // 依稀有度加權抽（含保底）
+  const aw = wheelAward(p, sg), msg = aw.msg, fresh = aw.fresh, shown = aw.shown;
   p.ws = Array.isArray(p.ws) ? p.ws : []; p.ws[wheelI] = (p.ws[wheelI] | 0) + 1;
   progSave(p); $('coinTag3').textContent = p.coins;
   wheelBusy = true; dwWin = -1; $('wheelSpin').disabled = true; $('wheelWear').classList.add('hide');
@@ -5001,7 +5034,7 @@ function bind() {
   const openWheel = function () { dwWin = -1; $('wheelWear').classList.add('hide'); show('scrWheel'); wheelDraw(); };
   $('wheelOpen').addEventListener('click', openWheel); $('wheelOpen2').addEventListener('click', openWheel);
   $('wheelDone').addEventListener('click', function () { if (!wheelBusy) showMenu(); });
-  $('wheelSpin').addEventListener('click', wheelSpin);
+  $('wheelSpin').addEventListener('click', wheelSpin); $('wheelSpin11').addEventListener('click', wheelSpin11);
   $('shopOpen').addEventListener('click', function () { show('scrShop'); shopDraw(); });
   $('shopDone').addEventListener('click', function () { showMenu(); });
   $('spCancel').addEventListener('click', function () { $('spModal').classList.add('hide'); });
