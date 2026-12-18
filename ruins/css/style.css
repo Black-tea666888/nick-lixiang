@@ -2504,3 +2504,10 @@ body.bigText .mcard, body.bigText .btn { outline: 2px solid rgba(255,255,255,.35
 .dwCell.r3 .rTag { background: #1d1f24; color: #ffd24a; }
 .dwCell.r4 .rTag { background: linear-gradient(90deg, #ff5ea8, #ffd24a, #5ad1ff); color: #1d1f24; }
 .dwCell.r4 { box-shadow: 0 0 0 2px #ffd24a, 0 0 14px rgba(255,200,60,.7); }
+
+/* 少字：大廳側邊方塊改成圖示＋短名，模式卡與進入畫面卡只留名字 */
+.lbSide .tile:not(.big) { align-items: center; justify-content: center; text-align: center; gap: 4px; }
+.lbSide .tile:not(.big) > span { display: none; }
+.lbSide .tile .tIc { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.modeStrip .mcard > span, .hubCard > span { display: none; }
+.modeStrip .mcard { justify-content: flex-end; }
