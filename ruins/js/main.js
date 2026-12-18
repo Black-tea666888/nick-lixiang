@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v551', items: ['小遊戲裡按「世界頻道」或「快速組隊」後，按返回會回到原本的小遊戲，不再跳回大廳'] };
+const UPD = { v: 'v552', items: ['離開小遊戲的雙人房間後，不再顯示已經關掉的房號和「等待對手」', '小遊戲房間開著時再開另一個房間（或加入主模式），舊房間會正常關掉，新房間不會被誤關'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1334,6 +1334,7 @@ async function createRoom(gm) {
   const race = gm === 'race';   // 賽車雙人房：先到終點者勝，沒有 AI 車
   Sfx.unlock(); wakeServer();
   await Voice.init(false);   // 不主動要求麥克風（會打斷 Discord 等其他通話）；要講話再按遊戲裡的「麥克風」
+  otherRoomsLeave();
   connectRetry('建立房間中…', function (cb) { Net.host(cb); }, function () {
     S.mode = 'host'; S.myId = Net.id(); S.sim = new W.Sim();
     S.sim.map = race ? raceMapPick() : pickRuinMap();
@@ -1355,6 +1356,7 @@ async function joinRoom() {
   const u = Auth.user();
   const look = myLook();
   const meta = { name: myName(), uid: u ? u.uid : '', c: look.c, w: look.w, h: look.h, o: look.o, pet: look.pet, gun: look.gun, eq: look.eq, gems: look.gems };
+  otherRoomsLeave();
   connectRetry('加入房間中…', function (cb) { Net.join(code, meta, cb); }, function (id) {
     S.mode = 'client'; S.myId = id; S.lastHost = Date.now();
     Game.setMe(id); wireNet();
@@ -1490,7 +1492,7 @@ function chessNetOnMsg(from, d) {
 }
 function chessNetOnLeave() { if (chessNet.host) { chessNetUI('對手已離開，換新房號中…'); chessHostCreate(); } else { chessNetUI('房主已離開。'); } }
 function chessHostCreate() {
-  chessNetLeave(); chessNetUI('建立房間中…');
+  otherRoomsLeave('chess'); chessNetLeave(); chessNetUI('建立房間中…');
   Net.host(function (err) {
     if (err) { chessNetUI('建立失敗，請稍後再試。'); return; }
     chessNet = { on: true, host: true, side: 'w', guest: null };
@@ -1501,7 +1503,7 @@ function chessHostCreate() {
 function chessJoin() {
   const code = Net.normalizeCode($('chessJoinCode').value);
   if (code.length !== 5) { chessNetUI('請輸入 5 碼房間代碼。'); return; }
-  chessNetLeave(); chessNetUI('加入中…');
+  otherRoomsLeave('chess'); chessNetLeave(); chessNetUI('加入中…');
   Net.join(code, { name: myName() }, function (err) {
     if (err) { chessNetUI('加入失敗，請確認代碼。'); return; }
     chessNet = { on: true, host: false, side: 'b', guest: null };
@@ -1783,13 +1785,15 @@ function duelOnMsg(from, d) {
 }
 function duelOnLeave() { if (duel.g === 'card') RR.Cards.peerLeft(); if (duel.host) { duelNote('對手已離開，換新房號中…'); duelHostCreate(duel.g); return; } duelNote('房主已離開。'); }
 function duelLeave() {
+  const oldG = duel.g;
   clearInterval(platTimer); clearInterval(marbleTimer); if (duel.g === 'bj') bjS = null; if (duel.g === 'mj') { clearTimeout(mjTimer); mjS = null; } if (duel.on) Net.leave(); duel = { on: false, host: false, g: null, guest: null, seed: 0, opp: null };
   // 還停在 21 點／麻將畫面（例如建立雙人房間失敗、再按一次）：馬上換回單人新局，按鈕才不會按了沒反應
   if (!bjS && !$('scrBj').classList.contains('hide')) { bjS = RR.BJ.start(); bjDraw(); }
   if (!mjS && !$('scrMj').classList.contains('hide')) mjNew();
+  roomTextClear(oldG && DUEL[oldG] ? DUEL[oldG].key : '', 'DuelNote', 'DuelCode');   // 房間關了：不要再顯示舊房號和「等待對手」
 }
 function duelHostCreate(g) {
-  duelLeave(); duel.g = g; duelNote('建立房間中…');
+  otherRoomsLeave('duel'); duelLeave(); duel.g = g; duelNote('建立房間中…');
   Net.host(function (err) {
     if (err) { duelNote('建立失敗，請稍後再試。'); return; }
     duel = { on: true, host: true, g: g, guest: null, seed: 0, opp: null };
@@ -1800,7 +1804,7 @@ function duelHostCreate(g) {
 function duelJoin(g) {
   const k = DUEL[g].key, code = Net.normalizeCode($(k + 'DuelJoinCode').value);
   if (code.length !== 5) { duel.g = g; duelNote('請輸入 5 碼房間代碼。'); return; }
-  duelLeave(); duel.g = g; duelNote('加入中…');
+  otherRoomsLeave('duel'); duelLeave(); duel.g = g; duelNote('加入中…');
   Net.join(code, { name: myName() }, function (err) {
     if (err) { duelNote('加入失敗，請確認代碼。'); return; }
     duel = { on: true, host: false, g: g, guest: null, seed: 0, opp: null };
@@ -2165,9 +2169,12 @@ function duoOnMsg(from, d) {
   }
 }
 function duoOnLeave() { if (duo.host) { duoNote('對手已離開，換新房號中…'); duoHostCreate(duo.g); return; } duoNote('房主已離開。'); }
-function duoLeave() { if (duo.on) Net.leave(); duo = { on: false, host: false, g: null, guest: null }; }
+function duoLeave() { const oldG = duo.g; if (duo.on) Net.leave(); duo = { on: false, host: false, g: null, guest: null }; roomTextClear(oldG && DUO[oldG] ? DUO[oldG].key : '', 'NetNote', 'Code'); }
+function roomTextClear(k, a, b) { if (!k) return; [a, b].forEach(function (s) { const el = $(k + s); if (el) el.textContent = ''; }); }
+/** 同一時間只能開一個線上房間（連線只有一條）：開新房前，先把其他小遊戲的房間正常關掉，畫面才不會留著已經失效的房號 */
+function otherRoomsLeave(keep) { if (keep !== 'duel' && duel.on) duelLeave(); if (keep !== 'chess' && chessNet.on) chessNetLeave(); if (keep !== 'duo' && duo.on) duoLeave(); }
 function duoHostCreate(g) {
-  duoLeave(); duo.g = g; duoNote('建立房間中…');
+  otherRoomsLeave('duo'); duoLeave(); duo.g = g; duoNote('建立房間中…');
   Net.host(function (err) {
     if (err) { duoNote('建立失敗，請稍後再試。'); return; }
     duo = { on: true, host: true, g: g, guest: null };
@@ -2179,7 +2186,7 @@ function duoHostCreate(g) {
 function duoJoin(g) {
   const k = DUO[g].key, code = Net.normalizeCode($(k + 'JoinCode').value);
   if (code.length !== 5) { duo.g = g; duoNote('請輸入 5 碼房間代碼。'); return; }
-  duoLeave(); duo.g = g; duoNote('加入中…');
+  otherRoomsLeave('duo'); duoLeave(); duo.g = g; duoNote('加入中…');
   Net.join(code, { name: myName() }, function (err) {
     if (err) { duoNote('加入失敗，請確認代碼。'); return; }
     duo = { on: true, host: false, g: g, guest: null };
