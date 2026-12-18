@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v530', items: ['抽獎機改成像貓咪大戰爭的稀有度：基本、稀有、激稀有、超激稀有、傳說稀有，越稀有越難抽，點獎品可看出現機率', '一般批次價格逐批提高、最高 1000；每 10 批一次的傳說批次 1000～10000，轉 3 次或過一天就換回', '金幣格最多只拿回當次價格的 60%，不會越抽越有錢'] };
+const UPD = { v: 'v531', items: ['多人房間的房主可以切換到逃離出口、奪寶', '逃離出口、奪寶的結算畫面顯示逃出人數／搶到座數與剩餘時間，星等依剩餘時間（不再顯示 $0 目標）'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3598,7 +3598,7 @@ function tickLobby() {
   pv.textContent = '互相傷害：' + (S.pvp ? '開' : '關') + (S.mode === 'host' ? '' : '（房主設定）');
   pv.classList.toggle('off', !S.pvp);
   $('baseBtn').textContent = '基地：' + W.BASE_STYLES[S.base | 0].n + (S.mode === 'host' ? '（點擊切換）' : '（房主設定）');
-  $('modeBtn').textContent = '模式：' + (S.gmode === 'race' ? '賽車（先到終點者勝）' : S.gmode === 'td' ? '死守（守住回收車）' : S.gmode === 'hunt' ? '清剿（用槍打怪物）' : S.gmode === 'br' ? '廢墟生存戰（互相對戰，活到最後）' : '回收（撿廢料賣錢）') + (S.mode === 'host' ? '（點擊切換）' : '（房主設定）');
+  $('modeBtn').textContent = '模式：' + (S.gmode === 'race' ? '賽車（先到終點者勝）' : S.gmode === 'td' ? '死守（守住回收車）' : S.gmode === 'hunt' ? '清剿（用槍打怪物）' : S.gmode === 'br' ? '廢墟生存戰（互相對戰，活到最後）' : S.gmode === 'escape' ? '逃離出口（時限內一半以上的人逃出）' : S.gmode === 'relic' ? '奪寶（搶到 3 座獎盃）' : '回收（撿廢料賣錢）') + (S.mode === 'host' ? '（點擊切換）' : '（房主設定）');
   $('mapBtn').textContent = '地圖：' + (S.gmode !== 'race' && (S.mode === 'host' ? randMapOn() : S.randMap) ? '隨機（每局抽一張）' : W.MAPS[S.map || 0].name) + (S.mode === 'host' ? '（點擊切換）' : '（房主設定）');
 }
 // 新手教學：第一次開始遊戲時出現，之後可從「設定與說明」重看
@@ -4416,6 +4416,13 @@ function showResult(e) {
     : (e.why === 'time' ? '時間到，只擊倒 ' + (e.money / 50) + ' / ' + (e.quota / 50) + ' 隻。' : '全員被抓，擊倒 ' + (e.money / 50) + ' / ' + (e.quota / 50) + ' 隻。') + ' 止步第 ' + e.day + ' 關。') : e.win
     ? '賺到 $' + e.money + '（目標 $' + e.quota + '），還剩 ' + e.time + ' 秒。明天目標更高，怪物也更快。'
     : (e.why === 'time' ? '時間到，只賺到 $' + e.money + ' / $' + e.quota + '。' : '全員被抓。帶回 $' + e.money + ' / $' + e.quota + '。') + ' 止步第 ' + e.day + ' 天。';
+  if ((S.gmode === 'escape' || S.gmode === 'relic') && e.ec) {   // 逃離出口／奪寶：看人數／座數與剩餘時間
+    const esc = S.gmode === 'escape', unit = esc ? ' 人' : ' 座';
+    $('resTitle').textContent = e.win ? (esc ? '成功逃出！' : '奪寶成功！') : (esc ? '沒能逃出去' : '奪寶失敗');
+    $('resText').textContent = (esc ? '逃出 ' : '搶到 ') + e.ec[0] + ' / ' + e.ec[1] + unit + (e.win ? '，還剩 ' + e.time + ' 秒。' : e.why === 'time' ? '，時間到了。' : '，全員被抓。');
+    const es = e.win ? 1 + (e.time >= 40 ? 1 : 0) + (e.time >= 80 ? 1 : 0) : 0, sb3 = $('resStars'); sb3.textContent = '';
+    for (let k = 0; k < 3; k++) { const x = document.createElement(k < es ? 'span' : 'i'); x.textContent = '★'; sb3.appendChild(x); }
+  }
   if (td) {
     $('resTitle').textContent = e.win ? '死守第 ' + e.day + ' 關守住了！' : '回收車被攻破';
     $('resText').textContent = e.win ? '核心還剩 ' + e.core + '。下一關怪物更多、更硬、更快。' : (e.why === 'time' ? '時間到，怪物還沒清完。' : '核心歸零。') + ' 止步第 ' + e.day + ' 關。';
@@ -4578,7 +4585,8 @@ function bind() {
     hostBroadcast(rosterMsg()); tickLobby(); showMapName();
   });
   $('baseBtn').addEventListener('click', function () { if (S.mode !== 'host') return; S.base = ((S.base | 0) + 1) % W.BASE_STYLES.length; S.sim.baseStyle = S.base; hostBroadcast(rosterMsg()); tickLobby(); });
-  $('modeBtn').addEventListener('click', function () { if (S.mode !== 'host' || S.sim.mode === 'race') return; S.sim.mode = S.sim.mode === 'coop' ? 'hunt' : S.sim.mode === 'hunt' ? 'br' : S.sim.mode === 'br' ? 'td' : 'coop'; hostBroadcast(rosterMsg()); tickLobby(); });
+  // 房主切換模式，依序輪：回收→清剿→生存戰→死守→逃離出口→奪寶
+  $('modeBtn').addEventListener('click', function () { if (S.mode !== 'host' || S.sim.mode === 'race') return; S.sim.mode = { coop: 'hunt', hunt: 'br', br: 'td', td: 'escape', escape: 'relic' }[S.sim.mode] || 'coop'; hostBroadcast(rosterMsg()); tickLobby(); });
   $('brBtn').addEventListener('click', function () { startSolo('br'); });
   $('tdBtn').addEventListener('click', function () { startSolo('td'); });
   $('raceBtn').addEventListener('click', function () { raceTracksRender(); $('raceOpts').classList.remove('hide'); });   // 先選賽道與單人／線上

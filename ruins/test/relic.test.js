@@ -22,6 +22,7 @@ grab();
 assert.strictEqual(S.relicN, 2, '搶到第 2 座');
 grab();
 assert.strictEqual(S.phase, 'won', '3 座過關');
+{ const end = S.events.filter(function (e) { return e.t === 'end'; })[0]; assert.ok(end && end.ec && end.ec[0] >= end.ec[1], '結束事件帶進度 ' + JSON.stringify(end && end.ec)); }
 const T = new W.Sim(); T.mode = 'relic'; T.map = 0; T.addPlayer('a', 'a', {}); T.startDay(1);
 T.time = 0.05; T.step(0.1);
 assert.strictEqual(T.phase, 'lost', '時間到就失敗');

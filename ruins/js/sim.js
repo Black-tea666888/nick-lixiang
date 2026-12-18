@@ -719,7 +719,7 @@ Sim.prototype._dropBag = function (p) {
 Sim.prototype._end = function (win, why) {
   if (this.phase !== 'play') return;
   this.phase = win ? 'won' : 'lost';
-  this.events.push({ t: 'end', win: win, why: why, rr: this.raceRes, core: this.td ? this.td.core : undefined, day: this.day, money: this.money, quota: this.quota, time: Math.max(0, Math.ceil(this.time)),
+  this.events.push({ t: 'end', win: win, why: why, rr: this.raceRes, core: this.td ? this.td.core : undefined, ec: this.mode === 'escape' ? [this.escaped | 0, this.escNeed | 0] : this.mode === 'relic' ? [this.relicN | 0, this.relicNeed | 0] : undefined, day: this.day, money: this.money, quota: this.quota, time: Math.max(0, Math.ceil(this.time)),
     stats: this.players.map(function (p) { return { id: p.id, name: p.name, slot: p.slot, earned: p.earned, kills: p.kills, mk: p.mk || 0, alive: p.alive, rank: p.rank || 0, ai: !!p.ai }; }) });
 };
 
