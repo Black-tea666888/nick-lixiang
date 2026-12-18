@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v516', items: ['更多選單改成從底部滑出的面板，展開時不再蓋住上方的文字'] };
+const UPD = { v: 'v517', items: ['新增第 6 種主玩法：逃離出口（時限 150 秒內帶一半以上的人到出口）', '出口有金色光柱標示，逃出的人安全，怪物追不到'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1164,7 +1164,7 @@ function hostStart(day) { if ((day || 1) === 1) recApply(); const info = S.sim.s
 function startSolo(gmode) {
   if (!need3D()) return;
   Sfx.unlock();
-  S.mode = 'solo'; S.myId = 'me'; S.sim = new W.Sim(); S.sim.mode = gmode === 'hunt' || gmode === 'br' || gmode === 'td' || gmode === 'race' ? gmode : 'coop'; S.gmode = S.sim.mode; S.base = 0;
+  S.mode = 'solo'; S.myId = 'me'; S.sim = new W.Sim(); S.sim.mode = gmode === 'hunt' || gmode === 'br' || gmode === 'td' || gmode === 'race' || gmode === 'escape' ? gmode : 'coop'; S.gmode = S.sim.mode; S.base = 0;
   document.body.classList.add('solo');
   S.sim.map = gmode === 'race' ? raceMapPick() : pickRuinMap();   // 賽車：玩家選的賽道（沒選就隨機）
   S.sim.raceAi = Math.max(1, Math.min(6, +ls('rr_raceai') || 3)); S.sim.raceAiLv = aiLv('race');
@@ -3290,7 +3290,7 @@ function mjYouDraw() {
 function mjRon() { window.RR.Mj.ron(mjS); mjEnd(); }
 function mjPass() { if (mjTurn !== 'ron') return; mjYouDraw(); }
 
-const HUB_CATS = { main: ['coop', 'solo', 'hunt', 'td', 'br'], casual: ['ar', 'card', 'race', 'chess', 'xq', 'rummi', 'gomoku', 'bj', 'g2048', 'orb', 'mj', 'c4', 'flight', 'pachi', 'kangle', 'plat', 'marble', 'whack'] };
+const HUB_CATS = { main: ['coop', 'solo', 'hunt', 'td', 'br', 'escape'], casual: ['ar', 'card', 'race', 'chess', 'xq', 'rummi', 'gomoku', 'bj', 'g2048', 'orb', 'mj', 'c4', 'flight', 'pachi', 'kangle', 'plat', 'marble', 'whack'] };
 let hubCat = null;
 // 休閒大廳中間的預覽卡：選中遊戲的圖示放大＋名稱，底色依遊戲類型
 const CAS_COL = { whack: '#6b4a2b', ar: '#2b6f5f', card: '#5a2b6f', race: '#8a2b2b', chess: '#3a3f46', xq: '#7a3a1e', rummi: '#2b4f8a', gomoku: '#6b5a2b', bj: '#1f5a3a', g2048: '#8a6a1e', orb: '#5a2b8a', mj: '#1f5a4a', c4: '#2b3f8a', flight: '#2b6a8a', pachi: '#8a2b5a', kangle: '#5a3a1e', plat: '#2b7a3a', marble: '#3a2b8a' };
@@ -3340,7 +3340,7 @@ function hubEnter(cat) {
   });
 }
 // 大廳：選模式（卡片只選取）、開始鍵顯示模式與地圖、中間的角色
-const LOBBY_MODE = { whack: '打地鼠', bj: '21點', g2048: '方塊合併', orb: '轉珠', mj: '麻將', coop: '組隊回收', solo: '單人拾荒', hunt: '清剿行動', td: '死守回收車', br: '廢墟生存戰', ar: 'AR 實境', card: '怪物卡牌', race: '賽車', chess: '國際象棋', xq: '中國象棋', rummi: '德國麻將', gomoku: '五子棋', c4: '四子連珠', flight: '飛行棋', pachi: '彈珠台', kangle: '康樂球', plat: '跳關', marble: '彈珠' };
+const LOBBY_MODE = { escape: '逃離出口', whack: '打地鼠', bj: '21點', g2048: '方塊合併', orb: '轉珠', mj: '麻將', coop: '組隊回收', solo: '單人拾荒', hunt: '清剿行動', td: '死守回收車', br: '廢墟生存戰', ar: 'AR 實境', card: '怪物卡牌', race: '賽車', chess: '國際象棋', xq: '中國象棋', rummi: '德國麻將', gomoku: '五子棋', c4: '四子連珠', flight: '飛行棋', pachi: '彈珠台', kangle: '康樂球', plat: '跳關', marble: '彈珠' };
 function selMode() { let m = ls('rr_mode') || 'solo'; if (m === 'coop') m = 'solo'; if (LOBBY_MODE[m]) return m; return hubCat && HUB_CATS[hubCat] ? HUB_CATS[hubCat][0] : 'solo'; }   // 組隊回收已移到「建立房間」，大廳預設單人   // 休閒分類下退回該分類第一個模式，不跳回組隊
 // 休閒模式的玩法說明（點大廳的「玩法說明」看）
 const CAS_HELP = {
@@ -4636,6 +4636,7 @@ function bind() {
   $('chessHost').addEventListener('click', chessHostCreate);
   $('chessJoin').addEventListener('click', chessJoin);
   $('huntBtn').addEventListener('click', function () { startSolo('hunt'); });
+  $('escBtn').addEventListener('click', function () { startSolo('escape'); });
   $('pvpBtn').addEventListener('click', function () { if (S.mode !== 'host') return; S.sim.pvp = !S.sim.pvp; hostBroadcast(rosterMsg()); tickLobby(); });
   $('lobbyMic').addEventListener('click', function () { if (Voice.hasMic()) Voice.setMuted(!Voice.isMuted()); else say('沒有麥克風權限。請在瀏覽器允許麥克風後，重新進入房間。'); tickLobby(); });
   $('inviteBtn').addEventListener('click', invPickOpen);

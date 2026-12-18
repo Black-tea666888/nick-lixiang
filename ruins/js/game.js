@@ -795,6 +795,17 @@ function hitMarker() {
   if (!el) { el = document.createElement('div'); el.id = 'hitMark'; document.body.appendChild(el); }
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
 }
+// 逃離出口的出口：地上金色圈＋淡金色光柱
+function makeExitGate() {
+  const g = new THREE.Group(), gold = 0xffc24a;
+  const ring = new THREE.Mesh(new THREE.RingGeometry(2.1, 2.5, 48), new THREE.MeshBasicMaterial({ color: gold, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; g.add(ring);
+  const cv = document.createElement('canvas'); cv.width = 4; cv.height = 64;
+  { const bg = cv.getContext('2d'), gr = bg.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, '#000'); gr.addColorStop(1, '#fff'); bg.fillStyle = gr; bg.fillRect(0, 0, 4, 64); }
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 10, 32, 1, true), new THREE.MeshBasicMaterial({ color: gold, transparent: true, opacity: 0.25, alphaMap: new THREE.CanvasTexture(cv), blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
+  beam.position.y = 5; g.add(beam);
+  return g;
+}
 function floatText(text, bad, cls) {
   const el = document.createElement('span'); el.textContent = text; if (bad) el.className = 'bad'; if (cls) el.classList.add(cls);
   $('floats').appendChild(el); setTimeout(function () { el.remove(); }, 1350);
@@ -2212,6 +2223,7 @@ function lkExitSpot() {
   for (let i = 0; i < d.length; i++) { const x = base[0] + d[i][0] * 1.1, z = base[1] + d[i][1] * 1.1; if (!W.blocked(x, z, 0.3) && !hitSolid(x, z, 0)) { me.x = x; me.z = z; return; } }
 }
 /* ---------- 天氣、災害、載具 ---------- */
+let exitMesh = null;
 let baseLight = null, rain = null, quakeT = 0, vhQ = false, cartMesh = null, cartView = null, cartOne = null, cartTwo = null, cartHop = 0;
 const rings = [];   // 落石警示圈
 function applyWeather(w) {
@@ -3566,13 +3578,15 @@ RR.Game = {
     setTimeout(function () { if (canControl() && view.mode !== 'br' && view.mode !== 'race') skillHint('你的技能'); }, info.weather ? 7000 : 3500);
     if (info.weather) setTimeout(function () { toast('今天的天氣：' + W.WEATHERS[info.weather] + ['', '（雨聲蓋過腳步，怪物比較聽不到你）', '（你和怪物都看不遠）', '（很暗，靠手電筒；怪物也看不遠）', '（能見度低，小地圖看不到怪物）'][info.weather]); }, 2600);
     view.zone = info.zone || null; view.zr = info.zone ? info.zone[2] : 0; outT = 0;
+    if (exitMesh) { scene.remove(exitMesh); exitMesh = null; }
+    if (info.exit) { exitMesh = makeExitGate(); exitMesh.position.set(info.exit[0], 0, info.exit[1]); scene.add(exitMesh); }   // 出口：金色光柱＋地上的圈
     if (zoneMesh) { scene.remove(zoneMesh); zoneMesh = null; }
     setPoison(null);
     if (view.zone) {
       zoneMesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 30, 64, 1, true), new THREE.MeshBasicMaterial({ color: 0x8fd0ff, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false, fog: false }));
       zoneMesh.position.set(view.zone[0], 15, view.zone[1]); zoneMesh.scale.set(view.zr, 1, view.zr); scene.add(zoneMesh);
     }
-    $('moneyLbl').textContent = view.mode === 'td' ? '資金' : view.mode === 'hunt' ? '擊倒得分' : view.mode === 'br' ? '存活' : '收入'; me.ammo = view.mode === 'coop' ? 6 : 12; me.reloading = false;
+    $('moneyLbl').textContent = view.mode === 'td' ? '資金' : view.mode === 'hunt' ? '擊倒得分' : view.mode === 'br' ? '存活' : view.mode === 'escape' ? '逃出' : '收入'; me.ammo = view.mode === 'coop' ? 6 : 12; me.reloading = false;
     view.phase = 'play'; view.day = info.day; view.quota = info.quota; view.time = info.time; view.money = 0;
     view.players.forEach(function (p) {
       const s = info.spawns[p.id] || W.VAN;
@@ -3779,6 +3793,8 @@ RR.Game = {
       if (e.id === myId) { RR.Game.setGun(e.gun); toast('換成' + ((W.GUNS[e.gun] || {}).name || '槍')); }
     } else if (e.t === 'reload') {
       if (e.id === myId) { Sfx.tone(180, 0.08, 'square', 0.05, 120); }
+    } else if (e.t === 'escape') {
+      if (e.id === myId) { toast('你逃出去了！'); Sfx.tone(660, 0.12, 'triangle', 0.12, 990); } else toast(nameOf(e.id) + ' 逃出了出口');
     } else if (e.t === 'veh') {
       cartHop = 0.45;   // 上車／下車：車子跳一下
       if (e.id === myId) toast(e.pass ? (e.on ? '坐上推車後座：隊友開車，你可以開槍掩護' : '下車了') : e.on ? '推上推車：速度快、多放 2 件，但很吵，不能跳、衝、開槍；隊友可以坐後座' : '下車了');
