@@ -572,6 +572,7 @@ Sim.prototype.startDay = function (day) {
   this.smokes = []; this.swapT = ITEM_SWAP;
   if (this.mode === 'race') { this.time = 99999; this.quota = 0; this._raceInit(); }   // 賽車：沒有時間限制、沒有怪
   if (this.mode === 'escape') this._escapeInit(n);   // 逃離出口：時限內帶到一半以上的人逃出出口
+  if (this.mode === 'relic') { this.time = 150; this.quota = 0; this.relicN = 0; this.relicNeed = 3; }   // 奪寶：150 秒內搶到 3 座獎盃（每搶一座，下一座會換地點出現）
   this.players.forEach(function (p) { p.skCd = 0; p.smCd = 0; p.shieldT = 0; p.hideT = 0; p.stealthT = 0; p.rallyT = 0; });   // 每天開始技能冷卻歸零
   // 物品：隨機放在離起點有段距離的格子
   const cands = floorCells.filter(function (c) {
@@ -1395,6 +1396,13 @@ Sim.prototype.step = function (dt) {
         p.grabT = (p.grabT || 0) + dt;
         if (p.grabT >= 3) {
           this.money += 120; p.earned += 120; this.trophy = null;
+          if (this.mode === 'relic') {
+            this.relicN++;
+            this.events.push({ t: 'trophy', id: p.id, n: this.relicN });
+            if (this.relicN >= this.relicNeed) { this._end(true, 'relic'); return; }
+            this.trophy = this._spotAt(VAN[0], VAN[1], 12, 25);   // 換一個地點出現下一座
+            break;
+          }
           this.events.push({ t: 'trophy', id: p.id });
           break;
         }
@@ -1441,7 +1449,7 @@ Sim.prototype.step = function (dt) {
       this.events.push({ t: 'sell', id: p.id, sum: sum });
     }
   }
-  if (this.mode !== 'escape' && this.money >= this.quota) { this._end(true, 'quota'); return; }   // 逃離出口沒有收入目標
+  if (this.mode !== 'escape' && this.mode !== 'relic' && this.money >= this.quota) { this._end(true, 'quota'); return; }   // 逃離出口、奪寶沒有收入目標
   for (let i = 0; i < this.monsters.length; i++) {
     if (i % 4 !== 2) continue;
     const mo = this.monsters[i];
@@ -1450,7 +1458,7 @@ Sim.prototype.step = function (dt) {
   }
   if (this.mode === 'escape' && this.exit) {   // 到出口的人逃出去（安全，怪物不再追）
     const ex = this.exit, sim = this;
-    this.players.forEach(function (p) { if (p.alive && !p.out && Math.hypot(p.x - ex[0], p.z - ex[1]) < 2.5) { p.out = true; sim.escaped++; sim.events.push({ t: 'escape', id: p.id, n: sim.escaped }); } });
+    this.players.forEach(function (p) { if (p.alive && !p.out && Math.hypot(p.x - ex[0], p.z - ex[1]) < 2.5) { p.out = true; sim.escaped++; sim.events.push({ t: 'exitok', id: p.id, n: sim.escaped }); } });
     if (this.escaped >= this.escNeed) { this._end(true, 'exit'); return; }
     if (!this.players.some(function (p) { return p.alive && !p.out; })) { this._end(false, 'exit'); return; }
   }
