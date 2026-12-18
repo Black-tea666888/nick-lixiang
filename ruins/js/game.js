@@ -1356,12 +1356,12 @@ let builtBase = -1, baseCol = 0xffc24a;
 function buildBase() {
   const st = W.BASE_STYLES[view.base | 0] || W.BASE_STYLES[0], col = st.c, sh = st.sh, VAN = W.VAN;
   baseCol = col; builtBase = view.base | 0;
-  const ring = new THREE.Mesh(new THREE.RingGeometry(sh === 3 ? 1.2 : 1.5, sh === 3 ? 1.5 : 1.85, 40), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide }));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(sh === 3 ? 1.75 : 2.2, sh === 3 ? 2.2 : 2.6, 48), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide }));
   ring.rotation.x = -Math.PI / 2; ring.position.set(VAN[0], 0.03, VAN[1]); level.add(ring); vanRing = ring;
   const bH = sh === 1 ? WH * 1.8 : WH;
   // 光柱：只畫外側（站在裡面抬頭不會看到一個圓），由下往上淡出
   const bcv = document.createElement('canvas'); bcv.width = 4; bcv.height = 64; { const bg = bcv.getContext('2d'), gr = bg.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, '#000'); gr.addColorStop(1, '#fff'); bg.fillStyle = gr; bg.fillRect(0, 0, 4, 64); }
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.65, bH, 28, 1, true),
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, bH, 32, 1, true),
     new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.16, alphaMap: new THREE.CanvasTexture(bcv), side: THREE.FrontSide, depthWrite: false }));
   beam.position.set(VAN[0], bH / 2, VAN[1]); level.add(beam);
   const glow = new THREE.MeshBasicMaterial({ color: col });
@@ -2228,26 +2228,28 @@ function applyWeather(w) {
   }
   const chip = $('wx'); chip.textContent = view.weather ? W.WEATHERS[view.weather] : ''; chip.classList.toggle('hide', !view.weather);
 }
-/** 傳送陣：大圓環 + 好幾道光柱從天上往下降落，遠遠就看得到。 */
+/** 傳送陣：大圓環 + 柔和的光柱（上亮下淡）+ 一圈光點由上往下慢慢飄落，不再是幾條硬線。 */
 function makePadFx() {
-  const g = new THREE.Group();
-  const ring = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.4, 48), new THREE.MeshBasicMaterial({ color: 0x66e0ff, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
+  const g = new THREE.Group(), col = 0x66e0ff;
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.4, 48), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; g.add(ring);
-  const bm = new THREE.MeshBasicMaterial({ color: 0x66e0ff, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false });
-  g.userData.beams = [];
-  for (let i = 0; i < 4; i++) {
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.6, 9, 14, 1, true), bm);
-    const a = i * Math.PI / 2 + 0.4, rr = 1.2;
-    b.position.set(Math.cos(a) * rr, 4.5, Math.sin(a) * rr); g.add(b); g.userData.beams.push(b);
-  }
+  const cv = document.createElement('canvas'); cv.width = 4; cv.height = 64;
+  { const bg = cv.getContext('2d'), gr = bg.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, '#000'); gr.addColorStop(1, '#fff'); bg.fillStyle = gr; bg.fillRect(0, 0, 4, 64); }
+  const column = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.1, 9, 32, 1, true),
+    new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.2, alphaMap: new THREE.CanvasTexture(cv), blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
+  column.position.y = 4.5; g.add(column); g.userData.column = column;
+  g.userData.motes = [];
+  for (let i = 0; i < 14; i++) { const s = glowSprite(col, 0.32); g.add(s); g.userData.motes.push({ s: s, a: i * 2.4, o: i / 14 }); }
   g.userData.t = 0; scene.add(g); return g;
 }
 function tickPad(dt) {
   if (!padMesh) return;
-  padMesh.userData.t += dt;
-  padMesh.userData.beams.forEach(function (b, i) {
-    const ph = (padMesh.userData.t * 0.6 + i * 0.25) % 1;   // 光柱由上往下降，循環
-    b.position.y = 9 - ph * 9; b.material.opacity = 0.15 + 0.3 * (1 - ph);
+  const ud = padMesh.userData; ud.t += dt;
+  ud.column.material.opacity = 0.16 + 0.07 * Math.sin(ud.t * 2.2);   // 光柱呼吸
+  ud.motes.forEach(function (m) {
+    const ph = (ud.t * 0.18 + m.o) % 1, r = 1.25 + 0.5 * Math.sin(ph * Math.PI);   // 螺旋往下飄，慢慢變暗
+    m.s.position.set(Math.cos(m.a + ud.t * 0.9) * r, 8.5 - ph * 8.5, Math.sin(m.a + ud.t * 0.9) * r);
+    m.s.material.opacity = 0.9 * (1 - ph);
   });
 }
 function tickWeather(dt) {
@@ -3119,14 +3121,14 @@ function updateMe(dt) {
   if (gunT > 0) gunT -= dt;
   // 回收車光圈＝安全區：走進去提示一次，光圈變綠、會呼吸發亮
   if (vanRing && view.phase === 'play') {
-    const inB = view.mode !== 'br' && me.alive && Math.hypot(me.x - W.VAN[0], me.z - W.VAN[1]) < (W.BASE_R || 1.85);
+    const inB = view.mode !== 'br' && me.alive && Math.hypot(me.x - W.VAN[0], me.z - W.VAN[1]) < (W.BASE_R || 2.6);
     if (inB && !inBaseNow && view.mode !== 'race') toast('回到光圈：怪物打不到你，會慢慢回血', 'good');
     inBaseNow = inB;
     const t = performance.now() / 1000; vanRing.material.color.setHex(inB ? 0x5fd37a : baseCol); vanRing.scale.setScalar(inB ? 1 + Math.sin(t * 4) * 0.03 : 1);
   }
   if (view.pz != null && view.mode === 'coop' && me.alive && view.phase === 'play') {
     const dv = Math.hypot(me.x - W.VAN[0], me.z - W.VAN[1]);
-    if (dv > view.pz && dv > (W.BASE_R || 1.85)) { poisonT -= dt; if (poisonT <= 0) { poisonT = 3; toast('你在毒圈裡！往基地光圈跑'); } hurtFlash = Math.max(hurtFlash, 0.2); }
+    if (dv > view.pz && dv > (W.BASE_R || 2.6)) { poisonT -= dt; if (poisonT <= 0) { poisonT = 3; toast('你在毒圈裡！往基地光圈跑'); } hurtFlash = Math.max(hurtFlash, 0.2); }
     else poisonT = 0;
   }
   fpsWatch(dt); tickWeather(dt); tickPad(dt);

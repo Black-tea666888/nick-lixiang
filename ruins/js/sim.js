@@ -1282,7 +1282,7 @@ Sim.prototype._monster = function (m, mi, dt, alive) {
 };
 
 // 回收車的黃色光圈＝安全區：怪物打不到、會回血（廢墟生存戰沒有安全區）
-const BASE_R = 1.85;
+const BASE_R = 2.6;   // 基地光圈加大（原本 1.85 太小，人站不進去）
 function inBase(sim, p) { return sim.mode !== 'br' && Math.hypot(p.x - VAN[0], p.z - VAN[1]) < BASE_R; }
 Sim.prototype.step = function (dt) {
   this.players.forEach(function (p) { if (p._ph != null && p.hp < p._ph) this.dayHurt = (this.dayHurt || 0) + (p._ph - p.hp); p._ph = p.hp; }, this);
