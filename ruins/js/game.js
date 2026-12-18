@@ -2260,24 +2260,27 @@ function showBoom(x, z) {
   if (d < 10) shakeT = Math.max(shakeT, 0.5 - d * 0.04);
 }
 // 推車模型：一人（短車）／雙人（加長、車尾有座位與扶手、上方有棚）。車頭在 -z，車尾在 +z
+// 車身是實心箱子加一片平整的車蓋（不留凹槽），四顆輪子貼在車身底下
 function buildCart(two) {
-  const g = new THREE.Group(), body = pmat(0xd9902f, 0.25), dark = pmat(0x1c2026, 0.05), steel = pmat(0x9aa3a8, 0.15);
-  const L = two ? 1.6 : 1.1, zc = two ? 0.25 : 0;
-  g.add(part(new THREE.BoxGeometry(0.8, 0.45, L), body, 0, 0.5, zc), part(new THREE.BoxGeometry(0.7, 0.05, L - 0.1), dark, 0, 0.74, zc),
-    part(new THREE.CylinderGeometry(0.02, 0.02, 0.7, 8), steel, -0.3, 0.95, -0.55), part(new THREE.CylinderGeometry(0.02, 0.02, 0.7, 8), steel, 0.3, 0.95, -0.55), part(new THREE.CylinderGeometry(0.025, 0.025, 0.66, 8), steel, 0, 1.3, -0.55));
+  const g = new THREE.Group(), body = pmat(0xd9902f, 0.25), lid = pmat(0xd9902f, 0.25), dark = pmat(0x1c2026, 0.05), steel = pmat(0x9aa3a8, 0.15);
+  const L = two ? 1.7 : 1.2, zc = two ? 0.3 : 0;
+  g.add(part(new THREE.BoxGeometry(0.92, 0.56, L), body, 0, 0.36, zc),              // 車身（實心）
+    part(new THREE.BoxGeometry(1.0, 0.08, L + 0.08), lid, 0, 0.68, zc),              // 車蓋（比車身寬，看起來是蓋上的）
+    part(new THREE.CylinderGeometry(0.035, 0.035, 0.9, 8), steel, -0.36, 1.12, -0.6), part(new THREE.CylinderGeometry(0.035, 0.035, 0.9, 8), steel, 0.36, 1.12, -0.6),
+    part(new THREE.CylinderGeometry(0.04, 0.04, 0.8, 8), steel, 0, 1.56, -0.6));    // 推把
   g.children[4].rotation.z = Math.PI / 2;
-  const rearZ = two ? 0.85 : 0.38;
-  [[-0.42, 0.38], [0.42, 0.38], [-0.42, rearZ], [0.42, rearZ]].forEach(function (q) { const w = part(new THREE.CylinderGeometry(0.16, 0.16, 0.08, 14), dark, q[0], 0.16, q[1]); w.rotation.z = Math.PI / 2; g.add(w); });
+  const rearZ = two ? 0.95 : 0.4;
+  [[-0.5, -0.42], [0.5, -0.42], [-0.5, rearZ], [0.5, rearZ]].forEach(function (q) { const w = part(new THREE.CylinderGeometry(0.2, 0.2, 0.1, 16), dark, q[0], 0.2, q[1]); w.rotation.z = Math.PI / 2; g.add(w); });
   if (two) {
-    // 車尾座位：座墊、靠背、扶手
+    // 車尾座位：座墊、靠背、扶手、棚
     const seat = pmat(0x3b4a5c, 0.2), canopy = pmat(0x3b4a5c, 0.3);
-    g.add(part(new THREE.BoxGeometry(0.7, 0.1, 0.5), seat, 0, 0.86, 0.62), part(new THREE.BoxGeometry(0.7, 0.42, 0.08), seat, 0, 1.08, 0.84));
-    g.add(part(new THREE.CylinderGeometry(0.02, 0.02, 0.8, 8), steel, -0.36, 1.25, 0.84), part(new THREE.CylinderGeometry(0.02, 0.02, 0.8, 8), steel, 0.36, 1.25, 0.84));
-    const bar = part(new THREE.CylinderGeometry(0.02, 0.02, 0.8, 8), steel, 0, 1.65, 0.84); bar.rotation.z = Math.PI / 2; g.add(bar);
-    g.add(part(new THREE.BoxGeometry(0.9, 0.06, 0.9), canopy, 0, 1.66, 0.6));   // 棚頂
+    g.add(part(new THREE.BoxGeometry(0.8, 0.14, 0.6), seat, 0, 0.8, 0.7), part(new THREE.BoxGeometry(0.8, 0.5, 0.1), seat, 0, 1.08, 0.97));
+    g.add(part(new THREE.CylinderGeometry(0.035, 0.035, 1.0, 8), steel, -0.42, 1.28, 0.97), part(new THREE.CylinderGeometry(0.035, 0.035, 1.0, 8), steel, 0.42, 1.28, 0.97));
+    const bar = part(new THREE.CylinderGeometry(0.035, 0.035, 0.9, 8), steel, 0, 1.78, 0.97); bar.rotation.z = Math.PI / 2; g.add(bar);
+    g.add(part(new THREE.BoxGeometry(1.05, 0.07, 1.1), canopy, 0, 1.8, 0.62));   // 棚頂
   }
-  addShadow(g, two ? 0.95 : 0.7);
-  g.scale.setScalar(1.25);   // 推車模型放大（底部仍貼地）
+  addShadow(g, two ? 1.1 : 0.85);
+  g.scale.setScalar(1.6);   // 推車模型放大（底部仍貼地）
   return g;
 }
 // 死守：砲塔模型與射擊
