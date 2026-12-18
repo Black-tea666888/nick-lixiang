@@ -2527,6 +2527,7 @@ const GUN_SKIN = [null,
   { dark: 0x7fd6ff, poly: 0xc89cff, steel: 0xe8f7ff, green: 0x9dffe1, wood: 0xffc6f0, shine: 1 },
   { dark: 0x4a5058, poly: 0x6a7078, steel: 0xb8c0c8, green: 0x8a9099, wood: 0x2c3036, shine: 1 },
   { dark: 0x0c0f16, poly: 0x151b26, steel: 0x1f2736, green: 0x2de0ff, wood: 0x0a0d12, glow: 0x0a2a3a }];
+for (let k = 0; k < W.GEN_N; k++) { FX_COL.push(W.genFxCol(k)); GUN_SKIN.push(W.genGunSkin(k)); }   // 抽獎機新造型
 // 槍身立體感：不用貼圖，改依法線調整頂點色——頂面較亮、底面較暗、側面有反光，避免像貼紙一樣平
 function bevelGun(geo) {
   const nor = geo.attributes.normal.array, col = geo.attributes.color.array;

@@ -1569,7 +1569,27 @@ Sim.prototype.snapshot = function () {
 };
 
 const BASE_STYLES = [{ n: '回收車（預設）', c: 0xffc24a, sh: 0 }, { n: '信號塔', c: 0x6ad8ff, sh: 1 }, { n: '圓頂營地', c: 0x9dff7a, sh: 2 }, { n: '四柱燈', c: 0xff7ad1, sh: 3 }, { n: '藍色回收車', c: 0x4a9cff, sh: 0 }, { n: '紅色信號塔', c: 0xff5a4a, sh: 1 }, { n: '金色圓頂', c: 0xffe066, sh: 2 }, { n: '紫色四柱燈', c: 0xb07aff, sh: 3 }];
-const api = { RUIN_N: RUIN_N, ARENA_N: ARENA_N, arenaIdx: arenaIdx, arenaNext: arenaNext, RARITY: RARITY, BAG_TIERS: BAG_TIERS, bagTierOf: bagTierOf, BASE_STYLES: BASE_STYLES, MAPS: MAPS, CS: CS, WH: WH, BAG_MAX: BAG_MAX, DAY_TIME: DAY_TIME, MAX_PLAYERS: MAX_PLAYERS,
+// 抽獎機第 3 盤起的新造型：依編號產生固定的名稱與配色（大廳與遊戲端算出來一樣）
+// 5 台機器 × 第 3～100 盤 × 每盤 2 款 = 每類 980 款
+const GEN_N = 980;
+const GEN_ADJ = ['晨曦', '暮光', '深海', '火山', '極光', '星雲', '霜雪', '沙暴', '雷霆', '幽影', '琉璃', '翡翠', '琥珀', '珊瑚', '鋼鐵', '月光', '烈日', '迷霧', '櫻花', '銀河'];
+const GEN_NOUN = ['之刃', '之羽', '之心', '之焰', '之潮', '之風', '之鱗', '之紋', '之光', '之影', '之歌', '之印', '之環', '之晶', '之角', '之徽', '之翼', '之爪', '之牙', '之冠',
+  '之鏈', '之盾', '之弦', '之星', '之輪', '之石', '之脈', '之霧', '之雷', '之雨', '之夢', '之息', '之瞳', '之魂', '之殼', '之紗', '之鐘', '之鏡', '之塔', '之門',
+  '之橋', '之泉', '之岩', '之林', '之谷', '之峰', '之島', '之河', '之原'];
+function genHsl(h, s, l) {
+  const a = s * Math.min(l, 1 - l), f = function (n) { const k = (n + h * 12) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+  return (f(0) << 16) | (f(8) << 8) | f(4);
+}
+function genName(k) { return GEN_ADJ[k % GEN_ADJ.length] + GEN_NOUN[Math.floor(k / GEN_ADJ.length) % GEN_NOUN.length]; }
+function genFxCol(k) { return genHsl((k * 0.6180339) % 1, 0.75 + (k % 3) * 0.08, 0.6 + (k % 4) * 0.05); }
+function genGunSkin(k) {
+  const h = (k * 0.6180339 + 0.13) % 1, h2 = (h + 0.08 + (k % 5) * 0.09) % 1, lt = 0.22 + (k % 4) * 0.08;
+  const sk = { dark: genHsl(h, 0.55, lt), poly: genHsl(h2, 0.5, lt + 0.1), steel: genHsl(h, 0.25, lt + 0.3), green: genHsl(h2, 0.6, lt + 0.05), wood: genHsl(h, 0.45, lt - 0.06) };
+  if (k % 4 === 1) sk.shine = 1;
+  if (k % 5 === 2) sk.glow = genHsl(h2, 0.8, 0.12);
+  return sk;
+}
+const api = { GEN_N: GEN_N, genName: genName, genFxCol: genFxCol, genGunSkin: genGunSkin, RUIN_N: RUIN_N, ARENA_N: ARENA_N, arenaIdx: arenaIdx, arenaNext: arenaNext, RARITY: RARITY, BAG_TIERS: BAG_TIERS, bagTierOf: bagTierOf, BASE_STYLES: BASE_STYLES, MAPS: MAPS, CS: CS, WH: WH, BAG_MAX: BAG_MAX, DAY_TIME: DAY_TIME, MAX_PLAYERS: MAX_PLAYERS,
   KINDS: KINDS, CHARS: CHARS, WEAPONS: WEAPONS, GUNS: GUNS, BASE_R: BASE_R, HATS: HATS, COSTUMES: COSTUMES, PETS: PETS, WEATHERS: WEATHERS, ACCS: ACCS, ACC_NOTE: ACC_NOTE, GEMS: GEMS, GEM_NOTE: GEM_NOTE, isWall: isWall, breakWall: breakWall, restoreMap: restoreMap, restoreCell: restoreCell, WALL_REGEN: WALL_REGEN, cellOf: cellOf, center: center, blocked: blocked, los: los, bfs: bfs,
   quotaFor: quotaFor, Sim: Sim, setMap: setMap };
 
