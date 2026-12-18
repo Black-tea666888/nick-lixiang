@@ -320,7 +320,7 @@ const UPG = {
 const UPG_MODES = { coop: 1, hunt: 1, td: 1 };   // 有怪物的模式才有強化
 const MON_SH = 40;
 // 怪物血量／護盾（依強化調整）
-function monStats(up, day) { const lv = (up || {}).hpdown || 0, na = (up || {}).noarmor || 0, dd = Math.max(0, (day | 0) - 1); return { hp: Math.round(100 * Math.max(0.4, 1 - 0.15 * lv) * (1 + 0.15 * dd)), sh: na ? 0 : MON_SH + 8 * dd }; }   // 隨天數變強：每多一天血量 +15%、護盾 +8   // 怪物護盾：傷害先扣護盾再扣血；5 秒沒被打就每秒回 10 點
+function monStats(up, day, diff) { const lv = (up || {}).hpdown || 0, na = (up || {}).noarmor || 0, dd = Math.max(0, (day | 0) - 1), k = diff || 1; return { hp: Math.round(100 * Math.max(0.4, 1 - 0.15 * lv) * (1 + 0.15 * dd) * k), sh: na ? 0 : Math.round((MON_SH + 8 * dd) * k) }; }   // 隨天數變強：每多一天血量 +15%、護盾 +8   // 怪物護盾：傷害先扣護盾再扣血；5 秒沒被打就每秒回 10 點
 function monHit(m, dmg) { m.shT = 0; const a = Math.min(m.sh || 0, dmg); m.sh = (m.sh || 0) - a; m.hp -= dmg - a; }
 // 賽車場地接在廢墟地圖後面（索引 RUIN_N 起）；其他模式只用廢墟地圖
 const RUIN_N = MAPS.length;
@@ -547,6 +547,12 @@ Sim.prototype._rollWeather = function (day, openMap) {
   return r < clear ? 0 : r < clear + 0.25 ? 2 : openMap ? (r < clear + 0.47 ? 1 : 4) : 3;
 };
 Sim.prototype.startDay = function (day) {
+  // 依玩家表現調整怪物強度：上一天大家掉血很少（太簡單）就加強，掉血很多（太難）就減弱；目標是大約掉 50% 血
+  if (day > 1) {
+    const n = Math.max(1, this.players.filter(function (p) { return !p.ai; }).length), ratio = (this.dayHurt || 0) / (100 * n);
+    this.diff = Math.max(0.75, Math.min(1.35, (this.diff || 1) + (ratio < 0.25 ? 0.08 : ratio > 0.9 ? -0.08 : 0)));
+  }
+  this.dayHurt = 0;
   restoreMap();
   if (this.mode === 'race' && this.map < RUIN_N) this.map = arenaIdx(this.map);   // 賽車一律用賽道場地
   this.map = setMap(this.map);
@@ -594,7 +600,7 @@ Sim.prototype.startDay = function (day) {
   for (let i = 0; i < mc; i++) {
     const mcell = MONSTER_CELLS[i] || floorCells[Math.floor(this.rng() * floorCells.length)];   // 地圖的怪物點不夠時，隨機放在地板上
     const p = center(mcell[0], mcell[1]);
-    const type = day >= 3 && i % 4 === 3 ? 2 : day >= 2 && i % 4 === 1 ? 1 : 0, st = monStats(this.upg, day), fk = type === 1 ? 0.7 : 1;
+    const type = day >= 3 && i % 4 === 3 ? 2 : day >= 2 && i % 4 === 1 ? 1 : 0, st = monStats(this.upg, day, this.diff), fk = type === 1 ? 0.7 : 1;
     this.monsters.push({ type: type, statue: type === 0 && day >= 4 && i % 2 === 1, x: p[0], z: p[1], rot: 0, state: 'wander', path: null, goal: null, lost: 0, repath: 0, cool: 0, target: null, hp: Math.round(st.hp * fk), maxHp: Math.round(st.hp * fk), sh: st.sh, shMax: st.sh, shT: 0, dead: 0, under: false, ut: 2 + this.rng() * 3 });
   }
   if (hunt || br || this.mode === 'race') this.trophy = null;
@@ -747,7 +753,7 @@ Sim.prototype.shoot = function (id, yaw) {
         hitP = q; hd = along; hit = -1;
       }
     }
-    let hx, hz, kill = false;
+    let hx, hz, kill = false, mdS = 0, mdH = 0;
     // 距離衰減：射程 40% 以內全傷害，越遠越低，最遠只剩 35%（遠遠看到輪廓就能打死太簡單）
     const fall = hd <= G.range * 0.4 ? 1 : Math.max(0.35, 1 - (hd - G.range * 0.4) / (G.range * 0.6) * 0.65);
     if (hitP) {
@@ -758,20 +764,20 @@ Sim.prototype.shoot = function (id, yaw) {
     } else if (hit >= 0) {
       const m = this.monsters[hit]; hx = m.x; hz = m.z;
       if (hunt) {
-        monHit(m, G.dmg * gem * fall); m.cool = 0.25;
+        const s0 = m.sh || 0, h0 = m.hp; monHit(m, G.dmg * gem * fall); m.cool = 0.25; mdS = s0 - (m.sh || 0); mdH = h0 - m.hp;
         if (m.hp <= 0) { kill = true; m.dead = td ? 1e9 : 3; m.idle = td; m.state = 'wander'; m.path = null; this.money += this._killGold(); p.earned += 50; p.mk = (p.mk || 0) + 1; }
         else if (!td) { m.state = 'chase'; m.target = p.id; m.goal = cellOf(p.x, p.z); m.lost = 0; m.repath = 0; }
       } else {
         m.cool = Math.max(m.cool || 0, G.stun + 0.2 * (p.gems ? p.gems[0] : 0));
         // 回收任務：打到血量歸零會暫時倒下，過 12 秒在別處刷新（不給金幣）
-        if (!br) { monHit(m, G.dmg * gem * fall); if (m.hp <= 0) { kill = true; m.dead = 12; m.state = 'wander'; m.path = null; } }
+        if (!br) { const s0 = m.sh || 0, h0 = m.hp; monHit(m, G.dmg * gem * fall); mdS = s0 - (m.sh || 0); mdH = h0 - m.hp; if (m.hp <= 0) { kill = true; m.dead = 12; m.state = 'wander'; m.path = null; } }
       }
     } else {
       let d = 0; hx = p.x; hz = p.z;
       while (d < G.range && !isWall(Math.floor((p.x + fx * (d + 0.5)) / CS), Math.floor((p.z + fz * (d + 0.5)) / CS))) { d += 0.5; hx = p.x + fx * d; hz = p.z + fz * d; }
     }
     // 第一顆帶聲音與後座力；霰彈其餘顆 q=1 只畫彈道
-    this.events.push({ t: 'shot', id: id, g: p.gun | 0, q: k ? 1 : undefined, x: r2(p.x), z: r2(p.z), hx: r2(hx), hz: r2(hz), mi: hit, kill: kill && !hitP, pk: hitP ? hitP.id : undefined, ammo: p.ammo });
+    this.events.push({ t: 'shot', id: id, g: p.gun | 0, q: k ? 1 : undefined, x: r2(p.x), z: r2(p.z), hx: r2(hx), hz: r2(hz), mi: hit, kill: kill && !hitP, pk: hitP ? hitP.id : undefined, ammo: p.ammo, md: hit >= 0 && (mdS || mdH) ? [Math.round(mdS), Math.round(mdH)] : undefined });
   }
 };
 /* ---------- 廢墟生存戰 ---------- */
@@ -1270,6 +1276,7 @@ Sim.prototype._monster = function (m, mi, dt, alive) {
 const BASE_R = 1.85;
 function inBase(sim, p) { return sim.mode !== 'br' && Math.hypot(p.x - VAN[0], p.z - VAN[1]) < BASE_R; }
 Sim.prototype.step = function (dt) {
+  this.players.forEach(function (p) { if (p._ph != null && p.hp < p._ph) this.dayHurt = (this.dayHurt || 0) + (p._ph - p.hp); p._ph = p.hp; }, this);
   if (this.phase !== 'play') return;
   dt = Math.min(dt, 0.1);
   this.time -= dt; WALL_CLOCK += dt;

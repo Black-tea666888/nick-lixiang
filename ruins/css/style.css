@@ -2391,3 +2391,12 @@ body.bigText .mcard, body.bigText .btn { outline: 2px solid rgba(255,255,255,.35
 .whHole.hit svg { transform: translateY(30%) scale(.92); transition: transform .1s; }
 .whHole.miss { animation: whShake .2s; }
 @keyframes whShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+/* 命中回饋：護盾藍字、擊倒金字、準星命中標記 */
+#floats span.sh { color: #6ecbff; }
+#floats span.kill { color: #ffd166; }
+#hitMark { position: fixed; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; pointer-events: none; opacity: 0; z-index: 30; }
+#hitMark::before, #hitMark::after { content: ''; position: absolute; background: #fff; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+#hitMark::before { width: 16px; height: 2px; } #hitMark::after { width: 2px; height: 16px; }
+#hitMark.on { animation: hitFlash .18s ease-out; }
+@keyframes hitFlash { 0% { opacity: 1; transform: scale(1.4); } 100% { opacity: 0; transform: scale(1); } }

@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v510', items: ['怪物種類變多：第 2 天起會出現飛行怪（有翅膀、浮空、無視牆、血少）；第 3 天起會出現鑽地怪（鑽進地下 4 秒、地下打不到也不咬人，再從附近冒出來）', ''] };
+const UPD = { v: 'v511', items: ['怪物強度會依大家的表現調整：上一天掉血少就加強，掉血多就減弱', '命中回饋：藍字是打掉護盾、紅字是打到血，準星會閃，擊倒有金字提示'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
