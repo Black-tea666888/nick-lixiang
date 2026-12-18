@@ -1400,7 +1400,8 @@ Sim.prototype.step = function (dt) {
             this.relicN++;
             this.events.push({ t: 'trophy', id: p.id, n: this.relicN });
             if (this.relicN >= this.relicNeed) { this._end(true, 'relic'); return; }
-            this.trophy = this._spotAt(VAN[0], VAN[1], 12, 25);   // 換一個地點出現下一座
+            const was = [p.x, p.z];   // 換一個地點出現下一座：離剛搶完的位置至少 8 公尺
+            for (let tries = 0; tries < 20; tries++) { this.trophy = this._spotAt(VAN[0], VAN[1], 12, 25); if (!this.trophy || Math.hypot(this.trophy[0] - was[0], this.trophy[1] - was[1]) >= 8) break; }
             break;
           }
           this.events.push({ t: 'trophy', id: p.id });
@@ -1561,6 +1562,7 @@ Sim.prototype.snapshot = function () {
     veh: this.veh ? [r2(this.veh.x), r2(this.veh.z), this.veh.rider || 0, (this.veh.pass || []).slice()] : undefined,
     pad: this.pad ? [r2(this.pad[0]), r2(this.pad[1])] : null,
     tr: this.trophy ? [r2(this.trophy[0]), r2(this.trophy[1])] : null,
+    ec: this.mode === 'escape' ? [this.escaped | 0, this.escNeed | 0] : this.mode === 'relic' ? [this.relicN | 0, this.relicNeed | 0] : null,   // 逃離出口／奪寶的進度
     bp: this.boardPos ? [r2(this.boardPos[0]), r2(this.boardPos[1])] : null,
     tt: this.tt ? [this.tt.cells.map(function (c) { return c || '.'; }).join(''), this.tt.turn, this.tt.x, this.tt.o, this.tt.over, this.tt.winner] : null,
     m: this.monsters.map(function (m) { return [r2(m.x), r2(m.z), r2(m.rot), m.state === 'chase' ? 1 : 0, m.dead > 0 ? 0 : Math.max(1, Math.round(m.hp)), Math.round(m.sh || 0), m.maxHp || 100, m.shMax || MON_SH, m.type | 0, m.under ? 1 : 0]; }),
@@ -1580,7 +1582,7 @@ function genHsl(h, s, l) {
   const a = s * Math.min(l, 1 - l), f = function (n) { const k = (n + h * 12) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
   return (f(0) << 16) | (f(8) << 8) | f(4);
 }
-function genName(k) { return GEN_ADJ[k % GEN_ADJ.length] + GEN_NOUN[Math.floor(k / GEN_ADJ.length) % GEN_NOUN.length]; }
+function genName(k) { const a = k % GEN_ADJ.length, q = Math.floor(k / GEN_ADJ.length); return GEN_ADJ[a] + GEN_NOUN[(43 * q + 7 * a) % GEN_NOUN.length]; }   // 980 個名字都不重複，相鄰編號也不同字尾
 function genFxCol(k) { return genHsl((k * 0.6180339) % 1, 0.75 + (k % 3) * 0.08, 0.6 + (k % 4) * 0.05); }
 function genGunSkin(k) {
   const h = (k * 0.6180339 + 0.13) % 1, h2 = (h + 0.08 + (k % 5) * 0.09) % 1, lt = 0.22 + (k % 4) * 0.08;

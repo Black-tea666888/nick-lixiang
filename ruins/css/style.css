@@ -2434,3 +2434,15 @@ body.bigText .mcard, body.bigText .btn { outline: 2px solid rgba(255,255,255,.35
 
 /* 大廳主玩法格子：選中的卡片不再往上位移，兩欄才會對齊 */
 .modeStrip:not(.casPaged) .mcard.on { transform: none; }
+
+/* 背包：還沒擁有的造型整張隱藏（.card 有自己的 display，要強制蓋過） */
+.card[hidden] { display: none !important; }
+
+/* 數字變大時輕彈一下（金幣、收入） */
+.numBump { display: inline-block; animation: numBump .38s cubic-bezier(.2,1.6,.4,1); }
+@keyframes numBump { 0% { transform: scale(1); } 40% { transform: scale(1.22); color: #ffd24a; text-shadow: 0 0 10px rgba(255,210,74,.7); } 100% { transform: scale(1); } }
+/* 遊戲中好事發生：畫面四周淡金光 */
+#goodGlow { position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: 0; box-shadow: inset 0 0 90px 18px rgba(255,200,70,.55); }
+#goodGlow.on { animation: goodGlow .7s ease-out; }
+@keyframes goodGlow { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .numBump, #goodGlow.on { animation: none; } }

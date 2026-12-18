@@ -109,10 +109,12 @@
   RR.FX = FX;
 
   /* ---------- 自動掛到小遊戲 ---------- */
-  const SCR = ['scrPlat', 'scrMarble', 'scrBj', 'scrOrb', 'scrMj', 'scr2048', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle', 'scrRummi', 'scrXq', 'scrChess'];
+  const SCR = ['scrWhack', 'scrWheel', 'scrPlat', 'scrMarble', 'scrBj', 'scrOrb', 'scrMj', 'scr2048', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle', 'scrRummi', 'scrXq', 'scrChess'];
   // 格子 class → 特效。win 是連線的格子，重畫時會再出現，所以同一個位置 8 秒內只爆一次
   // 每條規則只在指定的小遊戲畫面生效（同一個 class 在不同遊戲意思不同，例如西洋棋的 hit 是「可以吃的格子」）
   const RULES = [
+    { scr: ['scrWhack'], cls: 'hit', n: 12, size: 3.6, speed: 240, life: 0.45, color: ['#ffd24a', '#c98a4b', '#fff'] },   // 打中地鼠
+    { scr: ['scrWheel'], cls: 'won', n: 26, size: 4, speed: 300, life: 0.8, color: ['#ffd24a', '#fff3b0', '#ffffff'], hold: 1500 },   // 抽獎機中獎格
     { snd: 'merge', scr: ['scr2048'], cls: 'mg', n: 18, size: 4.4, speed: 280, life: 0.55, useBg: true },        // 2048 合併
     { snd: 'chime', scr: ['scrOrb'], cls: 'hit', n: 10, size: 4, speed: 230, life: 0.5, useBg: true },          // 轉珠消除
     { snd: 'thud', scr: ['scrChess'], cls: 'cap', n: 18, size: 3.4, speed: 280, life: 0.6, color: ['#ff6b6b', '#ffe066', '#fff'] },   // 西洋棋吃子
@@ -184,6 +186,20 @@
     FX.ripple(e.clientX, e.clientY);
     FX.burst(e.clientX, e.clientY, { n: 5, size: 2.2, speed: 110, life: 0.32, g: 60, color: [TAP_COL[Math.floor(Math.random() * TAP_COL.length)], '#fff'], glow: true });
   }, { passive: true, capture: true });
+
+  /* ---------- 數字跳動：金幣、收入等數字變大時輕輕彈一下，變小時不彈 ---------- */
+  function bumpWatch() {
+    ['money', 'hubCoin', 'coinTag', 'coinTag2', 'coinTag3', 'coinTag4', 'coinTag5', 'coinTag6'].forEach(function (id) {
+      const el = document.getElementById(id); if (!el) return;
+      let prev = parseFloat(String(el.textContent).replace(/[^0-9.-]/g, '')) || 0;
+      new MutationObserver(function () {
+        const v = parseFloat(String(el.textContent).replace(/[^0-9.-]/g, '')) || 0;
+        if (v > prev && !reduce && !lite()) { el.classList.remove('numBump'); void el.offsetWidth; el.classList.add('numBump'); }
+        prev = v;
+      }).observe(el, { childList: true, characterData: true, subtree: true });
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bumpWatch); else bumpWatch();
 
   /* ---------- 全站按鍵按下漣漪 ---------- */
   document.addEventListener('pointerdown', function (e) {
