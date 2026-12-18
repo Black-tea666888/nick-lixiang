@@ -133,7 +133,7 @@ function cdNum(id, left) {
 /** 技能提示：自動跳出技能名稱與效果，技能鍵閃一下 */
 function skillHint(head) {
   const t = RR.Game.skillText ? RR.Game.skillText() : ''; if (!t) return;
-  toast(head + '｜' + t + (isTouchDev() ? '（按閃電鍵）' : '（按 R）'));
+  toast(t.split('：')[0] + (isTouchDev() ? '　⚡' : '　R'));   // 只顯示技能名稱與按鍵，細節在技能鍵上
   const b = $('skill'); if (b) { b.classList.remove('ready'); void b.offsetWidth; b.classList.add('ready'); setTimeout(function () { b.classList.remove('ready'); }, 2100); }
 }
 /* 陀螺儀瞄準：轉動手機時把轉速加到視角（依直式／橫式換軸） */
@@ -3624,7 +3624,7 @@ RR.Game = {
     document.body.classList.toggle('hunt', view.mode === 'hunt'); document.body.classList.toggle('br', view.mode === 'br'); document.body.classList.toggle('race', view.mode === 'race');
     applyWeather(info.weather || 0); quakeT = 0; me.riding = false; rings.forEach(function (r) { scene.remove(r.mesh); }); rings.length = 0;
     setTimeout(function () { if (canControl() && view.mode !== 'br' && view.mode !== 'race') skillHint('你的技能'); }, info.weather ? 7000 : 3500);
-    if (info.weather) setTimeout(function () { toast('今天的天氣：' + W.WEATHERS[info.weather] + ['', '（雨聲蓋過腳步，怪物比較聽不到你）', '（你和怪物都看不遠）', '（很暗，靠手電筒；怪物也看不遠）', '（能見度低，小地圖看不到怪物）'][info.weather]); }, 2600);
+    if (info.weather) setTimeout(function () { toast(W.WEATHERS[info.weather]); }, 2600);
     view.zone = info.zone || null; view.zr = info.zone ? info.zone[2] : 0; outT = 0;
     if (exitMesh) { scene.remove(exitMesh); exitMesh = null; }
     if (info.exit) { exitMesh = makeExitGate(); exitMesh.position.set(info.exit[0], 0, info.exit[1]); scene.add(exitMesh); }   // 出口：金色光柱＋地上的圈
