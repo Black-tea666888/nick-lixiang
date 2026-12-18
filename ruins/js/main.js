@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v528', items: ['打地鼠換上晴天草地背景，洞口變成土堆，點擊處會揮槌子，打中有星形衝擊與盤面輕震，沒打中會揚起土', '所有小遊戲裡的格子、棋子、牌按下時都有按壓特效'] };
+const UPD = { v: 'v529', items: ['抽獎機越後面的批次越貴（每批 +15%），最多到原價 3 倍', '金幣格最多只拿回當次價格的 60%，抽獎不會讓人越抽越有錢'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -272,12 +272,17 @@ function catExhausted(p, cat) {
 const WHEEL_MAX = 100, WHEEL_ROUND_SPINS = 10;
 function wheelRound(p, i) { return 1 + ((p.wr && p.wr[i]) | 0); }
 // 第 r 盤的獎品：第 1 盤原本的、第 2 盤原本的第二輪；第 3 盤起每盤都有 4 款全新造型（2 款槍枝造型＋2 款彈道特效），金幣也逐盤提高
+// 每轉一次的價格：越後面的批次越貴（每批 +15%），最多到原價的 3 倍
+function wheelCostAt(w, r) { return Math.min(w.cost * 3, Math.round(w.cost * (1 + 0.15 * (r - 1)))); }
+function wheelCost(p, i) { return wheelCostAt(WHEELS[i], wheelRound(p, i)); }
+// 金幣格最多只拿回當次價格的 60%，抽獎不會讓人越抽越有錢
+function capCoin(sg, cost) { return sg[0] === 'coin' ? ['coin', Math.min(sg[1], Math.floor(cost * 0.6))] : sg; }
 function roundSeg(w, i, r) {
-  if (r < 2) return w.seg;
-  if (r < 3) return w.seg2 || w.seg;
-  const k = (i * (WHEEL_MAX - 2) + (r - 3)) * 2, m = 1 + (r - 2) * 0.1;
-  return [['gs', GEN_GS0 + k], ['coin', Math.round(40 * m)], ['fx', GEN_FX0 + k], ['coin', Math.round(60 * m)],
-    ['gs', GEN_GS0 + k + 1], ['coin', Math.round(80 * m)], ['fx', GEN_FX0 + k + 1], ['coin', Math.round(100 * m)]];
+  const cost = wheelCostAt(w, r);
+  if (r < 3) return (r < 2 ? w.seg : w.seg2 || w.seg).map(function (sg) { return capCoin(sg, cost); });
+  const k = (i * (WHEEL_MAX - 2) + (r - 3)) * 2;
+  return [['gs', GEN_GS0 + k], ['coin', Math.floor(cost * 0.2)], ['fx', GEN_FX0 + k], ['coin', Math.floor(cost * 0.3)],
+    ['gs', GEN_GS0 + k + 1], ['coin', Math.floor(cost * 0.4)], ['fx', GEN_FX0 + k + 1], ['coin', Math.floor(cost * 0.6)]];
 }
 // 只讀：目前這一批獎品（不會換批，抽完結果後畫面才不會對不上）
 function wheelSeg(p, i) { p.wr = Array.isArray(p.wr) ? p.wr : []; return roundSeg(WHEELS[i], i, wheelRound(p, i)); }
@@ -305,7 +310,7 @@ function wheelDraw() {
   const wh = WHEELS[wheelI], p = prog(), seg = wheelSeg(p, wheelI);
   const free = wheelI === 0 && p.freeDay !== today();
   $('wheelSpin').querySelector('b').textContent = free ? '免費抽' : '抽一次';
-  $('mCost').textContent = free ? '今天免費一次' : wh.cost + ' 金幣';
+  $('mCost').textContent = free ? '今天免費一次' : wheelCost(p, wheelI) + ' 金幣';
   $('coinTag3').textContent = p.coins;
   $('mName').textContent = M_NAME[wheelI];
   Array.prototype.forEach.call($('wheelSel').children, function (b, k) { b.classList.toggle('on', k === wheelI); b.setAttribute('aria-selected', k === wheelI); });
@@ -330,9 +335,10 @@ function wheelSpin() {
   if (wheelBusy) return;
   const wh = WHEELS[wheelI], p = prog(), free = wheelI === 0 && p.freeDay !== today();
   if (wheelAdvance(p, wheelI)) wheelDrawKeep();   // 換新一批：先把格子換掉，再在新格子上轉
+  const cost = wheelCost(p, wheelI);
   if (!wheelSeg(p, wheelI).some(function (sg) { return sg[0] === 'coin' || !owns(p, sg[0], sg[1]); })) say('這台的獎品已經全部收集，之後抽到會換成金幣。');
-  if (!free && p.coins < wh.cost) { say('金幣不夠：這台一次要 ' + wh.cost + ' 金幣，你有 ' + p.coins + '。過關、每日任務和小遊戲可以賺金幣。'); return; }
-  if (free) p.freeDay = today(); else p.coins -= wh.cost;
+  if (!free && p.coins < cost) { say('金幣不夠：這台一次要 ' + cost + ' 金幣，你有 ' + p.coins + '。過關、每日任務和小遊戲可以賺金幣。'); return; }
+  if (free) p.freeDay = today(); else p.coins -= cost;
   const seg = wheelSeg(p, wheelI), idx = Math.floor(Math.random() * seg.length), sg = seg[idx];
   let msg, fresh = false, shown = sg;
   if (sg[0] === 'coin') { p.coins += sg[1]; msg = '金幣 +' + sg[1]; }
