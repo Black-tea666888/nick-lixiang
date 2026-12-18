@@ -811,6 +811,15 @@ function goodGlow() {
   let el = $('goodGlow'); if (!el) { el = document.createElement('div'); el.id = 'goodGlow'; document.body.appendChild(el); }
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
 }
+// 連續擊倒：4 秒內接連擊倒，準星旁顯示 ×2、×3…，音調一次比一次高
+let streakN = 0, streakT = 0;
+function killStreak() {
+  const now = performance.now(); streakN = now - streakT < 4000 ? streakN + 1 : 1; streakT = now;
+  if (streakN < 2) return;
+  let el = $('streak'); if (!el) { el = document.createElement('div'); el.id = 'streak'; document.body.appendChild(el); }
+  el.textContent = '×' + streakN; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  Sfx.tone(520 + streakN * 120, 0.12, 'triangle', 0.14, 780 + streakN * 160);
+}
 function floatText(text, bad, cls) {
   const el = document.createElement('span'); el.textContent = text; if (bad) el.className = 'bad'; if (cls) el.classList.add(cls);
   $('floats').appendChild(el); setTimeout(function () { el.remove(); }, 1350);
@@ -3872,7 +3881,7 @@ RR.Game = {
         if (e.md[1] > 0) floatText('血 -' + e.md[1], true);
         hitMarker();
       }
-      if (e.kill) { Sfx.tone(180, 0.35, 'sawtooth', 0.14, 60); floatText(e.id === myId ? '擊倒！+$50' : '擊倒！', false, 'kill'); toast((e.id === myId ? '你' : nameOf(e.id)) + '擊倒了怪物！'); }
+      if (e.kill) { Sfx.tone(180, 0.35, 'sawtooth', 0.14, 60); floatText(e.id === myId ? '擊倒 +$50' : '擊倒', false, 'kill'); if (e.id === myId) killStreak(); else toast(nameOf(e.id) + ' 擊倒'); }
       else if (e.mi >= 0 && e.id === myId && view.mode !== 'hunt' && !e.md) toast('命中！怪物暈 2.5 秒');
     } else if (e.t === 'air') {
       Sfx.noise(0.5, 0.5); shakeT = Math.max(shakeT, 0.6);
