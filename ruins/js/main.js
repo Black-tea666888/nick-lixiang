@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v532', items: ['大廳側邊改成圖示＋短名（裝備、抽獎、市集、交易所）', '模式卡和進入畫面卡只留名字，說明拿掉', '抽獎機拿掉長說明，預覽只顯示稀有度和機率', '開局提示縮短'] };
+const UPD = { v: 'v533', items: ['麻將：摸到一萬時會卡住、輸贏都不顯示，已修正', '麻將：中途離開再回來，電腦會接著出牌，不會停住'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3252,7 +3252,7 @@ let mjS = null, mjTurn = 'you', mjTimer = null, mjSel = -1;
 let mjPrevD = 0, mjLastMsg = '';
 /* 重新觸發一次 CSS 動畫 */
 function fxRestart(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
-function mjOpen() { show('scrMj'); if (!mjS) mjNew(); else mjDraw(); }
+function mjOpen() { show('scrMj'); if (!mjS) mjNew(); else { mjDraw(); if (mjTurn === 'cpu' && !mjS.over) { clearTimeout(mjTimer); mjTimer = setTimeout(mjCpuTurn, 400); } } }   // 離開時電腦正在想：回來接著下，不會卡住
 function mjNew() {
   matchReset('mj');
   clearTimeout(mjTimer); mjS = window.RR.Mj.newGame(); mjTurn = 'you';
@@ -3263,7 +3263,7 @@ function mjNew() {
 function mjDuelStart(seed) {
   clearTimeout(mjTimer); const s = window.RR.Mj.newGame(seed); mjTurn = s.over ? 'end' : 'you'; return s;
 }
-function mjEnd() { mjTurn = 'end'; mjDraw(); }
+function mjEnd() { if (mjS && !mjS.over) { mjS.over = true; mjS.draw = true; } mjTurn = 'end'; mjDraw(); }   // 結束一定有結果（沒人胡就算流局）
 function mjDraw() {
   if (mjS) matchTrack('mj', !!mjS.over, '麻將');
   const M = window.RR.Mj, s = mjS;
@@ -3332,7 +3332,7 @@ function mjPlay(i) {
 function mjCpuTurn() {
   const M = window.RR.Mj, s = mjS;
   if (s.over) return;
-  if (!M.drawTile(s, 'cpu')) { mjEnd(); return; }
+  if (M.drawTile(s, 'cpu') == null) { mjEnd(); return; }   // 一萬的編號是 0，不能用「!」判斷牌堆空了
   if (M.winning(s.hand.cpu)) { s.over = true; s.winner = 'cpu'; mjEnd(); return; }
   M.discard(s, 'cpu', M.aiChoose(s.hand.cpu, aiLv('mj')));
   if (M.canRon(s)) { mjTurn = 'ron'; mjDraw(); return; }
@@ -3340,7 +3340,7 @@ function mjCpuTurn() {
 }
 function mjYouDraw() {
   const M = window.RR.Mj, s = mjS;
-  if (!M.drawTile(s, 'you')) { mjEnd(); return; }
+  if (M.drawTile(s, 'you') == null) { mjEnd(); return; }
   s.turns++;
   if (M.winning(s.hand.you)) { s.over = true; s.winner = 'you'; mjEnd(); return; }
   mjTurn = 'you'; mjDraw();
