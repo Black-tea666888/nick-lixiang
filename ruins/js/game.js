@@ -3656,10 +3656,18 @@ RR.Game = {
     // 搶獎盃與圈圈叉叉棋盤
     view.ec = s.ec || null;
     if (s.tr && !trophyMesh) {
-      trophyMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.3, 0.8, 12), litMat({ color: 0xffc83a, emissive: 0x553300, shininess: 80 }));
-      trophyMesh.position.y = 0.6; scene.add(trophyMesh);
+      // 獎盃：底座＋杯腳＋杯身＋兩個把手，慢慢轉；上方一道細金光柱，遠遠就看得到
+      const gold = litMat({ color: 0xffc83a, emissive: 0x553300, shininess: 90 }), dark = litMat({ color: 0x5a3a1a, shininess: 30 });
+      trophyMesh = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.42), dark); base.position.y = -0.34; trophyMesh.add(base);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, 0.26, 10), gold); stem.position.y = -0.15; trophyMesh.add(stem);
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.1, 0.36, 16, 1, true), gold); cup.position.y = 0.16; trophyMesh.add(cup);
+      [-1, 1].forEach(function (sd) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.025, 6, 12, Math.PI), gold); h.position.set(sd * 0.26, 0.18, 0); h.rotation.z = sd * -Math.PI / 2; trophyMesh.add(h); });
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 8, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
+      beam.position.y = 4.4; trophyMesh.add(beam);
+      scene.add(trophyMesh);
     }
-    if (s.tr) trophyMesh.position.set(s.tr[0], 0.6, s.tr[1]);
+    if (s.tr) { trophyMesh.position.set(s.tr[0], 0.6, s.tr[1]); trophyMesh.rotation.y += 0.06; }
     if (!s.tr && trophyMesh) { scene.remove(trophyMesh); trophyMesh = null; }
     if (s.bp && !boardMesh) {
       boardMesh = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.9, 2.4), litMat({ color: 0x6b4a2b }));
