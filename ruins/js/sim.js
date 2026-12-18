@@ -571,6 +571,7 @@ Sim.prototype.startDay = function (day) {
   this.quota = br ? 0 : hunt ? 50 * (5 + 2 * (day - 1) + 2 * (n - 1)) : Math.round(quotaFor(day, n) * dm); this.events = [];   // 清剿：每擊倒一隻 $50
   this.smokes = []; this.swapT = ITEM_SWAP;
   if (this.mode === 'race') { this.time = 99999; this.quota = 0; this._raceInit(); }   // 賽車：沒有時間限制、沒有怪
+  if (this.mode === 'escape') this._escapeInit(n);   // 逃離出口：時限內帶到一半以上的人逃出出口
   this.players.forEach(function (p) { p.skCd = 0; p.smCd = 0; p.shieldT = 0; p.hideT = 0; p.stealthT = 0; p.rallyT = 0; });   // 每天開始技能冷卻歸零
   // 物品：隨機放在離起點有段距離的格子
   const cands = floorCells.filter(function (c) {
@@ -650,11 +651,18 @@ Sim.prototype.startDay = function (day) {
   if (br) this._startBR();
   return self.dayInfo();
 };
+// 逃離出口：出口放在離出生點最遠的幾格之一；時限 150 秒；需要一半（至少 1 人）在時限內到達出口
+Sim.prototype._escapeInit = function (n) {
+  const far = floorCells.map(function (c) { const q = center(c[0], c[1]); return [q, Math.hypot(q[0] - VAN[0], q[1] - VAN[1])]; }).sort(function (a, b) { return b[1] - a[1]; });
+  this.exit = far.length ? far[Math.floor(this.rng() * Math.min(10, far.length))][0] : null;
+  this.time = 150; this.quota = 0; this.escaped = 0; this.escNeed = Math.max(1, Math.ceil(n / 2));
+  this.players.forEach(function (p) { p.out = false; });
+};
 Sim.prototype.dayInfo = function () {
   const spawns = {};
   const isRace = this.mode === 'race';
   this.players.forEach(function (p) { spawns[p.id] = isRace ? [p.x, p.z, p.yaw] : [p.x, p.z]; });
-  return { t: 'day', map: this.map, mode: this.mode, base: this.baseStyle, day: this.day, quota: this.quota, time: this.time, monsters: this.monsters.length,
+  return { t: 'day', map: this.map, mode: this.mode, base: this.baseStyle, day: this.day, quota: this.quota, time: this.time, monsters: this.monsters.length, exit: this.exit || null,
     items: this.items.map(function (i) { return [i.x, i.z, i.kind, i.value]; }), traps: this.traps || [], spawns: spawns, weather: this.weather || 0, zone: this.zone ? [this.zone.x, this.zone.z, this.zone.r0] : null };
 };
 Sim.prototype.toLobby = function () { this.phase = 'lobby'; this.day = 1; this.events = []; this.zone = null; this.players = this.players.filter(function (p) { return !p.ai; }); };
@@ -664,7 +672,7 @@ Sim.prototype.setInput = function (id, m) {
   if (!p || !m) return;
   p.spk = !!m.spk;
   p.rs = !!m.rs;   // 按住 E 救援
-  if (this.phase !== 'play' || !p.alive) return;
+  if (this.phase !== 'play' || !p.alive || p.out) return;
   if (m.lk !== undefined) this._lockerToggle(p, m.lk);
   if (p.lk) { p.run = p.loud = false; return; }   // 躲在櫃子裡：不能移動
   if (m.sm && (p.smCd || 0) <= 0) { p.smCd = 20; this.smokes.push({ x: p.x, z: p.z, t: 6 }); this.events.push({ t: 'smoke', id: p.id, x: p.x, z: p.z }); }   // 煙霧彈：冷卻 20 秒，不影響金額
@@ -1283,7 +1291,7 @@ Sim.prototype._monster = function (m, mi, dt, alive) {
 
 // 回收車的黃色光圈＝安全區：怪物打不到、會回血（廢墟生存戰沒有安全區）
 const BASE_R = 2.6;   // 基地光圈加大（原本 1.85 太小，人站不進去）
-function inBase(sim, p) { return sim.mode !== 'br' && Math.hypot(p.x - VAN[0], p.z - VAN[1]) < BASE_R; }
+function inBase(sim, p) { if (p.out) return true; return sim.mode !== 'br' && Math.hypot(p.x - VAN[0], p.z - VAN[1]) < BASE_R; }   // 已逃出去的人怪物追不到
 Sim.prototype.step = function (dt) {
   this.players.forEach(function (p) { if (p._ph != null && p.hp < p._ph) this.dayHurt = (this.dayHurt || 0) + (p._ph - p.hp); p._ph = p.hp; }, this);
   if (this.phase !== 'play') return;
@@ -1433,12 +1441,18 @@ Sim.prototype.step = function (dt) {
       this.events.push({ t: 'sell', id: p.id, sum: sum });
     }
   }
-  if (this.money >= this.quota) { this._end(true, 'quota'); return; }
+  if (this.mode !== 'escape' && this.money >= this.quota) { this._end(true, 'quota'); return; }   // 逃離出口沒有收入目標
   for (let i = 0; i < this.monsters.length; i++) {
     if (i % 4 !== 2) continue;
     const mo = this.monsters[i];
     if (mo.dead > 0) continue;
     for (let k = 0; k < alive.length; k++) { const p = alive[k]; if (!inBase(this, p) && Math.hypot(p.x - mo.x, p.z - mo.z) < 3) { p.hp = Math.max(1, p.hp - 6 * dt); p.hurtT = 0; } }
+  }
+  if (this.mode === 'escape' && this.exit) {   // 到出口的人逃出去（安全，怪物不再追）
+    const ex = this.exit, sim = this;
+    this.players.forEach(function (p) { if (p.alive && !p.out && Math.hypot(p.x - ex[0], p.z - ex[1]) < 2.5) { p.out = true; sim.escaped++; sim.events.push({ t: 'escape', id: p.id, n: sim.escaped }); } });
+    if (this.escaped >= this.escNeed) { this._end(true, 'exit'); return; }
+    if (!this.players.some(function (p) { return p.alive && !p.out; })) { this._end(false, 'exit'); return; }
   }
   for (let i = 0; i < this.monsters.length; i++) this._monster(this.monsters[i], i, dt, alive);
   if (!this.players.some(function (p) { return p.alive; })) { this._end(false, 'dead'); return; }
