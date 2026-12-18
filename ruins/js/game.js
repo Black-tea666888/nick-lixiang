@@ -3305,9 +3305,13 @@ function atmosphere(L, dt) {
   const wallK = torchWall;
   torchK += (wallK - torchK) * Math.min(1, dt * 8);
   torch.intensity = (dist < 9 ? torchBase * (Math.random() < 0.25 ? 0.25 : 1) : torchBase) * torchK;
-  // 回收車方向
-  const rel = Math.atan2(-(W.VAN[0] - L.x), -(W.VAN[1] - L.z)) - L.yaw;
+  // 指南針：一般指向回收車；逃離出口指向出口、奪寶指向目前的獎盃，標籤只顯示圖示＋距離
+  let tx = W.VAN[0], tz = W.VAN[1], lbl = '回收車';
+  if (view.mode === 'escape' && exitMesh) { tx = exitMesh.position.x; tz = exitMesh.position.z; lbl = '出口 ' + Math.round(Math.hypot(tx - L.x, tz - L.z)) + 'm'; }
+  else if (view.mode === 'relic' && trophyMesh) { tx = trophyMesh.position.x; tz = trophyMesh.position.z; lbl = '獎盃 ' + Math.round(Math.hypot(tx - L.x, tz - L.z)) + 'm'; }
+  const rel = Math.atan2(-(tx - L.x), -(tz - L.z)) - L.yaw;
   $('arrow').style.transform = 'rotate(' + (-rel).toFixed(3) + 'rad)';
+  const cl = document.querySelector('#compass em'); if (cl && cl.textContent !== lbl) cl.textContent = lbl;
 }
 
 function voiceSpatial(playing, L) {
