@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v524', items: ['抽獎機第 3 盤起每盤都有 4 款全新造型（槍枝造型與彈道特效），不再顯示第幾盤', '背包只顯示已擁有的造型，還沒擁有的只在抽獎機出現', '離開拉密畫面後不會再跳「超時了，抽一張」', '逃離出口、奪寶卡片加上預覽動畫'] };
+const UPD = { v: 'v525', items: ['抽獎機換新一批造型時不再跳通知視窗，獎品直接換新'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -284,7 +284,7 @@ function wheelSeg(p, i) {
   const r = wheelRound(p, i);
   if (r < WHEEL_MAX) {
     const done = roundSeg(w, i, r).every(function (sg) { return sg[0] === 'coin' || (sg.length > 1 ? owns(p, sg[0], sg[1]) : catExhausted(p, sg[0])); });
-    if (done || (p.ws[i] | 0) >= WHEEL_ROUND_SPINS) { p.wr[i] = r; p.ws[i] = 0; progSave(p); say('「' + w.n + '」換上一批新造型！'); }
+    if (done || (p.ws[i] | 0) >= WHEEL_ROUND_SPINS) { p.wr[i] = r; p.ws[i] = 0; progSave(p); }   // 不跳通知，獎品直接換新
   }
   return roundSeg(w, i, wheelRound(p, i));
 }
