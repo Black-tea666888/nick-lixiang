@@ -2405,3 +2405,10 @@ body.bigText .mcard, body.bigText .btn { outline: 2px solid rgba(255,255,255,.35
 #hitMark::before { width: 16px; height: 2px; } #hitMark::after { width: 2px; height: 16px; }
 #hitMark.on { animation: hitFlash .18s ease-out; }
 @keyframes hitFlash { 0% { opacity: 1; transform: scale(1.4); } 100% { opacity: 0; transform: scale(1); } }
+
+/* 更多選單：改成從底部滑出的面板（不蓋住上方的標題與列表文字） */
+.moreMenu { position: fixed; left: 0; right: 0; top: auto; bottom: 0; min-width: 0; max-height: 62vh; overflow-y: auto; -webkit-overflow-scrolling: touch; z-index: 60; border-radius: 16px 16px 0 0 !important; border-width: 3px 0 0 0 !important; box-shadow: 0 -6px 0 rgba(0,0,0,.35) !important; padding: 10px 12px calc(14px + env(safe-area-inset-bottom)); }
+.moreMenu:not(.hide) { animation: moreUp .22s ease-out; }
+.moreMenu .mItem { padding-top: 12px; padding-bottom: 12px; }
+@keyframes moreUp { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .moreMenu:not(.hide) { animation: none; } }
