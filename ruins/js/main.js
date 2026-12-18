@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v533', items: ['麻將：摸到一萬時會卡住、輸贏都不顯示，已修正', '麻將：中途離開再回來，電腦會接著出牌，不會停住'] };
+const UPD = { v: 'v534', items: ['21 點、麻將：建立雙人房間失敗後再按一次，或代碼打錯後改按建立房間，發牌、要牌、出牌都按了沒反應，已修正'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1725,7 +1725,12 @@ function duelOnMsg(from, d) {
   } else if (d.t === 'duel_prog' && d.g === duel.g) { duel.opp = { score: Number(d.score) || 0, done: !!d.done, win: !!d.win, time: Number(d.time) || 0 }; duelShow(); }
 }
 function duelOnLeave() { if (duel.g === 'card') RR.Cards.peerLeft(); if (duel.host) { duelNote('對手已離開，換新房號中…'); duelHostCreate(duel.g); return; } duelNote('房主已離開。'); }
-function duelLeave() { clearInterval(platTimer); clearInterval(marbleTimer); if (duel.g === 'bj') bjS = null; if (duel.g === 'mj') { clearTimeout(mjTimer); mjS = null; } if (duel.on) Net.leave(); duel = { on: false, host: false, g: null, guest: null, seed: 0, opp: null }; }
+function duelLeave() {
+  clearInterval(platTimer); clearInterval(marbleTimer); if (duel.g === 'bj') bjS = null; if (duel.g === 'mj') { clearTimeout(mjTimer); mjS = null; } if (duel.on) Net.leave(); duel = { on: false, host: false, g: null, guest: null, seed: 0, opp: null };
+  // 還停在 21 點／麻將畫面（例如建立雙人房間失敗、再按一次）：馬上換回單人新局，按鈕才不會按了沒反應
+  if (!bjS && !$('scrBj').classList.contains('hide')) { bjS = RR.BJ.start(); bjDraw(); }
+  if (!mjS && !$('scrMj').classList.contains('hide')) mjNew();
+}
 function duelHostCreate(g) {
   duelLeave(); duel.g = g; duelNote('建立房間中…');
   Net.host(function (err) {
