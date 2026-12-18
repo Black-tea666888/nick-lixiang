@@ -2181,6 +2181,11 @@ body.hudMenuOn #aim { visibility: hidden; }
 /* 通關提示：小遊戲過關時全螢幕中央跳出，約 2.8 秒後消失 */
 #clearFx { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; pointer-events: none; background: rgba(0,0,0,.28); }
 #clearFx.hide { display: none; }
+#clearFx .mbIcon { display: block; width: 132px; height: 132px; margin: 0 auto; filter: drop-shadow(0 6px 0 rgba(0,0,0,.35)); }
+#clearFx .mbIcon svg { width: 100%; height: 100%; display: block; }
+#clearFx b.iconOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+#clearFx.pop .mbIcon { animation: mbIconIn .5s cubic-bezier(.2,1.4,.4,1) both; }
+@keyframes mbIconIn { 0% { transform: scale(.2); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 #clearFx b { font-size: 64px; font-weight: 900; color: #ffe066; letter-spacing: .08em; text-shadow: 0 4px 0 #3a2a00, 0 0 24px rgba(255,224,102,.7); }
 #clearFx span { font-size: 18px; font-weight: 800; color: #fff; text-shadow: 0 2px 0 #000; }
 #clearFx.pop b { animation: clearPop .6s cubic-bezier(.2,1.4,.4,1) both; }
