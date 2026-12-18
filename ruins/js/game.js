@@ -2030,6 +2030,13 @@ function buildCharCode(c, slot, h, o, pet) {
   aR.rotation.x = -0.45;   // 右手往前握著攻擊物
   g.add(aL, aR, fL, fR);
   g.userData.limbs = [aL, aR, fL, fR];
+  // 角色身形：每個角色體型不同（高矮、胖瘦、駝背），再加上專屬配件，不只換衣服
+  const SIL = [[1, 1, 1, 0], [1.18, 1.0, 1.1, 0], [1.12, 1.02, 1.12, 0], [0.92, 0.9, 0.92, 0], [1.05, 0.95, 1.05, 0], [1.14, 0.98, 1.1, 0], [1.08, 0.96, 1.12, -0.12], [0.9, 1.12, 0.9, 0]][c] || [1, 1, 1, 0];
+  g.scale.set(SIL[0], SIL[1], SIL[2]); g.rotation.x = SIL[3];
+  if (c === 1) { const an = part(new THREE.CylinderGeometry(0.012, 0.012, 0.34, 6), skin, 0.12, 1.98, 0); an.rotation.z = -0.2; add(an); add(part(new THREE.SphereGeometry(0.035, 10, 8), glass, 0.15, 2.16, 0)); }   // 機器人：天線與燈
+  if (c === 6) { const tl = part(new THREE.ConeGeometry(0.1, 0.9, 8), cloth, 0, 0.95, -0.42); tl.rotation.x = -Math.PI / 2 + 0.5; add(tl); }   // 恐龍：尾巴
+  if (c === 7) { [-1, 1].forEach(function (sd) { add(part(new THREE.CylinderGeometry(0.01, 0.01, 0.3, 6), black, sd * 0.1, 2.0, 0.02)); add(part(new THREE.SphereGeometry(0.03, 8, 6), glass, sd * 0.1, 2.17, 0.02)); }); }   // 外星人：觸角
+  if (c === 3) { const tl = part(new THREE.CylinderGeometry(0.025, 0.02, 0.6, 8), cloth, 0, 0.55, -0.22); tl.rotation.x = -1.1; add(tl); }   // 貓貓：尾巴
   // 右手手心的位置（武器握在這裡）
   g.updateMatrixWorld(true);
   const hp = new THREE.Vector3(); aR.userData.tip.getWorldPosition(hp); g.userData.hand = [hp.x + 0.02, hp.y - 0.04, hp.z];
