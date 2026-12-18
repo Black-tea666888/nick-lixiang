@@ -341,7 +341,7 @@ const ACC_NOTE = ['', '移動速度 +6%', '背包多 1 格（共 4 格）', '子
 const GEMS = ['紅寶石', '藍寶石', '黃寶石'];
 const GEM_NOTE = ['每級：槍傷害 +8%、擊暈 +0.2 秒', '每級：跑步耗體力 −5%', '每級：賣出金額 +3%'];
 function cleanEq(a) { const out = []; (Array.isArray(a) ? a : []).forEach(function (v) { v = v | 0; if (v > 0 && v < ACCS.length && out.indexOf(v) < 0 && out.length < 2) out.push(v); }); return out; }
-function cleanGems(a) { const out = [0, 0, 0]; if (Array.isArray(a)) for (let i = 0; i < 3; i++) out[i] = Math.max(0, Math.min(5, a[i] | 0)); return out; }
+function cleanGems(a) { const out = [0, 0, 0]; if (Array.isArray(a)) for (let i = 0; i < 3; i++) out[i] = Math.max(0, Math.min(10, a[i] | 0)); return out; }
 function hasAcc(p, k) { return !!p.eq && p.eq.indexOf(k) >= 0; }
 // 背包等級：每 10 等解鎖一個（Lv10～Lv100 共 10 級），每級多 1 格
 const BAG_TIERS = ['普通背包', '帆布背包', '皮革背包', '登山背包', '青銅背包', '白銀背包', '黃金背包', '白金背包', '鑽石背包', '紫晶背包', '傳說背包'];
