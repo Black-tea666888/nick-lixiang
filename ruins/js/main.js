@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v543', items: ['怪物被擊倒時地上擴散一圈紫光，光點往上飄散（砲塔擊倒也有）'] };
+const UPD = { v: 'v544', items: ['休閒小遊戲贏一場 +10 金幣（每天上限 60）', '完成今日挑戰 +50 金幣、+20 經驗'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -4099,7 +4099,7 @@ function statsOpen() {
 }
 // 贏了今天指定的遊戲：記下完成，回傳加上提示的副標
 function dailyCheck(g, res, sub) {
-  if (res === 'win' && dailyToday()[0] === g && !dailyDone()) { lsSet('rr_daily_done', dailyKey()); return (sub ? sub + '　' : '') + '🎯 今日挑戰完成！'; }
+  if (res === 'win' && dailyToday()[0] === g && !dailyDone()) { lsSet('rr_daily_done', dailyKey()); const p = prog(); p.coins += 50; p.xp += 20; progSave(p); renderProg(); return (sub ? sub + '　' : '') + '🎯 今日挑戰完成 +50 金幣'; }   // 今日挑戰：一天一次 50 金幣
   return sub;
 }
 function dailyChip() {
@@ -4128,6 +4128,7 @@ function matchEnd(g, res, sub, title) {
   const m = MT[g] || (MT[g] = { ended: false });
   if (m.ended) return; m.ended = true;
   recAdd(g, res);
+  if (res === 'win') miniReward(10, '小遊戲獲勝');   // 每贏一場 +10（和其他小遊戲共用每天 60 上限）
   sub = dailyCheck(g, res, sub);
   const st = recScr()[g] ? recGet(g).st | 0 : 0;
   if (res === 'win' && st > 1) sub = (sub ? sub + '　' : '') + '🔥 ' + st + ' 連勝！' + (st === recGet(g).bst && st > 2 ? '（新紀錄）' : '');
