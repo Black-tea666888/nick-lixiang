@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v505', items: ['組隊回收移到「更多 → 建立房間」，大廳模式列不再出現；大廳預設單人'] };
+const UPD = { v: 'v506', items: ['不支援 3D 畫面的裝置不會再卡在提示視窗：按「好」後可以登入、逛選單、玩小遊戲，主模式和賽車會說明暫時不能玩'] };
 const SCREENS = ['scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -98,6 +98,9 @@ function hubCounts() {
   });
 }   // 離開遊戲畫面時一起收起賽車計時
 let sayDone = null, askYes = null;
+// 裝置不支援 3D（沒有 WebGL）：選單、社群和小遊戲照常可用，只擋下要 3D 畫面的主模式與賽車
+let no3D = false;
+function need3D() { if (!no3D) return true; say('這台裝置無法顯示 3D 畫面（需要 WebGL），這個模式暫時不能玩；小遊戲可以照常玩。'); return false; }
 // 訊息排隊：同時只顯示一則；地區選擇等視窗開著時先等它關掉，不會好幾個彈窗疊在一起
 const sayQ = [];
 function sayBlocked() { const r = $('regionAsk'); return !$('msg').classList.contains('hide') || (r && !r.classList.contains('hide')); }
@@ -1159,6 +1162,7 @@ function hostStart(day) { if ((day || 1) === 1) recApply(); const info = S.sim.s
 
 /* ---------- 進入各種模式 ---------- */
 function startSolo(gmode) {
+  if (!need3D()) return;
   Sfx.unlock();
   S.mode = 'solo'; S.myId = 'me'; S.sim = new W.Sim(); S.sim.mode = gmode === 'hunt' || gmode === 'br' || gmode === 'td' || gmode === 'race' ? gmode : 'coop'; S.gmode = S.sim.mode; S.base = 0;
   document.body.classList.add('solo');
@@ -1225,6 +1229,7 @@ function micNotice() {
   if (!Voice.hasMic()) chatAdd(null, '麥克風預設關閉。要講話請在遊戲中按右上角「麥克風」。');
 }
 async function createRoom(gm) {
+  if (!need3D()) return;
   const race = gm === 'race';   // 賽車雙人房：先到終點者勝，沒有 AI 車
   Sfx.unlock(); wakeServer();
   await Voice.init(false);   // 不主動要求麥克風（會打斷 Discord 等其他通話）；要講話再按遊戲裡的「麥克風」
@@ -1241,6 +1246,7 @@ async function createRoom(gm) {
   });
 }
 async function joinRoom() {
+  if (!need3D()) return;
   const code = Net.normalizeCode($('codeInput').value);
   if (code.length !== 5) { say('請輸入 5 碼房間代碼。'); return; }
   Sfx.unlock(); wakeServer();
@@ -4986,7 +4992,7 @@ function bind() {
 }
 
 function boot() {
-  if (!Game.init()) { show(null); say('這個瀏覽器無法啟動 3D 畫面（需要 WebGL）。'); return; }
+  if (!Game.init()) { no3D = true; document.body.classList.add('no3d'); say('這台裝置無法顯示 3D 畫面（需要 WebGL），主模式和賽車暫時不能玩；小遊戲可以照常玩。'); }
   bind();
   Game.onAttack = function (yaw) {
     if (S.mode === 'client') Net.send({ t: 'atk', yaw: yaw });
