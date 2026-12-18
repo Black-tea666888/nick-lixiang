@@ -2395,6 +2395,16 @@ body.bigText .mcard, body.bigText .btn { outline: 2px solid rgba(255,255,255,.35
 .whHole.up svg { transform: translateY(0); }
 .whHole.hit svg { transform: translateY(30%) scale(.92); transition: transform .1s; }
 .whHole.miss { animation: whShake .2s; }
+.whHole { -webkit-tap-highlight-color: transparent; }
+.whHole:active { transform: scale(.94); transition: transform .06s; }   /* 按下去時洞口微縮，有回饋 */
+.whHole.up svg { animation: whRise .18s cubic-bezier(.2,1.6,.4,1); }   /* 地鼠冒出來時先拉長再回彈 */
+@keyframes whRise { from { transform: translateY(105%) scaleY(.7); } 60% { transform: translateY(-6%) scaleY(1.06); } to { transform: translateY(0) scaleY(1); } }
+.whPop { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); z-index: 2; pointer-events: none;
+  font-size: 24px; font-weight: 900; color: #ffd24a; text-shadow: 0 2px 0 #1d1208, 0 0 8px rgba(255,210,74,.6); animation: whPop .6s ease-out forwards; }
+@keyframes whPop { 0% { opacity: 0; transform: translate(-50%, 6px) scale(.6); } 20% { opacity: 1; transform: translate(-50%, -4px) scale(1.25); } 100% { opacity: 0; transform: translate(-50%, -34px) scale(1); } }
+#whackStatus.pulse { animation: whPulse .35s ease-out; }
+@keyframes whPulse { 0% { transform: scale(1); } 40% { transform: scale(1.12); color: #ffd24a; } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .whHole.up svg, .whPop, #whackStatus.pulse { animation: none; } .whHole:active { transform: none; } }
 @keyframes whShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 
 /* 命中回饋：護盾藍字、擊倒金字、準星命中標記 */

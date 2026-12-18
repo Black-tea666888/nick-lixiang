@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v518', items: ['其他玩家現在能看到你拿的槍（手上持槍，依槍的造型顯示）'] };
+const UPD = { v: 'v519', items: ['打地鼠：地鼠冒出時有回彈動畫，打中時洞口冒出 +分數，連擊 3 次以上狀態列跳動，按下洞口有微縮回饋'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -2180,7 +2180,12 @@ function whackHit(i) {
     whS.combo += 1; whS.best = Math.max(whS.best, whS.combo);
     whS.score += 1 + Math.min(4, Math.floor(whS.combo / 3));
     whS.on = -1; whS.next = 0.15 + Math.random() * 0.2;
-    if (hole) { hole.classList.add('hit'); setTimeout(function () { hole.classList.remove('hit'); }, 220); }
+    if (hole) {
+      hole.classList.add('hit'); setTimeout(function () { hole.classList.remove('hit'); }, 220);
+      const pop = mk('span', 'whPop', '+' + (1 + Math.min(4, Math.floor((whS.combo - 1) / 3))));   // 打中時在洞口冒出分數
+      hole.appendChild(pop); setTimeout(function () { pop.remove(); }, 620);
+    }
+    const st = $('whackStatus'); if (st) { st.classList.remove('pulse'); void st.offsetWidth; if (whS.combo >= 3) st.classList.add('pulse'); }   // 連擊 3 次以上讓狀態列跳一下
   } else {
     whS.combo = 0;
     if (hole) { hole.classList.remove('miss'); void hole.offsetWidth; hole.classList.add('miss'); }
