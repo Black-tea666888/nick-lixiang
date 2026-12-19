@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v552', items: ['離開小遊戲的雙人房間後，不再顯示已經關掉的房號和「等待對手」', '小遊戲房間開著時再開另一個房間（或加入主模式），舊房間會正常關掉，新房間不會被誤關'] };
+const UPD = { v: 'v553', items: ['從大廳「最近玩過」開的小遊戲，按返回會回到大廳', '跳關、彈珠按返回或玩完，回到原本的休閒選單', '按「分類」回大廳後，商店等頁面按返回也回到大廳'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1423,7 +1423,7 @@ function marbleRun() {
   RR.Marble.start($('marbleHost'), function (r) {
     clearInterval(marbleTimer);
     if (dueling) { marbleMine = { score: r.gears, done: true, win: !!r.win, time: r.round }; duelSendProg(); return; }
-    RR.Marble.stop(); show('scrHub');
+    RR.Marble.stop(); showMenu();
     recAdd('marble', r.win ? 'win' : 'lose');
     matchBanner(r.win ? 'win' : 'lose', r.win ? '撐住了！' : '被怪物吞了', '齒輪 ' + r.gears + '（第 ' + r.round + ' 回合）', true);
     mtoast(r.win ? '撐住了！齒輪 ' + r.gears : '被怪物吞了，齒輪 ' + r.gears + '（第 ' + r.round + ' 回合）', r.win ? 'good' : '');
@@ -1447,7 +1447,7 @@ function platRun() {
       platMine = { score: r.gears, done: true, win: !!r.win, time: r.time || 0 };
       duelSendProg(); return;
     }
-    RR.Plat.stop(); show('scrHub');
+    RR.Plat.stop(); showMenu();
     recAdd('plat', r.win ? 'win' : 'lose');
     // 最快過關時間記在本機；跳關不經過 matchEnd，今日挑戰也在這裡檢查
     let bestTxt = '';
@@ -3223,6 +3223,7 @@ function showMenu() {
   if (document.activeElement !== $('nick')) $('nick').value = u.name;
   $('nickPen').classList.toggle('pulse', !ls('rr_named') && /^訪客/.test(u.name || ''));
   $('best').textContent = ls('rr_best') || '0';
+  if (miniHome) { if (miniHome === 'hub') hubCat = null; miniHome = null; }
   show(hubCat ? 'scrMenu' : 'scrHub');
   refreshPickSummary(); renderProg(); refreshLobby();
   mailAddUpd(); mailDot();
@@ -3430,6 +3431,7 @@ function mjPass() { if (mjTurn !== 'ron') return; mjYouDraw(); }
 
 const HUB_CATS = { main: ['coop', 'solo', 'hunt', 'td', 'br', 'escape', 'relic'], casual: ['ar', 'card', 'race', 'chess', 'xq', 'rummi', 'gomoku', 'bj', 'g2048', 'orb', 'mj', 'c4', 'flight', 'pachi', 'kangle', 'plat', 'marble', 'whack'] };
 let hubCat = null;
+let miniHome = null;   // 從大廳「最近玩過」直接開的小遊戲：按返回回到大廳，不是休閒選單
 // 休閒大廳中間的預覽卡：選中遊戲的圖示放大＋名稱，底色依遊戲類型
 const CAS_COL = { whack: '#6b4a2b', ar: '#2b6f5f', card: '#5a2b6f', race: '#8a2b2b', chess: '#3a3f46', xq: '#7a3a1e', rummi: '#2b4f8a', gomoku: '#6b5a2b', bj: '#1f5a3a', g2048: '#8a6a1e', orb: '#5a2b8a', mj: '#1f5a4a', c4: '#2b3f8a', flight: '#2b6a8a', pachi: '#8a2b5a', kangle: '#5a3a1e', plat: '#2b7a3a', marble: '#3a2b8a' };
 // 選到的模式卡片（休閒大廳還有大預覽框）反覆播放該模式的玩法小動畫
@@ -3468,7 +3470,7 @@ function hubRecentDraw() {
     const i = document.createElement('i'); if (ic) i.appendChild(ic.cloneNode(true)); b.appendChild(i);
     const t = document.createElement('span'); t.textContent = LOBBY_MODE[m]; b.appendChild(t);
     b.setAttribute('aria-label', '再玩一次：' + LOBBY_MODE[m]);
-    b.addEventListener('click', function () { const cat = HUB_CATS.main.indexOf(m) >= 0 ? 'main' : 'casual'; lsSet('rr_mode', m); hubEnter(cat); $('goBtn').click(); });
+    b.addEventListener('click', function () { const cat = HUB_CATS.main.indexOf(m) >= 0 ? 'main' : 'casual'; lsSet('rr_mode', m); hubEnter(cat); $('goBtn').click(); if (miniVisible()) miniHome = 'hub'; });
     row.appendChild(b);
   });
 }
@@ -4629,7 +4631,7 @@ function bind() {
   $('casFps').addEventListener('change', function () { $('setFps').checked = $('casFps').checked; lsSet('rr_fps', $('casFps').checked ? '1' : '0'); Game.settings.showFps = $('casFps').checked; });
   $('hubMain').addEventListener('click', function () { hubEnter('main'); });
   $('hubCas').addEventListener('click', function () { hubEnter('casual'); });
-  $('lbHub').addEventListener('click', function () { show('scrHub'); });
+  $('lbHub').addEventListener('click', function () { hubCat = null; show('scrHub'); });   // 回到分類後，之後各頁按返回也回到大廳
   $('goBtn').addEventListener('click', function () { const m = selMode(), b = $('modeStrip').querySelector('[data-mode="' + m + '"]'); recentAdd(m); if (b) $(b.dataset.go).click(); });
   $('mapChip').addEventListener('click', function () { if (selMode() === 'card') { cardOptsOpen(); return; } if (selMode() === 'race') { raceTracksRender(); $('raceOpts').classList.remove('hide'); return; } renderMapGrid(); show('scrMap'); });
   $('coOk').addEventListener('click', function () { $('cardOpts').classList.add('hide'); refreshLobby(); });
@@ -4785,11 +4787,11 @@ function bind() {
   $('xqNew').addEventListener('click', xqNew);
   $('platBtn').addEventListener('click', platOpen);
   $('marbleBtn').addEventListener('click', marbleOpen);
-  $('marbleBack').addEventListener('click', function () { clearInterval(marbleTimer); duelLeave(); RR.Marble.stop(); show('scrHub'); });
+  $('marbleBack').addEventListener('click', function () { clearInterval(marbleTimer); duelLeave(); RR.Marble.stop(); showMenu(); });
   $('marbleNew').addEventListener('click', function () { if (duel.on && duel.g === 'marble') return duelNew('marble'); marbleRun(); });
   $('marbleDuelHost').addEventListener('click', function () { duelHostCreate('marble'); });
   $('marbleDuelJoin').addEventListener('click', function () { duelJoin('marble'); });
-  $('platBack').addEventListener('click', function () { clearInterval(platTimer); duelLeave(); RR.Plat.stop(); show('scrHub'); });
+  $('platBack').addEventListener('click', function () { clearInterval(platTimer); duelLeave(); RR.Plat.stop(); showMenu(); });
   $('platNew').addEventListener('click', function () { if (duel.on && duel.g === 'plat') return duelNew('plat'); platRun(); });
   $('platDuelHost').addEventListener('click', function () { duelHostCreate('plat'); });
   $('platDuelJoin').addEventListener('click', function () { duelJoin('plat'); });
