@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v554', items: ['不支援 3D 的裝置點「AR 抓怪」會先說明，不再開相機或出錯', '從休閒設定打開「玩法說明」，按完成會回到設定'] };
+const UPD = { v: 'v555', items: ['不支援 3D 的裝置打開「更多 → 小遊戲」或「自訂按鈕位置」會先說明，不再卡在按了沒反應的畫面'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -5183,7 +5183,7 @@ function bind() {
   $('avaReset').addEventListener('click', function () { try { localStorage.removeItem('rr_avatar_img'); } catch (e) {} lsSet('rr_avatar', ''); refreshPickSummary(); $('avaPick').classList.add('hide'); if (RR.Cloud) RR.Cloud.saveSoon(); });
   $('updOk').addEventListener('click', function () { lsSet('rr_upd_seen', UPD.v); $('updNote').classList.add('hide'); });
   $('tutAgain').addEventListener('click', function () { tutShow(0); });
-  $('miniInfoBtn').addEventListener('click', function () { Game.openMini(); });
+  $('miniInfoBtn').addEventListener('click', function () { if (no3D) { say('這台裝置無法顯示 3D 畫面（需要 WebGL），「更多」裡的小遊戲暫時不能玩；休閒模式的小遊戲可以照常玩。'); return; } Game.openMini(); });   // 沒有 3D 時這頁的返回鍵沒有綁上，打開會卡住
   RR.Mini.init();
   // 設定
   const sens = parseFloat(ls('rr_sens') || '1'), sfx = parseFloat(ls('rr_sfx') || '0.8'), vv = parseFloat(ls('rr_voice') || '1');
@@ -5211,7 +5211,7 @@ function bind() {
   Game.onQuality = function (q) { $('setQ').value = q; };
   $('setBtn').value = ls('rr_btn') || '1'; Game.setBtnScale($('setBtn').value);
   $('setBtn').addEventListener('input', function () { lsSet('rr_btn', $('setBtn').value); Game.setBtnScale($('setBtn').value); });
-  $('btnEditOpen').addEventListener('click', function () { $('scrHelp').classList.add('hide'); Game.editButtons(); });
+  $('btnEditOpen').addEventListener('click', function () { if (!need3D()) return; $('scrHelp').classList.add('hide'); Game.editButtons(); });   // 按鍵編輯的「完成」要 3D 載入後才有作用
   $('setSens').value = sens; $('setSfx').value = sfx; $('setVoice').value = vv; $('setMusic').value = ls('rr_music') || '0.6';
   // 清晰模式：放大字級、加粗、提高對比；用 body class 讓 CSS 一次處理全部畫面
   document.body.classList.toggle('bigText', ls('rr_big') === '1');
