@@ -368,7 +368,7 @@
       scene = null; mon = null; net = null; swipe = drag = null;
     },
     throwNet: function () { throwNet(0); },
-    start: function (m) { if (m === 'maze') startMaze(); else startCatch(); },
+    start: function (m) { if (!scene) return; if (m === 'maze') startMaze(); else startCatch(); },   // 3D 沒建起來就不開始，免得按了出錯
     fwd: function (on) { fwdHeld = !!on && mode === 'maze'; },
     again: function () { $('arAgain').classList.add('hide'); clearMaze(); startMaze(); },
     dexToggle: function () { const d = $('arDex'); if (d.classList.contains('hide')) dexDraw(); d.classList.toggle('hide'); },
