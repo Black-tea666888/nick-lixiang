@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v553', items: ['從大廳「最近玩過」開的小遊戲，按返回會回到大廳', '跳關、彈珠按返回或玩完，回到原本的休閒選單', '按「分類」回大廳後，商店等頁面按返回也回到大廳'] };
+const UPD = { v: 'v554', items: ['不支援 3D 的裝置點「AR 抓怪」會先說明，不再開相機或出錯', '從休閒設定打開「玩法說明」，按完成會回到設定'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3537,6 +3537,7 @@ function roomPick(m) {
   $('roomM').classList.add('hide');
   g.open(); g.host();
 }
+let casHelpFromSet = false;
 function casSetOpen() {
   $('casSfx').value = $('setSfx').value; $('casMusic').value = $('setMusic').value; $('casFps').checked = ls('rr_fps') === '1';
   $('casSetM').classList.remove('hide');
@@ -4620,12 +4621,12 @@ function bind() {
   $('optChip').addEventListener('click', recOptsOpen);
   $('roOk').addEventListener('click', function () { $('recOpts').classList.add('hide'); refreshLobby(); });
   $('casHelp').addEventListener('click', function () { const k = selMode(); $('casHelpT').textContent = LOBBY_MODE[k] + '玩法'; $('casHelpB').textContent = CAS_HELP[k] || '這個模式的說明還沒寫好。'; $('casHelpM').classList.remove('hide'); });
-  $('casHelpX').addEventListener('click', function () { $('casHelpM').classList.add('hide'); });
+  $('casHelpX').addEventListener('click', function () { $('casHelpM').classList.add('hide'); if (casHelpFromSet) { casHelpFromSet = false; casSetOpen(); } });   // 從休閒設定點進來的，按完成回到設定
   // 休閒設定：只放休閒相關項目，音量與 FPS 和主設定共用同一組儲存值
   $('roomOpen').addEventListener('click', roomOpen);
   $('roomX').addEventListener('click', function () { $('roomM').classList.add('hide'); });
   $('casSetX').addEventListener('click', function () { $('casSetM').classList.add('hide'); });
-  $('casSetHelp').addEventListener('click', function () { $('casSetM').classList.add('hide'); $('casHelp').click(); });
+  $('casSetHelp').addEventListener('click', function () { $('casSetM').classList.add('hide'); $('casHelp').click(); casHelpFromSet = true; });
   $('casSfx').addEventListener('input', function () { $('setSfx').value = $('casSfx').value; Sfx.setVolume(parseFloat($('casSfx').value)); lsSet('rr_sfx', $('casSfx').value); });
   $('casMusic').addEventListener('input', function () { $('setMusic').value = $('casMusic').value; RR.Music.setVolume(parseFloat($('casMusic').value)); lsSet('rr_music', $('casMusic').value); });
   $('casFps').addEventListener('change', function () { $('setFps').checked = $('casFps').checked; lsSet('rr_fps', $('casFps').checked ? '1' : '0'); Game.settings.showFps = $('casFps').checked; });
@@ -4933,7 +4934,7 @@ function bind() {
   const arDex = function () { const p = prog(); return Array.isArray(p.arDex) ? p.arDex : []; };
   const arCounts = function () { const p = prog(); return { today: p.arDay === today() ? p.arToday | 0 : 0, max: AR_MAX, dex: arDex().length }; };
   $('arOpen').addEventListener('click', function () {
-    if (!RR.AR) return;
+    if (!RR.AR || !need3D()) return;   // AR 要 3D：沒有 WebGL 的裝置先說明，不開相機、不疊出按了會壞掉的畫面
     RR.AR.open({
       counts: arCounts, dex: arDex,
       // 迷宮：每天前 3 次逃出 +20 金幣 +10 經驗；記錄最快時間
