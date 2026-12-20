@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v555', items: ['不支援 3D 的裝置打開「更多 → 小遊戲」或「自訂按鈕位置」會先說明，不再卡在按了沒反應的畫面'] };
+const UPD = { v: 'v556', items: ['抽獎機保底在前兩盤也會生效（給這盤還沒有的最高稀有度），進度條不再超過 30/30', '打地鼠冒出的「+分數」和實際加的分數一致'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -330,7 +330,7 @@ function wheelDraw() {
   $('wheelSpin').querySelector('b').textContent = free ? '免費抽' : '抽一次';
   $('dwGrid').classList.toggle('rareRound', wheelRare(wheelRound(p, wheelI)));   // 極稀有批次：格子換金色
   $('mCost').textContent = free ? '今天免費一次' : wheelCost(p, wheelI) + ' 金幣'; $('mCost11').textContent = (wheelCost(p, wheelI) * 10) + ' 金幣';
-  { const pv = Array.isArray(p.pity) ? p.pity[wheelI] | 0 : 0; $('pityFill').style.width = (pv / PITY_N * 100) + '%'; $('pityN').textContent = '保底 ' + pv + '/' + PITY_N; }   // 保底進度
+  { const pv = Array.isArray(p.pity) ? p.pity[wheelI] | 0 : 0; const pc = Math.min(pv, PITY_N); $('pityFill').style.width = (pc / PITY_N * 100) + '%'; $('pityN').textContent = '保底 ' + pc + '/' + PITY_N; }   // 保底進度
   $('coinTag3').textContent = p.coins;
   $('mName').textContent = M_NAME[wheelI];
   Array.prototype.forEach.call($('wheelSel').children, function (b, k) { b.classList.toggle('on', k === wheelI); b.setAttribute('aria-selected', k === wheelI); });
@@ -357,12 +357,14 @@ const PITY_N = 30;
 function pickWithPity(p, seg) {
   p.pity = Array.isArray(p.pity) ? p.pity : [];
   let idx = pickSeg(seg);
+  let forced = false;
   if ((p.pity[wheelI] | 0) >= PITY_N - 1) {
-    let best = -1, br = 2;
+    // 前兩盤沒有超激稀有：改給這盤還沒擁有、稀有度最高的一格，保底才不會落空、進度條也不會超過 30
+    let best = -1, br = 0;
     seg.forEach(function (sg, k) { const r = segRarity(sg); if (r > br && sg[0] !== 'coin' && (sg.length === 1 || !owns(p, sg[0], sg[1]))) { br = r; best = k; } });
-    if (best >= 0) idx = best;
+    if (best >= 0) { idx = best; forced = true; }
   }
-  p.pity[wheelI] = segRarity(seg[idx]) >= 3 ? 0 : (p.pity[wheelI] | 0) + 1;
+  p.pity[wheelI] = forced || segRarity(seg[idx]) >= 3 ? 0 : Math.min(PITY_N - 1, (p.pity[wheelI] | 0) + 1);
   return idx;
 }
 // 抽獎紀錄：最近 50 次（稀有度、內容）
@@ -2306,12 +2308,12 @@ function whackHit(i) {
   }
   if (whS.on === i) {
     whS.combo += 1; whS.best = Math.max(whS.best, whS.combo);
-    const gold = whS.kind === 1;
-    whS.score += 1 + Math.min(4, Math.floor(whS.combo / 3)) + (gold ? 3 : 0);
+    const gold = whS.kind === 1, pts = 1 + Math.min(4, Math.floor(whS.combo / 3)) + (gold ? 3 : 0);
+    whS.score += pts;
     whS.on = -1; whS.next = 0.15 + Math.random() * 0.2;
     if (hole) {
       hole.classList.add('hit'); setTimeout(function () { hole.classList.remove('hit'); }, 220);
-      const pop = mk('span', 'whPop' + (gold ? ' gold' : ''), '+' + (1 + Math.min(4, Math.floor((whS.combo - 1) / 3)) + (gold ? 3 : 0)));   // 打中時在洞口冒出分數
+      const pop = mk('span', 'whPop' + (gold ? ' gold' : ''), '+' + pts);   // 打中時在洞口冒出分數
       if (gold && RR.FX) { const r = hole.getBoundingClientRect(); RR.FX.burst(r.left + r.width / 2, r.top + r.height / 2, { n: 22, size: 4, speed: 280, life: 0.7, color: ['#ffd24a', '#fff3b0', '#fff'] }); }
       hole.appendChild(pop); setTimeout(function () { pop.remove(); }, 620);
       const star = mk('i', 'whStar', ''); hole.appendChild(star); setTimeout(function () { star.remove(); }, 360);   // 打中的星形衝擊
