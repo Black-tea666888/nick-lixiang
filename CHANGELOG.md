@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-20
+- **Hero**: the lixiang.js code card's `now` is Ruins Salvage Crew instead of the smart parking system.
+- **Now**: "Polishing my own platforms" also names TW Strategy Lab.
+- **Meta**: the page description mentions multiplayer web games.
 - **Projects**: the Ruins Salvage Crew card now reflects the 20+ online modes, and its case study adds the social features (world channel, crews, trading post, quick match).
 
 ## 2026-12-19
