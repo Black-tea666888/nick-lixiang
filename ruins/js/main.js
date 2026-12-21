@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v574', items: ['廢墟掃雷：離開畫面時計時會暫停，回來接著算；離開期間不再算進成績，回來後秒數也會繼續跑'] };
+const UPD = { v: 'v575', items: ['國際象棋：只剩兩王（或再多一個馬或象）會判和局，不會再永遠下不完', '國際象棋：連續 50 回合沒有吃子也沒有走兵時判和局'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3283,7 +3283,7 @@ function chessDraw() {
   let msg;
   matchTrack('chess', st.k === 'mate' || st.k === 'stale', '西洋棋');
   if (st.k === 'mate') { msg = (st.winner === 'w' ? '白方' : '黑方') + '將死，獲勝！'; matchWin('chess', st.winner, st.winner === 'w' ? '白方' : '黑方', '將死'); }
-  else if (st.k === 'stale') { msg = '逼和，平手。'; matchEnd('chess', 'draw', '逼和'); }
+  else if (st.k === 'stale') { const why = { dead: '子力不足', fifty: '50 回合沒有吃子或走兵' }[st.why] || '逼和'; msg = why + '，和局。'; matchEnd('chess', 'draw', why); }
   else if (st.k === 'check') msg = who + '被將軍，輪到' + who + '走';
   else msg = '輪到' + who + '走';
   $('chessStatus').textContent = msg;
