@@ -19,7 +19,13 @@
       "parent",
       "length"
     ],
-    "no-undef": "error"
+    "no-undef": "error",
+    "no-redeclare": [
+      "error",
+      {
+        "builtinGlobals": false
+      }
+    ]
   },
   "globals": {
     "THREE": "readonly",

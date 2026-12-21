@@ -789,12 +789,6 @@ let specId = null, beatT = 0, toastT = 0, fullHintT = 0, loudT = 0, spk = false,
 let itemGeos = null, skinGeos = null;
 
 // 飄字（賣出金額、受傷）
-// 準星命中標記：短暫閃一下
-function hitMarker() {
-  let el = $('hitMark');
-  if (!el) { el = document.createElement('div'); el.id = 'hitMark'; document.body.appendChild(el); }
-  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
-}
 // 逃離出口的出口：地上金色圈＋淡金色光柱
 function makeExitGate() {
   const g = new THREE.Group(), gold = 0xffc24a;
