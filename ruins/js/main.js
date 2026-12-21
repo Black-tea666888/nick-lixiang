@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v558', items: ['點自己的頭像會打開歷史戰績（最近 30 場），點聊天室、排行榜、好友裡別人的名字會看到他的戰績；原本都只跳出小遊戲勝負表', '休閒大廳的「📊 我的戰績」照舊顯示小遊戲勝負表'] };
+const UPD = { v: 'v559', items: ['炸開的牆 40 秒後長回來時，畫面上也會補回牆（原本一直顯示缺口，房主會撞到看不見的牆，其他人能穿過去）', '炸藥沒炸到牆時，會跳「轟！附近的怪物暈了」或「某某丟了炸藥」的提示'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [

@@ -3832,6 +3832,9 @@ RR.Game = {
     } else if (e.t === 'stealth') {
       if (e.id === myId) skEnd = Date.now() + 25000;
       if (e.id === myId) toast('潛行中，怪物較難發現你'); Sfx.tone(300, 0.3, 'sine', 0.08, 220);
+    } else if (e.t === 'heal' && e.c != null) {
+      // 炸開的牆長回來（和加血技能同名，用有沒有 c 分辨；原本這個分支寫在後面，永遠輪不到，牆在畫面上一直是缺口）
+      healWall(e.c, e.r);
     } else if (e.t === 'heal') {
       if (e.id === myId) skEnd = Date.now() + 25000;
       if (e.id === myId) { me.hp = e.hp; $('hpBar').style.width = hpPct(); toast('加血 +35'); } Sfx.tone(660, 0.2, 'sine', 0.1, 880);
@@ -3850,7 +3853,9 @@ RR.Game = {
         ring.rotation.x = -Math.PI / 2; ring.position.set(q[0], 0.06, q[1]); scene.add(ring); rings.push({ mesh: ring, t: e.delay || 2.5 });
       });
     } else if (e.t === 'boom') {
+      // 炸藥沒炸到牆、或落石落地：爆炸畫面和聲音在 showBoom，自己丟的或附近有人丟的再跳提示
       showBoom(e.x, e.z);
+      if (e.id === myId) toast('轟！附近的怪物暈了'); else if (e.id != null && me.alive && Math.hypot(e.x - me.x, e.z - me.z) < 10) toast(nameOf(e.id) + ' 丟了炸藥');
     } else if (e.t === 'gunsw') {
       if (e.id === myId) { RR.Game.setGun(e.gun); toast('換成' + ((W.GUNS[e.gun] || {}).name || '槍')); }
     } else if (e.t === 'reload') {
@@ -3887,8 +3892,6 @@ RR.Game = {
         me.x -= sy * d; me.z -= cy * d; toast('瞬移！');
       }
       Sfx.tone(900, 0.25, 'sine', 0.12, 1800);
-    } else if (e.t === 'heal') {
-      healWall(e.c, e.r);
     } else if (e.t === 'break') {
       showBreak(e.c, e.r); if (e.id === myId) { toast('炸開了！'); }
     } else if (e.t === 'nobomb') {
@@ -3916,9 +3919,6 @@ RR.Game = {
       Sfx.noise(0.5, 0.5); shakeT = Math.max(shakeT, 0.6);
       if (e.id === myId) { for (let k = 0; k < (e.kills | 0); k++) addKill(); toast(e.kills ? '空中掃射擊倒 ' + e.kills + ' 隻！' : '空中掃射沒有命中'); }
       else toast(nameOf(e.id) + ' 呼叫了空中掃射');
-    } else if (e.t === 'boom') {
-      Sfx.noise(0.35, 0.35); shakeT = Math.max(shakeT, 0.3);
-      if (e.id === myId) toast('轟！附近的怪物暈了'); else if (me.alive && Math.hypot(e.x - me.x, e.z - me.z) < 10) toast(nameOf(e.id) + ' 丟了炸藥');
     } else if (e.t === 'noammo') {
       if (e.id === myId) { toast('沒子彈了'); Sfx.tone(900, 0.04, 'square', 0.06); }
     } else if (e.t === 'smoke') {
