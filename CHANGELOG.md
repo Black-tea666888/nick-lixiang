@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-21
+- **SEO**: structured data marks Ruins Salvage Crew as a free browser VideoGame (1–4 players, co-op/multiplayer) and adds WebRTC to skills; sitemap dates updated.
 - **Ask Lixiang**: the AI assistant knows the game's 20+ modes and social features, and that the game is the current main focus (it used to list only four casual games and say the focus was the smart parking project).
 - **About**: "I build" adds Three.js.
 
