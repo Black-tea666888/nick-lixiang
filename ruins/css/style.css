@@ -1326,7 +1326,7 @@ body.touch.playing #dash, body.btnedit #hud > #dash { display: none !important; 
 @media (max-height: 700px) and (orientation: portrait) { .modeStrip { overflow: visible !important; max-height: none !important; } }
 @media (max-height: 400px) and (orientation: landscape) { .lb { height: auto !important; min-height: 0 !important; grid-template-rows: auto auto auto; } .lbStage { min-height: 160px; } .modeStrip { height: max-content; } }
 /* 很窄的橫式手機（568×320 這類）：中間的角色欄只剩約 20px，名字被擠成一字一行；直接收起角色，把寬度讓給模式卡片 */
-@media (orientation: landscape) and (max-height: 520px) and (max-width: 640px) { #scrMenu .lb { grid-template-columns: minmax(170px, 30%) 0 auto minmax(0, 1fr); } #scrMenu .lbStage { display: none; } }
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 640px) { #scrMenu .lb { grid-template-columns: minmax(190px, 26%) 0 auto minmax(250px, 1fr); } #scrMenu .lbStage { visibility: hidden; }   /* 用 visibility 留著格子，「分類」鍵才不會被自動排進角色欄、壓到金幣 */ }
 #raceHud { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); background: rgba(0, 0, 0, .62); color: #ffd84a; padding: 6px 14px; border-radius: 8px; font-weight: 700; z-index: 5; pointer-events: none; }
 
 /* 信箱 */
