@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v571', items: ['新小遊戲「廢墟掃雷」：在休閒模式的「卡牌・益智」裡，翻開格子找出未爆彈，第一下一定安全', '長按格子（電腦按右鍵）或打開「插旗」再點可以插旗；點數字、旗子數對了會一次翻開其他鄰格', '有簡單、普通、困難三種大小，會記各難度的最快時間，贏了一樣有小遊戲金幣'] };
+const UPD = { v: 'v572', items: ['廢墟掃雷：手機橫向時盤面上面幾列不再被壓扁，每格一樣大；橫向時收起下方說明（大廳「玩法說明」看得到）'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -2344,7 +2344,7 @@ function mineBuild() {
   const bd = $('mineBoard'); if (!bd || !mnS) return;
   const N = mnS.w * mnS.h;
   if (bd.childElementCount !== N || +bd.dataset.w !== mnS.w) {
-    bd.innerHTML = ''; bd.dataset.w = mnS.w; bd.style.setProperty('--mw', mnS.w);
+    bd.innerHTML = ''; bd.dataset.w = mnS.w; bd.style.setProperty('--mw', mnS.w); bd.style.setProperty('--mh', mnS.h);   // 列高也要固定平分，不然橫向時上面幾列會被壓扁
     for (let i = 0; i < N; i++) { const b = mk('button', 'mnC', ''); b.type = 'button'; b.dataset.i = i; bd.appendChild(b); }
   }
 }
