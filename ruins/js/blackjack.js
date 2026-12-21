@@ -11,7 +11,12 @@
     while (v > 21 && aces > 0) { v -= 10; aces--; }
     return v;
   }
-  function draw(s) { if (s.deck.length < 15) s.deck = shuffle(makeDeck(), s.rnd); return s.deck.pop(); }
+  // 洗牌只在兩局之間（發牌前）做；以前牌局中途剩不到 15 張就換一副新牌，桌上會出現兩張一模一樣的牌
+  function onTable(s) { const k = {}; s.player.concat(s.dealer).forEach(function (c) { k[c.r + c.s] = 1; }); return k; }
+  function draw(s) {
+    if (!s.deck.length) { const k = onTable(s); s.deck = shuffle(makeDeck().filter(function (c) { return !k[c.r + c.s]; }), s.rnd); }   // 極少見：一局內真的抽光，只補桌上沒有的牌
+    return s.deck.pop();
+  }
   function settle(s) {
     const pv = value(s.player), dv = value(s.dealer);
     s.phase = 'over';
@@ -30,6 +35,8 @@
   }
   function deal(s) {
     if (s.phase === 'play' || s.done) return s;
+    s.player = []; s.dealer = [];
+    if (s.deck.length < 26) s.deck = shuffle(makeDeck(), s.rnd);   // 剩不到半副就在發牌前重洗，一局最多用到約 20 張
     s.player = [draw(s), draw(s)]; s.dealer = [draw(s), draw(s)]; s.phase = 'play'; s.msg = '要牌或停牌？';
     // 開局兩張就 21 點（黑傑克）直接贏，莊家不再補牌；莊家也是兩張 21 點才平手（原本莊家補到 21 點也算平手）
     if (value(s.player) === 21) {
