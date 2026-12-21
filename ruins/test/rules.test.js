@@ -59,6 +59,14 @@ const r2 = G2.move(g2, 'L'); assert.deepStrictEqual(r2.state.board[0], [4, 8, 0,
   const cap = C.legalMoves(f2, 0).filter(function (x) { return x.to === 7 || x.to === 56; });
   const s0 = C.start(); const e4 = C.legalMoves(s0, 52).filter(function (x) { return x.to === 36; })[0];
   assert.strictEqual(C.apply(s0, e4).hm, 0, '走兵歸零'); const nf3 = C.legalMoves(s0, 62)[0]; assert.strictEqual(C.apply(s0, nf3).hm, 1, '走馬 +1');
+  // 三次重複局面：雙方的馬來回跳，回到開局局面第三次時和棋
+  {
+    let r = C.start(); const mv = function (f, t) { const m = C.legalMoves(r, f).filter(function (x) { return x.to === t; })[0]; assert.ok(m, f + '→' + t); r = C.apply(r, m); };
+    for (let k = 0; k < 2; k++) { assert.notStrictEqual(C.status(r).k, 'stale', '第 ' + (k + 1) + ' 次還不是和棋'); mv(62, 45); mv(6, 21); mv(45, 62); mv(21, 6); }
+    assert.strictEqual(C.status(r).why, 'rep', '開局局面第三次出現是和棋');
+    let q = C.start(); [[62, 45], [6, 21], [45, 62], [21, 6], [52, 36]].forEach(function (x) { q = C.apply(q, C.legalMoves(q, x[0]).filter(function (m) { return m.to === x[1]; })[0]); });
+    assert.strictEqual(q.ps.length, 0, '走兵之後清空記錄');
+  }
   // 隨機對下：一定會結束（以前只剩兩王時會永遠下不完）
   let seed = 5; const rnd = function (n) { seed = (seed * 16807) % 2147483647; return seed % n; };
   let ended = 0;

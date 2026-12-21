@@ -97,8 +97,14 @@
     });
     if (k === 'P' && m.two) ep = (m.from + m.to) / 2;
     const hm = (k === 'P' || s.b[m.to] || m.ep) ? 0 : (s.hm || 0) + 1;   // 半回合計數：吃子或走兵歸零
-    return { b: b, turn: col === 'w' ? 'b' : 'w', cr: cr, ep: ep, log: s.log.concat([m]), hm: hm };
+    // 吃子或走兵之後，之前的局面不會再出現，所以清空；否則記下走之前的局面（判三次重複用）
+    const ps = hm === 0 ? [] : (s.ps || []).concat([posKey(s)]);
+    return { b: b, turn: col === 'w' ? 'b' : 'w', cr: cr, ep: ep, log: s.log.concat([m]), hm: hm, ps: ps };
   }
+  /** 局面的代號：棋子位置、輪到誰、易位權、吃過路兵的格子 */
+  function posKey(s) { let k = ''; for (let i = 0; i < 64; i++) k += s.b[i] || '.'; return k + s.turn + s.cr + s.ep; }
+  /** 同一局面（含現在這次）出現了幾次 */
+  function repeats(s) { const k = posKey(s), ps = s.ps || []; let n = 1; for (let i = 0; i < ps.length; i++) if (ps[i] === k) n++; return n; }
 
   /** 子力不足：雙方都不可能將死（只剩兩王；或多一個馬或象；或只剩同色格的象） */
   function deadDraw(b) {
@@ -108,12 +114,13 @@
     if (rest.every(function (x) { return x[0] === 'B'; })) { const sq = function (i) { return (Math.floor(i / 8) + i % 8) % 2; }; return rest.every(function (x) { return sq(x[1]) === sq(rest[0][1]); }); }
     return false;
   }
-  /** 目前局面：play（進行中）、check（將軍）、mate（將死，winner 是贏的一方）、stale（和棋，why：stale 逼和、dead 子力不足、fifty 50 回合） */
+  /** 目前局面：play（進行中）、check（將軍）、mate（將死，winner 是贏的一方）、stale（和棋，why：stale 逼和、dead 子力不足、fifty 50 回合、rep 同一局面三次） */
   function status(s) {
     const moves = legalMoves(s);
     if (!moves.length) return inCheck(s, s.turn) ? { k: 'mate', winner: s.turn === 'w' ? 'b' : 'w' } : { k: 'stale', why: 'stale' };
     if (deadDraw(s.b)) return { k: 'stale', why: 'dead' };
     if ((s.hm || 0) >= 100) return { k: 'stale', why: 'fifty' };
+    if (repeats(s) >= 3) return { k: 'stale', why: 'rep' };
     return { k: inCheck(s, s.turn) ? 'check' : 'play' };
   }
 
