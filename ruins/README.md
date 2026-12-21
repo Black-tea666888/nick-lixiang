@@ -284,6 +284,7 @@ Firebase 沒有內建 LINE，走 OpenID Connect：
 - 修正（v199）：怪物卡牌卡背加上警示黃斜紋與紙紋，暫定樣式，待你確認。
 - 修正（v195）：分類畫面卡片撐滿寬度、說明縮短；直版大廳出戰列不再被裁切，模式列五個都可見，底部開始列完整。
 
+- v562：21 點開局兩張 21 點原本呼叫 `stand`，莊家照補牌，補到 21 點就平手（3000 次黑傑克裡有 208 次被這樣算成平手）；改成直接結算，只有莊家也是兩張 21 點才平手
 - v561：飛行棋選人數的按鈕從沒寫入 `rr_people`，`paintPeople` 永遠亮 2 人；按下時存起來並重畫
 - v560：裝備頁和商店頁都用了 `id="coinTag4"`，`$()` 只拿到商店那個，裝備頁金幣一直是 0；裝備頁改用 `coinTag7`，`renderProg` 也會更新它。新增 `test/ids.test.js`（CI 檢查 index.html 沒有重複 id）
 - v559：game.js 事件處理裡 `heal`、`boom` 各有兩個分支，後面的永遠輪不到：牆長回來的 `heal`（有 c、r）被加血技能吃掉，`healWall` 從沒執行；炸藥空爆的提示也沒跳。合併成一個分支，ESLint 加 `no-dupe-else-if`、`no-dupe-keys`、`no-duplicate-case`
