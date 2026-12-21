@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v573', items: ['今日挑戰：12 月 23 日起「廢墟掃雷」也會輪到（今天和明天的挑戰不變）'] };
+const UPD = { v: 'v574', items: ['廢墟掃雷：離開畫面時計時會暫停，回來接著算；離開期間不再算進成績，回來後秒數也會繼續跑'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -2339,7 +2339,7 @@ const MN_FLAG = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3v15" s
 const MN_BOMB = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="11" r="5.5" fill="#1d1d1d"/><path d="M10 3v3M3 11h2M15 11h2M5 6l1.5 1.5M15 6l-1.5 1.5" stroke="#1d1d1d" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="9" r="1.4" fill="#fff" opacity=".7"/></svg>';
 function mnLvl() { const n = parseInt(ls('rr_mine_lvl') || '0', 10); return n >= 0 && n < RR.Mines.LEVELS.length ? n : 0; }
 function mnBest(l) { return +(ls('rr_mine_best_' + l) || 0); }
-function mnSecs() { return mnS && mnS.t0 ? Math.max(mnS.over ? 1 : 0, Math.floor(((mnS.t1 || Date.now()) - mnS.t0) / 1000)) : 0; }   // 結束時至少算 1 秒，最快紀錄才不會是 0（0 會被當成沒紀錄）
+function mnSecs() { return mnS && mnS.t0 ? Math.max(mnS.over ? 1 : 0, Math.floor(((mnS.t1 || mnS.paused || Date.now()) - mnS.t0) / 1000)) : 0; }   // 結束時至少算 1 秒，最快紀錄才不會是 0（0 會被當成沒紀錄）
 function mineBuild() {
   const bd = $('mineBoard'); if (!bd || !mnS) return;
   const N = mnS.w * mnS.h;
@@ -2366,8 +2366,11 @@ function mineDraw() {
   document.querySelectorAll('#mineLvl button').forEach(function (b) { b.classList.toggle('on', +b.dataset.l === s.lvl); });
   const fb = $('mineFlag'); if (fb) { fb.textContent = '插旗：' + (mnFlagMode ? '開' : '關'); fb.setAttribute('aria-pressed', mnFlagMode ? 'true' : 'false'); fb.classList.toggle('on', mnFlagMode); }
 }
-function mineTick() { if (!mnS || mnS.over || !mnS.t0) { clearInterval(mnT); mnT = null; return; } if (!$('scrMine').classList.contains('hide')) mineDraw(); }
-function mineOpen() { show('scrMine'); if (!mnS || mnS.lvl !== mnLvl()) mnS = RR.Mines.start(mnLvl()); mineDraw(); }
+// 離開掃雷畫面時暫停計時（回來再接著算），不然離開期間的時間也算進成績，畫面上的秒數也會停住不動
+function minePause() { if (mnT) { clearInterval(mnT); mnT = null; } if (mnS && mnS.t0 && !mnS.over && !mnS.paused) mnS.paused = Date.now(); }
+function mineResume() { if (!mnS || mnS.over || !mnS.t0) return; if (mnS.paused) { mnS.t0 += Date.now() - mnS.paused; mnS.paused = 0; } if (!mnT) mnT = setInterval(mineTick, 1000); }
+function mineTick() { if (!mnS || mnS.over || !mnS.t0) { clearInterval(mnT); mnT = null; return; } if ($('scrMine').classList.contains('hide')) { minePause(); return; } mineDraw(); }
+function mineOpen() { show('scrMine'); if (!mnS || mnS.lvl !== mnLvl()) mnS = RR.Mines.start(mnLvl()); mineResume(); mineDraw(); }
 function mineNew() { matchReset('mine'); if (mnT) { clearInterval(mnT); mnT = null; } mnS = RR.Mines.start(mnLvl()); mineDraw(); }
 function mineAct(i, wantFlag) {
   const s = mnS; if (!s || s.over || i < 0) return;
@@ -2398,7 +2401,7 @@ function mineAct(i, wantFlag) {
 function mineBind() {
   $('mineBtn').addEventListener('click', mineOpen);
   $('mineNew').addEventListener('click', mineNew);
-  $('mineBack').addEventListener('click', function () { if (mnT) { clearInterval(mnT); mnT = null; } showMenu(); });
+  $('mineBack').addEventListener('click', function () { minePause(); showMenu(); });
   $('mineFlag').addEventListener('click', function () { mnFlagMode = !mnFlagMode; mineDraw(); });
   document.querySelectorAll('#mineLvl button').forEach(function (b) { b.addEventListener('click', function () { if (+b.dataset.l === (mnS && mnS.lvl)) return; lsSet('rr_mine_lvl', b.dataset.l); mineNew(); }); });
   const bd = $('mineBoard'); let lp = null, lpDone = false;
