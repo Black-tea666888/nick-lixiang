@@ -28,6 +28,25 @@
 
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
+  /** 中央附近第一個不和其他棋子重疊的位置（由中心往外一圈圈找） */
+  function freeSpot(bodies, self) {
+    const ok = function (x, y) {
+      return bodies.every(function (o) {
+        if (!o.ref || o.ref === self || !o.ref.alive) return true;
+        return Math.hypot(o.ref.x - x, o.ref.y - y) >= PIECE_R * 2 + 0.5;
+      });
+    };
+    if (ok(CENTER[0], CENTER[1])) return [CENTER[0], CENTER[1]];
+    for (let ring = 1; ring < 12; ring++) {
+      const rad = ring * PIECE_R * 2.1, n = 6 * ring;
+      for (let k = 0; k < n; k++) {
+        const a = k * 2 * Math.PI / n, x = CENTER[0] + Math.cos(a) * rad, y = CENTER[1] + Math.sin(a) * rad;
+        if (x > 60 && x < W - 60 && y > 60 && y < H - 60 && ok(x, y)) return [x, y];
+      }
+    }
+    return [CENTER[0], CENTER[1]];
+  }
+
   /** 射子位置 x（60～340）、角度（弧度，0 為正前方）、力道 0～1；回傳 {state, frames} */
   function shoot(state, sx, angle, power) {
     if (state.winner !== null) return { state: state, frames: [] };
@@ -91,7 +110,9 @@
       if (b.c === mine) { next.score[turn]++; got++; b.ref.alive = false; }
       else if (b.c === theirs) {
         gotOpp = true; switchTurn = true;
-        b.ref.alive = true; b.ref.x = CENTER[0]; b.ref.y = CENTER[1]; b.ref.vx = 0; b.ref.vy = 0;
+        b.ref.alive = true; b.ref.vx = 0; b.ref.vy = 0;
+        const spot = freeSpot(bodies, b.ref);   // 放回中央附近的空位（原本都放正中央，兩顆疊在一起看起來像少一顆，也撞不開）
+        b.ref.x = spot[0]; b.ref.y = spot[1];
       }
     });
     if (got === 0) switchTurn = true;

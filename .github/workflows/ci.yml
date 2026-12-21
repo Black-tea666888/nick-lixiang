@@ -36,3 +36,5 @@ jobs:
         run: node ruins/test/blackjack.test.js
       - name: 轉珠不卡死
         run: node ruins/test/orb.test.js
+      - name: 康樂球棋子不重疊
+        run: node ruins/test/carrom.test.js
