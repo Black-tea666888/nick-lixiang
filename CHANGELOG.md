@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21
+- **Ask Lixiang**: the AI assistant knows the game's 20+ modes and social features, and that the game is the current main focus (it used to list only four casual games and say the focus was the smart parking project).
+- **About**: "I build" adds Three.js.
+
 ## 2026-12-20
 - **Hero**: the lixiang.js code card's `now` is Ruins Salvage Crew instead of the smart parking system.
 - **Now**: "Polishing my own platforms" also names TW Strategy Lab.
