@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v575', items: ['國際象棋：只剩兩王（或再多一個馬或象）會判和局，不會再永遠下不完', '國際象棋：連續 50 回合沒有吃子也沒有走兵時判和局'] };
+const UPD = { v: 'v576', items: ['中國象棋：雙方都沒有車、馬、炮、兵時判和局，只剩將帥士象不會再永遠走不完'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1551,7 +1551,7 @@ function xqTap(i) {
   if (oppGate('xq')) return;
   if (botMine('xq')) return;
   const X = RR.Xiangqi, s = xqS, st = X.status(s);
-  if (st.k === 'mate') return;
+  if (st.k === 'mate' || st.k === 'draw') return;
   const online = duo.on && duo.g === 'xq', mySide = online ? (duo.host ? DUO.xq.hostSide : DUO.xq.guestSide) : s.turn;
   const hit = xqMoves.filter(function (m) { return m.to === i; });
   if (hit.length) {
@@ -1612,8 +1612,9 @@ function xqDraw() {
   }
   const who = s.turn === 'r' ? '紅方' : '黑方';
   let msg;
-  matchTrack('xq', st.k === 'mate', '中國象棋');
-  if (st.k === 'mate') { msg = (st.winner === 'r' ? '紅方' : '黑方') + '獲勝！（對方無子可走）'; matchWin('xq', st.winner, st.winner === 'r' ? '紅方' : '黑方', '對方無子可走'); }
+  matchTrack('xq', st.k === 'mate' || st.k === 'draw', '中國象棋');
+  if (st.k === 'draw') { msg = '雙方都沒有車、馬、炮、兵，和局。'; matchEnd('xq', 'draw', '雙方都沒有能進攻的子'); }
+  else if (st.k === 'mate') { msg = (st.winner === 'r' ? '紅方' : '黑方') + '獲勝！（對方無子可走）'; matchWin('xq', st.winner, st.winner === 'r' ? '紅方' : '黑方', '對方無子可走'); }
   else if (st.k === 'check') msg = who + '被將軍，輪到' + who + '走';
   else msg = '輪到' + who + '走';
   $('xqStatus').textContent = msg;
@@ -1847,6 +1848,7 @@ document.addEventListener('keydown', function (e) {
 })();
 /* 五子棋、四子連珠的線上對戰：房主是權威，驗證移動後同步整盤；加入者按自己的顏色下子 */
 const XQW = { start: function () { return RR.Xiangqi.start(); }, move: function (s, mv) {
+  if (RR.Xiangqi.status(s).k === 'draw') return { ok: false };   // 和局後不能再走
   const X = RR.Xiangqi, m = X.legalMoves(s, mv.from).filter(function (x) { return x.to === mv.to; })[0];
   return m ? { ok: true, state: X.apply(s, m) } : { ok: false };
 } };
@@ -1898,7 +1900,7 @@ function botTurn(g) { return g === 'gm' ? gmS.turn : g === 'c4' ? c4S.turn : g =
 function botOver(g) {
   if (g === 'gm') { const k = RR.Gomoku.status(gmS).k; return k === 'win' || k === 'draw'; }
   if (g === 'c4') { const k = RR.Connect4.status(c4S).k; return k === 'win' || k === 'draw'; }
-  if (g === 'xq') return RR.Xiangqi.status(xqS).k === 'mate';
+  if (g === 'xq') { const k = RR.Xiangqi.status(xqS).k; return k === 'mate' || k === 'draw'; }
   if (g === 'chess') { const k = RR.Chess.status(chessS).k; return k === 'mate' || k === 'stale'; }
   return !kgS || kgS.winner !== null || !!kgRaf;
 }

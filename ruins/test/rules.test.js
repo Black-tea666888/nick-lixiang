@@ -69,4 +69,16 @@ const r2 = G2.move(g2, 'L'); assert.deepStrictEqual(r2.state.board[0], [4, 8, 0,
   }
   console.log('chess draws ok', ended);
 }
+// 中國象棋：雙方都沒有車馬炮兵時判和局；隨機對下一定會結束
+{
+  const X = require(J('xiangqi.js'));
+  const s0 = X.start(); const E = function (keep) { const s = { b: s0.b.map(function (p) { return p && keep.test(p) ? p : null; }), turn: 'r' }; return Object.assign({}, s0, s); };
+  assert.strictEqual(X.status(E(/[KkAaBb]/)).k, 'draw', '只剩將帥士象是和局');
+  assert.notStrictEqual(X.status(E(/[KkAaBbP]/)).k, 'draw', '還有兵不是和局');
+  let seed = 7; const rnd = function (n) { seed = (seed * 16807) % 2147483647; return seed % n; };
+  let unf = 0;
+  for (let g = 0; g < 40; g++) { let s = X.start(), p = 0; while (p < 3000) { const k = X.status(s).k; if (k === 'mate' || k === 'draw') break; const ms = X.legalMoves(s); s = X.apply(s, ms[rnd(ms.length)]); p++; } const k = X.status(s).k; if (k !== 'mate' && k !== 'draw') unf++; }
+  assert.strictEqual(unf, 0, '隨機對下 3000 半回合內要結束');
+  console.log('xiangqi draw ok');
+}
 console.log('rules ok');
