@@ -75,6 +75,13 @@
       // 字被切掉：按鈕內容比按鈕寬，又沒有用 … 收尾
       els.forEach(function (e) { const cs = w.getComputedStyle(e); if (e.scrollWidth > e.clientWidth + 2 && /hidden|clip/.test(cs.overflowX) && cs.textOverflow !== 'ellipsis') { const k = 'CLIP ' + where + ' ' + label(e) + ' ' + e.scrollWidth + '>' + e.clientWidth; if (!found[W + k]) { found[W + k] = 1; log(W + 'x' + H + ' ' + k); } } });
     };
+    if (q.get('go')) {
+      // 直接打開某個畫面看樣子：go=按鈕 id（例如 mineBtn），tap=要再點的元素（CSS 選擇器，可用逗號分開多個）
+      clickId(q.get('go')); await wait(400);
+      for (const sel of (q.get('tap') || '').split('|').filter(Boolean)) { const e = d.querySelector(sel); if (e) e.click(); await wait(250); }
+      await wait(600); measure('go:' + q.get('go')); overlap('go:' + q.get('go'));
+      log('-- go ' + q.get('go') + ' ' + W + 'x' + H); if (SIZES.length === 1) break; continue;
+    }
     if (q.get('walk')) {
       // 逐一打開每個畫面（只看版面，不跑遊戲邏輯）
       const all = Array.prototype.filter.call(d.querySelectorAll('.screen[id], .modal[id]'), function (x) { return x.id !== 'rotateHint' && x.id !== 'msg'; });
