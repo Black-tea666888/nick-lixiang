@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v556', items: ['抽獎機保底在前兩盤也會生效（給這盤還沒有的最高稀有度），進度條不再超過 30/30', '打地鼠冒出的「+分數」和實際加的分數一致'] };
+const UPD = { v: 'v557', items: ['彈珠、21 點贏了也會拿小遊戲獲勝金幣（+10，和其他小遊戲共用每天 60 上限），跳關過關也是', '今日挑戰是彈珠或 21 點時，贏一場就能完成（原本完成不了）'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1427,7 +1427,9 @@ function marbleRun() {
     if (dueling) { marbleMine = { score: r.gears, done: true, win: !!r.win, time: r.round }; duelSendProg(); return; }
     RR.Marble.stop(); showMenu();
     recAdd('marble', r.win ? 'win' : 'lose');
-    matchBanner(r.win ? 'win' : 'lose', r.win ? '撐住了！' : '被怪物吞了', '齒輪 ' + r.gears + '（第 ' + r.round + ' 回合）', true);
+    // 彈珠不經過 matchEnd：今日挑戰和獲勝金幣在這裡補上
+    if (r.win) miniReward(10, '小遊戲獲勝');
+    matchBanner(r.win ? 'win' : 'lose', r.win ? '撐住了！' : '被怪物吞了', dailyCheck('marble', r.win ? 'win' : 'lose', '齒輪 ' + r.gears + '（第 ' + r.round + ' 回合）'), true);
     mtoast(r.win ? '撐住了！齒輪 ' + r.gears : '被怪物吞了，齒輪 ' + r.gears + '（第 ' + r.round + ' 回合）', r.win ? 'good' : '');
   }, dueling ? duel.seed : null);
   if (dueling) marbleTimer = setInterval(function () {
@@ -1451,6 +1453,7 @@ function platRun() {
     }
     RR.Plat.stop(); showMenu();
     recAdd('plat', r.win ? 'win' : 'lose');
+    if (r.win) miniReward(10, '小遊戲獲勝');
     // 最快過關時間記在本機；跳關不經過 matchEnd，今日挑戰也在這裡檢查
     let bestTxt = '';
     if (r.win) { const old = parseFloat(ls('rr_plat_best')); if (!(old > 0) || r.time < old) { lsSet('rr_plat_best', String(r.time)); bestTxt = old > 0 ? '　新紀錄！' : ''; } else bestTxt = '　最快 ' + old.toFixed(1) + ' 秒'; }
@@ -1724,8 +1727,12 @@ function bjDraw() {
   if (playing && !bjMT.play) matchBanner('start', '對局開始', '21 點');
   if (nDone > bjMT.n) {
     const bj21 = s.player.length === 2 && B.value(s.player) === 21;
-    recAdd('bj', s.msg.indexOf('你贏') >= 0 ? 'win' : s.msg === '平手' ? 'draw' : 'lose');
-    matchBanner(s.msg.indexOf('你贏') >= 0 ? 'win' : s.msg === '平手' ? 'draw' : 'lose', s.msg.indexOf('你贏') >= 0 ? (bj21 ? '黑傑克！' : '你贏了！') : s.msg === '平手' ? '平手' : '你輸了', '你 ' + B.value(s.player) + ' 點　莊家 ' + B.value(s.dealer) + ' 點');
+    const bjRes = s.msg.indexOf('你贏') >= 0 ? 'win' : s.msg === '平手' ? 'draw' : 'lose';
+    recAdd('bj', bjRes);
+    // 21 點不經過 matchEnd：單人贏一手也拿獲勝金幣、算今日挑戰（雙人對戰的勝負另外結算）
+    let bjSub = '你 ' + B.value(s.player) + ' 點　莊家 ' + B.value(s.dealer) + ' 點';
+    if (!(duel.on && duel.g === 'bj')) { if (bjRes === 'win') miniReward(10, '小遊戲獲勝'); bjSub = dailyCheck('bj', bjRes, bjSub); }
+    matchBanner(bjRes, bjRes === 'win' ? (bj21 ? '黑傑克！' : '你贏了！') : bjRes === 'draw' ? '平手' : '你輸了', bjSub);
   }
   bjMT.n = nDone; bjMT.play = playing;
   $('bjStatus').textContent = s.msg + '　戰績：勝 ' + s.w + ' / 負 ' + s.l + ' / 平 ' + s.t;
