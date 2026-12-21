@@ -28,7 +28,7 @@
     await wait(4500);
     const w = f.contentWindow, d = f.contentDocument;
     const vis = function (id) { const e = d.getElementById(id); return e && !e.classList.contains('hide'); };
-    const shown = function (e) { for (let p = e; p && p !== d.body; p = p.parentElement) { if (p.classList && p.classList.contains('hide')) return false; if (p.hidden) return false; const cs = w.getComputedStyle(p); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return false; } return true; };
+    const shown = function (e) { for (let p = e; p && p !== d.body; p = p.parentElement) { if (p.classList && p.classList.contains('hide')) return false; if (p.hidden) return false; if (p.tagName === 'DETAILS' && !p.open && !e.closest('summary')) return false; const cs = w.getComputedStyle(p); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return false; } return true; };
     const clickId = function (id) { const e = d.getElementById(id); if (e) e.click(); };
     const dismiss = async function () { for (let k = 0; k < 10 && vis('msg'); k++) { clickId('msgOk'); await wait(120); } };
     await dismiss(); clickId('guestBtn'); await wait(2500); await dismiss();
@@ -80,10 +80,13 @@
         if (only && !only.test(x.id)) continue;
         all.forEach(function (y) { y.classList.add('hide'); });
         x.classList.remove('hide'); x.scrollTop = 0;
+        // 跟遊戲的 show() 一樣：信箱只在主頁、重置鍵只在登入頁和主頁
+        if (d.getElementById('mailBtn')) d.getElementById('mailBtn').classList.toggle('hide', x.id !== 'scrHub');
+        if (d.getElementById('hardReset')) d.getElementById('hardReset').classList.toggle('hide', x.id !== 'scrLogin' && x.id !== 'scrHub');
         await wait(380);
         measure(x.id); overlap(x.id);
       }
-      all.forEach(function (y, i) { y.classList.toggle('hide', was[i]); });
+      if (!q.get('stay')) all.forEach(function (y, i) { y.classList.toggle('hide', was[i]); });
       log('-- walked ' + all.length + ' screens ' + W + 'x' + H);
       continue;
     }
