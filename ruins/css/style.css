@@ -1796,6 +1796,8 @@ p.note[id$="Code"]:empty, p.note[id$="NetNote"]:empty, p.note[id$="DuelNote"]:em
   #kgCanvas { position: absolute; top: 0; right: 0; margin: 0 !important; height: auto; width: min(60vw, (100dvh - 24px) * 1) !important; max-width: none !important; max-height: calc(100dvh - 24px); }
   #scrPachi .cc { position: relative; max-width: none; width: 100%; padding-right: calc(min(60vw, (100dvh - 24px) * 0.75) + 20px); box-sizing: border-box; }
   #pcCanvas { position: absolute; top: 0; right: 0; margin: 0 !important; height: auto; width: min(60vw, (100dvh - 24px) * 0.75) !important; max-width: none !important; max-height: calc(100dvh - 24px); }
+  /* 左欄比較窄時，標題列的按鈕換到下一行，不會伸進右邊的棋盤底下（667×375 的「重新開始」原本被棋盤蓋住按不到） */
+  #scrOrb .cc > .dwTop, #scrChess .cc > .dwTop, #scrXq .cc > .dwTop, #scr2048 .cc > .dwTop, #scrGomoku .cc > .dwTop, #scrC4 .cc > .dwTop, #scrKangle .cc > .dwTop, #scrPachi .cc > .dwTop, #scrRummi .cc > .dwTop { flex-wrap: wrap; row-gap: 6px; min-width: 0; }
 }
 
 /* 賽車起跑倒數 */
