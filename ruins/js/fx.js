@@ -189,7 +189,7 @@
 
   /* ---------- 數字跳動：金幣、收入等數字變大時輕輕彈一下，變小時不彈 ---------- */
   function bumpWatch() {
-    ['money', 'hubCoin', 'coinTag', 'coinTag2', 'coinTag3', 'coinTag4', 'coinTag5', 'coinTag6'].forEach(function (id) {
+    ['money', 'hubCoin', 'coinTag', 'coinTag2', 'coinTag3', 'coinTag4', 'coinTag5', 'coinTag6', 'coinTag7'].forEach(function (id) {
       const el = document.getElementById(id); if (!el) return;
       let prev = parseFloat(String(el.textContent).replace(/[^0-9.-]/g, '')) || 0;
       new MutationObserver(function () {

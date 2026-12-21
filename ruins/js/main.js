@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v559', items: ['炸開的牆 40 秒後長回來時，畫面上也會補回牆（原本一直顯示缺口，房主會撞到看不見的牆，其他人能穿過去）', '炸藥沒炸到牆時，會跳「轟！附近的怪物暈了」或「某某丟了炸藥」的提示'] };
+const UPD = { v: 'v560', items: ['裝備與寶石頁的金幣會顯示你真正的金幣數（原本一直是 0）'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -167,7 +167,7 @@ const GEM_TOP = 10, GEM_OPEN = [10, 20, 35, 50, 70];
 function gemCap(plv) { return 5 + GEM_OPEN.filter(function (x) { return plv >= x; }).length; }
 function renderGear() {
   const p = prog(), eq = myEquip(p);
-  $('coinTag4').textContent = p.coins; $('eqCount').textContent = eq.length;
+  $('coinTag7').textContent = p.coins; $('eqCount').textContent = eq.length;   // 原本和商店共用 coinTag4，id 重複時只更新到商店那個，裝備頁一直顯示 0
   const mk = function (cls, title, note, tag, fn) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'grow' + cls;
     const t = document.createElement('span'); t.className = 'htxt'; const tb = document.createElement('b'); tb.textContent = title; const ts = document.createElement('small'); ts.textContent = note;
@@ -1060,7 +1060,7 @@ function lvInfoOpen() {
 }
 function renderProg() {
   const p = prog(), lv = levelOf(p.xp), lo = xpAt(lv), hi = lv >= LV_MAX ? lo + 1 : xpAt(lv + 1);
-  $('lvTag').textContent = lv; lvDotDraw(); $('coinTag').textContent = p.coins; $('coinTag2').textContent = p.coins;
+  $('lvTag').textContent = lv; lvDotDraw(); $('coinTag').textContent = p.coins; $('coinTag2').textContent = p.coins; $('coinTag7').textContent = p.coins;
   $('bagTag').textContent = W.BAG_TIERS[W.bagTierOf(lv)].replace('背包', '');
   $('xpFill').style.width = (lv >= LV_MAX ? 100 : Math.min(100, (p.xp - lo) / (hi - lo) * 100)) + '%';
   const box = $('missions'); box.textContent = '';

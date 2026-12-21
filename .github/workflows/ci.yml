@@ -30,3 +30,5 @@ jobs:
         run: node ruins/test/relic.test.js
       - name: 怪物種類測試
         run: node ruins/test/monsters.test.js
+      - name: 畫面 id 不重複
+        run: node ruins/test/ids.test.js
