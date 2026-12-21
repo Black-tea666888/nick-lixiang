@@ -185,6 +185,13 @@
         pick.push(ts); ts.forEach(function (t) { used[t.id] = 1; });
         sum += setInfo(ts).value;
       });
+      if (sum < OPEN_MIN && lv > 0) {   // 不夠 30 點：用百搭配兩張牌湊組
+        hand.filter(function (t) { return t.joker; }).forEach(function (jk) {
+          if (sum >= OPEN_MIN) return;
+          const js = jokerSets(real.filter(function (t) { return !used[t.id]; }), jk)[0];
+          if (js) { pick.push(js); js.forEach(function (t) { used[t.id] = 1; }); sum += setInfo(js).value; }
+        });
+      }
       if (sum >= OPEN_MIN) {
         const sel = []; let acc = 0;
         for (let i = 0; i < pick.length && acc < OPEN_MIN; i++) { sel.push(pick[i]); acc += setInfo(pick[i]).value; }
@@ -192,6 +199,7 @@
         if (r.ok) return r;
       }
     } else {
+      if (lv > 0) { const r = playAll(s, seat); if (r) return r; }   // 普通、困難：一回合把能出的都出掉
       for (let t = 0; t < hand.length; t++) {
         for (let i = 0; i < s.table.length; i++) {
           const r = play(s, seat, [], [{ setIdx: i, tiles: [hand[t]] }]);
@@ -202,6 +210,36 @@
       if (cands.length) { const r = play(s, seat, [cands[0]], []); if (r.ok) return r; }
     }
     return draw(s, seat);
+  }
+
+  /** 破冰後一次出完：先放手上能組成的新組（不重疊、長的先），剩下的牌（百搭最後）逐張接到桌上能接的組 */
+  function playAll(s, seat) {
+    const hand = s.hands[seat], real = hand.filter(function (t) { return !t.joker; });
+    const cands = candidateSets(real).sort(function (a, b) { return b.length - a.length; });
+    const sets = [], used = {};
+    cands.forEach(function (ts) { if (ts.some(function (t) { return used[t.id]; })) return; sets.push(ts); ts.forEach(function (t) { used[t.id] = 1; }); });
+    hand.filter(function (t) { return t.joker; }).forEach(function (jk) {
+      const left = real.filter(function (t) { return !used[t.id]; }), js = jokerSets(left, jk)[0];
+      if (js) { sets.push(js); js.forEach(function (t) { used[t.id] = 1; }); }
+    });
+    const sim = s.table.map(function (x) { return x.slice(); }), ext = [];
+    const rest = hand.filter(function (t) { return !used[t.id]; }).sort(function (a, b) { return (a.joker ? 1 : 0) - (b.joker ? 1 : 0); });
+    rest.forEach(function (t) {
+      for (let i = 0; i < sim.length; i++) if (setValid(sim[i].concat([t]))) { sim[i].push(t); ext.push({ setIdx: i, tiles: [t] }); return; }
+    });
+    if (!sets.length && !ext.length) return null;
+    const r = play(s, seat, sets, ext);
+    return r.ok ? r : null;
+  }
+
+  /** 兩張真牌加一張百搭能組成的組（群組或順組），供電腦把百搭用掉 */
+  function jokerSets(real, joker) {
+    const out = [];
+    for (let i = 0; i < real.length; i++) for (let j = i + 1; j < real.length; j++) {
+      const ts = [real[i], real[j], joker];
+      if (setValid(ts)) out.push(ts);
+    }
+    return out.sort(function (a, b) { return setInfo(b).value - setInfo(a).value; });
   }
 
   /** 手上所有可能的組（群組與順組），供電腦選擇 */

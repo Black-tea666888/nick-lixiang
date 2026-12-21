@@ -35,6 +35,16 @@ assert.ok(!MJ.winning([7, 8, 9, 0, 1, 2, 3, 4, 5, 18, 19, 20, 27, 27]), '八萬�
 // 拉密：電腦打到結束
 const RM = require(J('rummi.js'));
 for (let g = 0; g < 40; g++) { let s = RM.start(rnd, 3), t = 0; while (!s.over && t < 2000) { t++; s = RM.aiMove(s, s.turn, g % 3).state; } assert.ok(s.over, '拉密第 ' + g + ' 局要能結束'); }
+{ // 拉密電腦：桌上永遠合法；困難會用百搭湊組破冰；破冰後一回合把能出的都出
+  for (let g = 0; g < 60; g++) { let s = RM.start(rnd, 3), t = 0; while (!s.over && t < 2000) { t++; s = RM.aiMove(s, s.turn, 2).state; assert.ok(s.table.every(RM.setValid), '拉密桌上每組都合法'); } }
+  const T = function (id, c, n) { return { id: id, color: c, num: n, joker: n === 0 }; };
+  const base = RM.start(rnd, 2);
+  const h = [T(900, 0, 10), T(901, 0, 11), T(902, -1, 0), T(903, 1, 2), T(904, 2, 5)];
+  const st = Object.assign({}, base, { hands: [h, base.hands[1]], opened: [false, false], turn: 0, table: [] });
+  const r = RM.aiMove(st, 0, 2); assert.ok(r.state.opened[0] && r.state.hands[0].length === 2, '紅 10、11 加百搭破冰（33 點）');
+  const st2 = Object.assign({}, base, { hands: [[T(910, 3, 4), T(911, 3, 5), T(912, 3, 6), T(913, 1, 9), T(914, 2, 9), T(915, 0, 9), T(916, 0, 1)], base.hands[1]], opened: [true, false], turn: 0, table: [[T(920, 2, 1), T(921, 2, 2), T(922, 2, 3)]] });
+  const r2 = RM.aiMove(st2, 0, 2); assert.strictEqual(r2.state.hands[0].length, 1, '破冰後兩組一起出，只剩接不上的紅 1');
+}
 
 // 飛行棋：隨機擲骰到結束
 const FL = require(J('flight.js'));
