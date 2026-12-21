@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v563', items: ['圈圈叉叉：電腦想的時候換難度或模式，新的一局不會再被替你先下一顆 X'] };
+const UPD = { v: 'v564', items: ['轉珠：盤面沒有任何一步能消時會自動重新洗盤（不扣步數），不會再卡住只能重開'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3333,7 +3333,7 @@ function orbPointer(e) {
   if (e.type === 'pointerdown') { orbDrag = i; orbDraw(); return; }
   if (orbDrag == null || i === orbDrag) return;
   const prev = orbS.board.slice(), res = window.RR.Orb.move(orbS, orbDrag, i);
-  if (res) { orbDrag = i; orbDraw({ prev: prev, hits: res.hits, combos: res.combos }); }
+  if (res) { orbDrag = i; orbDraw({ prev: prev, hits: res.hits, combos: res.combos }); if (res.shuffled) { orbDrag = null; mtoast('沒有能消的珠子了，已重新洗盤（不扣步數）', 'info'); } }
 }
 function orbBindUp() { if (orbDrag == null) return; orbDrag = null; if (orbS) orbDraw(); }
 

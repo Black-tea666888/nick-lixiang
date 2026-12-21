@@ -34,3 +34,5 @@ jobs:
         run: node ruins/test/ids.test.js
       - name: 21 點規則
         run: node ruins/test/blackjack.test.js
+      - name: 轉珠不卡死
+        run: node ruins/test/orb.test.js
