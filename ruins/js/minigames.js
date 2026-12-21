@@ -28,6 +28,8 @@ function minimax(b, me, cur) {
   return best;
 }
 function aiMove() {
+  // 電腦想的時候換了模式或重開一局：舊的計時器不能替新局下子（原本會在你的回合替你下一顆 X）
+  if (!tt || tt.over || tt.vs === 'two' || tt.turn !== 'O') return;
   const empty = []; tt.b.forEach(function (c, i) { if (!c) empty.push(i); });
   if (!empty.length) return;
   let i;
