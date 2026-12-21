@@ -284,6 +284,7 @@ Firebase 沒有內建 LINE，走 OpenID Connect：
 - 修正（v199）：怪物卡牌卡背加上警示黃斜紋與紙紋，暫定樣式，待你確認。
 - 修正（v195）：分類畫面卡片撐滿寬度、說明縮短；直版大廳出戰列不再被裁切，模式列五個都可見，底部開始列完整。
 
+- v559：game.js 事件處理裡 `heal`、`boom` 各有兩個分支，後面的永遠輪不到：牆長回來的 `heal`（有 c、r）被加血技能吃掉，`healWall` 從沒執行；炸藥空爆的提示也沒跳。合併成一個分支，ESLint 加 `no-dupe-else-if`、`no-dupe-keys`、`no-duplicate-case`
 - v558：小遊戲勝負表的函式原本也叫 `statsOpen`，後宣告的蓋掉歷史戰績的 `statsOpen(uid, name)`，點頭像、`statsLink` 都只跳小遊戲表；改名 `miniStatsOpen`。刪掉 game.js 裡被蓋掉、從沒執行的第一個 `hitMarker`，ESLint 加 `no-redeclare` 防止再發生
 - v557：彈珠（單人）、跳關、21 點（單人每一手）不經過 `matchEnd`，獲勝時補上 `miniReward(10)`；彈珠和 21 點也補上 `dailyCheck`，今日挑戰抽到這兩個時可以完成
 - v556：保底 `pickWithPity` 改成給這盤沒擁有、稀有度最高的一格（前兩盤沒有超激稀有時原本落空），觸發後歸零、計數最多 29，進度條封頂 30/30；打地鼠冒出的分數改用同一個 `pts`，連擊滿 3 的倍數時不再少顯示 1 分
