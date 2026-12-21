@@ -5,8 +5,8 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v570', items: ['很窄的手機橫向（568×320 這類）：修正上一版讓「分類」返回鍵壓到金幣、暱稱被切掉的問題'] };
-const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
+const UPD = { v: 'v571', items: ['新小遊戲「廢墟掃雷」：在休閒模式的「卡牌・益智」裡，翻開格子找出未爆彈，第一下一定安全', '長按格子（電腦按右鍵）或打開「插旗」再點可以插旗；點數字、旗子數對了會一次翻開其他鄰格', '有簡單、普通、困難三種大小，會記各難度的最快時間，贏了一樣有小遊戲金幣'] };
+const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
   ['鼓舞', '6 公尺內隊友移動加速 5 秒', '均衡型'],
@@ -2333,6 +2333,82 @@ function whackHit(i) {
   }
   whackDraw();
 }
+// ===== 廢墟掃雷（單人）=====
+let mnS = null, mnT = null, mnFlagMode = false;
+const MN_FLAG = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3v15" stroke="#2a1a0a" stroke-width="2" stroke-linecap="round"/><path d="M6.5 3.5 15 7l-8.5 3.5z" fill="#d6463a" stroke="#2a1a0a" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+const MN_BOMB = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="11" r="5.5" fill="#1d1d1d"/><path d="M10 3v3M3 11h2M15 11h2M5 6l1.5 1.5M15 6l-1.5 1.5" stroke="#1d1d1d" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="9" r="1.4" fill="#fff" opacity=".7"/></svg>';
+function mnLvl() { const n = parseInt(ls('rr_mine_lvl') || '0', 10); return n >= 0 && n < RR.Mines.LEVELS.length ? n : 0; }
+function mnBest(l) { return +(ls('rr_mine_best_' + l) || 0); }
+function mnSecs() { return mnS && mnS.t0 ? Math.max(mnS.over ? 1 : 0, Math.floor(((mnS.t1 || Date.now()) - mnS.t0) / 1000)) : 0; }   // 結束時至少算 1 秒，最快紀錄才不會是 0（0 會被當成沒紀錄）
+function mineBuild() {
+  const bd = $('mineBoard'); if (!bd || !mnS) return;
+  const N = mnS.w * mnS.h;
+  if (bd.childElementCount !== N || +bd.dataset.w !== mnS.w) {
+    bd.innerHTML = ''; bd.dataset.w = mnS.w; bd.style.setProperty('--mw', mnS.w);
+    for (let i = 0; i < N; i++) { const b = mk('button', 'mnC', ''); b.type = 'button'; b.dataset.i = i; bd.appendChild(b); }
+  }
+}
+function mineDraw() {
+  const bd = $('mineBoard'); if (!bd || !mnS) return; mineBuild();
+  const s = mnS, cs = bd.children;
+  for (let i = 0; i < cs.length; i++) {
+    const c = cs[i], o = !!s.open[i], f = !!s.flag[i], m = s.mine && s.mine[i];
+    const showMine = s.over && !s.win && m && !f, wrong = s.over && !s.win && f && !m;
+    let cls = 'mnC' + (o ? ' o' : '') + (f ? ' f' : '') + (showMine ? ' m' : '') + (s.boom === i ? ' boom' : '') + (wrong ? ' x' : '') + (o && !m && s.count[i] ? ' n' + s.count[i] : '');
+    if (c.className !== cls) c.className = cls;
+    const html = f ? MN_FLAG : (showMine || (o && m)) ? MN_BOMB : (o && s.count[i] ? String(s.count[i]) : '');
+    if (c._h !== html) { c._h = html; c.innerHTML = html; }
+    c.setAttribute('aria-label', (Math.floor(i / s.w) + 1) + '列' + (i % s.w + 1) + '行：' + (f ? '插旗' : !o ? '未翻開' : m ? '雷' : s.count[i] ? s.count[i] : '空'));
+    c.disabled = s.over && !showMine && !f;
+  }
+  const L = RR.Mines.LEVELS[s.lvl], best = mnBest(s.lvl);
+  $('mineStatus').textContent = (s.over ? (s.win ? '全部找出來了！' : '踩到未爆彈了') + '　' : '') + '剩餘 ' + Math.max(0, s.n - s.flags) + ' 顆　時間 ' + mnSecs() + ' 秒' + (best ? '　' + L.name + '最快 ' + best + ' 秒' : '');
+  document.querySelectorAll('#mineLvl button').forEach(function (b) { b.classList.toggle('on', +b.dataset.l === s.lvl); });
+  const fb = $('mineFlag'); if (fb) { fb.textContent = '插旗：' + (mnFlagMode ? '開' : '關'); fb.setAttribute('aria-pressed', mnFlagMode ? 'true' : 'false'); fb.classList.toggle('on', mnFlagMode); }
+}
+function mineTick() { if (!mnS || mnS.over || !mnS.t0) { clearInterval(mnT); mnT = null; return; } if (!$('scrMine').classList.contains('hide')) mineDraw(); }
+function mineOpen() { show('scrMine'); if (!mnS || mnS.lvl !== mnLvl()) mnS = RR.Mines.start(mnLvl()); mineDraw(); }
+function mineNew() { matchReset('mine'); if (mnT) { clearInterval(mnT); mnT = null; } mnS = RR.Mines.start(mnLvl()); mineDraw(); }
+function mineAct(i, wantFlag) {
+  const s = mnS; if (!s || s.over || i < 0) return;
+  const M = RR.Mines;
+  if (wantFlag && !s.open[i]) { if (M.flag(s, i)) { try { Sfx.tone(s.flag[i] ? 740 : 440, 0.05, 'square', 0.05); } catch (e) {} } mineDraw(); return; }
+  const n = s.open[i] ? M.chord(s, i) : M.reveal(s, i);
+  if (!n) return;
+  if (!s.t0) { s.t0 = Date.now(); if (!mnT) mnT = setInterval(mineTick, 1000); }
+  matchTrack('mine', s.over, '廢墟掃雷');
+  if (s.over) {
+    s.t1 = Date.now(); if (mnT) { clearInterval(mnT); mnT = null; }
+    const secs = mnSecs(), L = M.LEVELS[s.lvl];
+    if (s.win) {
+      const best = mnBest(s.lvl), rec = !best || secs < best; if (rec) lsSet('rr_mine_best_' + s.lvl, String(secs));
+      mineDraw(); matchEnd('mine', 'win', L.name + '　' + secs + ' 秒' + (rec ? '　新紀錄！' : '　最快 ' + best + ' 秒'), '全部找出來了！');
+    } else {
+      const bd = $('mineBoard'), c = bd && bd.children[s.boom];
+      if (c && RR.FX) { const r = c.getBoundingClientRect(); RR.FX.burst(r.left + r.width / 2, r.top + r.height / 2, { n: 26, size: 4, speed: 320, life: 0.6, color: ['#ff4b3a', '#ffb43a', '#333'] }); }
+      if (bd) { bd.classList.remove('boom'); void bd.offsetWidth; bd.classList.add('boom'); }
+      try { Sfx.noise(0.3, 0.3); } catch (e) {}
+      mineDraw(); matchEnd('mine', 'lose', L.name + '　翻開 ' + s.opened + ' / ' + (s.w * s.h - s.n) + ' 格', '踩到未爆彈了');
+    }
+    return;
+  }
+  try { Sfx.tone(560 + Math.min(n, 20) * 12, 0.04, 'triangle', 0.04); } catch (e) {}
+  mineDraw();
+}
+function mineBind() {
+  $('mineBtn').addEventListener('click', mineOpen);
+  $('mineNew').addEventListener('click', mineNew);
+  $('mineBack').addEventListener('click', function () { if (mnT) { clearInterval(mnT); mnT = null; } showMenu(); });
+  $('mineFlag').addEventListener('click', function () { mnFlagMode = !mnFlagMode; mineDraw(); });
+  document.querySelectorAll('#mineLvl button').forEach(function (b) { b.addEventListener('click', function () { if (+b.dataset.l === (mnS && mnS.lvl)) return; lsSet('rr_mine_lvl', b.dataset.l); mineNew(); }); });
+  const bd = $('mineBoard'); let lp = null, lpDone = false;
+  const cellOf = function (e) { const c = e.target.closest && e.target.closest('.mnC'); return c && bd.contains(c) ? +c.dataset.i : -1; };
+  // 長按插旗（手機）：按住 0.4 秒；之後的 click 就不再翻開
+  bd.addEventListener('pointerdown', function (e) { if (e.button > 0) return; const i = cellOf(e); lpDone = false; clearTimeout(lp); if (i < 0) return; lp = setTimeout(function () { lpDone = true; mineAct(i, true); if (navigator.vibrate) { try { navigator.vibrate(18); } catch (er) {} } }, 400); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) { bd.addEventListener(t, function () { clearTimeout(lp); }); });
+  bd.addEventListener('click', function (e) { const i = cellOf(e); if (lpDone) { lpDone = false; return; } mineAct(i, mnFlagMode); });
+  bd.addEventListener('contextmenu', function (e) { e.preventDefault(); clearTimeout(lp); if (lpDone) return; mineAct(cellOf(e), true); });
+}
 function c4Open() { show('scrC4'); if (!c4S) c4S = RR.Connect4.start(); c4Draw(); }
 function c4New() { matchReset('c4'); if (duo.on && duo.g === 'c4') return duoNew(); c4S = RR.Connect4.start(); c4Draw(); }
 function c4Tap(col) {
@@ -3438,11 +3514,11 @@ function mjYouDraw() {
 function mjRon() { window.RR.Mj.ron(mjS); mjEnd(); }
 function mjPass() { if (mjTurn !== 'ron') return; mjYouDraw(); }
 
-const HUB_CATS = { main: ['coop', 'solo', 'hunt', 'td', 'br', 'escape', 'relic'], casual: ['ar', 'card', 'race', 'chess', 'xq', 'rummi', 'gomoku', 'bj', 'g2048', 'orb', 'mj', 'c4', 'flight', 'pachi', 'kangle', 'plat', 'marble', 'whack'] };
+const HUB_CATS = { main: ['coop', 'solo', 'hunt', 'td', 'br', 'escape', 'relic'], casual: ['ar', 'card', 'race', 'chess', 'xq', 'rummi', 'gomoku', 'bj', 'g2048', 'orb', 'mj', 'c4', 'flight', 'pachi', 'kangle', 'plat', 'marble', 'whack', 'mine'] };
 let hubCat = null;
 let miniHome = null;   // 從大廳「最近玩過」直接開的小遊戲：按返回回到大廳，不是休閒選單
 // 休閒大廳中間的預覽卡：選中遊戲的圖示放大＋名稱，底色依遊戲類型
-const CAS_COL = { whack: '#6b4a2b', ar: '#2b6f5f', card: '#5a2b6f', race: '#8a2b2b', chess: '#3a3f46', xq: '#7a3a1e', rummi: '#2b4f8a', gomoku: '#6b5a2b', bj: '#1f5a3a', g2048: '#8a6a1e', orb: '#5a2b8a', mj: '#1f5a4a', c4: '#2b3f8a', flight: '#2b6a8a', pachi: '#8a2b5a', kangle: '#5a3a1e', plat: '#2b7a3a', marble: '#3a2b8a' };
+const CAS_COL = { whack: '#6b4a2b', mine: '#4f5a2b', ar: '#2b6f5f', card: '#5a2b6f', race: '#8a2b2b', chess: '#3a3f46', xq: '#7a3a1e', rummi: '#2b4f8a', gomoku: '#6b5a2b', bj: '#1f5a3a', g2048: '#8a6a1e', orb: '#5a2b8a', mj: '#1f5a4a', c4: '#2b3f8a', flight: '#2b6a8a', pachi: '#8a2b5a', kangle: '#5a3a1e', plat: '#2b7a3a', marble: '#3a2b8a' };
 // 選到的模式卡片（休閒大廳還有大預覽框）反覆播放該模式的玩法小動畫
 // 大廳：本週主打模式的卡片加上 ×1.5 標記（回收任務的卡片是「單人拾荒」）
 function featMark() {
@@ -3494,12 +3570,13 @@ function hubEnter(cat) {
   });
 }
 // 大廳：選模式（卡片只選取）、開始鍵顯示模式與地圖、中間的角色
-const LOBBY_MODE = { relic: '奪寶', escape: '逃離出口', whack: '打地鼠', bj: '21點', g2048: '方塊合併', orb: '轉珠', mj: '麻將', coop: '組隊回收', solo: '單人拾荒', hunt: '清剿行動', td: '死守回收車', br: '廢墟生存戰', ar: 'AR 實境', card: '怪物卡牌', race: '賽車', chess: '國際象棋', xq: '中國象棋', rummi: '德國麻將', gomoku: '五子棋', c4: '四子連珠', flight: '飛行棋', pachi: '彈珠台', kangle: '康樂球', plat: '跳關', marble: '彈珠' };
+const LOBBY_MODE = { relic: '奪寶', escape: '逃離出口', whack: '打地鼠', mine: '廢墟掃雷', bj: '21點', g2048: '方塊合併', orb: '轉珠', mj: '麻將', coop: '組隊回收', solo: '單人拾荒', hunt: '清剿行動', td: '死守回收車', br: '廢墟生存戰', ar: 'AR 實境', card: '怪物卡牌', race: '賽車', chess: '國際象棋', xq: '中國象棋', rummi: '德國麻將', gomoku: '五子棋', c4: '四子連珠', flight: '飛行棋', pachi: '彈珠台', kangle: '康樂球', plat: '跳關', marble: '彈珠' };
 function selMode() { let m = ls('rr_mode') || 'solo'; if (m === 'coop') m = 'solo'; if (LOBBY_MODE[m]) return m; return hubCat && HUB_CATS[hubCat] ? HUB_CATS[hubCat][0] : 'solo'; }   // 組隊回收已移到「建立房間」，大廳預設單人   // 休閒分類下退回該分類第一個模式，不跳回組隊
 // 休閒模式的玩法說明（點大廳的「玩法說明」看）
 const CAS_HELP = {
   relic: '150 秒內搶到 3 座獎盃（按住 E 3 秒，每搶一座下一座換地點）。怪物照常出沒，時間到就失敗。',
   whack: '地鼠會從洞裡冒出來，點到就得分，連續打中會有連擊加分。\n30 秒內得 15 分以上就算過關。',
+  mine: '廢墟裡埋著未爆彈。點格子翻開，數字是周圍 8 格的雷數，0 會自動往外展開。\n長按或打開「插旗」再點可以插旗；把所有沒有雷的格子都翻開就贏，翻到雷就輸。第一下一定安全，有簡單、普通、困難三種大小，會記最快時間。',
   ar: '在迷宮裡找怪物，用 AR 相機抓住它。\n迷宮會隨機生成，找到出口或抓滿怪物即可過關。',
   card: '每回合出一張卡，和電腦輪流對戰。\n先把電腦的血量打到 0 就獲勝。',
   race: '在廢墟賽道上計時跑圈，越快越好。\n按氮氣加速，撞牆會減速；跑完成績會記進排行。',
@@ -3554,7 +3631,7 @@ function casSetOpen() {
 // 休閒模式：遊戲分成三頁並排，可左右滑動切換頁面
 const CAS_PAGES = [
   { n: '賽車・動作', m: ['race', 'ar', 'plat', 'marble', 'pachi', 'kangle'] },
-  { n: '卡牌・益智', m: ['card', 'mj', 'bj', 'rummi', 'g2048', 'orb'] },
+  { n: '卡牌・益智', m: ['card', 'mj', 'bj', 'rummi', 'g2048', 'orb', 'mine'] },
   { n: '棋盤・反應', m: ['chess', 'xq', 'gomoku', 'c4', 'flight', 'whack'] }
 ];
 let casOrig = null;   // 所有模式卡的原始順序（離開休閒模式時還原）
@@ -4064,7 +4141,7 @@ function inboxOpen() {
 /* ---------- 社群畫面 ---------- */
 const MODE_NAME = { coop: '回收任務', hunt: '清剿行動', td: '死守回收車', br: '廢墟生存戰', card: '怪物卡牌', escape: '逃離出口', relic: '奪寶' };
 // 小遊戲的線上房：畫面 id → 遊戲代號（代號同時是開啟按鈕 id 前綴，例如 chess → chessBtn）
-const MINI_SCR = { scrWhack: 'whack', scrPlat: 'plat', scrMarble: 'marble', scrBj: 'bj', scrOrb: 'orb', scrMj: 'mj', scr2048: 'g2048', scrGomoku: 'gomoku', scrC4: 'c4', scrFlight: 'flight', scrPachi: 'pachi', scrKangle: 'kangle', scrRummi: 'rummi', scrXq: 'xq', scrChess: 'chess' };
+const MINI_SCR = { scrWhack: 'whack', scrMine: 'mine', scrPlat: 'plat', scrMarble: 'marble', scrBj: 'bj', scrOrb: 'orb', scrMj: 'mj', scr2048: 'g2048', scrGomoku: 'gomoku', scrC4: 'c4', scrFlight: 'flight', scrPachi: 'pachi', scrKangle: 'kangle', scrRummi: 'rummi', scrXq: 'xq', scrChess: 'chess' };
 const MINI_KEYS = Object.keys(MINI_SCR).map(function (k) { return MINI_SCR[k]; });
 /* 對局開始／結束通知（全部小遊戲共用）
  * 各遊戲重畫時呼叫 matchTrack(代號, 是否已結束, 名稱)：從「已結束」變成「進行中」就跳「對局開始」；
@@ -4141,7 +4218,7 @@ function dailyChip() {
   b.addEventListener('click', function () { const c = $('modeStrip').querySelector('.mcard[data-mode="' + t[1] + '"]'); if (c) { c.click(); c.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); } });
   return b;
 }
-function recScr() { return { whack: 'scrWhack', xq: 'scrXq', gm: 'scrGomoku', c4: 'scrC4', chess: 'scrChess', fl: 'scrFlight', rm: 'scrRummi', orb: 'scrOrb', g2048: 'scr2048', mj: 'scrMj', kg: 'scrKangle', pc: 'scrPachi', bj: 'scrBj', plat: 'scrPlat', marble: 'scrMarble' }; }   // 用函式宣告（會提升），show() 很早就會用到
+function recScr() { return { whack: 'scrWhack', mine: 'scrMine', xq: 'scrXq', gm: 'scrGomoku', c4: 'scrC4', chess: 'scrChess', fl: 'scrFlight', rm: 'scrRummi', orb: 'scrOrb', g2048: 'scr2048', mj: 'scrMj', kg: 'scrKangle', pc: 'scrPachi', bj: 'scrBj', plat: 'scrPlat', marble: 'scrMarble' }; }   // 用函式宣告（會提升），show() 很早就會用到
 function recGet(g) { try { const o = JSON.parse(ls('rr_rec_' + g) || '{}'); return { w: o.w | 0, l: o.l | 0, d: o.d | 0, st: o.st | 0, bst: o.bst | 0 }; } catch (e) { return { w: 0, l: 0, d: 0, st: 0, bst: 0 }; } }
 function recAdd(g, res) {
   if (!recScr()[g] || (res !== 'win' && res !== 'lose' && res !== 'draw')) return;
@@ -4746,6 +4823,7 @@ function bind() {
   $('g2048Undo').addEventListener('click', g2Undo);
   $('c4Btn').addEventListener('click', c4Open);
   $('whackBtn').addEventListener('click', whackOpen);
+  mineBind();
   $('whackNew').addEventListener('click', whackNew);
   $('whackBack').addEventListener('click', function () { if (whT) clearInterval(whT); whS = null; showMenu(); });
   $('flightBtn').addEventListener('click', flOpen);
