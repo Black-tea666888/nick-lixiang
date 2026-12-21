@@ -134,7 +134,7 @@ js/auth.js        登入（Firebase Authentication）
 js/game.js        3D 畫面與操作
 js/main.js        流程（登入→選單→大廳→遊戲→結算）、聊天
 vendor/           three.js、PeerJS、Firebase SDK（已內含，不用另外下載）
-tools/landscape-check.html  開發用：把遊戲放進手機橫向大小的框裡隨機點，列出被切掉或被蓋住的按鈕（不連 Firebase）
+tools/landscape-check.html  開發用：把遊戲放進手機橫向大小的框裡隨機點，列出被切掉、被蓋住或互相重疊的按鈕；加 ?walk=1 逐一打開每個畫面（不連 Firebase）
 ```
 
 ## 開啟社群登入（只有開發者要做一次；玩家不用申請任何東西）
