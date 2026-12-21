@@ -31,7 +31,13 @@
   function deal(s) {
     if (s.phase === 'play' || s.done) return s;
     s.player = [draw(s), draw(s)]; s.dealer = [draw(s), draw(s)]; s.phase = 'play'; s.msg = '要牌或停牌？';
-    if (value(s.player) === 21) return stand(s);
+    // 開局兩張就 21 點（黑傑克）直接贏，莊家不再補牌；莊家也是兩張 21 點才平手（原本莊家補到 21 點也算平手）
+    if (value(s.player) === 21) {
+      s.phase = 'over';
+      if (value(s.dealer) === 21) { s.msg = '平手'; s.t++; } else { s.msg = '黑傑克！你贏了！'; s.w++; }
+      settleStat(s);
+      return s;
+    }
     return s;
   }
   function hit(s) {
