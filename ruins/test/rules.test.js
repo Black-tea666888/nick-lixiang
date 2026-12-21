@@ -44,4 +44,29 @@ for (let g = 0; g < 200; g++) { let s = FL.start(2 + g % 3), k = 0; while (s.win
 require(J('g2048.js')); const G2 = window.RR.G2048;
 const g2 = G2.start(1, 4); g2.board = [[2, 2, 4, 4], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]; g2.score = 0;
 const r2 = G2.move(g2, 'L'); assert.deepStrictEqual(r2.state.board[0], [4, 8, 0, 0], '2 2 4 4 往左是 4 8'); assert.strictEqual(r2.state.score, 12);
+// 西洋棋和棋：子力不足、50 回合、半回合計數
+{
+  const B = function (pcs) { const b = new Array(64).fill(null); Object.keys(pcs).forEach(function (k) { b[+k] = pcs[k]; }); return { b: b, turn: 'w', cr: '', ep: -1, log: [], hm: 0 }; };
+  assert.strictEqual(C.status(B({ 60: 'K', 4: 'k' })).why, 'dead', '只剩兩王是和棋');
+  assert.strictEqual(C.status(B({ 60: 'K', 4: 'k', 30: 'N' })).why, 'dead', '王馬對王是和棋');
+  assert.strictEqual(C.status(B({ 60: 'K', 4: 'k', 2: 'b', 61: 'B' })).why, 'dead', '同色格的象是和棋');   // 2 與 61 同色
+  assert.notStrictEqual(C.status(B({ 60: 'K', 4: 'k', 2: 'b', 58: 'B' })).k, 'stale', '不同色格的象還能將死');
+  assert.notStrictEqual(C.status(B({ 60: 'K', 4: 'k', 30: 'R' })).k, 'stale', '王車對王不是和棋');
+  assert.notStrictEqual(C.status(B({ 60: 'K', 4: 'k', 52: 'P' })).k, 'stale', '還有兵不是和棋');
+  const f = B({ 60: 'K', 4: 'k', 63: 'R', 0: 'r' }); f.hm = 99; assert.notStrictEqual(C.status(f).k, 'stale');
+  const m = C.legalMoves(f, 63).filter(function (x) { return x.to === 62; })[0]; const f2 = C.apply(f, m);
+  assert.strictEqual(f2.hm, 100); assert.strictEqual(C.status(f2).why, 'fifty', '50 回合沒吃子沒走兵是和棋');
+  const cap = C.legalMoves(f2, 0).filter(function (x) { return x.to === 7 || x.to === 56; });
+  const s0 = C.start(); const e4 = C.legalMoves(s0, 52).filter(function (x) { return x.to === 36; })[0];
+  assert.strictEqual(C.apply(s0, e4).hm, 0, '走兵歸零'); const nf3 = C.legalMoves(s0, 62)[0]; assert.strictEqual(C.apply(s0, nf3).hm, 1, '走馬 +1');
+  // 隨機對下：一定會結束（以前只剩兩王時會永遠下不完）
+  let seed = 5; const rnd = function (n) { seed = (seed * 16807) % 2147483647; return seed % n; };
+  let ended = 0;
+  for (let g = 0; g < 60; g++) {
+    let s = C.start(), plies = 0;
+    while (plies < 2000) { const st = C.status(s); if (st.k === 'mate' || st.k === 'stale') break; const ms = C.legalMoves(s); s = C.apply(s, ms[rnd(ms.length)]); plies++; }
+    const st = C.status(s); assert.ok(st.k === 'mate' || st.k === 'stale', '隨機對下 2000 半回合內要結束（第 ' + g + ' 局）'); ended++;
+  }
+  console.log('chess draws ok', ended);
+}
 console.log('rules ok');

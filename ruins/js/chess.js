@@ -2,7 +2,8 @@
  * 棋盤是 64 格的陣列，index = r*8 + c；r=0 是黑方底線，r=7 是白方底線。
  * 棋子用 FEN 字母：大寫白方、小寫黑方、null 是空格。
  * 規則：走法、吃過路兵、王車易位、升變（自動升后）、將軍、將死、逼和。
- * 沒有做：50 步和棋、三次重複和棋（同機玩不會卡住，之後要加再補）。 */
+ * 和棋：逼和、子力不足（雙方都不可能將死，例如只剩兩王）、50 回合內沒有吃子也沒有走兵。
+ * 沒有做：三次重複和棋。 */
 (function (root) {
   'use strict';
   const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
@@ -95,13 +96,24 @@
       if (m.from === sq || m.to === sq) cr = cr.replace({ 0: 'q', 7: 'k', 56: 'Q', 63: 'K' }[sq], '');
     });
     if (k === 'P' && m.two) ep = (m.from + m.to) / 2;
-    return { b: b, turn: col === 'w' ? 'b' : 'w', cr: cr, ep: ep, log: s.log.concat([m]) };
+    const hm = (k === 'P' || s.b[m.to] || m.ep) ? 0 : (s.hm || 0) + 1;   // 半回合計數：吃子或走兵歸零
+    return { b: b, turn: col === 'w' ? 'b' : 'w', cr: cr, ep: ep, log: s.log.concat([m]), hm: hm };
   }
 
-  /** 目前局面：play（進行中）、check（將軍）、mate（將死，winner 是贏的一方）、stale（逼和） */
+  /** 子力不足：雙方都不可能將死（只剩兩王；或多一個馬或象；或只剩同色格的象） */
+  function deadDraw(b) {
+    const rest = []; for (let i = 0; i < 64; i++) { const p = b[i]; if (p && kind(p) !== 'K') rest.push([kind(p), i]); }
+    if (!rest.length) return true;
+    if (rest.length === 1 && (rest[0][0] === 'B' || rest[0][0] === 'N')) return true;
+    if (rest.every(function (x) { return x[0] === 'B'; })) { const sq = function (i) { return (Math.floor(i / 8) + i % 8) % 2; }; return rest.every(function (x) { return sq(x[1]) === sq(rest[0][1]); }); }
+    return false;
+  }
+  /** 目前局面：play（進行中）、check（將軍）、mate（將死，winner 是贏的一方）、stale（和棋，why：stale 逼和、dead 子力不足、fifty 50 回合） */
   function status(s) {
     const moves = legalMoves(s);
-    if (!moves.length) return inCheck(s, s.turn) ? { k: 'mate', winner: s.turn === 'w' ? 'b' : 'w' } : { k: 'stale' };
+    if (!moves.length) return inCheck(s, s.turn) ? { k: 'mate', winner: s.turn === 'w' ? 'b' : 'w' } : { k: 'stale', why: 'stale' };
+    if (deadDraw(s.b)) return { k: 'stale', why: 'dead' };
+    if ((s.hm || 0) >= 100) return { k: 'stale', why: 'fifty' };
     return { k: inCheck(s, s.turn) ? 'check' : 'play' };
   }
 
