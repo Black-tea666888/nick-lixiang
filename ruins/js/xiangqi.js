@@ -121,8 +121,11 @@
   }
 
   /** 目前局面：play、check（將軍）、mate（無子可走，winner 是贏的一方；象棋沒有和局，無子可走即輸） */
+  // 雙方都沒有能過河攻擊的子（車、馬、炮、兵／卒）：誰都不可能贏，判和局（不然只剩將帥會永遠走不完）
+  function deadDraw(b) { for (let i = 0; i < b.length; i++) if (b[i] && /[RNCP]/i.test(b[i])) return false; return true; }
   function status(s) {
     if (!legalMoves(s).length) return { k: 'mate', winner: s.turn === 'r' ? 'b' : 'r' };
+    if (deadDraw(s.b)) return { k: 'draw', why: 'dead' };
     return { k: inCheck(s, s.turn) ? 'check' : 'play' };
   }
 
