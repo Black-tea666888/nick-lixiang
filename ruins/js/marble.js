@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const W = 320, H = 480, COLS = 7, CW = 44, TOP = 40, RH = 36, LOSE_ROW = 10, ROUNDS = 15;
-  const LX = 160, LY = 446, SHOTS = 5, SPEED = 5.5, RAD = 3.5, FIRE_GAP = 6, MAXR = 10;
+  const LX = 160, LY = 446, SHOTS = 5, SPEED = 5.5, RAD = 3.5, FIRE_GAP = 6, MAXR = 10, MIN_UP = 0.21;
   let st = null, raf = 0, last = 0, acc = 0, host = null, cvs = null, ctx = null, onDone = null, endTimer = 0;
   let pointer = null, dragging = false;
   // 方塊布局用的亂數（雙人時兩人用同一個種子，布局才會一樣）；彈跳粒子仍用一般亂數
@@ -84,7 +84,10 @@
     const dx = pointer.x - LX, dy = pointer.y - LY;
     if (dy > -12) return null;
     const len = Math.hypot(dx, dy);
-    return { x: dx / len, y: dy / len };
+    let x = dx / len, y = dy / len;
+    // 最低仰角約 12 度：太貼近水平時彈珠要左右彈半分鐘以上才落回，這回合像卡住一樣
+    if (y > -MIN_UP) { y = -MIN_UP; x = (x < 0 ? -1 : 1) * Math.sqrt(1 - MIN_UP * MIN_UP); }
+    return { x: x, y: y };
   }
 
   /* ---------- 畫面（只負責外觀，不影響遊戲邏輯與雙人同步） ---------- */
