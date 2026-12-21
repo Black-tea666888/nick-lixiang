@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v578', items: ['國際象棋：同一個局面出現三次時判和局'] };
+const UPD = { v: 'v579', items: ['中國象棋：60 步沒有吃子、或同一局面出現三次時判和局'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1613,7 +1613,7 @@ function xqDraw() {
   const who = s.turn === 'r' ? '紅方' : '黑方';
   let msg;
   matchTrack('xq', st.k === 'mate' || st.k === 'draw', '中國象棋');
-  if (st.k === 'draw') { msg = '雙方都沒有車、馬、炮、兵，和局。'; matchEnd('xq', 'draw', '雙方都沒有能進攻的子'); }
+  if (st.k === 'draw') { const why = { long: ['雙方 60 步都沒有吃子，和局。', '60 步沒有吃子'], rep: ['同一局面出現三次，和局。', '同一局面三次'] }[st.why] || ['雙方都沒有車、馬、炮、兵，和局。', '雙方都沒有能進攻的子']; msg = why[0]; matchEnd('xq', 'draw', why[1]); }
   else if (st.k === 'mate') { msg = (st.winner === 'r' ? '紅方' : '黑方') + '獲勝！（對方無子可走）'; matchWin('xq', st.winner, st.winner === 'r' ? '紅方' : '黑方', '對方無子可走'); }
   else if (st.k === 'check') msg = who + '被將軍，輪到' + who + '走';
   else msg = '輪到' + who + '走';

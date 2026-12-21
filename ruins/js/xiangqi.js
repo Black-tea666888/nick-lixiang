@@ -117,8 +117,14 @@
     const b = s.b.slice();
     b[m.to] = b[m.from];
     b[m.from] = null;
-    return { b: b, turn: s.turn === 'r' ? 'b' : 'r', log: s.log.concat([m]) };
+    const cap = s.b[m.to] !== null, hm = cap ? 0 : (s.hm || 0) + 1;   // 沒吃子的半回合數
+    // 吃子後之前的局面不會再出現，所以清空；否則記下走之前的局面（判三次重複用）
+    const ps = cap ? [] : (s.ps || []).concat([posKey(s)]);
+    return { b: b, turn: s.turn === 'r' ? 'b' : 'r', log: s.log.concat([m]), hm: hm, ps: ps };
   }
+  function posKey(s) { let k = ''; for (let i = 0; i < s.b.length; i++) k += s.b[i] || '.'; return k + s.turn; }
+  function repeats(s) { const k = posKey(s), ps = s.ps || []; let n = 1; for (let i = 0; i < ps.length; i++) if (ps[i] === k) n++; return n; }
+  const LONG = 120;   // 雙方各 60 步沒有吃子就和局
 
   /** 目前局面：play、check（將軍）、mate（無子可走，winner 是贏的一方；象棋沒有和局，無子可走即輸） */
   // 雙方都沒有能過河攻擊的子（車、馬、炮、兵／卒）：誰都不可能贏，判和局（不然只剩將帥會永遠走不完）
@@ -126,6 +132,8 @@
   function status(s) {
     if (!legalMoves(s).length) return { k: 'mate', winner: s.turn === 'r' ? 'b' : 'r' };
     if (deadDraw(s.b)) return { k: 'draw', why: 'dead' };
+    if ((s.hm || 0) >= LONG) return { k: 'draw', why: 'long' };
+    if (repeats(s) >= 3) return { k: 'draw', why: 'rep' };
     return { k: inCheck(s, s.turn) ? 'check' : 'play' };
   }
 

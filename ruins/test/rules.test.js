@@ -87,6 +87,12 @@ const r2 = G2.move(g2, 'L'); assert.deepStrictEqual(r2.state.board[0], [4, 8, 0,
   let unf = 0;
   for (let g = 0; g < 40; g++) { let s = X.start(), p = 0; while (p < 3000) { const k = X.status(s).k; if (k === 'mate' || k === 'draw') break; const ms = X.legalMoves(s); s = X.apply(s, ms[rnd(ms.length)]); p++; } const k = X.status(s).k; if (k !== 'mate' && k !== 'draw') unf++; }
   assert.strictEqual(unf, 0, '隨機對下 3000 半回合內要結束');
+  // 三次重複局面、60 步沒吃子
+  let r = X.start(); const mv = function (f, t) { const m = X.legalMoves(r, f).filter(function (x) { return x.to === t; })[0]; assert.ok(m, '象棋 ' + f + '→' + t); r = X.apply(r, m); };
+  for (let k = 0; k < 2; k++) { assert.strictEqual(['play', 'check'].indexOf(X.status(r).k) >= 0, true, '第 ' + (k + 1) + ' 次還不是和局'); mv(82, 65); mv(1, 20); mv(65, 82); mv(20, 1); }
+  assert.strictEqual(X.status(r).why, 'rep', '象棋開局局面第三次出現是和局');
+  const L = Object.assign({}, X.start(), { hm: 119 }); assert.notStrictEqual(X.status(L).k, 'draw');
+  const L2 = X.apply(L, X.legalMoves(L, 82).filter(function (x) { return x.to === 65; })[0]); assert.strictEqual(L2.hm, 120); assert.strictEqual(X.status(L2).why, 'long', '60 步沒吃子是和局');
   console.log('xiangqi draw ok');
 }
 console.log('rules ok');
