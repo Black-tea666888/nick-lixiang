@@ -100,7 +100,8 @@
       await dismiss();
       const s = state();
       if (s !== prev) { measure(s); overlap(s); prev = s; }
-      const c = Array.prototype.filter.call(d.querySelectorAll('button, .tile, .mcard'), function (e) { return !e.disabled && shown(e) && !bad.test((e.id || '') + ' ' + e.textContent); });
+      const hit = function (e) { const v = vrect(e); if (v.width < 3 || v.height < 3) return false; const cx = v.left + v.width / 2, cy = v.top + v.height / 2; if (cx < 0 || cy < 0 || cx >= W || cy >= H) return false; const t = d.elementFromPoint(cx, cy); return !!t && (t === e || e.contains(t)); };   // 只點手指真的點得到的（不點被別的畫面蓋住的）
+      const c = Array.prototype.filter.call(d.querySelectorAll('button, .tile, .mcard'), function (e) { return !e.disabled && shown(e) && !bad.test((e.id || '') + ' ' + e.textContent) && hit(e); });
       if (!c.length) break;
       c[Math.floor(rnd() * c.length)].click(); await wait(160);
       if (i % 25 === 0) st.textContent = 'size ' + W + 'x' + H + ' click ' + i + ' at ' + s;
