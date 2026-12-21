@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>landscape check</title>
+<style>body{font:12px monospace;margin:8px;background:#fff;color:#000} iframe{border:1px solid #888;display:block;margin:6px 0} pre{white-space:pre-wrap}</style></head>
+<body>
+<div id="st">starting…</div>
+<div id="box"></div>
+<pre id="out"></pre>
+<script>
+// 開發用：把遊戲放進手機橫向大小的 iframe，隨機點按鈕走過各畫面，列出被切掉或互相重疊的按鈕
+(async function () {
+  const q = new URLSearchParams(location.search);
+  const SIZES = (q.get('sizes') || '844x390,667x375').split(',').map(function (s) { const a = s.split('x'); return [+a[0], +a[1]]; });
+  const N = +(q.get('n') || 250);
+  const out = document.getElementById('out'), st = document.getElementById('st');
+  const log = function (s) { out.textContent += s + '\n'; };
+  const wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  let html = await (await fetch('../index.html', { cache: 'no-store' })).text();
+  html = html.replace(/<script src="vendor\/firebase[^>]*><\/script>/g, '');   // 不連 Firebase：不會在專案裡建立訪客帳號
+  html = html.replace('<head>', '<head><base href="' + new URL('../', location.href).href + '"><script>window.confirm=function(){return false};window.prompt=function(){return null};window.alert=function(){};</' + 'script>');
+  const found = {};
+  for (const sz of SIZES) {
+    const W = sz[0], H = sz[1];
+    st.textContent = 'size ' + W + 'x' + H;
+    localStorage.clear();
+    const f = document.createElement('iframe'); f.width = W; f.height = H; document.getElementById('box').textContent = ''; document.getElementById('box').appendChild(f);
+    f.srcdoc = html;
+    await new Promise(function (r) { f.onload = r; });
+    await wait(4500);
+    const w = f.contentWindow, d = f.contentDocument;
+    const vis = function (id) { const e = d.getElementById(id); return e && !e.classList.contains('hide'); };
+    const shown = function (e) { for (let p = e; p && p !== d.body; p = p.parentElement) { if (p.classList && p.classList.contains('hide')) return false; if (p.hidden) return false; const cs = w.getComputedStyle(p); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return false; } return true; };
+    const clickId = function (id) { const e = d.getElementById(id); if (e) e.click(); };
+    const dismiss = async function () { for (let k = 0; k < 10 && vis('msg'); k++) { clickId('msgOk'); await wait(120); } };
+    await dismiss(); clickId('guestBtn'); await wait(2500); await dismiss();
+    const rg = d.querySelector('#regionAsk [data-r]'); if (rg && vis('regionAsk')) { rg.click(); await wait(200); } await dismiss();
+    const state = function () { return Array.prototype.filter.call(d.querySelectorAll('.screen, .modal, [role=dialog]'), function (x) { return shown(x) && x.id !== 'rotateHint' && x.id !== 'msg'; }).map(function (x) { return x.id || x.className; }).sort().join(','); };
+    const scrollAnc = function (e) { for (let p = e.parentElement; p && p !== d.documentElement; p = p.parentElement) { const cs = w.getComputedStyle(p); if (/(auto|scroll)/.test(cs.overflowY + cs.overflowX) && (p.scrollHeight > p.clientHeight + 2 || p.scrollWidth > p.clientWidth + 2)) return p; } return null; };
+    const label = function (e) { return (e.id ? '#' + e.id : '') + '.' + String(e.className).split(' ')[0] + ' "' + (e.getAttribute('aria-label') || e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 16) + '"'; };
+    const measure = function (where) {
+      const els = Array.prototype.filter.call(d.querySelectorAll('button, a, input, select, .mcard, .tile'), function (e) { if (!shown(e)) return false; const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2; });
+      const rects = els.map(function (e) { return e.getBoundingClientRect(); });
+      els.forEach(function (e, i) {
+        const r = rects[i];
+        const off = r.right > W + 2 || r.bottom > H + 2 || r.left < -2 || r.top < -2;
+        if (off) {
+          const sa = scrollAnc(e);
+          const de = d.scrollingElement; const pageScroll = de && (de.scrollHeight > H + 2 || de.scrollWidth > W + 2) && w.getComputedStyle(d.body).overflow !== 'hidden';
+          if (!sa && !pageScroll) { const k = 'CUT ' + where + ' ' + label(e) + ' @' + [r.left, r.top, r.right, r.bottom].map(Math.round).join(','); if (!found[W + k]) { found[W + k] = 1; log(W + 'x' + H + ' ' + k); } }
+        }
+        // 點擊位置被別的元素蓋住
+        const cx = Math.min(W - 1, Math.max(0, r.left + r.width / 2)), cy = Math.min(H - 1, Math.max(0, r.top + r.height / 2));
+        if (cx >= 0 && cy >= 0 && r.left >= 0 && r.top >= 0 && r.right <= W && r.bottom <= H) {
+          const top = d.elementFromPoint(cx, cy);
+          const box = function (x) { return x.closest('.screen, .modal, [role=dialog]'); };
+          if (top && top !== e && !e.contains(top) && !top.contains(e) && box(top) === box(e)) {
+            const k = 'COVERED ' + where + ' ' + label(e) + ' by ' + label(top);
+            if (!found[W + k]) { found[W + k] = 1; log(W + 'x' + H + ' ' + k); }
+          }
+        }
+      });
+    };
+    let seed = +(q.get('seed') || 7); const rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const bad = /hardReset|del|logout|signOut|刪除|登出|重置|install|下載|分享|share|copy|複製|google|Google/;
+    let prev = '';
+    for (let i = 0; i < N; i++) {
+      await dismiss();
+      const s = state();
+      if (s !== prev) { measure(s); prev = s; }
+      const c = Array.prototype.filter.call(d.querySelectorAll('button, .tile, .mcard'), function (e) { return !e.disabled && shown(e) && !bad.test((e.id || '') + ' ' + e.textContent); });
+      if (!c.length) break;
+      c[Math.floor(rnd() * c.length)].click(); await wait(160);
+      if (i % 25 === 0) st.textContent = 'size ' + W + 'x' + H + ' click ' + i + ' at ' + s;
+    }
+    log('-- done ' + W + 'x' + H);
+  }
+  st.textContent = 'DONE';
+})().catch(function (e) { document.getElementById('st').textContent = 'ERR ' + e; });
+</script>
+</body></html>
