@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v560', items: ['裝備與寶石頁的金幣會顯示你真正的金幣數（原本一直是 0）'] };
+const UPD = { v: 'v561', items: ['飛行棋會記住上次選的人數：按「新的一局」回到選人數時，亮的是你上次選的（原本永遠亮著 2 人）'] };
 const SCREENS = ['scrWhack', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -4773,7 +4773,7 @@ function bind() {
   $('flightJoin').addEventListener('click', function () { duoJoin('fl'); });
   $('flightNew').addEventListener('click', flSetup);
   $('flightRoll').addEventListener('click', flRoll);
-  document.querySelectorAll('[data-flp]').forEach(function (b) { b.addEventListener('click', function () { flNew(+b.getAttribute('data-flp')); }); });
+  document.querySelectorAll('[data-flp]').forEach(function (b) { b.addEventListener('click', function () { const n = +b.getAttribute('data-flp'); if (!flOnline()) { lsSet('rr_people', String(n)); paintPeople(); } flNew(n); }); });   // 記住上次選的人數（原本從沒存，按「新的一局」回來永遠亮著 2 人）
   $('c4Back').addEventListener('click', function () { duoLeave(); showMenu(); });
   $('c4Host').addEventListener('click', function () { duoHostCreate('c4'); });
   $('c4Join').addEventListener('click', function () { duoJoin('c4'); });
