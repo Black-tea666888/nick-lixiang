@@ -1,0 +1,47 @@
+// 棋牌規則回歸測試：西洋棋、象棋走法數（perft）、四子棋／五子棋判勝、麻將胡牌、拉密和飛行棋整局能結束、2048 合併
+const path = require('path'), assert = require('assert');
+const J = function (f) { return path.join(__dirname, '..', 'js', f); };
+global.window = global;
+let seed = 99; const rnd = function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+// 西洋棋：起始局面 perft 到 3 層、Kiwipete 到 2 層（含易位、吃過路兵）
+const C = require(J('chess.js'));
+function perft(L, s, d) { if (!d) return 1; let n = 0; L.legalMoves(s).forEach(function (m) { n += perft(L, L.apply(s, m), d - 1); }); return n; }
+assert.strictEqual(perft(C, C.start(), 3), 8902, '西洋棋起始 3 層走法數');
+function fen(f) { const a = f.split(' '), b = []; a[0].split('/').forEach(function (row) { row.split('').forEach(function (ch) { if (/[1-8]/.test(ch)) for (let i = 0; i < +ch; i++) b.push(null); else b.push(ch); }); }); return { b: b, turn: a[1], cr: a[2] === '-' ? '' : a[2], ep: -1, log: [] }; }
+assert.strictEqual(perft(C, fen('r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq -'), 2), 2039, '西洋棋 Kiwipete 2 層');
+
+// 象棋：起始局面 perft 到 3 層
+const X = require(J('xiangqi.js'));
+assert.strictEqual(perft(X, X.start(), 3), 79666, '象棋起始 3 層走法數');
+
+// 四子棋、五子棋：直線、斜線判勝
+const C4 = require(J('connect4.js'));
+let c4 = C4.start(); [0, 1, 0, 1, 0, 1, 0].forEach(function (col) { c4 = C4.move(c4, col).state; });
+assert.ok(c4.win && c4.win.color === 'r', '四子棋直線四子要贏');
+c4 = C4.start(); [0, 1, 1, 2, 2, 3, 2, 3, 3, 6, 3].forEach(function (col) { c4 = C4.move(c4, col).state; });
+assert.ok(c4.win && c4.win.color === 'r', '四子棋斜線四子要贏');
+const GM = require(J('gomoku.js'));
+let gm = GM.start(); [0, 20, 16, 40, 32, 60, 48, 80].forEach(function (i) { gm = GM.move(gm, i).state; });
+assert.ok(!gm.win, '四子還不能贏');
+gm = GM.move(gm, 64).state; assert.ok(gm.win && gm.win.color === 'b', '五子棋斜線五子要贏');
+
+// 麻將：4 組 + 1 對才胡
+require(J('mahjong.js')); const MJ = window.RR.Mj;
+assert.ok(MJ.winning([0, 1, 2, 3, 4, 5, 9, 9, 9, 18, 19, 20, 27, 27]), '順子、刻子加一對要胡');
+assert.ok(!MJ.winning([0, 1, 2, 3, 4, 5, 9, 9, 9, 18, 19, 21, 27, 27]), '缺一張不能胡');
+assert.ok(!MJ.winning([7, 8, 9, 0, 1, 2, 3, 4, 5, 18, 19, 20, 27, 27]), '八萬九萬一條不是順子');
+
+// 拉密：電腦打到結束
+const RM = require(J('rummi.js'));
+for (let g = 0; g < 40; g++) { let s = RM.start(rnd, 3), t = 0; while (!s.over && t < 2000) { t++; s = RM.aiMove(s, s.turn, g % 3).state; } assert.ok(s.over, '拉密第 ' + g + ' 局要能結束'); }
+
+// 飛行棋：隨機擲骰到結束
+const FL = require(J('flight.js'));
+for (let g = 0; g < 200; g++) { let s = FL.start(2 + g % 3), k = 0; while (s.win === null && k < 20000) { k++; s = s.phase === 'roll' ? FL.roll(s, function () { return 1 + Math.floor(rnd() * 6); }) : FL.pick(s, s.legal[Math.floor(rnd() * s.legal.length)]); } assert.ok(s.win !== null, '飛行棋第 ' + g + ' 局要能結束'); }
+
+// 2048：一次滑動每顆只合併一次
+require(J('g2048.js')); const G2 = window.RR.G2048;
+const g2 = G2.start(1, 4); g2.board = [[2, 2, 4, 4], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]; g2.score = 0;
+const r2 = G2.move(g2, 'L'); assert.deepStrictEqual(r2.state.board[0], [4, 8, 0, 0], '2 2 4 4 往左是 4 8'); assert.strictEqual(r2.state.score, 12);
+console.log('rules ok');
