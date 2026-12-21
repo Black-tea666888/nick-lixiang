@@ -59,13 +59,41 @@
         }
       });
     };
+    // 兩個按鈕互相壓到（中心點以外的重疊也算）
+    const overlap = function (where) {
+      const els = Array.prototype.filter.call(d.querySelectorAll('button, a, input, select, .mcard, .tile'), function (e) { if (!shown(e)) return false; const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && r.right > 0 && r.bottom > 0 && r.left < W && r.top < H; });
+      for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
+        const a = els[i], b = els[j]; if (a.contains(b) || b.contains(a)) continue;
+        const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+        const ox = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left), oy = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+        if (ox > 4 && oy > 4) { const k = 'OVERLAP ' + where + ' ' + label(a) + ' x ' + label(b) + ' ' + Math.round(ox) + 'x' + Math.round(oy); if (!found[W + k]) { found[W + k] = 1; log(W + 'x' + H + ' ' + k); } }
+      }
+      // 字被切掉：按鈕內容比按鈕寬，又沒有用 … 收尾
+      els.forEach(function (e) { const cs = w.getComputedStyle(e); if (e.scrollWidth > e.clientWidth + 2 && /hidden|clip/.test(cs.overflowX) && cs.textOverflow !== 'ellipsis') { const k = 'CLIP ' + where + ' ' + label(e) + ' ' + e.scrollWidth + '>' + e.clientWidth; if (!found[W + k]) { found[W + k] = 1; log(W + 'x' + H + ' ' + k); } } });
+    };
+    if (q.get('walk')) {
+      // 逐一打開每個畫面（只看版面，不跑遊戲邏輯）
+      const all = Array.prototype.filter.call(d.querySelectorAll('.screen[id], .modal[id]'), function (x) { return x.id !== 'rotateHint' && x.id !== 'msg'; });
+      const was = all.map(function (x) { return x.classList.contains('hide'); });
+      const only = q.get('walk') === '1' ? null : new RegExp(q.get('walk'));
+      for (const x of all) {
+        if (only && !only.test(x.id)) continue;
+        all.forEach(function (y) { y.classList.add('hide'); });
+        x.classList.remove('hide'); x.scrollTop = 0;
+        await wait(380);
+        measure(x.id); overlap(x.id);
+      }
+      all.forEach(function (y, i) { y.classList.toggle('hide', was[i]); });
+      log('-- walked ' + all.length + ' screens ' + W + 'x' + H);
+      continue;
+    }
     let seed = +(q.get('seed') || 7); const rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     const bad = /hardReset|del|logout|signOut|刪除|登出|重置|install|下載|分享|share|copy|複製|google|Google/;
     let prev = '';
     for (let i = 0; i < N; i++) {
       await dismiss();
       const s = state();
-      if (s !== prev) { measure(s); prev = s; }
+      if (s !== prev) { measure(s); overlap(s); prev = s; }
       const c = Array.prototype.filter.call(d.querySelectorAll('button, .tile, .mcard'), function (e) { return !e.disabled && shown(e) && !bad.test((e.id || '') + ' ' + e.textContent); });
       if (!c.length) break;
       c[Math.floor(rnd() * c.length)].click(); await wait(160);
