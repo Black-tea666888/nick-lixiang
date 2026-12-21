@@ -2560,3 +2560,24 @@ body.bigText .mcard, body.bigText .btn { outline: 2px solid rgba(255,255,255,.35
 #wheelSpin .pity { position: absolute; left: 0; right: 0; bottom: 0; height: 14px; background: rgba(0,0,0,.18); font-style: normal; }
 #wheelSpin .pity s { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #ff5ea8, #ffd24a); transition: width .3s; text-decoration: none; }
 #wheelSpin .pity em { position: relative; display: block; font-style: normal; font-size: 10px; font-weight: 900; line-height: 14px; color: #1d1f24; }
+
+/* 廢墟掃雷 */
+.mineBoard { --mw: 8; --bw: min(92vw, 440px); display: grid; grid-template-columns: repeat(var(--mw), minmax(0, 1fr)); gap: 2px; width: var(--bw); aspect-ratio: 1; margin: 8px auto; padding: 6px; box-sizing: border-box; background: #5a3a1a; border-radius: 10px; box-shadow: 0 6px 0 #3a240c, 0 10px 22px rgba(0,0,0,.35); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.mnC { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 3px; font: inherit; font-weight: 900; font-size: calc(var(--bw) / var(--mw) * .52); line-height: 1; color: #1b1b1b; background: linear-gradient(#c9b38a, #9c8559); box-shadow: inset 0 2px 0 rgba(255,255,255,.35), inset 0 -2px 0 rgba(0,0,0,.25); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.mnC:active:not(.o) { filter: brightness(.9); }
+.mnC.o { background: #eadfc6; box-shadow: inset 0 1px 2px rgba(0,0,0,.25); cursor: default; }
+.mnC.o.n1 { cursor: pointer; } .mnC.o.n2, .mnC.o.n3, .mnC.o.n4, .mnC.o.n5, .mnC.o.n6, .mnC.o.n7, .mnC.o.n8 { cursor: pointer; }
+.mnC svg { width: 72%; height: 72%; pointer-events: none; }
+.mnC.n1 { color: #1f5fbf; } .mnC.n2 { color: #2b8a3e; } .mnC.n3 { color: #c92a2a; } .mnC.n4 { color: #3b2b8a; } .mnC.n5 { color: #8a2b2b; } .mnC.n6 { color: #1f7a7a; } .mnC.n7 { color: #222; } .mnC.n8 { color: #666; }
+.mnC.m { background: #eadfc6; } .mnC.boom { background: #ff5a4a; } .mnC.x { background: #f3c5bd; } .mnC.x svg { opacity: .45; }
+.mnC:disabled { cursor: default; }
+.mnC:focus-visible { outline: 3px solid var(--haz); outline-offset: -2px; }
+#mineFlag.on { background: var(--haz); color: var(--ink); }
+.mineBoard.boom { animation: whBoom .35s ease-out; }
+@media (prefers-reduced-motion: reduce) { .mineBoard.boom { animation: none; } }
+/* 矮的橫式螢幕：盤面固定在右側、用滿高度（跟其他棋盤一樣） */
+@media (orientation: landscape) and (max-height: 520px) {
+  #scrMine .cc { position: relative; max-width: none; width: 100%; padding-right: calc(min(60vw, 100dvh - 24px) + 20px); box-sizing: border-box; }
+  #mineBoard { --bw: min(60vw, 100dvh - 24px); position: absolute; top: 0; right: 0; margin: 0; }
+  #scrMine .ccEmpty { font-size: 12px; }
+}

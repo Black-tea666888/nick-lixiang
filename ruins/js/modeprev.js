@@ -140,6 +140,20 @@
       if (k > 0.5) txt(g, '21！', w / 2, h * 0.16, 13, '#ffe066');
       for (let i = 0; i < 3; i++) dot(g, w * (0.15 + i * 0.04), h * (0.85 - i * 0.03), 7, ['#d33', '#222', '#2a7ad8'][i]);
     },
+    // 廢墟掃雷：格子一格格翻開，數字浮出，最後插上一面旗
+    mine: function (g, w, h, k) {
+      g.fillStyle = '#3a2a16'; g.fillRect(0, 0, w, h);
+      const n = 6, sz = Math.min(w, h) * 0.86, c = sz / n, x0 = (w - sz) / 2, y0 = (h - sz) / 2;
+      const nums = [0, 0, 1, 1, 2, 0, 0, 1, 2, 9, 2, 1, 1, 2, 9, 3, 2, 1, 1, 9, 2, 2, 9, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0];
+      const order = [0, 1, 6, 7, 2, 12, 13, 5, 30, 31, 24, 25, 26, 32, 33, 34, 35, 29, 28, 27, 18, 11, 23, 17, 3, 4, 10, 16, 20, 21, 8, 15];
+      const shown = Math.floor(k * 1.15 * order.length), col = ['', '#1f5fbf', '#2b8a3e', '#c92a2a'];
+      for (let i = 0; i < n * n; i++) {
+        const x = x0 + (i % n) * c, y = y0 + Math.floor(i / n) * c, o = order.indexOf(i), open = o >= 0 && o < shown;
+        rr(g, x + 1, y + 1, c - 2, c - 2, 3); g.fillStyle = open ? '#eadfc6' : '#a88f62'; g.fill();
+        if (open && nums[i] && nums[i] < 9) txt(g, String(nums[i]), x + c / 2, y + c / 2 + 1, c * 0.55, col[nums[i]] || '#222');
+        if (!open && nums[i] === 9 && k > 0.6) { g.fillStyle = '#d6463a'; g.beginPath(); g.moveTo(x + c * 0.38, y + c * 0.22); g.lineTo(x + c * 0.75, y + c * 0.38); g.lineTo(x + c * 0.38, y + c * 0.54); g.fill(); g.fillStyle = '#2a1a0a'; g.fillRect(x + c * 0.34, y + c * 0.2, c * 0.06, c * 0.6); }
+      }
+    },
     g2048: function (g, w, h, k) {
       g.fillStyle = '#bba'; g.fillRect(0, 0, w, h); const s = Math.min(w, h) / 4 * 0.86, ox = (w - s * 4) / 2, oy = (h - s * 4) / 2;
       for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { rr(g, ox + c * s + 2, oy + r * s + 2, s - 4, s - 4, 4); g.fillStyle = '#cdc1b4'; g.fill(); }

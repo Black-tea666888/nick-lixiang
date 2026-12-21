@@ -36,6 +36,8 @@ jobs:
         run: node ruins/test/blackjack.test.js
       - name: 轉珠不卡死
         run: node ruins/test/orb.test.js
+      - name: 廢墟掃雷規則
+        run: node ruins/test/mines.test.js
       - name: 康樂球棋子不重疊
         run: node ruins/test/carrom.test.js
       - name: 棋牌規則（西洋棋、象棋、四子棋、五子棋、麻將、拉密、飛行棋、2048）

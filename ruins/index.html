@@ -22,7 +22,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="廢墟回收隊">
 <style>html:not(.css) body{visibility:hidden}</style>
-<link rel="stylesheet" href="css/style.css?v=570" onload="document.documentElement.classList.add('css')">
+<link rel="stylesheet" href="css/style.css?v=571" onload="document.documentElement.classList.add('css')">
 <script>setTimeout(function(){document.documentElement.classList.add('css')},4000)</script>
 </head>
 <body>
@@ -212,6 +212,7 @@
         <button role="radio" class="mcard" type="button" data-mode="pachi" data-go="pachiBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z"/><circle cx="9" cy="9" r="1.3"/><circle cx="13" cy="12" r="1.3"/><circle cx="9" cy="15" r="1.3"/><path d="M12 19v-2"/></svg><b>彈珠台</b><span>調整角度與力道發射，落進中間袋子為大獎</span></button>
         <button role="radio" class="mcard" type="button" data-mode="kangle" data-go="kangleBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1.5"/><circle cx="12" cy="12" r="5"/><circle cx="7" cy="7" r="1.6"/><circle cx="17" cy="17" r="1.6"/></svg><b>康樂球</b><span>桌上撞擊，兩人輪流，先打完己方 8 顆者勝</span></button>
         <button role="radio" class="mcard" type="button" data-mode="whack" data-go="whackBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><ellipse cx="12" cy="10" rx="4" ry="3.2"/><circle cx="10.6" cy="9.6" r=".6"/><circle cx="13.4" cy="9.6" r=".6"/></svg><b>打地鼠</b><span>30 秒內打中越多越好，連擊加分</span></button>
+        <button role="radio" class="mcard" type="button" data-mode="mine" data-go="mineBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="6"/><path d="M12 7V4M12 22v-3M6 13H3M21 13h-3M7.8 8.8 5.6 6.6M16.2 8.8l2.2-2.2M7.8 17.2l-2.2 2.2M16.2 17.2l2.2 2.2"/></svg><b>廢墟掃雷</b><span>翻開格子找出未爆彈，數字是周圍的雷數</span></button>
         <button role="radio" class="mcard" type="button" data-mode="card" data-go="cardOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="11" height="15" rx="1.5" transform="rotate(-10 8 13)"/><rect x="10" y="3" width="11" height="15" rx="1.5"/><path d="M13 12l2-3 2 3-2 3z"/></svg><b>怪物卡牌</b><span>出牌對戰電腦</span></button>
         <button role="radio" class="mcard" type="button" data-mode="hunt" data-go="huntBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg><b>清剿行動</b><span>拿槍清剿怪物</span></button>
         <button role="radio" class="mcard" type="button" data-mode="escape" data-go="escBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h9v17M14 9h5v12M9 11h1M5 21h14"/></svg><b>逃離出口</b><span>時限內帶一半以上的人到出口</span></button>
@@ -227,7 +228,7 @@
       </div>
     </footer>
     <div class="siteBar hide" id="siteBar" aria-live="polite"></div>
-    <div class="hide" id="modeHidden"><button id="escBtn" type="button" tabindex="-1">逃離出口</button><button id="relBtn" type="button" tabindex="-1">奪寶</button><button id="whackBtn" type="button" tabindex="-1">打地鼠</button><button id="bjBtn" type="button" tabindex="-1">21點</button><button id="orbBtn" type="button" tabindex="-1">轉珠</button><button id="mjBtn" type="button" tabindex="-1">麻將</button><button id="chessBtn" type="button" tabindex="-1">國際象棋</button><button id="xqBtn" type="button" tabindex="-1">中國象棋</button><button id="rummiBtn" type="button" tabindex="-1">德國麻將</button><button id="g2048Btn" type="button" tabindex="-1">2048</button><button id="gomokuBtn" type="button" tabindex="-1">五子棋</button><button id="c4Btn" type="button" tabindex="-1">四子連珠</button><button id="flightBtn" type="button" tabindex="-1">飛行棋</button><button id="pachiBtn" type="button" tabindex="-1">彈珠台</button><button id="kangleBtn" type="button" tabindex="-1">康樂球</button><button id="platBtn" type="button" tabindex="-1">跳關</button><button id="marbleBtn" type="button" tabindex="-1">彈珠</button><button id="arOpen" type="button" tabindex="-1">AR 實境</button><button id="createBtn" type="button" tabindex="-1">組隊回收</button><button id="soloBtn" type="button" tabindex="-1">單人拾荒</button><button id="huntBtn" type="button" tabindex="-1">清剿行動</button><button id="tdBtn" type="button" tabindex="-1">死守回收車</button><button id="brBtn" type="button" tabindex="-1">廢墟生存戰</button><button id="cardOpen" type="button" tabindex="-1">怪物卡牌</button><button id="raceBtn" type="button" tabindex="-1">賽車</button></div>
+    <div class="hide" id="modeHidden"><button id="escBtn" type="button" tabindex="-1">逃離出口</button><button id="relBtn" type="button" tabindex="-1">奪寶</button><button id="whackBtn" type="button" tabindex="-1">打地鼠</button><button id="mineBtn" type="button" tabindex="-1">廢墟掃雷</button><button id="bjBtn" type="button" tabindex="-1">21點</button><button id="orbBtn" type="button" tabindex="-1">轉珠</button><button id="mjBtn" type="button" tabindex="-1">麻將</button><button id="chessBtn" type="button" tabindex="-1">國際象棋</button><button id="xqBtn" type="button" tabindex="-1">中國象棋</button><button id="rummiBtn" type="button" tabindex="-1">德國麻將</button><button id="g2048Btn" type="button" tabindex="-1">2048</button><button id="gomokuBtn" type="button" tabindex="-1">五子棋</button><button id="c4Btn" type="button" tabindex="-1">四子連珠</button><button id="flightBtn" type="button" tabindex="-1">飛行棋</button><button id="pachiBtn" type="button" tabindex="-1">彈珠台</button><button id="kangleBtn" type="button" tabindex="-1">康樂球</button><button id="platBtn" type="button" tabindex="-1">跳關</button><button id="marbleBtn" type="button" tabindex="-1">彈珠</button><button id="arOpen" type="button" tabindex="-1">AR 實境</button><button id="createBtn" type="button" tabindex="-1">組隊回收</button><button id="soloBtn" type="button" tabindex="-1">單人拾荒</button><button id="huntBtn" type="button" tabindex="-1">清剿行動</button><button id="tdBtn" type="button" tabindex="-1">死守回收車</button><button id="brBtn" type="button" tabindex="-1">廢墟生存戰</button><button id="cardOpen" type="button" tabindex="-1">怪物卡牌</button><button id="raceBtn" type="button" tabindex="-1">賽車</button></div>
   </div>
 </div>
 
@@ -519,6 +520,20 @@
     </header>
     <p class="chessStatus" id="whackStatus" aria-live="polite"></p>
     <div class="whackGrid" id="whackGrid"></div>
+  </div>
+</div>
+<div class="screen hide" id="scrMine">
+  <div class="cc">
+    <header class="dwTop">
+      <button class="icon" id="mineBack" type="button" aria-label="返回">‹</button>
+      <b class="dwTitle">廢墟掃雷</b>
+      <button class="btn" id="mineFlag" type="button" aria-pressed="false">插旗：關</button>
+      <button class="btn" id="mineNew" type="button">重新開始</button>
+    </header>
+    <p class="chessStatus" id="mineStatus" aria-live="polite"></p>
+    <div class="g2Size" id="mineLvl" role="group" aria-label="難度"><button class="btn" type="button" data-l="0">簡單 8×8</button><button class="btn" type="button" data-l="1">普通 10×10</button><button class="btn" type="button" data-l="2">困難 12×12</button></div>
+    <div class="mineBoard" id="mineBoard" role="grid" aria-label="掃雷盤面"></div>
+    <p class="ccEmpty">點格子翻開，數字是周圍 8 格的未爆彈數量。長按（電腦按右鍵）或打開「插旗」再點，可以插旗標記。點已翻開的數字、周圍旗子數剛好相同時，會一次翻開其他鄰格。第一下一定安全。</p>
   </div>
 </div>
 <div class="screen hide" id="scrC4">
@@ -1030,38 +1045,39 @@
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/firebase-app-compat.js"></script>
 <script src="vendor/firebase-auth-compat.js"></script>
-<script src="js/config.js?v=570"></script>
-<script src="js/race_tracks.js?v=570"></script>
-<script src="js/race_arenas.js?v=570"></script>
-<script src="js/sim.js?v=570"></script>
-<script src="js/audio.js?v=570"></script>
-<script src="js/auth.js?v=570"></script>
-<script src="js/cloud.js?v=570"></script>
-<script src="js/net.js?v=570"></script>
-<script src="js/game.js?v=570"></script>
-<script src="js/minigames.js?v=570"></script>
-<script src="js/ar.js?v=570"></script>
-<script src="js/padnav.js?v=570"></script>
-<script src="js/cards.js?v=570"></script>
-<script src="js/chess.js?v=570"></script>
-<script src="js/chess_art.js?v=570"></script>
-<script src="js/xiangqi.js?v=570"></script>
-<script src="js/rummi.js?v=570"></script>
-<script src="js/gomoku.js?v=570"></script>
-<script src="js/blackjack.js?v=570"></script>
-<script src="js/g2048.js?v=570"></script>
-<script src="js/orb.js?v=570"></script>
-<script src="js/mahjong.js?v=570"></script>
-<script src="js/connect4.js?v=570"></script>
-<script src="js/flight.js?v=570"></script>
-<script src="js/pachinko.js?v=570"></script>
-<script src="js/carrom.js?v=570"></script>
-<script src="js/platform.js?v=570"></script>
-<script src="js/marble.js?v=570"></script>
-<script src="js/modeprev.js?v=570"></script>
-<script src="js/minibg.js?v=570"></script>
-<script src="js/fx.js?v=570"></script>
-<script src="js/main.js?v=570"></script>
+<script src="js/config.js?v=571"></script>
+<script src="js/race_tracks.js?v=571"></script>
+<script src="js/race_arenas.js?v=571"></script>
+<script src="js/sim.js?v=571"></script>
+<script src="js/audio.js?v=571"></script>
+<script src="js/auth.js?v=571"></script>
+<script src="js/cloud.js?v=571"></script>
+<script src="js/net.js?v=571"></script>
+<script src="js/game.js?v=571"></script>
+<script src="js/minigames.js?v=571"></script>
+<script src="js/ar.js?v=571"></script>
+<script src="js/padnav.js?v=571"></script>
+<script src="js/cards.js?v=571"></script>
+<script src="js/chess.js?v=571"></script>
+<script src="js/chess_art.js?v=571"></script>
+<script src="js/xiangqi.js?v=571"></script>
+<script src="js/rummi.js?v=571"></script>
+<script src="js/gomoku.js?v=571"></script>
+<script src="js/blackjack.js?v=571"></script>
+<script src="js/g2048.js?v=571"></script>
+<script src="js/orb.js?v=571"></script>
+<script src="js/minesweeper.js?v=571"></script>
+<script src="js/mahjong.js?v=571"></script>
+<script src="js/connect4.js?v=571"></script>
+<script src="js/flight.js?v=571"></script>
+<script src="js/pachinko.js?v=571"></script>
+<script src="js/carrom.js?v=571"></script>
+<script src="js/platform.js?v=571"></script>
+<script src="js/marble.js?v=571"></script>
+<script src="js/modeprev.js?v=571"></script>
+<script src="js/minibg.js?v=571"></script>
+<script src="js/fx.js?v=571"></script>
+<script src="js/main.js?v=571"></script>
 <div id="clearFx" class="hide" aria-live="polite"><b></b><span></span></div>
 </body>
 </html>
