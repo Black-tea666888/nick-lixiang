@@ -17,16 +17,37 @@
   const rnd = function (n) { return Math.floor(R() * n); };
   const idx = function (c, r) { return r * COLS + c; };
 
-  /** 產生一盤沒有開局連消的盤面 */
+  /** 產生一盤沒有開局連消、而且至少有一步能消的盤面 */
   function newBoard() {
     const b = [];
-    for (let i = 0; i < COLS * ROWS; i++) b.push(rnd(NCOL));
-    // 把開局就能連成 3 顆的地方換掉，避免一開始就自動消除
-    let guard = 0;
-    while (findMatches(b).length && guard++ < 500) {
-      findMatches(b).forEach(function (i) { b[i] = rnd(NCOL); });
-    }
+    fill(b);
     return b;
+  }
+  function fill(b) {
+    for (let tries = 0; tries < 50; tries++) {
+      for (let i = 0; i < COLS * ROWS; i++) b[i] = rnd(NCOL);
+      // 把開局就能連成 3 顆的地方換掉，避免一開始就自動消除
+      let guard = 0;
+      while (findMatches(b).length && guard++ < 500) {
+        findMatches(b).forEach(function (i) { b[i] = rnd(NCOL); });
+      }
+      if (!findMatches(b).length && hasMove(b)) return;
+    }
+  }
+  /** 盤面上還有沒有任何一步交換能消除（沒有的話玩家會卡住，只能重開） */
+  function hasMove(b) {
+    for (let i = 0; i < COLS * ROWS; i++) {
+      const nb = [];
+      if (i % COLS < COLS - 1) nb.push(i + 1);
+      if (i + COLS < COLS * ROWS) nb.push(i + COLS);
+      for (let k = 0; k < nb.length; k++) {
+        const j = nb[k], t = b[i]; b[i] = b[j]; b[j] = t;
+        const ok = findMatches(b).length > 0;
+        b[j] = b[i]; b[i] = t;
+        if (ok) return true;
+      }
+    }
+    return false;
   }
 
   /** 找出所有 3 顆以上連成一線的珠子位置（不重複的索引陣列） */
@@ -100,8 +121,10 @@
     s.score += res.cleared * 10 * res.combos;
     if (s.cleared >= s.goal) { s.over = true; s.won = true; }
     else if (s.movesLeft <= 0) { s.over = true; s.won = false; }
+    // 消完之後沒有任何一步能消：重新洗盤（不扣步數），不然會卡住只能重開
+    else if (!hasMove(s.board)) { fill(s.board); res.shuffled = true; }
     return res;
   }
 
-  RR.Orb = { LEVELS: LEVELS, COLS: COLS, ROWS: ROWS, start: start, move: move, findMatches: findMatches, resolve: resolve };
+  RR.Orb = { LEVELS: LEVELS, COLS: COLS, ROWS: ROWS, start: start, move: move, findMatches: findMatches, resolve: resolve, hasMove: hasMove };
 })();
