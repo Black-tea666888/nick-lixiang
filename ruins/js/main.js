@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v583', items: ['修正：手機單人玩奪寶沒有按鍵可以搶獎盃，現在靠近就會出現「搶」鍵，按住時準星外圍有進度', '逃離出口、奪寶時限依路程計算，越後面越緊、獎盃越多座；不再有把你傳回起點的傳送陣', '隊友真的會雙手端槍、槍口朝前，開槍有後座，子彈從他的槍口射出'] };
+const UPD = { v: 'v584', items: ['死守：時間到、回收車還在，就算守住', '結算星星和獎勵改用同一套算法', '結算文字更短'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1075,6 +1075,13 @@ function renderProg() {
 // 本週主打模式：每週輪一個主玩法，打這個模式金幣 ×1.5（大廳卡片標 ×1.5）
 const FEAT_MODES = ['hunt', 'escape', 'td', 'relic', 'coop'];
 function featMode() { return FEAT_MODES[((RR.Cloud.weekId() % FEAT_MODES.length) + FEAT_MODES.length) % FEAT_MODES.length]; }
+// 星等：過關 1 顆，再依模式加：限時模式看剩餘時間比例、死守看回收車血量、其他看超過目標 30% 和剩 60 秒以上
+function starsOf(e) {
+  if (!e.win) return 0;
+  if (S.gmode === 'escape' || S.gmode === 'relic') { const left = e.time / (e.tm || 150); return 1 + (left >= 0.25 ? 1 : 0) + (left >= 0.5 ? 1 : 0); }
+  if (S.gmode === 'td') return 1 + (e.core >= 70 ? 1 : 0) + (e.core >= 100 ? 1 : 0);
+  return 1 + (e.money >= e.quota * 1.3 ? 1 : 0) + (e.time >= 60 ? 1 : 0);
+}
 // 一局結束時結算：回傳要顯示的文字
 function progOnResult(e, stars) {
   const p = prog(), fm = (S.gmode || 'coop') === featMode() ? 1.5 : 1;
@@ -4595,8 +4602,7 @@ function showResult(e) {
   if (e.win) { const best = parseInt(ls('rr_best') || '0', 10); if (e.day > best) lsSet('rr_best', String(e.day)); }
   $('resTitle').textContent = e.win ? '第 ' + e.day + ' 天完成！' : '任務失敗';
   $('resTitle').style.color = e.win ? '' : '#b8432b';
-  // 星等：過關 1 顆，超過目標 30% 或剩 60 秒以上各再加 1 顆
-  const stars = e.win ? 1 + (e.money >= e.quota * 1.3 ? 1 : 0) + (e.time >= 60 ? 1 : 0) : 0;
+  const stars = starsOf(e);   // 畫面上的星星和算獎勵用的是同一套
   const sb = $('resStars'); sb.textContent = '';
   for (let k = 0; k < 3; k++) { const x = document.createElement(k < stars ? 'span' : 'i'); x.textContent = '★'; sb.appendChild(x); }
   { const c0 = prog().coins, txt = progOnResult(e, stars), mine = (e.stats || []).filter(function (q) { return q.id === S.myId; })[0];
@@ -4606,23 +4612,16 @@ function showResult(e) {
   let top = null; if (e.stats) e.stats.forEach(function (p) { if (p.earned > 0 && (!top || p.earned > top.earned)) top = p; });
   const hunt = S.gmode === 'hunt', td = S.gmode === 'td';
   if (hunt) $('resTitle').textContent = e.win ? '清剿第 ' + e.day + ' 關完成！' : '清剿失敗';
-  $('resText').textContent = hunt ? (e.win
-    ? '擊倒 ' + (e.money / 50) + ' 隻怪物（目標 ' + (e.quota / 50) + ' 隻），還剩 ' + e.time + ' 秒。下一關目標更多、怪物更快。'
-    : (e.why === 'time' ? '時間到，只擊倒 ' + (e.money / 50) + ' / ' + (e.quota / 50) + ' 隻。' : '全員被抓，擊倒 ' + (e.money / 50) + ' / ' + (e.quota / 50) + ' 隻。') + ' 止步第 ' + e.day + ' 關。') : e.win
-    ? '賺到 $' + e.money + '（目標 $' + e.quota + '），還剩 ' + e.time + ' 秒。明天目標更高，怪物也更快。'
-    : (e.why === 'time' ? '時間到，只賺到 $' + e.money + ' / $' + e.quota + '。' : '全員被抓。帶回 $' + e.money + ' / $' + e.quota + '。') + ' 止步第 ' + e.day + ' 天。';
+  const lose = e.why === 'time' ? '時間到' : '全員被抓', upto = '　止步第 ' + e.day + (hunt ? ' 關' : ' 天');
+  $('resText').textContent = (hunt ? '擊倒 ' + (e.money / 50) + ' / ' + (e.quota / 50) + ' 隻' : '$' + e.money + ' / $' + e.quota) + (e.win ? '　剩 ' + e.time + ' 秒' : '　' + lose + upto);
   if ((S.gmode === 'escape' || S.gmode === 'relic') && e.ec) {   // 逃離出口／奪寶：看人數／座數與剩餘時間
     const esc = S.gmode === 'escape', unit = esc ? ' 人' : ' 座';
     $('resTitle').textContent = e.win ? (esc ? '成功逃出！' : '奪寶成功！') : (esc ? '沒能逃出去' : '奪寶失敗');
-    $('resText').textContent = (esc ? '逃出 ' : '搶到 ') + e.ec[0] + ' / ' + e.ec[1] + unit + (e.win ? '，還剩 ' + e.time + ' 秒。' : e.why === 'time' ? '，時間到了。' : '，全員被抓。');
-    const left = e.time / (e.tm || 150), es = e.win ? 1 + (left >= 0.25 ? 1 : 0) + (left >= 0.5 ? 1 : 0) : 0, sb3 = $('resStars'); sb3.textContent = '';
-    for (let k = 0; k < 3; k++) { const x = document.createElement(k < es ? 'span' : 'i'); x.textContent = '★'; sb3.appendChild(x); }
+    $('resText').textContent = (esc ? '逃出 ' : '搶到 ') + e.ec[0] + ' / ' + e.ec[1] + unit + (e.win ? '　剩 ' + e.time + ' 秒' : '　' + lose);
   }
   if (td) {
     $('resTitle').textContent = e.win ? '死守第 ' + e.day + ' 關守住了！' : '回收車被攻破';
-    $('resText').textContent = e.win ? '核心還剩 ' + e.core + '。下一關怪物更多、更硬、更快。' : (e.why === 'time' ? '時間到，怪物還沒清完。' : '核心歸零。') + ' 止步第 ' + e.day + ' 關。';
-    const ts = e.win ? 1 + (e.core >= 70 ? 1 : 0) + (e.core >= 100 ? 1 : 0) : 0, sb2 = $('resStars'); sb2.textContent = '';
-    for (let k = 0; k < 3; k++) { const x = document.createElement(k < ts ? 'span' : 'i'); x.textContent = '★'; sb2.appendChild(x); }
+    $('resText').textContent = e.win ? '回收車 ' + e.core + ' / 100' : '止步第 ' + e.day + ' 關';
   }
   if (e.why === 'race') {   // 賽車：完賽看用時，成績上傳排行榜（圈數榜、完賽時間榜）；雙人房只看誰先到
     const duelRace = !solo && !!(e.rr && e.rr.id), rw = duelRace ? e.rr.id === S.myId : !!e.win;
