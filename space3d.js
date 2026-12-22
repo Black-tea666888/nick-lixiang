@@ -210,16 +210,16 @@ function init() {
   // textures are painted in small slices between frames so opening the space section never freezes the page
   const texQ = []; let texBusy = false;
   const pump = () => { const t0 = performance.now(); while (texQ.length && performance.now() - t0 < 6) { const j = texQ[0]; if (j.step()) texQ.shift(); } if (texQ.length) setTimeout(pump, 0); else texBusy = false; };
-  const surfTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), im = g.createImageData(w, h), d = new THREE.Vector3();
+  const surfTex = (w, h, fn, done) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), im = g.createImageData(w, h), d = new THREE.Vector3();
     const sample = fn(new THREE.Vector3(0, 0, 1)); g.fillStyle = `rgb(${sample[0] | 0},${sample[1] | 0},${sample[2] | 0})`; g.fillRect(0, 0, w, h);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; let y = 0;
     texQ.push({ step: () => { for (let x = 0; x < w; x++) { const lon = x / w * Math.PI * 2, lat = (0.5 - y / h) * Math.PI; d.set(-Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon)); const [rr, gg, bb] = fn(d); const k = (y * w + x) * 4; im.data[k] = rr; im.data[k + 1] = gg; im.data[k + 2] = bb; im.data[k + 3] = 255; }
-      if (++y < h) return false; g.putImageData(im, 0, 0); t.needsUpdate = true; return true; } });
+      if (++y < h) return false; g.putImageData(im, 0, 0); t.needsUpdate = true; if (done) done(t); return true; } });
     if (!texBusy) { texBusy = true; setTimeout(pump, 50); } return t; };
   const rockShapes = [11, 23, 37].map((sd) => rockGeo(0.22, 14, 10, (d) => { const n = fbm(d.x * 2 + sd, d.y * 2, d.z * 2, 3); return d.multiplyScalar(0.72 + n * 0.62).multiply(new THREE.Vector3(1.25, 0.85, 1)); }));
   // --- give each named moon its own procedural look
   { const W = LOW ? 256 : 512, H = W / 2, cl = (v) => Math.max(0, Math.min(255, v)), ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
-    const skin = (id, fn, shape) => { const m = T[id]; if (!m) return; const r = m.userData.r; m.geometry.dispose(); m.geometry = shape ? rockGeo(r, 48, 32, shape) : new THREE.SphereGeometry(r, 48, 32); m.material.dispose(); m.material = new THREE.MeshStandardMaterial({ roughness: 1, map: surfTex(W, H, fn) }); };
+    const skin = (id, fn, shape) => { const m = T[id]; if (!m) return; const r = m.userData.r; m.userData.paint = fn; m.geometry.dispose(); m.geometry = shape ? rockGeo(r, 48, 32, shape) : new THREE.SphereGeometry(r, 48, 32); m.material.dispose(); m.material = new THREE.MeshStandardMaterial({ roughness: 1, map: surfTex(W, H, fn) }); };
     const cr1 = craters(60, 5, 0.03, 0.25), cr2 = craters(90, 9, 0.02, 0.2), cr3 = craters(30, 13, 0.05, 0.4);
     skin('io', (d) => { const w = fbm(d.x * 2, d.y * 2, d.z * 2, 2) * 2, n = fbm(d.x * 4 + w, d.y * 4, d.z * 4, 5), sp = fbm(d.x * 9 + w, d.y * 9 + 3, d.z * 9, 4); let r = 225 + n * 25, g = 195 + n * 35, b = 85 + n * 40; const k1 = ss(0.58, 0.64, sp), k2 = ss(0.66, 0.7, sp), k3 = ss(0.38, 0.3, sp); r = mix(r, 235, k1); g = mix(g, 140, k1); b = mix(b, 60, k1); r = mix(r, 90, k2); g = mix(g, 45, k2); b = mix(b, 25, k2); r = mix(r, 245, k3); g = mix(g, 238, k3); b = mix(b, 200, k3); return [cl(r), cl(g), cl(b)]; });
     skin('europa', (d) => { const n = fbm(d.x * 3, d.y * 3, d.z * 3, 4), l = Math.abs(Math.sin(d.x * 9 + fbm(d.x * 2, d.y * 2, d.z * 2) * 8)) * Math.abs(Math.sin(d.z * 7 + d.y * 5)); const k = ss(0.09, 0.03, l) * 0.85; const v = 215 + n * 30; return [cl(mix(v, 160, k)), cl(mix(v - 5, 100, k)), cl(mix(v - 18 + n * 10, 65, k))]; });
@@ -299,7 +299,8 @@ function init() {
   const isNarrow = () => narrow;
   let zf = 1, zfT = 1; // zoom factor for the selected body (1 = framed, smaller = closer)
   const trueR = (m) => { const id = m.userData.id; return id === 'sun' ? 10 : (m.userData.rTrue != null ? m.userData.rTrue : (m.userData.r || 1)); };
-  const minZ = (m) => { const id = m.userData.id, r = id === 'sun' ? 10 : m.userData.r * (id === 'saturn' ? 2.2 : (id === 'phobos' || id === 'deimos') ? 1.45 : 1); const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), D0 = r / ((isNarrow() ? 0.62 : 0.6) * halfH); return Math.max(0.02, (id === 'iss' ? 0.045 : trueR(m) * (id === 'earth' ? 1.22 : 1.18)) / D0); };
+  const closest = (id) => id === 'earth' ? 1.22 : (id === 'phobos' || id === 'deimos') ? 2 : 1.18;   // nearest camera distance in radii (lumpy moons stick out)
+  const minZ = (m) => { const id = m.userData.id, r = id === 'sun' ? 10 : m.userData.r * (id === 'saturn' ? 2.2 : (id === 'phobos' || id === 'deimos') ? 1.45 : 1); const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), D0 = r / ((isNarrow() ? 0.62 : 0.6) * halfH); return Math.max(0.02, (id === 'iss' ? 0.045 : trueR(m) * closest(id)) / D0); };
   // desktop: the free 'lane' between the text column and the zoom buttons, in px of the canvas box
   const lane = { cx: 0, half: 400, t: 0 };
   function measureLane() { const b = box.getBoundingClientRect(), w = b.width; let tr = w * 0.48; document.querySelectorAll('.space-ui .pinfo, .space-ui .psels, .space-ui .sp-why').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width) tr = Math.max(tr, r.right - b.left); }); const z = box.querySelector('.zctl'); const cl = z && z.getBoundingClientRect().width ? z.getBoundingClientRect().left - b.left : w - 80; lane.cx = (tr + cl) / 2; lane.half = Math.max(120, (cl - tr) / 2); }
@@ -314,7 +315,7 @@ function init() {
       const p = m.getWorldPosition(new THREE.Vector3());
       const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       const fill = isNarrow() ? 0.62 : Math.max(0.28, Math.min(0.5, (lane.half - 44) / 1.15 / (box.clientHeight / 2 || 1)));               // planet diameter vs viewport height
-      const D = Math.max(r / (fill * halfH) * (sel === m ? zf : 1), id === 'iss' ? 0.04 : trueR(m) * (id === 'earth' ? 1.22 : 1.18));
+      const D = Math.max(r / (fill * halfH) * (sel === m ? zf : 1), id === 'iss' ? 0.04 : trueR(m) * closest(id));
       let side;
       if (id === 'sun') side = new THREE.Vector3(0.2, 0.15, 1).normalize();
       else if (id === 'ceres') { side = p.clone().setY(0).normalize().negate(); side.y = 0.45; side.normalize(); }
@@ -326,7 +327,7 @@ function init() {
       const fwd = p.clone().sub(pos).normalize(), right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
       const zk = sel === m ? Math.max(0, Math.min(1, (zf - 0.35) / 0.65)) : 1; const shift = 0;   // desktop centring is done with a projection offset (see laneOffset)   // push planet to the right half (centred when zoomed in)
       const tgt = p.clone().sub(right.clone().multiplyScalar(shift));
-      if (zd > 0) { const upv = new THREE.Vector3().crossVectors(right, fwd).normalize(); tgt.add(upv.multiplyScalar(trueR(m) * 1.9 * zd * zd)); }
+      if (zd > 0) { const upv = new THREE.Vector3().crossVectors(right, fwd).normalize(); const half = THREE.MathUtils.degToRad(camera.fov / 2), th = Math.max(0, Math.asin(Math.min(1, trueR(m) / D)) - 0.42 * half), e = Math.min(1, zd * 1.6); tgt.add(upv.multiplyScalar(D * Math.tan(th) * e * e * (3 - 2 * e))); }   // keeps the horizon in the upper third
       return [pos, tgt];
     };
   }
@@ -364,15 +365,33 @@ function init() {
   renderer.domElement.addEventListener('touchmove', (e) => { if (!sel || e.touches.length !== 2 || !pinch) return; e.preventDefault(); const d = tdist(e.touches); zoomBy(pinch / d); pinch = d; }, { passive: false });
   renderer.domElement.addEventListener('touchend', (e) => { if (e.touches.length < 2) pinch = 0; }, { passive: true });
   // surface detail that only loads once someone zooms in
-  const detailTex = (() => { const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), im = g.createImageData(N, N); const P = 16, lat = new Float32Array(P * P).map(() => Math.random());
-    const vn = (x, y, per) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf); const L = (i, j) => lat[((yi + j) % per + per) % per * P + ((xi + i) % per + per) % per]; return (L(0, 0) * (1 - u) + L(1, 0) * u) * (1 - v) + (L(0, 1) * (1 - u) + L(1, 1) * u) * v; };
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let a = 0, amp = 0.5, f = 4; for (let o = 0; o < 4; o++) { a += amp * vn(x / N * f, y / N * f, f); f *= 2; amp *= 0.5; } const k = (y * N + x) * 4; const v = Math.max(0, Math.min(255, a * 300 - 20)); im.data[k] = im.data[k + 1] = im.data[k + 2] = v; im.data[k + 3] = 255; }
-    g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
-  const ROCKY = new Set(['mercury', 'mars', 'moon', 'io', 'europa', 'ganymede', 'callisto', 'triton', 'phobos', 'deimos', 'ceres']);
+  // generated in the fragment shader from the point on the sphere: no texture, no seams, stays sharp at any zoom
+  const SURF = { mercury: [1, 1], moon: [1, 0.8], mars: [0.28, 1], io: [0.1, 0.8], europa: [0.05, 0.6], ganymede: [0.6, 0.8], callisto: [1, 0.8], triton: [0.2, 0.7], phobos: [1, 1], deimos: [0.6, 1] };   // [craters, roughness]
+  const GAS = { jupiter: 0.2, saturn: 0.1, uranus: 0.05, neptune: 0.1, venus: 0.12 };
+  const surface = (mat, id, R) => { const rock = SURF[id], gas = GAS[id]; if (!rock && !gas) return; const prev = mat.onBeforeCompile;
+    mat.onBeforeCompile = (sh, r) => { if (prev) prev.call(mat, sh, r);
+      sh.vertexShader = 'varying vec3 vSP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSP = normalize(position);');
+      const OCT = LOW ? 4 : 6;
+      let f = `varying vec3 vSP;
+float sh1(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
+vec3 sh3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+float sn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(sh1(i),sh1(i+vec3(1,0,0)),f.x),mix(sh1(i+vec3(0,1,0)),sh1(i+vec3(1,1,0)),f.x),f.y),mix(mix(sh1(i+vec3(0,0,1)),sh1(i+vec3(1,0,1)),f.x),mix(sh1(i+vec3(0,1,1)),sh1(i+vec3(1,1,1)),f.x),f.y),f.z)-.5;}
+float sfbm(vec3 p,float w){float a=.5,s=0.,q=1.;for(int i=0;i<${OCT};i++){s+=a*sn(p*q)*smoothstep(1.,.3,q*w);a*=.52;q*=2.07;}return s;}
+`;
+      if (rock) f += `float crat(vec3 p,float w){float k=smoothstep(.6,.12,w);if(k<=0.)return 0.;vec3 b=floor(p-.5);float s=0.;for(int i=0;i<8;i++){vec3 c=b+vec3(float(i&1),float((i>>1)&1),float(i>>2));vec3 h=sh3(c);float r=.1+.32*h.x*h.x;if(h.y<.58)continue;float x=length(p-c-.5-(h-.5)*.5)/r;if(x>1.7)continue;s+=x<1.?(x*x-1.)*r:0.;s+=.42*r*exp(-14.*(x-1.)*(x-1.));}return s*k;}
+float sHeight(vec3 p,float w){return ${rock[1].toFixed(2)}*sfbm(p*22.,w*22.)*.016+${rock[0].toFixed(2)}*(crat(p*9.,w*9.)/9.+crat(p*26.+7.,w*26.)/26.${LOW ? '' : '+crat(p*70.+3.,w*70.)/70.'})*.55;}
+`;
+      sh.fragmentShader = f + sh.fragmentShader;
+      const col = rock ? `{float w=length(fwidth(vSP));sH=sHeight(vSP,w);diffuseColor.rgb*=clamp(1.+${(0.5 * rock[1]).toFixed(2)}*sfbm(vSP*40.+5.,w*40.)+sH*5.,.6,1.4);}`
+        : `{float w=length(fwidth(vSP));vec3 q=vSP*vec3(9.,34.,9.);q+=1.6*vec3(sn(vSP*14.),sn(vSP*14.+9.)*.6,sn(vSP*14.+21.));diffuseColor.rgb*=1.+${(gas * 2.4).toFixed(2)}*sfbm(q*1.6,w*52.);}`;
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', (rock ? 'float sH;\n' : '') + 'void main() {').replace('#include <map_fragment>', '#include <map_fragment>\n' + col);
+      if (rock) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+ {vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);float hh=sH*${R.toFixed(4)}*1.25;vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 gr=sign(dt)*(dFdx(hh)*r1+dFdy(hh)*r2);normal=normalize(abs(dt)*normal-gr);}`); };
+    mat.customProgramCacheKey = () => 'surf-' + id; mat.needsUpdate = true; };
   const upgraded = new Set();
   const upgrade = (m) => { const id = m.userData.id; if (upgraded.has(id) || !m.isMesh) return; upgraded.add(id);
     const g = m.geometry; if (g.type === 'SphereGeometry' && g.parameters.widthSegments < 160) { const pr2 = g.parameters; m.geometry = new THREE.SphereGeometry(pr2.radius, 192, 144); g.dispose(); m.children.forEach((c) => { if (c.isMesh && c.geometry.type === 'SphereGeometry' && c.material && c.material.visible !== false && c.geometry.parameters.widthSegments < 160) { const og = c.geometry; c.geometry = new THREE.SphereGeometry(og.parameters.radius, 192, 144); og.dispose(); } }); }
-    const mat = m.material; if (ROCKY.has(id) && mat && !mat.bumpMap) { const t = detailTex.clone(); t.needsUpdate = true; t.repeat.set(24, 12); mat.bumpMap = t; mat.bumpScale = 1.6; mat.needsUpdate = true; }
+    const mat = m.material; if (mat) { if (mat.map) { mat.map.anisotropy = renderer.capabilities.getMaxAnisotropy(); mat.map.needsUpdate = !!mat.map.image; } surface(mat, id, trueR(m)); if (m.userData.paint) { const w = LOW ? 768 : 1536; surfTex(w, w / 2, m.userData.paint, (t) => { const old = mat.map; t.anisotropy = 8; mat.map = t; if (old) old.dispose(); }); } }
     if (id === 'earth') { tl.load('tex/hi/earth_4k.jpg', (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); mat.map = t; mat.needsUpdate = true; }); tl.load('tex/hi/earth_n_2k.jpg', (t) => { mat.normalMap = t; mat.needsUpdate = true; }); } };
   const issLbl = document.createElement('div'); issLbl.className = 'iss-lbls'; box.appendChild(issLbl);
   const ISSL = [['Destiny', '命運號實驗艙', 0, 0.03, 0.07], ['Harmony', '和諧號節點艙', 0, 0.035, 0.145], ['Columbus', '哥倫布號實驗艙', 0.07, 0.03, 0.145], ['Kibo', '希望號實驗艙', -0.1, 0.035, 0.145], ['Dragon', '龍飛船', 0, 0.03, 0.24], ['Cupola', '穹頂觀測艙', -0.055, -0.04, -0.035], ['Zarya', '曙光號', 0, 0.03, -0.13], ['Zvezda', '星辰號', 0, 0.035, -0.26], ['Soyuz', '聯盟號', 0, -0.09, -0.13], ['Solar arrays', '太陽能板', 0.47, 0.3, 0], ['Radiators', '散熱板', 0.2, -0.03, -0.2], ['Canadarm2', '加拿大機械臂', 0.12, 0.1, 0.03]];
