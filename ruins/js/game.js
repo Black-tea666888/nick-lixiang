@@ -237,48 +237,48 @@ let raceMyCar = null, raceAiCars = new Map();
 // 車款：玩家在賽車選單選（記在 rr_raceCar），電腦車隨機
 function raceCarDef(id) { const L = typeof RACE_CARS !== 'undefined' ? RACE_CARS : [{ id: 'kart', spd: 1, acc: 1, turn: 1, armor: 1, oil: 1, mud: 1, col: 0xd9573a }]; return L.find(function (c) { return c.id === id; }) || L[0]; }
 function myCar() { let id = 'kart'; try { id = localStorage.getItem('rr_raceCar') || 'kart'; } catch (e) {} return raceCarDef(id); }
+// 側面輪廓擠出成車身：pts＝[z, y] 的輪廓點（車頭在 -z），w＝寬、bv＝邊角圓潤程度
+function carHull(pts, w, bv) {
+  const sh = new THREE.Shape(); pts.forEach(function (q, i) { if (i) sh.lineTo(q[0], q[1]); else sh.moveTo(q[0], q[1]); }); sh.closePath();
+  const d = w - bv * 2, g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelThickness: bv, bevelSize: bv * 0.7, bevelSegments: 3 });
+  g.applyMatrix4(M4(0, 0, 0, 0, -Math.PI / 2)); g.translate(d / 2, 0, 0); return g;
+}
 function buildRaceCar(col, type) {
-  const g = new THREE.Group(), body = pmat(col, 0.3), dark = pmat(0x1a2330, 0.2), wheel = pmat(0x161616, 0.1), skin = pmat(0xf2c9a0, 0.2), chrome = pmat(0xd8dde4, 0.6);
-  const wheels = function (list, r, w) { const wGeo = new THREE.CylinderGeometry(r, r, w, 14); list.forEach(function (p) { const m = part(wGeo, wheel, p[0], p[1], p[2]); m.rotation.z = Math.PI / 2; g.add(m); const hub = part(new THREE.CylinderGeometry(r * 0.45, r * 0.45, w + 0.02, 10), chrome, p[0], p[1], p[2]); hub.rotation.z = Math.PI / 2; g.add(hub); }); };
-  const driver = function (y, z) { g.add(part(new THREE.SphereGeometry(0.22, 12, 10), skin, 0, y, z)); g.add(part(new THREE.SphereGeometry(0.24, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), pmat(0xffffff, 0.4), 0, y + 0.04, z)); };
-  if (type === 'f1') {                                   // 方程式：細長車身、前後大翼、低車手
-    g.add(part(new THREE.BoxGeometry(0.55, 0.22, 2.3), body, 0, 0.32, 0));
-    g.add(part(new THREE.BoxGeometry(0.35, 0.16, 0.7), body, 0, 0.3, -1.35));
-    g.add(part(new THREE.BoxGeometry(1.3, 0.05, 0.3), dark, 0, 0.22, -1.6));
-    g.add(part(new THREE.BoxGeometry(1.15, 0.06, 0.34), body, 0, 0.85, 1.1)); [-0.45, 0.45].forEach(function (x) { g.add(part(new THREE.BoxGeometry(0.06, 0.5, 0.3), dark, x, 0.6, 1.1)); });
-    [-0.42, 0.42].forEach(function (x) { g.add(part(new THREE.BoxGeometry(0.28, 0.24, 0.9), body, x, 0.33, 0.25)); });
-    driver(0.55, 0.05); wheels([[-0.62, 0.3, -0.85], [0.62, 0.3, -0.85], [-0.64, 0.34, 0.85], [0.64, 0.34, 0.85]], 0.3, 0.3);
-  } else if (type === 'buggy') {                         // 越野車：高底盤、大輪子、防滾籠
-    g.add(part(new THREE.BoxGeometry(1.0, 0.32, 1.6), body, 0, 0.62, 0));
-    g.add(part(new THREE.BoxGeometry(0.9, 0.14, 0.5), dark, 0, 0.5, -0.95));
-    const bar = pmat(0x2b2b2b, 0.3);
-    [[-0.45, -0.25], [0.45, -0.25], [-0.45, 0.45], [0.45, 0.45]].forEach(function (p) { g.add(part(new THREE.BoxGeometry(0.07, 0.7, 0.07), bar, p[0], 1.1, p[1])); });
-    g.add(part(new THREE.BoxGeometry(0.97, 0.07, 0.07), bar, 0, 1.45, -0.25)); g.add(part(new THREE.BoxGeometry(0.97, 0.07, 0.07), bar, 0, 1.45, 0.45));
-    [-0.45, 0.45].forEach(function (x) { g.add(part(new THREE.BoxGeometry(0.07, 0.07, 0.77), bar, x, 1.45, 0.1)); });
-    g.add(part(new THREE.BoxGeometry(0.5, 0.18, 0.3), pmat(0xffd23a, 0.4), 0, 1.5, -0.3));   // 車頂燈
-    driver(0.98, 0.15); wheels([[-0.66, 0.42, -0.62], [0.66, 0.42, -0.62], [-0.66, 0.42, 0.62], [0.66, 0.42, 0.62]], 0.42, 0.34);
-  } else if (type === 'muscle') {                        // 肌肉車：寬車身、引擎蓋進氣、雙排氣
-    g.add(part(new THREE.BoxGeometry(1.25, 0.4, 2.1), body, 0, 0.45, 0));
-    g.add(part(new THREE.BoxGeometry(1.05, 0.32, 0.9), dark, 0, 0.8, 0.25));
-    g.add(part(new THREE.BoxGeometry(0.4, 0.14, 0.6), chrome, 0, 0.72, -0.6));
-    [-0.3, 0.3].forEach(function (x) { g.add(part(new THREE.BoxGeometry(0.2, 0.05, 2.1), pmat(0xffffff, 0.3), x, 0.66, 0)); });   // 賽車條紋
-    [-0.35, 0.35].forEach(function (x) { const e = part(new THREE.CylinderGeometry(0.07, 0.07, 0.3, 8), chrome, x, 0.32, 1.12); e.rotation.x = Math.PI / 2; g.add(e); });
-    wheels([[-0.66, 0.32, -0.7], [0.66, 0.32, -0.7], [-0.68, 0.34, 0.7], [0.68, 0.34, 0.7]], 0.34, 0.32);
-  } else if (type === 'hover') {                         // 磁浮車：流線車身、下方發光、沒有輪子
-    g.add(part(new THREE.SphereGeometry(0.75, 18, 12), body, 0, 0.6, 0)).scale.set(0.85, 0.42, 1.45);
-    g.add(part(new THREE.SphereGeometry(0.36, 14, 10), pmat(0x9fe8ff, 0.9), 0, 0.82, -0.1)).scale.set(1, 0.7, 1.2);
-    const glow = part(new THREE.CylinderGeometry(0.75, 0.9, 0.06, 20), new THREE.MeshBasicMaterial({ color: 0x7fe6ff, transparent: true, opacity: 0.7, fog: false }), 0, 0.22, 0); glow.scale.z = 1.4; g.add(glow); g.userData.glow = glow;
-    [-0.55, 0.55].forEach(function (x) { g.add(part(new THREE.BoxGeometry(0.12, 0.3, 0.7), dark, x, 0.55, 0.6)); });
-  } else {                                               // 卡丁車（原本的）
-    g.add(part(new THREE.BoxGeometry(1.0, 0.3, 1.9), body, 0, 0.36, 0));
-    g.add(part(new THREE.BoxGeometry(0.62, 0.22, 0.6), body, 0, 0.56, -0.45));
-    g.add(part(new THREE.BoxGeometry(0.5, 0.16, 0.45), dark, 0, 0.27, -1.05));
-    driver(0.72, 0.1);
-    g.add(part(new THREE.BoxGeometry(0.5, 0.36, 0.16), dark, 0, 0.72, 0.42));
-    g.add(part(new THREE.BoxGeometry(1.1, 0.08, 0.32), body, 0, 0.98, 0.95));
-    [-0.5, 0.5].forEach(function (x) { g.add(part(new THREE.BoxGeometry(0.08, 0.36, 0.08), dark, x, 0.78, 0.95)); });
-    wheels([[-0.58, 0.28, -0.66], [0.58, 0.28, -0.66], [-0.6, 0.3, 0.66], [0.6, 0.3, 0.66]], 0.28, 0.26);
+  const g = new THREE.Group(), P = [], G = [], PI = Math.PI, D = 0x1a2028, CH = 0xcfd6de, GL = 0x243648, c0 = new THREE.Color(col), DK = c0.clone().multiplyScalar(0.62).getHex(), LT = c0.clone().lerp(new THREE.Color(0xffffff), 0.35).getHex();
+  const H = function (pts, w, bv, c, x, y) { P.push([carHull(pts, w, bv), M4(x || 0, y || 0, 0), c]); }, B = function (w, h, d, x, y, z, c, rx, ry, rz) { P.push([new THREE.BoxGeometry(w, h, d), M4(x, y, z, rx, ry, rz), c]); };
+  const C = function (r1, r2, h, x, y, z, c, rx, rz, n) { P.push([new THREE.CylinderGeometry(r1, r2, h, n || 16), M4(x, y, z, rx, 0, rz), c]); }, S = function (r, x, y, z, c, sx, sy, sz) { P.push([new THREE.SphereGeometry(r, 18, 13), M4(x, y, z, 0, 0, 0, sx, sy, sz), c]); };
+  const rod = function (x1, y1, z1, x2, y2, z2, r, c) { const d = new THREE.Vector3(x2 - x1, y2 - y1, z2 - z1), l = d.length(); P.push([new THREE.CylinderGeometry(r, r, l, 8), new THREE.Matrix4().compose(new THREE.Vector3((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1)), c]); };
+  const glow = function (geo, m, c) { G.push([geo, m, c]); };
+  const wheels = function (list, r, w, rim) { list.forEach(function (p) { const q = p[0] < 0 ? -1 : 1; C(r, r, w, p[0], p[1], p[2], 0x15171a, 0, PI / 2, 24); P.push([new THREE.TorusGeometry(r * 0.9, r * 0.14, 8, 24), M4(p[0] + q * w * 0.42, p[1], p[2], 0, PI / 2), 0x1f2226]); C(r * 0.62, r * 0.62, w * 0.2, p[0] + q * w * 0.44, p[1], p[2], rim || CH, 0, PI / 2, 20);
+    for (let k = 0; k < 5; k++) { const a = k / 5 * PI * 2; B(w * 0.22, r * 0.52, r * 0.13, p[0] + q * w * 0.47, p[1] + Math.cos(a) * r * 0.3, p[2] + Math.sin(a) * r * 0.3, D, a); } C(r * 0.14, r * 0.14, w * 0.26, p[0] + q * w * 0.5, p[1], p[2], 0xf2c21b, 0, PI / 2, 8); }); };
+  // 車手：賽車服、安全帽（條紋、面罩）、手握方向盤
+  const driver = function (y, z) {
+    S(0.2, 0, y - 0.26, z + 0.05, DK, 1.05, 1.15, 0.8); S(0.205, 0, y + 0.02, z, 0xf6f7f8, 1, 1.04, 1.08); B(0.09, 0.04, 0.4, 0, y + 0.2, z + 0.01, col); S(0.17, 0, y + 0.01, z - 0.085, 0x141a22, 1.06, 0.56, 0.95); [-1, 1].forEach(function (q) { rod(q * 0.19, y - 0.2, z, q * 0.12, y - 0.26, z - 0.32, 0.055, DK); S(0.055, q * 0.12, y - 0.26, z - 0.34, D); });
+    P.push([new THREE.TorusGeometry(0.13, 0.02, 7, 20), M4(0, y - 0.25, z - 0.37, -0.5), D]);
+  };
+  const lamps = function (x, y, z, r, back, bz, by) { [-1, 1].forEach(function (q) { glow(new THREE.SphereGeometry(r, 12, 9), M4(q * x, y, z, 0, 0, 0, 1.2, 0.8, 0.5), 0xfff2c0); if (back) glow(new THREE.BoxGeometry(r * 2.6, r * 0.9, 0.03), M4(q * x, by == null ? y : by, bz), 0xff3326); }); };
+  if (type === 'f1') {                                   // 方程式：細長車鼻、側箱、前後大翼、護頭環
+    H([[-1.62, 0.2], [-1.6, 0.27], [-0.75, 0.46], [-0.2, 0.52], [0.25, 0.5], [0.35, 0.78], [0.55, 0.8], [1.15, 0.42], [1.2, 0.2]], 0.5, 0.07, col); H([[-0.35, 0.18], [-0.3, 0.42], [0.1, 0.46], [0.95, 0.3], [1.0, 0.18]], 1.12, 0.09, col); B(1.2, 0.035, 2.0, 0, 0.15, 0.1, D); [-1, 1].forEach(function (q) { B(0.02, 0.16, 0.24, q * 0.45, 0.33, -0.36, D); B(0.12, 0.02, 0.9, q * 0.12, 0.53, -0.72, 0xffffff, 0.23); });
+    B(1.42, 0.03, 0.24, 0, 0.16, -1.62, col, 0.12); B(1.36, 0.03, 0.16, 0, 0.24, -1.52, 0xffffff, 0.3); B(1.2, 0.035, 0.3, 0, 0.98, 1.12, col, -0.16); B(1.2, 0.03, 0.18, 0, 1.08, 1.22, 0xffffff, -0.4); [-1, 1].forEach(function (q) { B(0.03, 0.22, 0.42, q * 0.71, 0.22, -1.58, DK); B(0.03, 0.46, 0.44, q * 0.6, 0.88, 1.16, DK); [-0.85, 0.85].forEach(function (z) { rod(q * 0.2, 0.36, z, q * 0.62, 0.3, z + 0.08, 0.018, D); rod(q * 0.2, 0.26, z, q * 0.62, 0.28, z - 0.08, 0.018, D); }); }); B(0.06, 0.5, 0.2, 0, 0.66, 1.1, D);
+    P.push([new THREE.TorusGeometry(0.25, 0.028, 8, 22, PI), M4(0, 0.76, 0.04, PI / 2, 0, PI), D]); rod(0, 0.78, -0.2, 0, 0.5, -0.32, 0.024, D); glow(new THREE.BoxGeometry(0.1, 0.12, 0.03), M4(0, 0.3, 1.24), 0xff3326); driver(0.68, 0.06); wheels([[-0.68, 0.3, -0.88], [0.68, 0.3, -0.88], [-0.7, 0.33, 0.85], [0.7, 0.33, 0.85]], 0.31, 0.3);
+  } else if (type === 'buggy') {                         // 越野車：高底盤、大輪子、防滾籠、備胎
+    H([[-1.08, 0.5], [-1.05, 0.66], [-0.35, 0.86], [-0.3, 0.7], [0.45, 0.7], [0.5, 0.88], [0.98, 0.84], [1.02, 0.5]], 0.92, 0.08, col); B(0.8, 0.12, 2.0, 0, 0.45, 0, D); B(0.94, 0.12, 0.1, 0, 0.5, -1.2, D); rod(-0.4, 0.72, -1.2, 0.4, 0.72, -1.2, 0.035, CH); [-1, 1].forEach(function (q) { rod(q * 0.4, 0.5, -1.2, q * 0.4, 0.72, -1.2, 0.035, CH); B(0.14, 0.02, 0.62, q * 0.22, 0.79, -0.72, 0xffffff, 0.28); });
+    [-1, 1].forEach(function (q) { rod(q * 0.42, 0.82, -0.36, q * 0.38, 1.5, -0.12, 0.034, D); rod(q * 0.38, 1.5, -0.12, q * 0.38, 1.5, 0.5, 0.034, D); rod(q * 0.38, 1.5, 0.5, q * 0.42, 0.84, 0.92, 0.034, D); rod(q * 0.38, 1.5, 0.5, q * 0.4, 0.74, 0.42, 0.03, D); [-0.68, 0.68].forEach(function (z) { rod(q * 0.34, 0.72, z, q * 0.6, 0.44, z, 0.045, 0xf2c21b); }); }); [-0.12, 0.5].forEach(function (z) { rod(-0.38, 1.5, z, 0.38, 1.5, z, 0.034, D); });
+    for (let k = -1; k < 2; k++) { C(0.07, 0.06, 0.07, k * 0.22, 1.57, -0.12, D, PI / 2); glow(new THREE.CircleGeometry(0.056, 14), M4(k * 0.22, 1.57, -0.16, 0, PI), 0xfff2c0); } C(0.27, 0.27, 0.16, 0, 1.0, 0.94, 0x15171a, 1.2, 0, 22); C(0.14, 0.14, 0.17, 0, 1.0, 0.94, CH, 1.2); lamps(0.34, 0.66, -1.1, 0.075, true, 1.06, 0.68); driver(1.02, 0.18); wheels([[-0.7, 0.43, -0.7], [0.7, 0.43, -0.7], [-0.7, 0.43, 0.7], [0.7, 0.43, 0.7]], 0.43, 0.34, 0xf2c21b);
+  } else if (type === 'muscle') {                        // 肌肉車：長引擎蓋、斜背車頂、進氣口、雙排氣
+    H([[-1.22, 0.24], [-1.24, 0.5], [-1.15, 0.6], [-0.3, 0.66], [0.75, 0.68], [1.16, 0.66], [1.2, 0.3], [1.1, 0.24]], 1.3, 0.1, col); H([[-0.36, 0.66], [0.0, 1.0], [0.42, 1.02], [0.95, 0.68]], 1.06, 0.07, GL); H([[-0.02, 0.98], [0.04, 1.05], [0.4, 1.06], [0.46, 1.0]], 1.02, 0.05, col); [-1, 1].forEach(function (q) { B(0.17, 0.02, 0.86, q * 0.17, 0.715, -0.72, 0xffffff, 0.05); B(0.17, 0.02, 0.44, q * 0.17, 1.1, 0.22, 0xffffff); B(0.17, 0.02, 0.3, q * 0.17, 0.765, 1.0, 0xffffff); rod(q * 0.5, 0.7, -0.3, q * 0.46, 1.0, 0.0, 0.03, col); rod(q * 0.46, 1.02, 0.42, q * 0.5, 0.72, 0.9, 0.05, col); C(0.07, 0.07, 0.22, q * 0.36, 0.26, 1.24, CH, PI / 2); C(0.05, 0.05, 0.225, q * 0.36, 0.26, 1.24, D, PI / 2); B(0.06, 0.1, 0.12, q * 0.68, 0.76, -0.2, col); });
+    B(0.36, 0.13, 0.42, 0, 0.77, -0.62, D); B(0.3, 0.06, 0.02, 0, 0.79, -0.835, CH); B(0.96, 0.17, 0.05, 0, 0.44, -1.275, D); for (let k = -3; k < 4; k++) B(0.02, 0.15, 0.06, k * 0.12, 0.44, -1.278, CH); B(1.24, 0.09, 0.1, 0, 0.27, -1.27, CH); B(1.24, 0.04, 0.24, 0, 0.88, 1.12, DK, -0.12); [-0.45, 0.45].forEach(function (x) { B(0.05, 0.14, 0.1, x, 0.79, 1.12, DK); }); lamps(0.5, 0.47, -1.29, 0.085, true, 1.28, 0.54); wheels([[-0.66, 0.32, -0.76], [0.66, 0.32, -0.76], [-0.67, 0.34, 0.72], [0.67, 0.34, 0.72]], 0.34, 0.3);
+  } else if (type === 'hover') {                         // 磁浮車：流線水滴車身、玻璃艙、側翼、發光懸浮環
+    P.push([new THREE.SphereGeometry(0.75, 30, 20), M4(0, 0.6, 0, 0, 0, 0, 0.82, 0.36, 1.6), col]); P.push([new THREE.SphereGeometry(0.7, 26, 16), M4(0, 0.5, 0.05, 0, 0, 0, 0.98, 0.24, 1.5), D]); P.push([new THREE.SphereGeometry(0.4, 24, 16), M4(0, 0.78, -0.08, 0, 0, 0, 0.86, 0.62, 1.5), 0x8fe4ff]); B(0.1, 0.02, 0.9, 0, 0.865, 0.72, 0xffffff, 0.16);
+    [-1, 1].forEach(function (q) { P.push([carHull([[-0.1, 0], [0.55, 0.42], [0.8, 0.42], [0.62, 0]], 0.1, 0.03), M4(q * 0.62, 0.55, 0.35, 0, 0, -q * 0.35), LT]); C(0.17, 0.2, 0.7, q * 0.62, 0.5, 0.55, D, PI / 2); glow(new THREE.CylinderGeometry(0.14, 0.14, 0.03, 18), M4(q * 0.62, 0.5, 0.915, PI / 2), 0x7fe6ff); glow(new THREE.BoxGeometry(0.03, 0.03, 1.5), M4(q * 0.63, 0.56, -0.15), 0x7fe6ff); }); lamps(0.3, 0.6, -1.12, 0.06, false);
+    const gl = part(new THREE.TorusGeometry(0.62, 0.1, 10, 36), new THREE.MeshBasicMaterial({ color: 0x7fe6ff, transparent: true, opacity: 0.7, fog: false }), 0, 0.2, 0); gl.rotation.x = PI / 2; gl.scale.y = 1.55; g.add(gl); g.userData.glow = gl;
+  } else {                                               // 卡丁車：低底盤、側箱、露出的引擎、尾翼
+    H([[-1.3, 0.2], [-1.28, 0.32], [-0.75, 0.5], [-0.35, 0.44], [-0.3, 0.3], [0.9, 0.3], [0.95, 0.2]], 0.7, 0.07, col); B(1.0, 0.06, 1.9, 0, 0.2, 0, D); [-1, 1].forEach(function (q) { P.push([carHull([[-0.4, 0.2], [-0.32, 0.42], [0.4, 0.44], [0.5, 0.2]], 0.26, 0.06), M4(q * 0.46, 0, 0), col]); B(0.2, 0.012, 0.6, q * 0.46, 0.49, 0.04, 0xffffff); rod(q * 0.46, 0.3, -1.12, q * 0.2, 0.3, -1.3, 0.03, CH); B(0.05, 0.42, 0.12, q * 0.42, 0.72, 0.98, D); });
+    rod(-0.46, 0.3, -1.12, 0.46, 0.3, -1.12, 0.035, CH); B(0.34, 0.02, 0.34, 0, 0.53, -0.78, 0xffffff, 0.33); H([[0.3, 0.3], [0.38, 0.86], [0.52, 0.88], [0.5, 0.3]], 0.52, 0.05, D); B(0.44, 0.26, 0.3, 0, 0.44, 0.74, 0x59636d); for (let k = 0; k < 4; k++) B(0.47, 0.02, 0.33, 0, 0.36 + k * 0.06, 0.74, CH); C(0.05, 0.05, 0.34, 0.3, 0.42, 0.92, CH, PI / 2); B(1.16, 0.05, 0.3, 0, 0.95, 1.0, col, -0.15); B(1.16, 0.04, 0.12, 0, 1.01, 1.12, 0xffffff, -0.4); [-1, 1].forEach(function (q) { B(0.03, 0.2, 0.36, q * 0.58, 0.96, 1.03, DK); });
+    lamps(0.2, 0.36, -1.27, 0.05, true, 1.0, 0.32); driver(0.84, 0.12); wheels([[-0.62, 0.28, -0.74], [0.62, 0.28, -0.74], [-0.64, 0.3, 0.66], [0.64, 0.3, 0.66]], 0.29, 0.27);
   }
+  g.add(new THREE.Mesh(mergeGeos(P), litMat({ vertexColors: true, shininess: 85, specular: 0x777777, emissive: 0x101010 }))); if (G.length) g.add(new THREE.Mesh(mergeGeos(G), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })));
+  castAll(g); if (type !== 'hover') addShadow(g, 0.95);
   // 加速火焰（噴射時才顯示）
   const flame = part(new THREE.ConeGeometry(0.32, 1.3, 10), new THREE.MeshBasicMaterial({ color: 0x7fe6ff, transparent: true, opacity: 0.8, depthWrite: false, fog: false }), 0, 0.4, 1.7);
   flame.rotation.x = Math.PI / 2; flame.visible = false; g.add(flame); g.userData.flame = flame;
@@ -811,6 +811,12 @@ function makeExitGate() {
   { const bg = cv.getContext('2d'), gr = bg.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, '#000'); gr.addColorStop(1, '#fff'); bg.fillStyle = gr; bg.fillRect(0, 0, 4, 64); }
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 10, 32, 1, true), new THREE.MeshBasicMaterial({ color: gold, transparent: true, opacity: 0.25, alphaMap: new THREE.CanvasTexture(cv), blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
   beam.position.y = 5; g.add(beam);
+  // 逃生門：門框、綠色逃生標誌、半開的門、地上的箭頭
+  { const P = [], G = [], D = 0x39424b, Y0 = 0xf2b51b, B = function (w, h, d, x, y, z, c, ry, rz) { P.push([new THREE.BoxGeometry(w, h, d), M4(x, y, z, 0, ry || 0, rz || 0), c]); };
+    [-1, 1].forEach(function (q) { B(0.2, 2.5, 0.3, q * 0.85, 1.25, 0, D); for (let k = 0; k < 6; k++) B(0.21, 0.13, 0.31, q * 0.85, 0.25 + k * 0.4, 0, Y0); }); B(1.9, 0.22, 0.32, 0, 2.55, 0, D); B(0.68, 2.3, 0.07, -0.55, 1.2, -0.36, 0x2f8f5b, 1.15); B(0.06, 0.06, 0.2, -0.42, 1.15, -0.66, 0xd8dde2, 1.15);
+    [-1, 1].forEach(function (z) { G.push([new THREE.BoxGeometry(1.3, 0.42, 0.05), M4(0, 2.9, z * 0.05), 0x19c466]); const W1 = 0xffffff, zz = z * 0.085; G.push([new THREE.SphereGeometry(0.05, 10, 8), M4(-0.22, 3.02, zz, 0, 0, 0, 1, 1, 0.4), W1], [new THREE.BoxGeometry(0.07, 0.17, 0.02), M4(-0.25, 2.89, zz, 0, 0, -0.35), W1], [new THREE.BoxGeometry(0.05, 0.17, 0.02), M4(-0.18, 2.78, zz, 0, 0, 0.6), W1], [new THREE.BoxGeometry(0.05, 0.17, 0.02), M4(-0.34, 2.78, zz, 0, 0, -0.7), W1], [new THREE.BoxGeometry(0.16, 0.04, 0.02), M4(-0.16, 2.92, zz, 0, 0, -0.4), W1], [new THREE.BoxGeometry(0.3, 0.07, 0.02), M4(0.2, 2.9, zz), W1], [new THREE.ConeGeometry(0.12, 0.17, 3), M4(0.42, 2.9, zz, 0, 0, -Math.PI / 2, 1, 1, 0.12), W1]); });
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; G.push([new THREE.ConeGeometry(0.2, 0.34, 3), M4(Math.sin(a) * 1.65, 0.05, Math.cos(a) * 1.65, -Math.PI / 2, 0, a, 1, 1, 0.08), 0xffd24a]); }
+    g.add(new THREE.Mesh(mergeGeos(P), litMat({ vertexColors: true, shininess: 40, emissive: 0x1a1a1a })), new THREE.Mesh(mergeGeos(G), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }))); }
   return g;
 }
 // 靠近獎盃：手機的「救」鍵變成「搶」並亮起（單人模式平常沒有這顆鍵，這時會出現）；按住時準星外圍跑一圈進度（3 秒）
@@ -1489,6 +1495,23 @@ function buildRaceScene(hr, tops, ringSpots, hazeMat, Wd, D, sk) {
     for (let j = 0; j < 8; j++) bl.push([new THREE.SphereGeometry(5.2, 5, 14, j * PI / 4, PI / 4), M4(x, y, z, 0, 0, 0, 1, 1.12, 1), cs[j % 2]]); bl.push([new THREE.ConeGeometry(3.4, 4.4, 16, 1, true), M4(x, y - 6, z, PI), cs[0]], [new THREE.BoxGeometry(1.6, 1.3, 1.6), M4(x, y - 9.6, z), 0x8a5a30]); }
   level.add(new THREE.Mesh(mergeGeos(bl), litMat({ vertexColors: true, side: THREE.DoubleSide, fog: false, emissive: 0x222222 })));
 }
+// 回收車：車頭在 +x，綠白車斗、回收標誌、後面的壓縮斗、警示燈
+function buildTruck() {
+  const g = new THREE.Group(), PI = Math.PI, P = [], G = [], D = 0x23282e, GR = 0x2f8f5b, WT = 0xeef2f0, Y0 = 0xf2a71b, S0 = 0xa9b3bb;
+  const B = function (w, h, d, x, y, z, c, rx, ry, rz) { P.push([new THREE.BoxGeometry(w, h, d), M4(x, y, z, rx, ry, rz), c]); };
+  B(3.3, 0.14, 0.9, 0, 0.42, 0, D); B(1.9, 1.15, 1.1, -0.35, 1.08, 0, GR); B(1.94, 0.1, 1.14, -0.35, 1.68, 0, WT); B(1.94, 0.14, 1.12, -0.35, 0.72, 0, Y0);
+  for (let k = 0; k < 4; k++) [-1, 1].forEach(function (q) { B(0.06, 1.1, 0.03, -1.05 + k * 0.47, 1.1, q * 0.565, 0x277a4d); });
+  const hl = carHull([[-0.42, 0], [-0.42, 0.62], [-0.28, 1.12], [0.4, 1.14], [0.4, 0]], 1.08, 0.06); hl.applyMatrix4(M4(0, 0, 0, 0, -PI / 2)); P.push([hl, M4(1.16, 0.46, 0), WT]);
+  B(0.03, 0.44, 0.92, 1.545, 1.25, 0, 0x1d3344, 0, 0, 0.29); [-1, 1].forEach(function (q) { B(0.46, 0.36, 0.03, 1.12, 1.26, q * 0.535, 0x1d3344); B(0.12, 0.03, 0.04, 1.0, 0.92, q * 0.555, S0); B(0.05, 0.2, 0.14, 1.52, 1.2, q * 0.66, D); });
+  B(0.1, 0.16, 1.12, 1.6, 0.46, 0, S0); B(0.03, 0.16, 0.6, 1.6, 0.74, 0, D);
+  const hp = carHull([[-0.3, 0], [-0.3, 1.0], [0.05, 1.05], [0.34, 0.5], [0.3, 0]], 1.0, 0.05); hp.applyMatrix4(M4(0, 0, 0, 0, PI / 2 + PI)); P.push([hp, M4(-1.6, 0.5, 0), 0x3c454e]); B(0.08, 0.1, 1.06, -1.96, 0.5, 0, Y0);
+  [[-1.0, 1], [-0.35, 1], [1.12, 1]].forEach(function (q) { [-1, 1].forEach(function (d) { P.push([new THREE.CylinderGeometry(0.29, 0.29, 0.2, 22), M4(q[0], 0.29, d * 0.46, PI / 2), 0x15171a], [new THREE.CylinderGeometry(0.16, 0.16, 0.21, 14), M4(q[0], 0.29, d * 0.46, PI / 2), S0], [new THREE.CylinderGeometry(0.05, 0.05, 0.23, 8), M4(q[0], 0.29, d * 0.46, PI / 2), D]); }); });
+  // 車身兩側的回收標誌：三個追著跑的箭頭
+  [-1, 1].forEach(function (d) { for (let k = 0; k < 3; k++) { const a = k / 3 * PI * 2; P.push([new THREE.TorusGeometry(0.27, 0.05, 6, 10, 1.45), M4(-0.35, 1.18, d * 0.585, 0, 0, a), 0xffffff]); const e = a + 1.45; P.push([new THREE.ConeGeometry(0.11, 0.17, 3), M4(-0.35 + Math.cos(e) * 0.27, 1.18 + Math.sin(e) * 0.27, d * 0.585, 0, 0, e, 1, 1, 0.4), 0xffffff]); } });
+  [-1, 1].forEach(function (q) { G.push([new THREE.BoxGeometry(0.03, 0.12, 0.2), M4(1.605, 0.64, q * 0.4), 0xfff2c0], [new THREE.BoxGeometry(0.03, 0.1, 0.14), M4(-1.985, 0.62, q * 0.42), 0xff3326]); }); G.push([new THREE.CylinderGeometry(0.08, 0.09, 0.12, 14), M4(1.0, 1.68, 0.25), 0xffb020], [new THREE.CylinderGeometry(0.08, 0.09, 0.12, 14), M4(1.0, 1.68, -0.25), 0xffb020]);
+  g.add(new THREE.Mesh(mergeGeos(P), litMat({ vertexColors: true, shininess: 50, emissive: 0x181818 })), new THREE.Mesh(mergeGeos(G), new THREE.MeshBasicMaterial({ vertexColors: true })));
+  castAll(g); return g;
+}
 function buildLevel() {
   if (level) {
     scene.remove(level);
@@ -1722,10 +1745,8 @@ function buildLevel() {
   // 回收車車體（放在光圈旁，緊貼最近的牆）
   const sc0 = W.cellOf(VAN[0], VAN[1]), vw = [[-1, 0], [0, -1], [1, 0], [0, 1]].filter(function (d) { return W.isWall(sc0[0] + d[0], sc0[1] + d[1]); })[0];
   if (vw && !raceLvl) {
-    const tg = new THREE.Group(), bodyM = pmat(0xd9902f, 0.25), cabM = pmat(0xe8eef2, 0.15), tyre = pmat(0x111413, 0.02);
-    tg.add(part(new THREE.BoxGeometry(1.5, 0.9, 0.8), bodyM, 0, 0.75, 0), part(new THREE.BoxGeometry(0.55, 0.7, 0.8), cabM, 1.05, 0.65, 0), part(new THREE.BoxGeometry(0.3, 0.25, 0.7), new THREE.MeshBasicMaterial({ color: 0x9fe8ff }), 1.2, 0.82, 0));
-    [[-0.5, 0.42], [0.95, 0.42], [-0.5, -0.42], [0.95, -0.42]].forEach(function (q) { const w = part(new THREE.CylinderGeometry(0.2, 0.2, 0.12, 10), tyre, q[0], 0.2, q[1]); w.rotation.x = Math.PI / 2; tg.add(w); });
-    tg.position.set(VAN[0] + vw[0] * (CS / 2 - 0.5), 0, VAN[1] + vw[1] * (CS / 2 - 0.5)); tg.rotation.y = vw[0] ? Math.PI / 2 : 0; level.add(tg);
+    const tg = buildTruck();
+    tg.position.set(VAN[0] + vw[0] * (CS / 2 - 0.72), 0, VAN[1] + vw[1] * (CS / 2 - 0.72)); tg.rotation.y = vw[0] ? Math.PI / 2 : 0; level.add(tg);
   }
   // 場景陰影：牆、道具會投影也會接影子；地板、天花板只接影子
   level.traverse(function (o) {
@@ -2627,16 +2648,23 @@ function buildBoard() {
 }
 // 死守：砲塔模型與射擊
 const towerMeshes = [];
+// 砲塔：三腳架底座、旋轉座、雙管機槍、彈藥箱、感測燈（砲口朝 +z）
+function buildTower() {
+  const g = new THREE.Group(), PI = Math.PI, P = [], Q = [], G = [], D = 0x2b3138, M = 0x59646f, Y0 = 0xf2a71b, S0 = 0xa9b3bb;
+  P.push([new THREE.CylinderGeometry(0.34, 0.4, 0.12, 8), M4(0, 0.1, 0), D], [new THREE.CylinderGeometry(0.13, 0.2, 0.66, 12), M4(0, 0.48, 0), M], [new THREE.CylinderGeometry(0.24, 0.24, 0.1, 18), M4(0, 0.83, 0), Y0], [new THREE.CylinderGeometry(0.25, 0.25, 0.03, 18), M4(0, 0.77, 0), D]);
+  for (let k = 0; k < 4; k++) { const a = k * PI / 2 + PI / 4, c = Math.cos(a), s0 = Math.sin(a); P.push([new THREE.BoxGeometry(0.12, 0.1, 0.5), M4(c * 0.42, 0.12, s0 * 0.42, 0, PI / 2 - a, 0), M], [new THREE.CylinderGeometry(0.1, 0.13, 0.06, 10), M4(c * 0.66, 0.03, s0 * 0.66), D], [new THREE.CylinderGeometry(0.028, 0.028, 0.5, 8), M4(c * 0.3, 0.36, s0 * 0.3, s0 * 0.7, 0, -c * 0.7), S0]); }
+  Q.push([carHull([[-0.42, -0.16], [-0.38, 0.16], [0.1, 0.22], [0.3, 0.12], [0.34, -0.14]], 0.44, 0.05), M4(0, 0.04, 0), Y0], [new THREE.BoxGeometry(0.46, 0.05, 0.3), M4(0, 0.18, -0.16), D], [new THREE.BoxGeometry(0.2, 0.28, 0.3), M4(-0.34, 0.0, -0.08), 0x4c5a3c], [new THREE.BoxGeometry(0.21, 0.04, 0.31), M4(-0.34, 0.08, -0.08), Y0], [new THREE.CylinderGeometry(0.09, 0.09, 0.12, 14), M4(0.27, 0.02, 0, 0, 0, PI / 2), M]);
+  for (let k = 0; k < 5; k++) Q.push([new THREE.BoxGeometry(0.045, 0.46, 0.05), M4(-0.18 + k * 0.09, 0.02, 0.352, 0, 0, 0.5, 1, 0.45, 0.4), k % 2 ? D : Y0]);
+  [-1, 1].forEach(function (q) { Q.push([new THREE.CylinderGeometry(0.045, 0.05, 0.8, 14), M4(q * 0.11, 0.03, 0.68, PI / 2), D], [new THREE.CylinderGeometry(0.065, 0.065, 0.18, 14), M4(q * 0.11, 0.03, 1.02, PI / 2), M], [new THREE.CylinderGeometry(0.075, 0.075, 0.1, 14), M4(q * 0.11, 0.03, 0.4, PI / 2), S0]); for (let k = 0; k < 3; k++) Q.push([new THREE.TorusGeometry(0.056, 0.012, 6, 14), M4(q * 0.11, 0.03, 0.56 + k * 0.12), S0]); });
+  Q.push([new THREE.CylinderGeometry(0.012, 0.012, 0.3, 6), M4(0.16, 0.36, -0.28), S0]); G.push([new THREE.SphereGeometry(0.035, 10, 8), M4(0.16, 0.53, -0.28), 0xff4a3a], [new THREE.BoxGeometry(0.2, 0.05, 0.03), M4(0, 0.16, 0.24, -0.5), 0x5fe3ff]);
+  const mat = litMat({ vertexColors: true, shininess: 60, emissive: 0x141414 }), head = new THREE.Group(); head.position.y = 1.08; head.add(new THREE.Mesh(mergeGeos(Q), mat), new THREE.Mesh(mergeGeos(G), new THREE.MeshBasicMaterial({ vertexColors: true })));
+  g.add(new THREE.Mesh(mergeGeos(P), mat), head); g.userData.head = head; castAll(g); addShadow(g, 0.75); return g;
+}
 function syncTowers(list) {
   list = list || [];
   while (towerMeshes.length > list.length) scene.remove(towerMeshes.pop());
   for (let i = towerMeshes.length; i < list.length; i++) {
-    const g = new THREE.Group(), base = pmat(0x4a5360, 0.1), gold = pmat(0xffc24a, 0.45);
-    const head = new THREE.Group(); head.position.y = 1.05;
-    head.add(part(new THREE.BoxGeometry(0.42, 0.3, 0.5), gold, 0, 0, 0), part(new THREE.CylinderGeometry(0.06, 0.06, 0.7, 12), base, 0, 0.02, 0.5));
-    head.children[1].rotation.x = Math.PI / 2;
-    g.add(part(new THREE.CylinderGeometry(0.42, 0.55, 0.3, 20), base, 0, 0.15, 0), part(new THREE.CylinderGeometry(0.14, 0.18, 0.75, 16), base, 0, 0.65, 0), head);
-    g.userData.head = head; addOutline(g, 0x05080a, 1.06); addShadow(g, 0.6);
+    const g = buildTower();
     g.position.set(list[i][0], 0, list[i][1]); scene.add(g); towerMeshes.push(g);
   }
 }
@@ -3369,11 +3397,23 @@ function rarFx(x, z, kind) {
   g.position.set(x, 0, z); scene.add(g); return g;
 }
 /** 依照 [x, z, 種類, 價值] 做出一件地上物品（開局與換物品共用）。 */
+const supplyGeo = [];
+// 補給箱：綠 急救十字、藍 盾牌、紅 子彈
+function buildSupply(k) {
+  k = Math.max(0, Math.min(2, k | 0));
+  if (!supplyGeo[k]) {
+    const P = [], PI = Math.PI, c = [0x2fa45c, 0x3a7fe0, 0xd8412f][k], D = 0x252a30, B = function (w, h, d, x, y, z, q, rz) { P.push([new THREE.BoxGeometry(w, h, d), M4(x, y, z, 0, 0, rz), q]); };
+    B(0.66, 0.34, 0.46, 0, -0.04, 0, c); B(0.68, 0.12, 0.48, 0, 0.19, 0, 0xf2f4f5); B(0.7, 0.03, 0.5, 0, 0.125, 0, D); [-1, 1].forEach(function (x) { [-1, 1].forEach(function (z) { B(0.08, 0.5, 0.08, x * 0.31, 0.01, z * 0.21, D); }); B(0.1, 0.1, 0.03, x * 0.16, 0.12, 0.25, 0xf2c21b); }); P.push([new THREE.TorusGeometry(0.1, 0.02, 7, 14, PI), M4(0, 0.25, 0), D]);
+    [-1, 1].forEach(function (z) { const zz = z * 0.236; if (k === 0) { B(0.07, 0.2, 0.02, 0, -0.05, zz, 0xffffff); B(0.2, 0.07, 0.02, 0, -0.05, zz, 0xffffff); } else if (k === 1) { P.push([new THREE.CylinderGeometry(0.1, 0.02, 0.2, 5), M4(0, -0.06, zz, 0, 0, 0, 1, 1, 0.15), 0xffffff]); } else for (let i = -1; i < 2; i++) { B(0.045, 0.12, 0.02, i * 0.075, -0.08, zz, 0xf2c21b); P.push([new THREE.ConeGeometry(0.024, 0.07, 8), M4(i * 0.075, 0.015, zz, 0, 0, 0, 1, 1, 0.5), 0xffffff]); } });
+    supplyGeo[k] = mergeGeos(P);
+  }
+  return new THREE.Mesh(supplyGeo[k], litMat({ vertexColors: true, shininess: 50, emissive: [0x0f3a20, 0x10284a, 0x451510][k] }));
+}
 function makeItem(a) {
   const isk = RR.Game.settings.itemSkin | 0;   // 回收品造型：0 預設、1 糖果（圓球粉彩）、2 寶石（八面體亮色）
   const icol = isk === 1 ? [0xffb3d1, 0xb3e5ff, 0xfff0a8, 0xd5b8ff, 0xb8ffd9][a[2] % 5] : isk === 2 ? [0xff4a6a, 0x4ac8ff, 0x6aff8a, 0xffd24a, 0xc86aff][a[2] % 5] : [0xffd166, 0x6ecbff, 0xff9f5a, 0xc9a0ff, 0xff7eb6, 0x9be564, 0xffe94a, 0xfff3b0, 0x5affc9, 0xffb86b, 0xbfc7d1][a[2] % 11];
   if (a[2] >= 20) {   // 廢墟生存戰補給箱：綠 急救、藍 護甲、紅 火力
-    const lm = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.45, 0.6), new THREE.MeshBasicMaterial({ color: [0x4ade80, 0x5aa9ff, 0xff5a5a][a[2] - 20] || 0xffffff }));
+    const lm = buildSupply(a[2] - 20);
     lm.position.set(a[0], 0.45, a[1]); scene.add(lm);
     return { x: a[0], z: a[1], kind: a[2], value: 0, taken: false, mesh: lm };
   }
@@ -3979,7 +4019,7 @@ RR.Game = {
     setTimeout(function () { if (canControl() && view.mode !== 'br' && view.mode !== 'race') skillHint('你的技能'); }, info.weather ? 7000 : 3500);
     view.zone = info.zone || null; view.zr = info.zone ? info.zone[2] : 0; outT = 0;
     if (exitMesh) { scene.remove(exitMesh); exitMesh = null; }
-    if (info.exit) { exitMesh = makeExitGate(); exitMesh.position.set(info.exit[0], 0, info.exit[1]); scene.add(exitMesh); }   // 出口：金色光柱＋地上的圈
+    if (info.exit) { exitMesh = makeExitGate(); exitMesh.position.set(info.exit[0], 0, info.exit[1]); const ec = Math.floor(info.exit[0] / CS), er = Math.floor(info.exit[1] / CS); exitMesh.rotation.y = (W.isWall(ec, er - 1) ? 0 : 1) + (W.isWall(ec, er + 1) ? 0 : 1) >= (W.isWall(ec - 1, er) ? 0 : 1) + (W.isWall(ec + 1, er) ? 0 : 1) ? 0 : Math.PI / 2; scene.add(exitMesh); }   // 門面向走道   // 出口：金色光柱＋地上的圈
     if (zoneMesh) { scene.remove(zoneMesh); zoneMesh = null; }
     setPoison(null);
     if (view.zone) {
@@ -4072,7 +4112,7 @@ RR.Game = {
         }
         if (fixed) { cx = fixed[0]; cz = fixed[1]; }
       }
-      cartMesh.visible = rid !== myId; cartMesh.position.set(cx, 0, cz); cartMesh.rotation.y = cyaw;
+      cartMesh.visible = rid !== myId && (me.passenger || Math.hypot(cx - me.x, cz - me.z) > 1.15); cartMesh.position.set(cx, 0, cz); cartMesh.rotation.y = cyaw;
       (twoNow ? cartOne : cartTwo).visible = false;
       view.veh = [cx, cz, s.veh[2], s.veh[3]];
     } else { if (cartOne) cartOne.visible = false; if (cartTwo) cartTwo.visible = false; view.veh = null; me.riding = false; me.passenger = false; }
