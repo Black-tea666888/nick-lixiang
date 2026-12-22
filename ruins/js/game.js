@@ -1688,13 +1688,14 @@ function buildLevel() {
     for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283 + hr() * 0.4, R = 120 + hr() * 35, h = (snowy ? 45 : 26) + hr() * 30, w = 34 + hr() * 26;
       level.add(part(new THREE.ConeGeometry(w, h, 7), hillM, Wd / 2 + Math.cos(a) * R, h / 2 - 4, D / 2 + Math.sin(a) * R));
       if (snowy) level.add(part(new THREE.ConeGeometry(w * 0.36, h * 0.36, 7), capM, Wd / 2 + Math.cos(a) * R, h - 4 - h * 0.18 + 0.4, D / 2 + Math.sin(a) * R)); }
-  } else if (style === 'park') {
+  } else if (style === 'park' || style === 'fair') {
     // 摩天輪：輪框、輻條、車廂合成一個物件
     const fw = [], R0 = 16, cx = Wd + 26, cz = D * 0.3, gcol = [0xd94a3a, 0xf2b84b, 0x4a8fd9, 0x5cb85c];
     fw.push([new THREE.TorusGeometry(R0, 0.35, 6, 48), M4(0, 0, 0), 0xe9e2d6], [new THREE.TorusGeometry(R0 * 0.55, 0.22, 6, 36), M4(0, 0, 0), 0xe9e2d6]);
     for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; fw.push([new THREE.CylinderGeometry(0.12, 0.12, R0, 5), M4(Math.cos(a) * R0 / 2, Math.sin(a) * R0 / 2, 0, 0, 0, a - Math.PI / 2), 0xd8d0c4], [new THREE.BoxGeometry(1.6, 1.4, 1.4), M4(Math.cos(a) * R0, Math.sin(a) * R0 - 1, 0), gcol[k % 4]]); }
     fw.push([new THREE.CylinderGeometry(0.4, 0.6, R0 + 4, 6), M4(-4, -(R0 + 4) / 2 + 2, 0, 0, 0, -0.25), 0x8a8478], [new THREE.CylinderGeometry(0.4, 0.6, R0 + 4, 6), M4(4, -(R0 + 4) / 2 + 2, 0, 0, 0, 0.25), 0x8a8478]);
     const wheel = new THREE.Mesh(mergeGeos(fw), litMat({ vertexColors: true })); wheel.position.set(cx, R0 + 2, cz); wheel.rotation.y = 1.3; level.add(wheel);
+    if (style === 'fair') [[-24, 0.65, 1.9], [0.55, -24, 0.15], [0.35, 1.45, -0.2]].forEach(function (q) { const w2 = new THREE.Mesh(wheel.geometry, wheel.material); w2.position.set(q[0] < 0 ? q[0] : q[0] * Wd, R0 + 2, q[1] < 0 ? q[1] : q[1] * D); w2.rotation.y = q[2]; level.add(w2); });
     // 馬戲帳篷：紅白相間
     const tent = new THREE.ConeGeometry(14, 12, 16, 1, true), tp = tent.attributes.position, tc = new Float32Array(tp.count * 3);
     for (let k = 0; k < tp.count; k++) { const ang = Math.atan2(tp.getZ(k), tp.getX(k)), st = Math.floor((ang + Math.PI) / (Math.PI * 2) * 16) % 2; tc.set(st ? [0.94, 0.9, 0.84] : [0.78, 0.22, 0.18], k * 3); }
@@ -1718,6 +1719,16 @@ function buildLevel() {
     for (let fl = 0; fl < 7; fl++) { bf.push([new THREE.BoxGeometry(24, 0.5, 16), M4(0, fl * 4, 0), 0xa9a7a0]); if (fl < 6) for (let x = -11; x <= 11; x += 5.5) for (let z = -7; z <= 7; z += 7) bf.push([new THREE.BoxGeometry(0.6, 4, 0.6), M4(x, fl * 4 + 2, z), 0x9a988f]); }
     const bld = mergeGeos(bf);
     [[-60, -80, 0.3], [80, 60, -0.8], [-20, 110, 1.2]].forEach(function (q) { const m = new THREE.Mesh(bld, cm); m.position.set(Wd / 2 + q[0], 0, D / 2 + q[1]); m.rotation.y = q[2]; level.add(m); });
+  }
+  if (style === 'field') {   // 操場外：校舍（一排排窗戶、時鐘塔）和四座照明塔
+    const sb = [], sg = [], wcol = 0xc98f6a;
+    sb.push([new THREE.BoxGeometry(46, 13, 10), M4(0, 6.5, 0), wcol], [new THREE.BoxGeometry(47, 0.8, 11), M4(0, 13.2, 0), 0xe8e0d0], [new THREE.BoxGeometry(8, 19, 11), M4(0, 9.5, 0), 0xb97c58], [new THREE.BoxGeometry(8.8, 0.8, 11.8), M4(0, 19.2, 0), 0xe8e0d0], [new THREE.ConeGeometry(5.6, 4, 4), M4(0, 21.6, 0, 0, Math.PI / 4, 0), 0x5a6a7a]);
+    [-1, 1].forEach(function (f) { for (let y = 0; y < 3; y++) for (let x = 0; x < 8; x++) { const px = (x < 4 ? -21 : 6.6) + (x % 4) * 4.8; sb.push([new THREE.BoxGeometry(3, 2.4, 0.2), M4(px, 3 + y * 3.8, f * 5.02), 0xf2efe6]); sg.push([new THREE.BoxGeometry(2.6, 2, 0.2), M4(px, 3 + y * 3.8, f * 5.08), 0x8fb8d0]); } sg.push([new THREE.CylinderGeometry(2.1, 2.1, 0.2, 24), M4(0, 15.4, f * 5.55, Math.PI / 2), 0xfdfaf0]); sb.push([new THREE.BoxGeometry(0.22, 1.5, 0.1), M4(0, 16, f * 5.7), 0x23272a], [new THREE.BoxGeometry(1.1, 0.22, 0.1), M4(0.45, 15.4, f * 5.7), 0x23272a]); });
+    const bm = litMat({ vertexColors: true }), gm = new THREE.MeshBasicMaterial({ vertexColors: true }), bg = mergeGeos(sb), gg = mergeGeos(sg);
+    [[Wd / 2, -30, 0], [-32, D / 2, 1.57], [Wd / 2, D + 32, 0]].forEach(function (q) { [[bg, bm], [gg, gm]].forEach(function (u) { const m = new THREE.Mesh(u[0], u[1]); m.position.set(q[0], 0, q[1]); m.rotation.y = q[2]; level.add(m); }); });
+    const tw = [], tl = []; tw.push([new THREE.CylinderGeometry(0.22, 0.4, 15, 8), M4(0, 7.5, 0), 0x8a9298], [new THREE.BoxGeometry(5, 2.6, 0.4), M4(0, 15.6, 0), 0x4c5358]); for (let k = 0; k < 8; k++) tl.push([new THREE.CylinderGeometry(0.5, 0.5, 0.12, 12), M4(-1.8 + (k % 4) * 1.2, 15 + (k > 3 ? 1.2 : 0), 0.26, Math.PI / 2), 0xfff8dc]);
+    const tg = mergeGeos(tw), lg = mergeGeos(tl);
+    [[-5, -5, 0.78], [Wd + 5, -5, -0.78], [-5, D + 5, 2.36], [Wd + 5, D + 5, -2.36]].forEach(function (q) { [[tg, bm], [lg, gm]].forEach(function (u) { const m = new THREE.Mesh(u[0], u[1]); m.position.set(q[0], 0, q[1]); m.rotation.y = q[2]; level.add(m); }); });
   }
   if (raceLvl) buildRaceScene(hr, tops, ringSpots, hazeMat, Wd, D, sk);
   if (open && !raceLvl) scatterGround(style, hr);
@@ -2043,6 +2054,14 @@ function buildProps(style, hr) {
   const tyre = function (x, y, z) { add(new THREE.TorusGeometry(0.27, 0.11, 7, 16), M4(x, y, z, PI / 2), 0x191b1d); };
   const cone = function () { B(0.42, 0.04, 0.42, 0, 0.02, 0, 0x22262a); C(0.04, 0.16, 0.56, 0, 0.32, 0, 0xf26a1b, 0, 0, 12); C(0.085, 0.112, 0.12, 0, 0.36, 0, 0xffffff, 0, 0, 12); };
   const vending = function (col) { B(0.95, 1.95, 0.7, 0, 0.98, 0.36, col); B(0.6, 1.2, 0.02, -0.12, 1.2, 0.715, 0x10161c); for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) C(0.045, 0.045, 0.15, -0.33 + k * 0.14, 0.76 + r * 0.28, 0.735, pick([0xe23b2e, 0x2f7de0, 0x35a853, 0xf2c21b, 0xf0f0f0]), 0, 0, 8); B(0.5, 0.16, 0.03, -0.12, 0.34, 0.715, 0x10161c); lit(function () { B(0.62, 0.03, 0.02, -0.12, 1.84, 0.72, 0xe8f6ff); B(0.14, 0.2, 0.02, 0.33, 1.4, 0.72, 0x7dffb0); }); };
+  // 超商櫥窗：遮陽棚、玻璃、貨架
+  const store = function () {
+    B(3.0, 1.75, 0.06, 0, 1.2, 0.03, 0xe8eaea); B(2.8, 1.5, 0.02, 0, 1.2, 0.07, 0x27353f);
+    for (let r = 0; r < 3; r++) { B(2.7, 0.03, 0.05, 0, 0.72 + r * 0.42, 0.09, 0xb8bec4); for (let k = 0; k < 13; k++) B(0.13, 0.18 + (k % 3) * 0.05, 0.04, -1.24 + k * 0.205, 0.85 + r * 0.42 + (k % 3) * 0.025, 0.095, pick([0xe23b2e, 0xf2c21b, 0x35a853, 0x2f7de0, 0xf0f0f0, 0xe08a2a])); }
+    [-0.7, 0.7].forEach(function (x) { B(0.05, 1.5, 0.05, x, 1.2, 0.11, 0xe8eaea); });
+    for (let k = 0; k < 8; k++) B(0.375, 0.05, 0.75, -1.31 + k * 0.375, 2.2, 0.4, k % 2 ? 0xf6f2e8 : 0xd8342c, 0.3);
+    lit(function () { B(2.7, 0.04, 0.03, 0, 1.92, 0.1, 0xfff4cf); });
+  };
   if (style === 'ruin') {          // 廢棄設施：水管、配電箱、鐵門、層架、碎石、警告牌
     run(function (e, q) { if (q === 0) { pipe(WH - 0.32, 0.17, 0.075, 0x7a4a32); pipe(WH - 0.55, 0.13, 0.045, 0x4f6a5a); } else if (q === 2) { B(CS + 0.01, 0.34, 0.4, 0, WH - 0.24, 0.21, 0x6d757a); B(0.05, 0.38, 0.44, 0, WH - 0.24, 0.21, 0x4c5358); } B(CS, 0.14, 0.03, 0, 0.07, 0.015, 0x2a2d2f); });
     dress([
@@ -2107,26 +2126,47 @@ function buildProps(style, hr) {
       B(3.4, 2.1, 0.4, 0, 6.4, 0, 0x1b2026);
       lit(function () { [-1, 1].forEach(function (f) { add(new THREE.SphereGeometry(0.72, 14, 10), M4(0, 9.15, f * 0.2, 0, 0, 0, 1, 1, 0.35), 0xfff6e0); add(new THREE.ConeGeometry(0.62, 1.25, 14), M4(0, 10.05, f * 0.2, 0, 0, 0, 1, 1, 0.35), 0xfff6e0); for (let k = 0; k < 3; k++) { B(0.9, 0.34, 0.02, -0.9, 7.0 - k * 0.6, f * 0.21, [0x7dffb0, 0xffd24a, 0xff7a5a][k]); for (let m = 0; m < 3; m++) B(0.3, 0.4, 0.02, 0.15 + m * 0.45, 7.0 - k * 0.6, f * 0.21, 0xf4f4f0); } }); });
     });
-    // 超商櫥窗：遮陽棚、玻璃、貨架
-    const store = function () {
-      B(3.0, 1.75, 0.06, 0, 1.2, 0.03, 0xe8eaea); B(2.8, 1.5, 0.02, 0, 1.2, 0.07, 0x27353f);
-      for (let r = 0; r < 3; r++) { B(2.7, 0.03, 0.05, 0, 0.72 + r * 0.42, 0.09, 0xb8bec4); for (let k = 0; k < 13; k++) B(0.13, 0.18 + (k % 3) * 0.05, 0.04, -1.24 + k * 0.205, 0.85 + r * 0.42 + (k % 3) * 0.025, 0.095, pick([0xe23b2e, 0xf2c21b, 0x35a853, 0x2f7de0, 0xf0f0f0, 0xe08a2a])); }
-      [-0.7, 0.7].forEach(function (x) { B(0.05, 1.5, 0.05, x, 1.2, 0.11, 0xe8eaea); });
-      for (let k = 0; k < 8; k++) B(0.375, 0.05, 0.75, -1.31 + k * 0.375, 2.2, 0.4, k % 2 ? 0xf6f2e8 : 0xd8342c, 0.3);
-      lit(function () { B(2.7, 0.04, 0.03, 0, 1.92, 0.1, 0xfff4cf); });
-    };
     dress([[0.13, store], [0.08, function () { for (let k = 0; k < 4; k++) tyre(0, 0.11 + k * 0.21, 0.42); }, 2], [0.08, function () { drum(-0.32, 0.36, 0xd8342c); drum(0.32, 0.36, 0x2f6f9f); }, 1.6], [0.06, function () { vending(0x2a6fb8); }, 1.8]]); scatter(0.04, cone);
   } else if (style === 'rest') {   // 野餐桌、販賣機、垃圾桶、盆栽
+    // 高速公路的綠底路牌門架，圍牆外看得到
+    [[-9, 0.4, 1.57], [0.5, -9, 0], [1.1, 0.55, -1.57], [0.5, 1.2, 3.14]].forEach(function (q) {
+      T = M4(q[0] < 0 ? q[0] : q[0] * W.COLS * CS, 0, q[1] < 0 ? q[1] : q[1] * W.ROWS * CS, 0, q[2]);
+      [-7, 7].forEach(function (x) { C(0.25, 0.3, 9, x, 4.5, 0, 0xaab0b4); }); B(14.6, 0.3, 0.3, 0, 8.9, 0, 0xaab0b4); B(14.6, 0.3, 0.3, 0, 7.9, 0, 0xaab0b4);
+      [-3.6, 3.6].forEach(function (x, k) { B(6.2, 3.6, 0.2, x, 8.3, 0.25, 0xf4f4f0); B(5.9, 3.3, 0.22, x, 8.3, 0.26, 0x1f7a4a);
+        B(0.42, 1.9, 0.04, x - 1.9, 8.1, 0.39, 0xffffff); add(new THREE.ConeGeometry(0.75, 0.9, 3), M4(x - 1.9, 9.3, 0.39, 0, 0, 0, 1, 1, 0.1), 0xffffff);
+        if (k) { B(1.9, 0.9, 0.04, x + 0.9, 8.3, 0.39, 0xffffff); B(0.8, 0.6, 0.04, x + 2.1, 8.15, 0.39, 0xffffff); [0.35, 1.4, 2.1].forEach(function (u) { C(0.24, 0.24, 0.05, x + u, 7.8, 0.41, 0x1f7a4a, PI / 2); }); }
+        else { B(0.16, 1.7, 0.04, x + 0.5, 8.3, 0.39, 0xffffff); [-0.18, 0, 0.18].forEach(function (u) { B(0.07, 0.6, 0.04, x + 0.5 + u, 9.1, 0.39, 0xffffff); }); B(0.16, 1.7, 0.04, x + 1.6, 8.3, 0.39, 0xffffff); add(new THREE.SphereGeometry(0.32, 10, 8), M4(x + 1.6, 9, 0.39, 0, 0, 0, 1, 1.5, 0.1), 0xffffff); } });
+    });
     scatter(0.05, function () { for (let k = 0; k < 4; k++) B(1.8, 0.05, 0.19, 0, 0.76, -0.33 + k * 0.22, 0xb08550); [-1, 1].forEach(function (q) { B(1.8, 0.05, 0.28, 0, 0.45, q * 0.75, 0xb08550); B(0.08, 0.9, 0.08, q * 0.6, 0.4, 0.3, 0x7a5a32, 0.5); B(0.08, 0.9, 0.08, q * 0.6, 0.4, -0.3, 0x7a5a32, -0.5); B(0.07, 0.07, 1.6, q * 0.6, 0.4, 0, 0x7a5a32); }); });
-    dress([[0.12, function () { vending(pick([0xd23a3a, 0x2a6fb8, 0x2e8b57])); }, 1.8], [0.08, function () { [[-0.35, 0x2f7de0], [0.0, 0x35a853], [0.35, 0xe0a81e]].forEach(function (q) { B(0.32, 0.75, 0.34, q[0], 0.38, 0.25, q[1]); B(0.34, 0.06, 0.36, q[0], 0.78, 0.25, 0x23272a); B(0.2, 0.05, 0.02, q[0], 0.62, 0.43, 0x10161c); }); }, 1.8], [0.08, function () { C(0.26, 0.2, 0.42, 0, 0.21, 0.35, 0xa8562e, 0, 0, 12); for (let k = 0; k < 6; k++) S(0.2, Math.sin(k * 1.05) * 0.16, 0.55 + (k % 3) * 0.15, 0.35 + Math.cos(k * 1.05) * 0.16, k % 2 ? 0x3f7a35 : 0x5a9a42); }, 2]]); scatter(0.04, paper);
+    dress([[0.17, store], [0.12, function () { vending(pick([0xd23a3a, 0x2a6fb8, 0x2e8b57])); }, 1.8], [0.08, function () { [[-0.35, 0x2f7de0], [0.0, 0x35a853], [0.35, 0xe0a81e]].forEach(function (q) { B(0.32, 0.75, 0.34, q[0], 0.38, 0.25, q[1]); B(0.34, 0.06, 0.36, q[0], 0.78, 0.25, 0x23272a); B(0.2, 0.05, 0.02, q[0], 0.62, 0.43, 0x10161c); }); }, 1.8], [0.08, function () { C(0.26, 0.2, 0.42, 0, 0.21, 0.35, 0xa8562e, 0, 0, 12); for (let k = 0; k < 6; k++) S(0.2, Math.sin(k * 1.05) * 0.16, 0.55 + (k % 3) * 0.15, 0.35 + Math.cos(k * 1.05) * 0.16, k % 2 ? 0x3f7a35 : 0x5a9a42); }, 2]]); scatter(0.04, paper);
   } else if (style === 'field') {   // 階梯看台、板凳、球、計分牌
+    const net = function (w, h, x, y, z, ry, rx) { const n = Math.round(w / 0.24), m = Math.round(h / 0.24), t0 = T.clone(); T = t0.clone().multiply(M4(x, y, z, rx || 0, ry || 0)); for (let k = 0; k <= n; k++) B(0.012, h, 0.012, -w / 2 + k * w / n, 0, 0, 0xeef1f2); for (let k = 0; k <= m; k++) B(w, 0.012, 0.012, 0, -h / 2 + k * h / m, 0, 0xeef1f2); T = t0; };
+    plaza(4, 4, function () { [-1.5, 1.5].forEach(function (x) { C(0.05, 0.05, 1.9, x, 0.95, 0.5, 0xffffff); C(0.03, 0.03, 2.1, x, 0.95, 0.03, 0xffffff, 0.45); }); C(0.05, 0.05, 3.1, 0, 1.9, 0.5, 0xffffff, 0, PI / 2); net(3, 2.1, 0, 0.95, 0.03, 0, 0.45); });
     dress([[0.17, function () { for (let k = 0; k < 3; k++) { B(3.6, 0.05, 0.34, 0, 0.42 + (2 - k) * 0.36, 0.2 + k * 0.42, 0x2a5aa0); B(3.6, 0.05, 0.3, 0, 0.18 + (2 - k) * 0.36, 0.42 + k * 0.42, 0xb8bec4); } [-1.6, 0, 1.6].forEach(function (x) { for (let k = 0; k < 3; k++) B(0.06, 0.42 + (2 - k) * 0.36, 0.06, x, (0.42 + (2 - k) * 0.36) / 2, 0.2 + k * 0.42, 0x8a9298); }); }],
+      [0.08, function () { B(1.5, 1.0, 0.06, 0, 2.35, 0.55, 0xf6f8f8); B(1.56, 0.05, 0.07, 0, 2.86, 0.55, 0xd8342c); B(1.56, 0.05, 0.07, 0, 1.84, 0.55, 0xd8342c); [-0.76, 0.76].forEach(function (x) { B(0.05, 1.05, 0.07, x, 2.35, 0.55, 0xd8342c); }); [[0, 2.42, 0.5, 0.04], [0, 2.02, 0.5, 0.04], [-0.24, 2.22, 0.04, 0.44], [0.24, 2.22, 0.04, 0.44]].forEach(function (q) { B(q[2], q[3], 0.01, q[0], q[1], 0.585, 0xd8342c); }); B(0.09, 0.09, 0.52, 0, 2.3, 0.26, 0x6a7278); add(new THREE.TorusGeometry(0.23, 0.02, 6, 20), M4(0, 1.98, 0.84, PI / 2), 0xf26a1b); for (let k = 0; k < 10; k++) C(0.006, 0.006, 0.36, Math.sin(k * 0.628) * 0.19, 1.8, 0.84 + Math.cos(k * 0.628) * 0.19, 0xffffff); }, 1.6],
       [0.05, function () { B(1.7, 1.0, 0.1, 0, 1.75, 0.07, 0x17301f); lit(function () { B(0.3, 0.36, 0.01, -0.45, 1.75, 0.125, 0xffd24a); B(0.3, 0.36, 0.01, 0.45, 1.75, 0.125, 0xff5a4a); B(0.05, 0.05, 0.01, 0, 1.82, 0.125, 0xffffff); B(0.05, 0.05, 0.01, 0, 1.68, 0.125, 0xffffff); }); }, 1.6]]);
     scatter(0.05, function () { S(0.15, 0, 0.15, 0, 0xf4f4f0); for (let k = 0; k < 5; k++) S(0.05, Math.sin(k * 1.26) * 0.115, 0.15 + (k % 2 ? 0.06 : -0.05), Math.cos(k * 1.26) * 0.115, 0x1c1e20); }); scatter(0.04, cone);
   } else if (style === 'market') {   // 攤位：條紋棚、水果、紙箱、燈泡
+    // 橫跨走道的紅燈籠串
+    free.forEach(function (f) {
+      const c = Math.floor(f[0] / CS), q = Math.floor(f[1] / CS), h = W.isWall(c - 1, q) && W.isWall(c + 1, q), v = W.isWall(c, q - 1) && W.isWall(c, q + 1);
+      if ((!h && !v) || hr() < 0.35) return; T = M4(f[0], 0, f[1], 0, h ? 0 : PI / 2); const y0 = WH - 0.12;
+      for (let k = 0; k < 8; k++) { const a0 = -CS / 2 + k * CS / 8, a1 = a0 + CS / 8, y = function (x) { return y0 - 0.32 * (1 - Math.pow(x / (CS / 2), 2)); }; B(Math.hypot(CS / 8, y(a1) - y(a0)) + 0.01, 0.02, 0.02, (a0 + a1) / 2, (y(a0) + y(a1)) / 2, 0, 0x2b2622, 0, 0, Math.atan2(y(a1) - y(a0), CS / 8)); }
+      [-1.3, -0.45, 0.45, 1.3].forEach(function (x) { const y = y0 - 0.32 * (1 - Math.pow(x / (CS / 2), 2)) - 0.26; lit(function () { add(new THREE.SphereGeometry(0.2, 8, 6), M4(x, y, 0, 0, 0, 0, 1, 0.86, 1), 0xd8200c); [0.1, -0.1].forEach(function (z) { add(new THREE.OctahedronGeometry(0.13, 0), M4(x, y, z), 0xff7a20); }); }); C(0.09, 0.09, 0.05, x, y + 0.18, 0, 0xe0a81e, 0, 0, 5); C(0.09, 0.09, 0.05, x, y - 0.18, 0, 0xe0a81e, 0, 0, 5); C(0.02, 0.035, 0.16, x, y - 0.28, 0, 0xe0a81e, 0, 0, 4); });
+    });
+    // 霓虹招牌：只有圖案（湯碗、飲料杯、烤串）
+    const neon = function () {
+      const c = pick([0xff4f9a, 0x4fe0ff, 0x7dff8a, 0xffd24a]), k = pick([0, 1, 2]); B(1.3, 1.3, 0.1, 0, 1.75, 0.06, 0x1a1622);
+      lit(function () {
+        [[0, 2.36, 1.2, 0.05], [0, 1.14, 1.2, 0.05], [-0.6, 1.75, 0.05, 1.22], [0.6, 1.75, 0.05, 1.22]].forEach(function (q) { B(q[2], q[3], 0.04, q[0], q[1], 0.13, c); });
+        if (k === 0) { add(new THREE.TorusGeometry(0.36, 0.035, 6, 18, PI), M4(0, 1.78, 0.13, 0, 0, PI), 0xffffff); B(0.84, 0.06, 0.05, 0, 1.79, 0.13, 0xffffff); [-0.2, 0, 0.2].forEach(function (x) { B(0.04, 0.24, 0.04, x, 2.02, 0.13, 0xffb060, 0, 0, 0.25); }); }
+        else if (k === 1) { B(0.05, 0.56, 0.05, -0.2, 1.66, 0.13, 0xffffff, 0, 0, 0.12); B(0.05, 0.56, 0.05, 0.2, 1.66, 0.13, 0xffffff, 0, 0, -0.12); B(0.34, 0.05, 0.05, 0, 1.39, 0.13, 0xffffff); B(0.52, 0.05, 0.05, 0, 1.94, 0.13, 0xffffff); B(0.05, 0.4, 0.05, 0.08, 2.08, 0.13, 0xff7ab8, 0, 0, -0.25); [-0.09, 0.06, -0.02].forEach(function (x, i) { S(0.045, x, 1.5 + (i % 2) * 0.09, 0.14, 0xffb060); }); }
+        else [-0.24, 0.1].forEach(function (x) { B(0.03, 0.95, 0.04, x, 1.75, 0.13, 0xffe7a8, 0, 0, -0.2); [0.24, 0, -0.24].forEach(function (y, i) { B(0.17, 0.15, 0.05, x + y * 0.2, 1.8 + y, 0.14, i === 1 ? 0x7dff8a : 0xff7a4a, 0, 0, -0.2); }); });
+      });
+    };
     scatter(0.07, function () { const c = pick([0xd9423a, 0x2f8f5b, 0x2f6fb8, 0xe08a2a]); for (let k = 0; k < 7; k++) { B(0.36, 0.05, 1.7, -1.08 + k * 0.36, 2.3, 0, k % 2 ? 0xf6f2e8 : c, 0.14); B(0.36, 0.2, 0.03, -1.08 + k * 0.36, 2.09, 0.84, k % 2 ? 0xf6f2e8 : c); } [[-1.15, -0.75], [1.15, -0.75], [-1.15, 0.75], [1.15, 0.75]].forEach(function (q) { C(0.035, 0.035, 2.3, q[0], 1.15, q[1], 0x5a4632); }); B(2.2, 0.06, 1.1, 0, 0.8, 0.1, 0x9a7448); B(2.2, 0.7, 0.04, 0, 0.42, 0.62, 0x7d5c38);
-      for (let k = 0; k < 4; k++) { const col = pick([0xe23b2e, 0xf28a1e, 0x6aa83a, 0xf2d04a, 0x7a3f8f]), x = -0.78 + k * 0.52; B(0.44, 0.1, 0.7, x, 0.88, 0.12, 0xb8925c); for (let i = 0; i < 9; i++) add(new THREE.IcosahedronGeometry(0.075, 1), M4(x - 0.12 + (i % 3) * 0.12, 0.96, -0.1 + Math.floor(i / 3) * 0.21), col); } lit(function () { S(0.05, -0.5, 2.0, 0.2, 0xffe7a8); S(0.05, 0.5, 2.0, 0.2, 0xffe7a8); }); });
-    dress([[0.12, function () { for (let k = 0; k < 4; k++) { const x = -0.35 + (k % 2) * 0.6, y = k > 1 ? 0.6 : 0.2; B(0.52, 0.38, 0.44, x + (k > 1 ? 0.1 : 0), y, 0.32, pick([0xb8925c, 0xa67f4a, 0xc8a468]), 0, (hr() - 0.5) * 0.3); B(0.07, 0.385, 0.45, x + (k > 1 ? 0.1 : 0), y, 0.32, 0xe0c890); } }, 1.4]]); scatter(0.05, paper);
+      for (let k = 0; k < 4; k++) { const col = pick([0xe23b2e, 0xf28a1e, 0x6aa83a, 0xf2d04a, 0x7a3f8f]), x = -0.78 + k * 0.52; B(0.44, 0.1, 0.7, x, 0.88, 0.12, 0xb8925c); for (let i = 0; i < 9; i++) add(new THREE.SphereGeometry(0.075, 6, 5), M4(x - 0.12 + (i % 3) * 0.12, 0.96, -0.1 + Math.floor(i / 3) * 0.21), col); } lit(function () { S(0.05, -0.5, 2.0, 0.2, 0xffe7a8); S(0.05, 0.5, 2.0, 0.2, 0xffe7a8); }); });
+    dress([[0.2, neon, 1.4], [0.12, function () { for (let k = 0; k < 4; k++) { const x = -0.35 + (k % 2) * 0.6, y = k > 1 ? 0.6 : 0.2; B(0.52, 0.38, 0.44, x + (k > 1 ? 0.1 : 0), y, 0.32, pick([0xb8925c, 0xa67f4a, 0xc8a468]), 0, (hr() - 0.5) * 0.3); B(0.07, 0.385, 0.45, x + (k > 1 ? 0.1 : 0), y, 0.32, 0xe0c890); } }, 1.4]]); scatter(0.05, paper);
   }
   else if (style === 'office') {   // 辦公桌與螢幕、飲水機、檔案櫃、影印機、白板、盆栽
     const desk = function () { B(1.5, 0.05, 0.75, 0, 0.74, 0.4, 0xc9b48e); [-0.7, 0.7].forEach(function (x) { B(0.05, 0.72, 0.7, x, 0.37, 0.4, 0x59656b); }); B(0.36, 0.5, 0.6, 0.48, 0.45, 0.4, 0x8a959b); for (let k = 0; k < 3; k++) B(0.16, 0.02, 0.02, 0.48, 0.3 + k * 0.17, 0.71, 0x2b2f33); B(0.56, 0.36, 0.04, -0.15, 1.05, 0.24, 0x1b1e21); C(0.025, 0.025, 0.14, -0.15, 0.83, 0.24, 0x1b1e21); B(0.24, 0.02, 0.16, -0.15, 0.775, 0.26, 0x1b1e21); B(0.44, 0.02, 0.15, -0.15, 0.775, 0.52, 0x2b2f33); B(0.3, 0.02, 0.22, 0.42, 0.775, 0.4, 0xf0eee6, 0, 0.3); C(0.035, 0.03, 0.09, 0.2, 0.81, 0.5, 0xd8342c); if (hr() < 0.5) lit(function () { B(0.51, 0.31, 0.01, -0.15, 1.05, 0.265, pick([0x4aa8e8, 0x2f5f7a, 0x7dffb0])); });
