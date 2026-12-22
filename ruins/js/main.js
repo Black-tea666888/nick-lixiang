@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v597', items: ['清剿每 5 關來一隻魔王，打倒抵 5 隻', '小地圖會標出魔王'] };
+const UPD = { v: 'v598', items: ['表情符號全部換成自製圖示', '戰隊徽章重新設計，12 款', '今日挑戰一眼看懂'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -190,7 +190,7 @@ function renderGear() {
   const gl = $('gemList'); gl.textContent = '';
   W.GEMS.forEach(function (g, i) {
     const lv = p.gems[i], cost = 40 * (lv + 1), cap = gemCap(levelOf(p.xp)), next = GEM_OPEN[cap - 5];
-    gl.appendChild(mk(lv ? ' on' : '', g + '　Lv.' + lv + ' / ' + cap, W.GEM_NOTE[i], lv >= GEM_TOP ? '已滿級' : lv >= cap ? '🔒 Lv.' + next : '升級 ' + cost, function () {
+    gl.appendChild(mk(lv ? ' on' : '', g + '　Lv.' + lv + ' / ' + cap, W.GEM_NOTE[i], lv >= GEM_TOP ? '已滿級' : lv >= cap ? 'Lv.' + next + ' 解鎖' : '升級 ' + cost, function () {
       const q = prog(); if (q.gems[i] >= gemCap(levelOf(q.xp))) return;
       const c = 40 * (q.gems[i] + 1);
       if (q.coins < c) { say('金幣不夠：升級要 ' + c + ' 金幣，你有 ' + q.coins + '。'); return; }
@@ -1668,9 +1668,9 @@ function g2Draw(fx) {
     c.textContent = v ? String(v) : '';
     bd.appendChild(c);
   }); });
-  // 最高分：取同尺寸的歷史紀錄；這局超過時標🏆。每次得分在分數旁跳「+N」
+  // 最高分：取同尺寸的歷史紀錄；這局超過標「新紀錄」。每次得分在分數旁跳「+N」
   const best = G.records().filter(function (r) { return r.size === nc; }).reduce(function (m, r) { return Math.max(m, r.score | 0); }, 0);
-  $('g2048Status').textContent = '分數 ' + s.score + (s.score > best && best > 0 ? ' 🏆' : '') + '　最高 ' + Math.max(best, s.score) + '　最大 ' + G.maxTile(s.board) + (s.over ? '　遊戲結束' : '');
+  $('g2048Status').textContent = '分數 ' + s.score + (s.score > best && best > 0 ? ' ★' : '') + '　最高 ' + Math.max(best, s.score) + '　最大 ' + G.maxTile(s.board) + (s.over ? '　遊戲結束' : '');
   if (g2Draw.ps != null && s.score > g2Draw.ps) { const st = $('g2048Status'), pop = mk('span', 'g2Pop', '+' + (s.score - g2Draw.ps)); pop.setAttribute('aria-hidden', 'true'); pop.style.top = (st.offsetTop - 24) + 'px'; st.parentNode.style.position = 'relative'; st.parentNode.appendChild(pop); setTimeout(function () { pop.remove(); }, 800); }
   g2Draw.ps = s.score;   // 狀態每步都是新物件，上一步分數記在函式上
   const rec = $('g2048Rec'); rec.innerHTML = '';
@@ -1704,7 +1704,7 @@ function bjCardEl(c, hidden) {
   if (hidden) { el.setAttribute('aria-label', '暗牌'); return el; }
   el.setAttribute('aria-label', c.r + c.s);
   const a = mk('i', 'bjIdx', null), b = mk('i', 'bjIdx bjIdx2', null), m = mk('b', 'bjPip', null);
-  a.textContent = c.r + '\n' + c.s; b.textContent = c.r + '\n' + c.s; m.textContent = c.s + '\uFE0E';
+  a.textContent = b.textContent = c.r + '\n' + c.s + '\uFE0E'; m.textContent = c.s + '\uFE0E';
   el.appendChild(a); el.appendChild(m); el.appendChild(b);
   return el;
 }
@@ -2026,6 +2026,25 @@ function botPickKg() {
     if (sc > bs) { bs = sc; best = mv; }
   }
   return best;
+}
+/* 戰隊徽章：12 個自製圖案，順序和 cloud.js 的 CLAN_BADGES 一致 */
+const CLAN_ART = [
+  ['#3f7fb8', '<path d="M12 4l6.5 2.300v5.200c0 4-2.700 6.800-6.500 8.500-3.800-1.700-6.500-4.500-6.500-8.500V6.300z"/>'],
+  ['#d99a1c', '<path d="M13.500 3L6 13.500h5L10 21l8-11h-5.200z"/>'],
+  ['#d2562a', '<path d="M12 3c1 4 5.500 5.800 5.500 11a5.500 5.500 0 0 1-11 0c0-2.200 1.200-3.400 2.200-4.500.4 1.500 1.100 2.100 1.900 2.300C10.400 9 10.400 6 12 3z"/>'],
+  ['#5b5f66', '<path d="M12 4a7 7 0 0 0-7 7c0 2.600 1.300 4.200 2.500 5V19h9v-3c1.200-.8 2.500-2.400 2.500-5a7 7 0 0 0-7-7z"/><path class="k" d="M9 10.500h.01M15 10.500h.01M12 13.500v1.200"/>'],
+  ['#4c8a3c', '<path d="M7 20l1.500-6L4 9l4 1L9.500 4 12 9l2.500-5L16 10l4-1-4.500 5L17 20l-5-3z"/>'],
+  ['#6b6f8a', '<circle cx="7" cy="10" r="1.900"/><circle cx="17" cy="10" r="1.900"/><circle cx="10" cy="6.500" r="1.900"/><circle cx="14" cy="6.500" r="1.900"/><path d="M12 11c3 0 5 3 5 5.500S15 19 12 19s-5 0-5-2.500S9 11 12 11z"/>'],
+  ['#8a5a2b', '<path d="M3 8c4 0 6 1 9 5 3-4 5-5 9-5-1 5-4 7-6 7.500L12 20l-3-4.500C7 15 4 13 3 8z"/>'],
+  ['#c9921a', '<path d="M12 3.500l2.500 5.500 6 .7-4.400 4 1.200 5.900L12 16.600l-5.300 3 1.200-5.900-4.400-4 6-.7z"/>'],
+  ['#a8791a', '<path d="M4 18V8l4.500 4L12 5l3.500 7L20 8v10z"/>'],
+  ['#b8322a', '<path class="k2" d="M12 4a8 8 0 1 0 .01 0M12 8.500a3.500 3.500 0 1 0 .01 0"/>'],
+  ['#7a8a1c', '<path d="M12 12L8.500 5.500a7.500 7.500 0 0 1 7 0zM12 12h7.500a7.500 7.500 0 0 1-3.600 6.400zM12 12H4.500a7.500 7.500 0 0 0 3.600 6.400z"/>'],
+  ['#4a4f9a', '<path d="M15.500 4.500A8 8 0 1 0 19.500 15 7 7 0 0 1 15.500 4.500z"/>']
+].map(function (a) { return [a[0], a[1].replace(/(\d\.\d)00/g, '$1').replace(/(-?\.\d)00/g, '$1')]; });
+function clanBadgeEl(i) {
+  const a = CLAN_ART[i | 0] || CLAN_ART[0], el = mk('span', 'clanBadge', ''); el.style.setProperty('--cb', a[0]);
+  el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + a[1] + '</svg>'; return el;
 }
 /* 小遊戲共用的圖示鍵：重新開始、悔棋、電腦強度（格數＝強度，斜線＝關）、世界頻道、組隊、連線 */
 const CAS_IC = {
@@ -2530,7 +2549,7 @@ function flDraw() {
   ring.appendChild(mk('span', 'flCenter', '終'));
   // 跑道格：四色輪替（每色的起飛格剛好是自己的顏色），起飛格較大並畫飛機
   for (let i = 0; i < F.RING; i++) {
-    const pt = flPos(i), safe = F.SAFE.indexOf(i) >= 0, dot = mk('span', 'flCell c' + (i % 4) + (safe ? ' safe' : ''), safe ? '✈' : '');
+    const pt = flPos(i), safe = F.SAFE.indexOf(i) >= 0, dot = mk('span', 'flCell c' + (i % 4) + (safe ? ' safe' : ''), safe ? '✈\uFE0E' : '');
     dot.style.left = pt.x + '%'; dot.style.top = pt.y + '%';
     ring.appendChild(dot);
   }
@@ -2541,7 +2560,7 @@ function flDraw() {
     const ab = -Math.PI / 2 + (F.ringOf(c, 0) + 4) * 2 * Math.PI / F.RING, pad = mk('span', 'flBase c' + c, '');
     pad.style.left = (50 + 25 * Math.cos(ab)) + '%'; pad.style.top = (50 + 25 * Math.sin(ab)) + '%';
     const inBase = flS.pl[q].filter(function (x) { return x === -1; }).length, done = flS.pl[q].filter(function (x) { return x === F.HOME; }).length;
-    pad.textContent = '✈'.repeat(inBase) || (done ? '★' + done : '');
+    pad.textContent = '✈\uFE0E'.repeat(inBase) || (done ? '★' + done : '');
     /* 直接點基地起飛：輪到這方挑飛機、且基地裡有可走的飛機時 */
     if (flS.phase === 'pick' && q === flS.cur && flS.win === null) {
       const jb = flS.legal.find(function (j) { return flS.pl[q][j] === -1; });
@@ -2570,7 +2589,7 @@ function flDraw() {
       if (p <= 50) { const ri = F.ringOf(flS.col[q], p), a = -Math.PI / 2 + ri * 2 * Math.PI / F.RING; pt = flPos(ri); rot = a + Math.PI / 2; }
       else { const a = -Math.PI / 2 + F.ringOf(flS.col[q], 51) * 2 * Math.PI / F.RING, r = 42 - (p - 51) * 6.6; pt = { x: 50 + r * Math.cos(a), y: 50 + r * Math.sin(a) }; rot = a + Math.PI; }
       const tokPick = flS.phase === 'pick' && q === flS.cur && flS.win === null && flS.legal.indexOf(j) >= 0;
-      const tok = mk('span', 'flTok ' + FL_CLS[flS.col[q]] + (moves.indexOf(q + ':' + j) >= 0 ? ' mv' : '') + (tokPick ? ' pick' : ''), '✈');
+      const tok = mk('span', 'flTok ' + FL_CLS[flS.col[q]] + (moves.indexOf(q + ':' + j) >= 0 ? ' mv' : '') + (tokPick ? ' pick' : ''), '✈\uFE0E');
       if (tokPick) { tok.setAttribute('role', 'button'); tok.setAttribute('aria-label', '移動 ' + (j + 1) + ' 號飛機'); tok.addEventListener('click', (function (k) { return function () { flPick(k); }; })(j)); }
       tok.style.left = (pt.x + (j % 2 ? 1.6 : -1.6) * (j > 1 ? 1 : 0.4)) + '%'; tok.style.top = (pt.y + (j > 1 ? 1.6 : -0.6)) + '%';
       tok.style.setProperty('--rot', (rot * 180 / Math.PI).toFixed(0) + 'deg');
@@ -2593,7 +2612,7 @@ function flDraw() {
       const p = flS.pl[q][j];
       const label = p === -1 ? '基地' : p === F.HOME ? '終點' : '第 ' + (p + 1) + ' 步';
       const canPick = flS.phase === 'pick' && q === flS.cur && flS.legal.indexOf(j) >= 0;
-      const btn = mk('button', 'flPlane' + (canPick ? ' pick' : ''), '✈ ' + (j + 1) + '：' + label);
+      const btn = mk('button', 'flPlane' + (canPick ? ' pick' : ''), '✈\uFE0E ' + (j + 1) + '：' + label);
       btn.type = 'button';
       btn.disabled = !canPick;
       if (canPick) btn.addEventListener('click', (function (k) { return function () { flPick(k); }; })(j));
@@ -3378,7 +3397,7 @@ function mailSave(l) { lsSet('rr_mail', JSON.stringify(l.slice(0, MAIL_MAX))); }
 function v500Show() {
   if (UPD.v !== 'v500' || ls('rr_v500_seen') === '1') return;
   lsSet('rr_v500_seen', '1');
-  { const h = $('updVer').parentNode, sp = $('updVer'); h.textContent = '🎉 第 500 版！'; sp.textContent = ''; h.appendChild(sp); }   // 保留 #updVer 元素，只換標題字
+  { const h = $('updVer').parentNode, sp = $('updVer'); h.textContent = '第 500 版！'; sp.textContent = ''; h.appendChild(sp); }   // 保留 #updVer 元素，只換標題字
   const ul = $('updList'); ul.textContent = '';
   ['謝謝一路陪廢墟回收隊走到第 500 版！', '最近 15 版：賽車每圈計時、小地圖、道具轉盤與獎牌', '小遊戲：連勝紀錄、今日挑戰、我的戰績總表', '麻將綠絨牌桌、飛行棋立體骰子、轉珠進度條、方塊合併最高分', '設定新增清晰模式（大字、高對比）'].forEach(function (t) { ul.appendChild(mk('li', '', t)); });
   $('updNote').classList.remove('hide'); $('updNote').classList.add('v500');
@@ -3735,7 +3754,7 @@ function refreshLobby() {
   $('casHelp').classList.add('hide');   // 玩法說明直接顯示在下方，不用再點按鈕
   { const ci = $('casInline'); ci.classList.toggle('hide', hubCat !== 'casual');
     if (hubCat === 'casual') casPrevSet(m);
-    if (hubCat === 'casual') { ci.textContent = ''; const t = document.createElement('b'); t.textContent = LOBBY_MODE[m]; const d = document.createElement('span'); d.textContent = CAS_HELP[m] || '這個模式的說明還沒寫好。'; ci.appendChild(t); ci.appendChild(d); { const row = mk('div', 'dailyRow', ''); row.appendChild(dailyChip()); const sb = mk('button', 'statChip', '📊 我的戰績'); sb.type = 'button'; sb.addEventListener('click', function () { miniStatsOpen(); }); row.appendChild(sb); ci.appendChild(row); } } }
+    if (hubCat === 'casual') { ci.textContent = ''; const t = document.createElement('b'); t.textContent = LOBBY_MODE[m]; const d = document.createElement('span'); d.textContent = CAS_HELP[m] || '這個模式的說明還沒寫好。'; ci.appendChild(t); ci.appendChild(d); { const row = mk('div', 'dailyRow', ''); row.appendChild(dailyChip()); const sb = mk('button', 'statChip', '我的戰績'); sb.type = 'button'; sb.addEventListener('click', function () { miniStatsOpen(); }); row.appendChild(sb); ci.appendChild(row); } } }
   $('roomOpen').classList.add('hide');   // 休閒模式不放多人房（兩人對弈在各自頁面建房）
   optNameSet();
   $('startMode').textContent = LOBBY_MODE[m] + (m === 'coop' ? '：建立房間' : '');
@@ -4263,23 +4282,23 @@ function miniStatsOpen() {
   ['遊戲', '勝', '負', '勝率', '最長連勝'].forEach(function (h) { tb.appendChild(mk('b', '', h)); });
   Object.keys(sc).forEach(function (g) {
     const r = recGet(g), n = r.w + r.l + r.d; if (!n) return; any = true; W0 += r.w; L0 += r.l;
-    [LOBBY_MODE[names[g] || g] || g, r.w, r.l, Math.round(r.w / n * 100) + '%', r.bst ? (r.st > 1 ? r.bst + '（🔥' + r.st + '）' : r.bst) : '–'].forEach(function (v) { tb.appendChild(mk('span', '', String(v))); });
+    [LOBBY_MODE[names[g] || g] || g, r.w, r.l, Math.round(r.w / n * 100) + '%', r.bst ? (r.st > 1 ? r.bst + '（連勝 ' + r.st + '）' : r.bst) : '–'].forEach(function (v) { tb.appendChild(mk('span', '', String(v))); });
   });
   box.appendChild(any ? tb : mk('p', 'statNone', '還沒有紀錄。和電腦下一場，結果就會出現在這裡。'));
-  if (any) box.appendChild(mk('p', 'statSum', '總計 ' + W0 + ' 勝 ' + L0 + ' 負　今日挑戰' + (dailyDone() ? '已完成 ✅' : '未完成')));
+  if (any) box.appendChild(mk('p', 'statSum', '總計 ' + W0 + ' 勝 ' + L0 + ' 負　今日挑戰' + (dailyDone() ? '已完成' : '未完成')));
   const cl = mk('button', 'btn', '關閉'); cl.type = 'button'; box.appendChild(cl);
   const close = function () { ov.remove(); }; cl.addEventListener('click', close); ov.addEventListener('click', function (ev) { if (ev.target === ov) close(); });
   ov.appendChild(box); document.body.appendChild(ov); cl.focus();
 }
 // 贏了今天指定的遊戲：記下完成，回傳加上提示的副標
 function dailyCheck(g, res, sub) {
-  if (res === 'win' && dailyToday()[0] === g && !dailyDone()) { lsSet('rr_daily_done', dailyKey()); const p = prog(); p.coins += 50; p.xp += 20; progSave(p); renderProg(); return (sub ? sub + '　' : '') + '🎯 今日挑戰完成 +50 金幣'; }   // 今日挑戰：一天一次 50 金幣
+  if (res === 'win' && dailyToday()[0] === g && !dailyDone()) { lsSet('rr_daily_done', dailyKey()); const p = prog(); p.coins += 50; p.xp += 20; progSave(p); renderProg(); return (sub ? sub + '　' : '') + '今日挑戰完成 +50 金幣'; }   // 今日挑戰：一天一次 50 金幣
   return sub;
 }
 function dailyChip() {
   const t = dailyToday(), done = dailyDone(), b = document.createElement('button');
   b.type = 'button'; b.className = 'dailyChip' + (done ? ' done' : '');
-  b.textContent = done ? '✅ 今日挑戰完成：' + LOBBY_MODE[t[1]] : '🎯 今日挑戰：在「' + LOBBY_MODE[t[1]] + '」贏 1 場';
+  b.innerHTML = '<svg class="casIc" viewBox="0 0 24 24" aria-hidden="true">' + (done ? '<path d="M5 12.5l4.5 4.5L19 7.5"/>' : '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.500"/><circle cx="12" cy="12" r="1"/>'.replace('4.500', '4.5')) + '</svg><span></span>'; b.lastChild.textContent = done ? '今日挑戰完成' : LOBBY_MODE[t[1]] + '　贏 1 場　+50';
   b.addEventListener('click', function () { const c = $('modeStrip').querySelector('.mcard[data-mode="' + t[1] + '"]'); if (c) { c.click(); c.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); } });
   return b;
 }
@@ -4296,7 +4315,7 @@ function recBadge(g) {
   const scr = $(recScr()[g]); if (!scr) return; const t = scr.querySelector('.dwTitle'); if (!t) return;
   let b = t.querySelector('.recBadge'); if (!b) { b = mk('small', 'recBadge', ''); t.appendChild(b); }
   const r = recGet(g), n = r.w + r.l + r.d;
-  b.textContent = n ? r.w + '勝 ' + r.l + '負' + (r.d ? ' ' + r.d + '平' : '') + '　勝率 ' + Math.round(r.w / n * 100) + '%' + (r.st > 1 ? '　🔥' + r.st + ' 連勝' : '') + (r.bst > 1 ? '　最長 ' + r.bst : '') : '';
+  b.textContent = n ? r.w + '勝 ' + r.l + '負' + (r.d ? ' ' + r.d + '平' : '') + '　勝率 ' + Math.round(r.w / n * 100) + '%' + (r.st > 1 ? '　連勝 ' + r.st : '') + (r.bst > 1 ? '　最長 ' + r.bst : '') : '';
 }
 function matchEnd(g, res, sub, title) {
   const m = MT[g] || (MT[g] = { ended: false });
@@ -4305,7 +4324,7 @@ function matchEnd(g, res, sub, title) {
   if (res === 'win') miniReward(10, '小遊戲獲勝');   // 每贏一場 +10（和其他小遊戲共用每天 60 上限）
   sub = dailyCheck(g, res, sub);
   const st = recScr()[g] ? recGet(g).st | 0 : 0;
-  if (res === 'win' && st > 1) sub = (sub ? sub + '　' : '') + '🔥 ' + st + ' 連勝！' + (st === recGet(g).bst && st > 2 ? '（新紀錄）' : '');
+  if (res === 'win' && st > 1) sub = (sub ? sub + '　' : '') + st + ' 連勝！' + (st === recGet(g).bst && st > 2 ? '（新紀錄）' : '');
   matchBanner(res, title || MATCH_TITLE[res], sub);
 }
 // 我是哪一方：線上對戰看房主／加入者，開電腦對手時是電腦的另一方；同機兩人輪流時回傳 null
@@ -4363,7 +4382,7 @@ const CLAN_TYPE = { open: '開放加入', approve: '需要批准', invite: '僅�
 /** 拾荒團名片：徽章、名稱、描述、類型、最低等級、地區、人數（拾荒團頁上方與拾荒團列表共用） */
 function clanCard(c, extra) {
   const C = RR.Cloud, box = mk('div', 'clanCard');
-  box.appendChild(mk('span', 'clanBadge', C.CLAN_BADGES[c.badge | 0] || C.CLAN_BADGES[0]));
+  box.appendChild(clanBadgeEl(c.badge));
   const tx = mk('div', 'clanTx'); tx.appendChild(mk('b', null, c.name || '拾荒團'));
   if (c.desc) tx.appendChild(mk('span', 'clanDesc', c.desc));
   const chips = mk('div', 'clanChips');
@@ -4377,7 +4396,7 @@ function clanSettingsForm(c, done) {
   f.appendChild(mk('b', null, '拾荒團設定'));
   f.appendChild(mk('span', 'lbl', '徽章'));
   const bg = mk('div', 'clanBadges');
-  C.CLAN_BADGES.forEach(function (e, i) { const bt = mk('button', i === st.badge ? 'on' : '', e); bt.type = 'button'; bt.addEventListener('click', function () { st.badge = i; Array.prototype.forEach.call(bg.children, function (x, k) { x.classList.toggle('on', k === i); }); }); bg.appendChild(bt); });
+  C.CLAN_BADGES.forEach(function (e, i) { const bt = mk('button', i === st.badge ? 'on' : '', ''); bt.appendChild(clanBadgeEl(i)); bt.setAttribute('aria-label', e); bt.type = 'button'; bt.addEventListener('click', function () { st.badge = i; Array.prototype.forEach.call(bg.children, function (x, k) { x.classList.toggle('on', k === i); }); }); bg.appendChild(bt); });
   f.appendChild(bg);
   f.appendChild(mk('span', 'lbl', '描述（60 字內）'));
   const ds = mk('textarea'); ds.maxLength = 60; ds.rows = 2; ds.value = c.desc || ''; ds.placeholder = '例如：每天上線、一起衝大師'; f.appendChild(ds);
@@ -4613,7 +4632,7 @@ function renderSocial() {
       C.topClans(function (err, rows) {
         if (err || renderSocial.token !== token) return;
         if (!rows.length) { socNote('本週還沒有拾荒團得分。'); return; }
-        rows.forEach(function (c, i) { const r = mk('div', 'srow' + (C.me() && C.me().clan === c.id ? ' me' : '')); r.appendChild(mk('span', 'rk', String(i + 1))); const nm = mk('span', 'nm', (C.CLAN_BADGES[c.badge | 0] || '') + ' ' + c.name); nm.appendChild(mk('small', null, '　' + (c.count | 0) + ' 人・' + CLAN_TYPE[c.type || 'open'])); r.appendChild(nm); r.appendChild(mk('span', 'sc', (c.wscore | 0) + ' 分 · ' + C.TIERS[C.tierOf(c.wscore)].n));
+        rows.forEach(function (c, i) { const r = mk('div', 'srow' + (C.me() && C.me().clan === c.id ? ' me' : '')); r.appendChild(mk('span', 'rk', String(i + 1))); const nm = mk('span', 'nm', ''); nm.appendChild(clanBadgeEl(c.badge)); nm.appendChild(document.createTextNode(' ' + c.name)); nm.appendChild(mk('small', null, '　' + (c.count | 0) + ' 人・' + CLAN_TYPE[c.type || 'open'])); r.appendChild(nm); r.appendChild(mk('span', 'sc', (c.wscore | 0) + ' 分 · ' + C.TIERS[C.tierOf(c.wscore)].n));
           if (!(C.me() && C.me().clan) && (c.count | 0) < 30 && (c.type || 'open') === 'open') { const j = mk('button', 'btn primary', '+'); j.type = 'button'; j.title = '加入拾荒團'; j.addEventListener('click', function () { j.disabled = true; C.joinOpenClan(c.id, function (err, cl) { j.disabled = false; if (err) { say(C.message(err)); return; } say('已加入拾荒團「' + cl.name + '」。'); renderSocial(); }); }); r.appendChild(j); }
           b.appendChild(r); });
       });
@@ -4673,7 +4692,7 @@ function showResult(e) {
     const duelRace = !solo && !!(e.rr && e.rr.id), rw = duelRace ? e.rr.id === S.myId : !!e.win;
     $('resTitle').textContent = rw ? '完賽！' : duelRace ? '對手先到終點' : '比賽失敗';
     let rtxt = rw && e.rr ? '用時 ' + e.rr.time.toFixed(1) + ' 秒（' + e.rr.laps + ' 圈）。' : duelRace ? e.rr.name + ' 先完賽了。' : '中途被淘汰。';
-    if (rw && e.rr && e.rr.n > 1) rtxt = (['🥇 ', '🥈 ', '🥉 '][e.rr.rank - 1] || '') + '第 ' + e.rr.rank + ' 名（共 ' + e.rr.n + ' 台）・' + rtxt;
+    if (rw && e.rr && e.rr.n > 1) rtxt = '第 ' + e.rr.rank + ' 名（共 ' + e.rr.n + ' 台）・' + rtxt;
     if (rw && RR.raceLapBest > 1) rtxt += '最快一圈 ' + RR.raceLapBest.toFixed(2) + ' 秒。';
     // 每條賽道記住個人最佳時間（存在這台裝置上）
     if (rw && e.rr && e.rr.map != null) {
