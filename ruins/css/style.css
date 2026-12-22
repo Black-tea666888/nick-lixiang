@@ -109,6 +109,10 @@ body.solo #micBtn, body.solo #chatBtn { display: none; }
   -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); box-shadow: 0 1px 6px rgba(0,0,0,.25); }
 #run:active, #atk:active, #gun:active, #swap:active, #reload:active, #wsw:active, #veh:active, #uav:active, #air:active, #rescue:active, #locker:active, #smoke:active, #skill:active, #jump:active, #dash:active, #bomb:active, #tower:active, #veh:active {
   transform: scale(.94); background: rgba(255,255,255,.22); }
+#tower::after { content: attr(data-p); position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); padding: 2px 6px; border-radius: 8px; background: #f5c400; color: #16181a; font-size: 11px; line-height: 1.1; white-space: nowrap; }
+#tower:not([data-p])::after { display: none; }
+#tower.up { border-color: #5fe3ff; } #tower.up::after { background: #5fe3ff; }
+#tower.off { opacity: .55; } #tower.off::after { background: #cfd4d8; }
 #run { right: 22px; bottom: 40px; width: 76px; height: 76px; border-color: var(--haz); color: var(--haz); }
 #run.on { background: rgba(240,192,64,.45); color: #fff; }
 #run.lock { box-shadow: 0 0 0 4px var(--haz), 0 0 0 6px var(--ink); }

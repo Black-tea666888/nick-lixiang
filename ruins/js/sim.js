@@ -322,7 +322,11 @@ const MON_SH = 40;
 function slowMul(up) { return Math.max(0.6, 1 - 0.08 * ((up || {}).slow || 0)); }   // 怪物減速：最多慢 40%
 const UPG_MAX = { noarmor: 1, hpdown: 4, slow: 5, sight: 4 };   // 疊滿就不再出現
 // 怪物血量／護盾（依強化調整）
-function monStats(up, day, diff) { const lv = (up || {}).hpdown || 0, na = (up || {}).noarmor || 0, dd = Math.max(0, (day | 0) - 1), k = diff || 1; return { hp: Math.round(100 * Math.max(0.4, 1 - 0.15 * lv) * (1 + 0.15 * dd) * k), sh: na ? 0 : Math.round((MON_SH + 8 * dd) * k) }; }   // 隨天數變強：每多一天血量 +15%、護盾 +8   // 怪物護盾：傷害先扣護盾再扣血；5 秒沒被打就每秒回 10 點
+// 後期關卡的「有效天數」：10 關後每關只算 0.4 關，怪物才不會無止境變厚
+function lateDay(day) { return Math.min(day, 10) + 0.4 * Math.max(0, day - 10); }
+// 清剿要打倒幾隻：前 7 關每關 +2，之後約每 3 關 +1，最多 25（時限固定，再多就打不完）
+function huntNeed(day, n) { return Math.min(25, 5 + 2 * Math.min(day - 1, 6) + Math.floor(0.4 * Math.max(0, day - 7))) + 2 * (n - 1); }
+function monStats(up, day, diff) { const lv = (up || {}).hpdown || 0, na = (up || {}).noarmor || 0, dd = Math.max(0, lateDay(day | 0) - 1), k = diff || 1; return { hp: Math.round(100 * Math.max(0.4, 1 - 0.15 * lv) * (1 + 0.15 * dd) * k), sh: na ? 0 : Math.round((MON_SH + 8 * dd) * k) }; }   // 隨天數變強：每多一天血量 +15%、護盾 +8   // 怪物護盾：傷害先扣護盾再扣血；5 秒沒被打就每秒回 10 點
 function monHit(m, dmg) { m.shT = 0; const a = Math.min(m.sh || 0, dmg); m.sh = (m.sh || 0) - a; m.hp -= dmg - a; }
 // 賽車場地接在廢墟地圖後面（索引 RUIN_N 起）；其他模式只用廢墟地圖
 const RUIN_N = MAPS.length;
@@ -453,7 +457,7 @@ const KIND_CHASE = [1.15, 1, 1, 1.08];
 const TT_LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
 function newTT() { return { cells: ['', '', '', '', '', '', '', '', ''], x: null, o: null, turn: 'X', over: null, winner: null, timer: 0 }; }
 const DIFF_MUL = { easy: 0.75, normal: 1, hard: 1.3 }, DIFF_SPD = { easy: 0.92, normal: 1, hard: 1.12 };
-function quotaFor(day, n) { return 200 + 100 * day + 120 * (n - 1); }
+function quotaFor(day, n) { return 200 + 100 * Math.min(day, 12) + 50 * Math.max(0, Math.min(day, 20) - 12) + 20 * Math.max(0, Math.min(day, 30) - 20) + 120 * (n - 1); }   // 時限固定，目標不能一直等速加：12 關後變慢，30 關後不再加
 const ITEM_SWAP = 30;   // 每隔幾秒換掉地上的一件物品（30 秒刷新）
 
 function Sim(rng) {
@@ -570,7 +574,7 @@ Sim.prototype.startDay = function (day) {
   const td = this.mode === 'td', hunt = this.mode === 'hunt' || td, br = this.mode === 'br';   // 死守沿用清剿的槍與彈匣
   this.players = this.players.filter(function (p) { return !p.ai; });   // 上一局的機器人先清掉
   const dm = this.mode === 'coop' ? DIFF_MUL[this.diff] || 1 : 1;   // 回收任務：難度影響目標金額
-  this.quota = br ? 0 : hunt ? 50 * (5 + 2 * (day - 1) + 2 * (n - 1)) : Math.round(quotaFor(day, n) * dm); this.events = [];   // 清剿：每擊倒一隻 $50
+  this.quota = br ? 0 : hunt ? 50 * huntNeed(day, n) : Math.round(quotaFor(day, n) * dm); this.events = [];   // 清剿：每擊倒一隻 $50
   this.smokes = []; this.swapT = ITEM_SWAP;
   if (this.mode === 'race') { this.time = 99999; this.quota = 0; this._raceInit(); }   // 賽車：沒有時間限制、沒有怪
   if (this.mode === 'escape') this._escapeInit(n);   // 逃離出口：時限內帶到一半以上的人逃出出口
@@ -622,7 +626,7 @@ Sim.prototype.startDay = function (day) {
     p.lk = null; p.lkCd = 0; p.lw = null;
     const sp = td ? mapCenterSpawn : null;   // 死守：出生在地圖正中間（最近的地板）
     p.alive = true; p.bag = []; p.x = (sp ? sp[0] : VAN[0]) + o[0]; p.z = (sp ? sp[1] : VAN[1]) + o[1];
-    if (blocked(p.x, p.z, 0.45)) { const f = this._freeNear(p.x, p.z); p.x = f[0]; p.z = f[1]; }   // 出生點卡在牆裡：找附近空地 p.yaw = -Math.PI * 0.75;
+    if (blocked(p.x, p.z, 0.45)) { const f = this._freeNear(p.x, p.z); p.x = f[0]; p.z = f[1]; }   p.yaw = -Math.PI * 0.75;   // 出生點卡在牆裡：找附近空地
     if (self.mode === 'race' && self.race) { const g = raceGrid(self.race.route, p.slot | 0); if (g) { p.x = g[0]; p.z = g[1]; p.yaw = g[2]; } }   // 賽車：站在起跑線上、面向賽道
     p.bombs = 99;   // 炸藥不限量（顯示成 ∞）
     p.run = p.loud = false; p.hpUp = 20 * ((self.upg || {}).hp || 0); p.hp = maxHp(p); p.atkCd = 0; p.hurtT = 99; p.esc = false;
@@ -634,7 +638,7 @@ Sim.prototype.startDay = function (day) {
   this.td = null; this.towers = [];
   if (td) {
     const total = Math.min(60, 10 + 4 * (day - 1)) + 3 * (n - 1);
-    this.td = { core: 100, total: total, left: total, spawnT: 3, gap: Math.max(0.8, 3.2 - 0.24 * day), boss: day % 5 === 0, hp: Math.round((55 + 15 * day + 1.2 * day * day) * this.adapt * Math.max(0.4, 1 - 0.15 * (U.hpdown || 0))), speed: Math.min(2.4 + 0.15 * day, 4) * slowK };
+    this.td = { core: 100, total: total, left: total, spawnT: 3, gap: Math.max(0.8, 3.2 - 0.24 * day), boss: day % 5 === 0, hp: Math.round((55 + 15 * lateDay(day) + 1.2 * lateDay(day) * lateDay(day)) * this.adapt * Math.max(0.4, 1 - 0.15 * (U.hpdown || 0))), speed: Math.min(2.4 + 0.15 * day, 4) * slowK };
     this.money = 100; this.quota = 0;   // 開局 $100，剛好蓋一座砲塔；每擊倒一隻 +$50
     for (let i = 0; i < Math.min(12, 6 + Math.floor(day / 2)); i++) this.monsters.push({ x: VAN[0], z: VAN[1], rot: 0, state: 'wander', path: null, goal: null, lost: 0, repath: 0, cool: 0, target: null, hp: 0, maxHp: 100, sh: U.noarmor ? 0 : MON_SH, shMax: U.noarmor ? 0 : MON_SH, shT: 0, dead: 1e9, idle: true });
   }
@@ -1171,16 +1175,22 @@ Sim.prototype.bomb = function (id, yaw) {
   if (broke) this.events.push({ t: 'break', id: id, c: hit[0], r: hit[1], n: p.bombs });
   else this.events.push({ t: 'boom', id: id, x: r2(cp[0]), z: r2(cp[1]) });
 };
-/** 死守：花 $100 在腳邊蓋一座砲塔（最多 6 座、彼此至少隔 3 公尺） */
+const TOWER_LV = [{ cost: 100, dmg: 25, cd: 0.55 }, { cost: 250, dmg: 45, cd: 0.48 }, { cost: 500, dmg: 75, cd: 0.4 }];
+/** 站在 (x, z) 按砲塔鍵會怎樣：升級最近的砲塔，或蓋一座新的 */
+function towerPlan(list, x, z) {
+  let k = -1, bd = 3; list.forEach(function (t, i) { const d = Math.hypot(t.x - x, t.z - z); if (d < bd) { bd = d; k = i; } });
+  if (k >= 0) { const lv = list[k].lv | 0; return lv + 1 < TOWER_LV.length ? { up: k, cost: TOWER_LV[lv + 1].cost } : { why: 'top' }; }
+  return list.length >= 6 ? { why: 'max' } : { up: -1, cost: TOWER_LV[0].cost };
+}
+/** 死守：花 $100 在腳邊蓋一座砲塔（最多 6 座、彼此至少隔 3 公尺）；站在砲塔旁則是升級（最高 3 級） */
 Sim.prototype.buildTower = function (id) {
   const p = this.player(id);
   if (!p || this.phase !== 'play' || this.mode !== 'td' || !p.alive) return;
-  let why = null;
-  if (this.towers.length >= 6) why = 'max';
-  else if (this.money < 100) why = 'money';
-  else if (this.towers.some(function (t) { return Math.hypot(t.x - p.x, t.z - p.z) < 3; })) why = 'near';
-  if (why) { this.events.push({ t: 'notower', id: id, why: why }); return; }
-  this.money -= 100; this.towers.push({ x: r2(p.x), z: r2(p.z), cd: 0.5 });
+  const q = towerPlan(this.towers, p.x, p.z), why = q.why || (this.money < q.cost ? 'money' : null);
+  if (why) { this.events.push({ t: 'notower', id: id, why: why, cost: q.cost }); return; }
+  this.money -= q.cost;
+  if (q.up >= 0) { const t = this.towers[q.up]; t.lv = (t.lv | 0) + 1; this.events.push({ t: 'tower', id: id, x: t.x, z: t.z, lv: t.lv }); return; }
+  this.towers.push({ x: r2(p.x), z: r2(p.z), cd: 0.5, lv: 0 });
   this.events.push({ t: 'tower', id: id, x: r2(p.x), z: r2(p.z) });
 };
 Sim.prototype._stepTD = function (dt) {
@@ -1235,7 +1245,7 @@ Sim.prototype._stepTD = function (dt) {
       if (d < bd && los(t.x, t.z, m.x, m.z)) { bd = d; best = i; }
     }
     if (best < 0) { t.cd = 0.2; return; }
-    const m = self.monsters[best]; t.cd = 0.55; monHit(m, 25);
+    const m = self.monsters[best]; const TL = TOWER_LV[t.lv | 0]; t.cd = TL.cd; monHit(m, TL.dmg);
     let kill = false;
     if (m.hp <= 0) { kill = true; m.idle = true; m.dead = 1e9; self.money += self._reward(m); }
     self.events.push({ t: 'tshot', x: t.x, z: t.z, hx: r2(m.x), hz: r2(m.z), mi: best, kill: kill });
@@ -1594,7 +1604,7 @@ Sim.prototype.snapshot = function () {
     }),
     bk: BROKEN.length ? BROKEN : undefined,
     td: this.td ? [this.td.core, this.td.left + this.monsters.filter(function (m) { return !m.idle; }).length, this.td.total] : undefined,
-    tw: this.towers && this.towers.length ? this.towers.map(function (t) { return [t.x, t.z]; }) : undefined,
+    tw: this.towers && this.towers.length ? this.towers.map(function (t) { return [t.x, t.z, t.lv | 0]; }) : undefined,
     veh: this.veh ? [r2(this.veh.x), r2(this.veh.z), this.veh.rider || 0, (this.veh.pass || []).slice()] : undefined,
     pad: this.pad ? [r2(this.pad[0]), r2(this.pad[1])] : null,
     tr: this.trophy ? [r2(this.trophy[0]), r2(this.trophy[1])] : null,
@@ -1631,7 +1641,7 @@ function genGunSkin(k) {
 }
 const api = { GEN_N: GEN_N, genRare: genRare, genName: genName, genFxCol: genFxCol, genGunSkin: genGunSkin, RUIN_N: RUIN_N, ARENA_N: ARENA_N, arenaIdx: arenaIdx, arenaNext: arenaNext, RARITY: RARITY, BAG_TIERS: BAG_TIERS, bagTierOf: bagTierOf, BASE_STYLES: BASE_STYLES, MAPS: MAPS, CS: CS, WH: WH, BAG_MAX: BAG_MAX, DAY_TIME: DAY_TIME, MAX_PLAYERS: MAX_PLAYERS,
   KINDS: KINDS, CHARS: CHARS, WEAPONS: WEAPONS, GUNS: GUNS, BASE_R: BASE_R, HATS: HATS, COSTUMES: COSTUMES, PETS: PETS, WEATHERS: WEATHERS, ACCS: ACCS, ACC_NOTE: ACC_NOTE, GEMS: GEMS, GEM_NOTE: GEM_NOTE, isWall: isWall, breakWall: breakWall, restoreMap: restoreMap, restoreCell: restoreCell, WALL_REGEN: WALL_REGEN, cellOf: cellOf, center: center, blocked: blocked, los: los, bfs: bfs,
-  quotaFor: quotaFor, Sim: Sim, setMap: setMap };
+  quotaFor: quotaFor, towerPlan: towerPlan, Sim: Sim, setMap: setMap };
 
 /** 切換目前地圖（碰撞、視線、尋路都跟著換）。房主與每位玩家各自呼叫。 */
 /** 炸開一格牆（最外圈不能炸）。成功回傳 true。 */

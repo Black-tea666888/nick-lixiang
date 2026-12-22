@@ -90,6 +90,14 @@ MAPS.forEach(function (m) {
   });
 });
 { const S = new W.Sim(); S.mode = 'td'; S.map = 0; S.addPlayer('a', 'a', {}); S.startDay(1); S.time = 0.01; S.step(DT); assert.strictEqual(S.phase, 'won', '死守 時間到、回收車還在要算守住'); }
+// 4b. 砲塔升級：站在旁邊再按一次就升級，扣對的錢、傷害變高、滿級與沒錢都不扣
+{
+  const S = new W.Sim(); S.mode = 'td'; S.map = 0; S.addPlayer('a', 'a', {}); S.startDay(1); S.money = 100; S.buildTower('a');
+  assert.strictEqual(S.towers.length, 1); S.buildTower('a'); assert.strictEqual(S.towers[0].lv, 0, '沒錢卻升級了');
+  S.money = 1000; S.buildTower('a'); assert.deepStrictEqual([S.towers.length, S.towers[0].lv, S.money], [1, 1, 750]);
+  S.buildTower('a'); S.buildTower('a'); assert.deepStrictEqual([S.towers.length, S.towers[0].lv, S.money], [1, 2, 250], '滿級不該再扣錢');
+  assert.strictEqual(S.snapshot ? S.snapshot().tw[0][2] : 2, 2);
+}
 // 5. 回收：撿最近的廢料、滿了就回去賣，第 1 關賺得到目標
 MAPS.forEach(function (m) {
   const r = play('coop', m, function (S, p) {
@@ -98,6 +106,17 @@ MAPS.forEach(function (m) {
     if (b) walk(p, b.x, b.z, WALK * DT); else walk(p, W.VAN[0], W.VAN[1], WALK * DT);
   }, 300);
   assert.strictEqual(r.S.phase, 'won', '回收 地圖 ' + m + ' 第 1 天賺不到目標');
+});
+// 5b. 時限固定，所以後期目標要停止增加；清剿第 20、30 關有拿強化就打得完
+assert.strictEqual(W.quotaFor(50, 1), W.quotaFor(30, 1), '回收目標 30 關後不該再增加');
+assert(W.quotaFor(30, 1) <= 2000, '回收目標太高，時限內撿不到');
+[20, 30].forEach(function (d) {
+  [0, 5, 17].forEach(function (m) {
+    const S = new W.Sim(); S.mode = 'hunt'; S.map = m; S.addPlayer('a', 'a', {}); S.day = 2; S.upg = { coin: 3, time: 3, hpdown: 3, noarmor: 1, slow: 3 }; S.startDay(d);
+    const p = S.player('a'); let t = 0;
+    while (S.phase === 'play' && t < 500) { p.hp = 100; const q = aim(S, p); if (!q || Math.hypot(q.x - p.x, q.z - p.z) > 6) { const g = S.monsters.filter(function (x) { return !(x.dead > 0); })[0]; if (g) walk(p, g.x, g.z, WALK * DT); } S.step(DT); t += DT; if (S.events.length > 400) S.events.length = 0; }
+    assert.strictEqual(S.phase, 'won', '清剿 第 ' + d + ' 關 地圖 ' + m + ' 有強化也打不完（' + S.money + '/' + S.quota + '）');
+  });
 });
 // 6. 每一項強化都真的有作用，疊滿就不再出現
 {
