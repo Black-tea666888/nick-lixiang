@@ -2691,3 +2691,16 @@ body.race #stam, body.race #stamIco { display: none; }
 #raceStat { bottom: 44px !important; }
 body:not(.touch) .raceB::after { content: attr(data-key); position: absolute; left: -6px; bottom: -4px; min-width: 18px; padding: 1px 4px; font-size: 11px; font-weight: 900; line-height: 1.2; color: var(--ink); background: #f4ead0; border: 1px solid var(--ink); border-radius: 4px; }
 @media (prefers-reduced-motion: reduce) { #raceNitro.full { animation: none; } }
+
+/* 被發現／躲藏：圖示代替大字 */
+#warn { width: 92px; height: 64px; padding: 0; display: grid; place-items: center; border-radius: 32px; background: rgba(150,30,18,.88); box-shadow: 0 0 0 6px rgba(200,40,24,.3); }
+#warn svg { width: 52px; height: 52px; fill: none; stroke: #fff4d6; stroke-width: 2; stroke-linejoin: round; } #warn circle { fill: #ffcf3a; stroke: #1b1b1b; }
+#warn b { position: absolute; right: -6px; top: -12px; width: 30px; height: 30px; line-height: 30px; text-align: center; font-size: 22px; color: var(--ink); background: var(--haz); border-radius: 50%; }
+#hideTag { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 50%; } #hideTag.hide { display: none; }
+#hideTag svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+/* 賽車選單：賽道與車款左右滑，一屏就能開始 */
+#raceTracks, #raceCars { display: flex; gap: 8px; margin: 8px -4px; padding: 4px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+#raceTracks::-webkit-scrollbar, #raceCars::-webkit-scrollbar { display: none; }
+#raceTracks > *, #raceCars > * { flex: 0 0 118px; scroll-snap-align: center; } #raceCars > * { flex-basis: 128px; }
+@media (orientation: landscape) and (max-height: 520px) { #raceOpts .panel { width: min(92vw, 720px); max-width: none; padding: 12px 16px; } #raceOpts h2 { display: none; } #raceTracks > * { flex-basis: 104px; } }
+@media (orientation: landscape) and (max-height: 520px) { #raceCarTip { display: none; } #raceOpts .aiLvBtn { min-height: 34px; padding: 4px 14px; font-size: 14px; } #raceTracks, #raceCars { margin: 3px -4px; } #raceCars > * { padding: 5px 8px; gap: 1px; } #raceTracks > * { flex-basis: 92px; padding: 4px; } #raceOpts .row { margin-top: 4px; } }
