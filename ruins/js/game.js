@@ -467,6 +467,20 @@ function buildRaceTrack(map) {
 let raceBoxes = [], raceUseQ = false, raceRamps = [], raceHaz = [], raceHazT = 0, raceSegs = [], raceFinMesh = null, raceOffT = 0, raceCkT = 0;
 const RACE_RW = 6.5;
 const RACE_ITEM = { boost: '加速', shield: '護盾' };
+// 賽車圓形圖示鍵：k 圖示、pct 外圈存量（0～1）、n 右上角數量
+const RACE_IC = {
+  none: '<rect x="4.5" y="7" width="15" height="12.5" rx="2"/><path d="M4.5 11.5h15M12 7v12.5M12 7c-4 0-5-4-2.5-4S12 7 12 7s0-4 2.5-4S16 7 12 7z"/>',
+  boost: '<path d="M5 6l6 6-6 6M12 6l6 6-6 6"/>',
+  shield: '<path d="M12 3l7 2.5v6c0 4.5-3 7.5-7 9.5-4-2-7-5-7-9.5v-6z"/>',
+  nitro: '<path d="M12 3c1 4 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2 1-3 2-4 .3 1.5 1 2 1.8 2.2C10.5 9 10.5 6 12 3z"/>',
+  reset: '<path d="M5 12a7 7 0 1 0 2.3-5.2M5 4v4h4"/>',
+  gas: '<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-6"/><path d="M7 17h.01M17 17h.01"/>'
+};
+function raceBtn(el, k, pct, n) {
+  if (el.dataset.ic !== k) { el.dataset.ic = k; el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + RACE_IC[k] + '</svg><b></b>'; }
+  const v = Math.round((pct || 0) * 100) + '%'; if (el._v !== v) { el._v = v; el.style.setProperty('--v', v); }
+  const t = n > 1 ? '×' + n : '', b = el.lastChild; if (b.textContent !== t) b.textContent = t;
+}
 /* 陷阱判定（只影響自己的車；跳在空中時不會中） */
 function raceHit(msg, dmg, slow) {
   if (me.shieldT > 0) { me.shieldT = 0; toast('護盾擋下了！'); Sfx.tone(880, 0.12, 'triangle', 0.06, 1320); return false; }
@@ -604,11 +618,11 @@ function tickRaceCars(dt) {
   if (!on) { const ow = document.getElementById('raceOff'); if (ow) ow.classList.add('hide'); }
   const ub = document.getElementById('raceUse');
   // 拿到道具時道具鈕先轉 0.7 秒（像轉盤一樣快速換圖示），再停在拿到的道具
-  const ICON = { boost: '⚡', shield: '🛡' }, rolling = (view.itemRoll || 0) > 0;
+  const rolling = (view.itemRoll || 0) > 0;
   if (rolling) { view.itemRoll -= dt || 0.016; view.itemRollTk -= dt || 0.016; if (view.itemRollTk <= 0) { view.itemRollTk = 0.08; view.itemRollI = (view.itemRollI | 0) + 1; Sfx.tone(700 + (view.itemRollI % 2) * 200, 0.03, 'square', 0.02); } if (view.itemRoll <= 0) Sfx.tone(660, 0.12, 'triangle', 0.06, 1320); }
   if (ub) ub.classList.toggle('rolling', rolling);
-  if (ub && rolling) { const k = Object.keys(RACE_ITEM)[(view.itemRollI | 0) % 2]; ub.textContent = ICON[k] + ' ' + RACE_ITEM[k]; ub.classList.remove('hide'); }
-  else if (ub) { ub.classList.toggle('hide', !(view.mode === 'race' && me.alive)); ub.textContent = (me.item ? ICON[me.item] + ' ' : '') + (me.item ? RACE_ITEM[me.item] + ((me.items || []).length > 1 ? '＋' + RACE_ITEM[me.items[1]] : '') + '（E）' : (me.shieldT > 0 ? '護盾中' : '無道具')); ub.disabled = !me.item; }
+  if (ub && rolling) { const k = Object.keys(RACE_ITEM)[(view.itemRollI | 0) % 2]; raceBtn(ub, k, 0, 1); ub.classList.remove('hide'); }
+  else if (ub) { ub.classList.toggle('hide', !(view.mode === 'race' && me.alive)); raceBtn(ub, me.item || (me.shieldT > 0 ? 'shield' : 'none'), me.shieldT > 0 ? me.shieldT / 8 : 0, (me.items || []).length); ub.disabled = !me.item; }
   if (keys.KeyE && !raceUseQ) { if (view.mode === 'race') raceUseItem(); }
   raceUseQ = !!keys.KeyE;
   if (view.mode === 'race' && me.ckX == null) { me.ckX = me.x; me.ckZ = me.z; me.ckYaw = me.yaw; }   // 復位點：這局開始的位置
@@ -622,10 +636,10 @@ function tickRaceCars(dt) {
   const bn = document.getElementById('raceNitro'), br = document.getElementById('raceReset'), st = document.getElementById('raceStat');
   const rOn = view.mode === 'race' && me.alive;
   [bn, br, st].forEach(function (el) { if (el) el.classList.toggle('hide', !rOn); });
-  if (bn) { bn.disabled = (me.nitro || 0) < 1; bn.textContent = '氮氣 ' + Math.floor((me.nitro || 0) * 100) + '%' + (isTouchDev() ? '' : '（N）'); }
-  if (st && rOn) st.textContent = '車況 ' + Math.ceil(me.hp == null ? 100 : me.hp) + '%'
-    + (me.drifting ? '　集氣 ' + Math.min(100, Math.floor((me.charge || 0) / 2.2 * 100)) + '%' : '')
-    + (me.nitroT > 0 ? '　氮氣中' : '') + (me.pauseT > 0 ? '　爆炸復位中' : '');
+  if (bn) { bn.disabled = (me.nitro || 0) < 1; raceBtn(bn, 'nitro', me.nitroT > 0 ? me.nitroT / 2.2 : me.nitro || 0, 0); bn.classList.toggle('full', (me.nitro || 0) >= 1 || me.nitroT > 0); }
+  if (br) raceBtn(br, 'reset', 0, 0);
+  setIcon('run', view.mode === 'race' ? 'gas' : 'run');
+  if (st && rOn) { const tx = me.pauseT > 0 ? '復位中' : me.drifting ? '集氣 ' + Math.min(100, Math.floor((me.charge || 0) / 2.2 * 100)) + '%' : ''; st.textContent = tx; st.classList.toggle('hide', !tx); }
   if (view.mode === 'race' && (me.hitFlash || 0) > 0) { me.hitFlash = Math.max(0, me.hitFlash - dt); const fl = $('flash'); if (fl) fl.style.opacity = (me.hitFlash * 0.8).toFixed(2); }
 }
 let raceNitroQ = false, raceResetQ = false;
@@ -2899,7 +2913,7 @@ const ICONS = {
 function setIcon(id, name) {
   const el = $(id); if (!el || el.dataset.icon === name) return;
   el.dataset.icon = name;
-  el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>';
+  el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[name] || RACE_IC[name]) + '</svg>';
 }
 function initIcons() {
   ['run', 'atk', 'gun', 'swap', 'uav', 'air', 'tower', 'bomb', 'veh', 'jump', 'dash', 'rescue', 'locker', 'smoke', 'scope', 'skill', 'reload', 'wsw'].forEach(function (id) {
