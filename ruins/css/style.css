@@ -2642,3 +2642,14 @@ body.hunt .bagrow, body.td .bagrow { display: none; }
   #scrMenu.casualLobby .lbIcons { align-self: center; }
   #scrMenu.casualLobby .lbIcons .icon { min-height: 40px; }
 }
+
+/* 開關與滑桿：手指好按 */
+.field:has(input[type=checkbox]) { min-height: 44px; margin: 2px 0; cursor: pointer; }
+.field input[type=checkbox] { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 52px; height: 30px; margin: 0; border: 2px solid var(--ink); border-radius: 15px; background: #a99c86; cursor: pointer; transition: background-color .16s; }
+.field input[type=checkbox]::after { content: ""; position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 50%; background: #fff8e6; transition: transform .18s cubic-bezier(.2,1.4,.4,1); }
+.field input[type=checkbox]:checked { background: #3f9a5f; }
+.field input[type=checkbox]:checked::after { transform: translateX(22px); }
+.field input[type=checkbox]:focus-visible { outline: 3px solid var(--haz); outline-offset: 2px; }
+.field input[type=range] { appearance: none; -webkit-appearance: none; height: 34px; margin: 0; background: linear-gradient(var(--ink), var(--ink)) center / 100% 6px no-repeat; }
+.field input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border: 2px solid var(--ink); border-radius: 50%; background: var(--haz); }
+.field input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border: 2px solid var(--ink); border-radius: 50%; background: var(--haz); }

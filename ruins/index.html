@@ -22,7 +22,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="廢墟回收隊">
 <style>html:not(.css) body{visibility:hidden}</style>
-<link rel="stylesheet" href="css/style.css?v=588" onload="document.documentElement.classList.add('css')">
+<link rel="stylesheet" href="css/style.css?v=589" onload="document.documentElement.classList.add('css')">
 <script>setTimeout(function(){document.documentElement.classList.add('css')},4000)</script>
 </head>
 <body>
@@ -156,7 +156,7 @@
 <div class="modal hide" id="casSetM"><div class="panel small tut"><h2>休閒設定</h2>
 <label class="field">音效音量<input id="casSfx" type="range" min="0" max="1" step="0.05"></label>
 <label class="field">背景音樂<input id="casMusic" type="range" min="0" max="1" step="0.05"></label>
-<label class="field">顯示 FPS（卡頓時回報用）<input id="casFps" type="checkbox"></label>
+<label class="field">顯示 FPS<input id="casFps" type="checkbox"></label>
 <div class="row"><button class="btn" id="casSetHelp" type="button">玩法說明</button><button class="btn primary" id="casSetX" type="button">完成</button></div></div></div>
 <div class="modal hide" id="casHelpM"><div class="panel small tut"><h2 id="casHelpT"></h2><p id="casHelpB" style="white-space:pre-line;text-align:left"></p><div class="row"><button class="btn primary" id="casHelpX" type="button">知道了</button></div></div></div>
 <div class="modal hide" id="recOpts"><div class="panel small tut"><h2>回收任務：難度與天數</h2><p>難度（目標金額與怪物速度）</p><div class="row optRow" id="roDiff"><button class="btn" type="button" data-v="easy">簡單</button><button class="btn" type="button" data-v="normal">標準</button><button class="btn" type="button" data-v="hard">困難</button></div><p>天數（0＝無限天）</p><div class="row optRow" id="roDays"><button class="btn" type="button" data-v="0">無限天</button><button class="btn" type="button" data-v="7">7 天</button><button class="btn" type="button" data-v="14">14 天</button></div><div class="row"><button class="btn primary" id="roOk" type="button">確定</button></div></div></div>
@@ -740,13 +740,13 @@
       <details class="fold" data-fold="h_set"><summary><b>設定</b><em>畫質、按鈕、音量</em></summary>
       <div class="col"><button class="btn hide" id="installBtn" type="button">安裝到主畫面（全螢幕、開得更快）</button></div>
       <label class="field">畫質<select id="setQ"><option value="high">高（1080p）</option><option value="mid">標準（720p，手機預設）</option><option value="low">省電（480p）</option></select></label>
-      <label class="field">顯示 FPS（卡頓時回報用）<input id="setFps" type="checkbox"></label>
-      <label class="field">左手模式（手機按鍵左右對調）<input id="setLefty" type="checkbox"></label>
-      <label class="field">按鍵回饋（輕點音效與震動）<input id="setTap" type="checkbox"></label>
-      <label class="field">陀螺儀瞄準（轉動手機來轉視角）<input id="setGyro" type="checkbox"></label>
+      <label class="field">顯示 FPS<input id="setFps" type="checkbox"></label>
+      <label class="field">左手模式<input id="setLefty" type="checkbox"></label>
+      <label class="field">按鍵音效與震動<input id="setTap" type="checkbox"></label>
+      <label class="field">轉動手機瞄準<input id="setGyro" type="checkbox"></label>
       <label class="field">手機按鈕大小<input id="setBtn" type="range" min="0.8" max="1.4" step="0.05"></label>
       <div class="col"><button class="btn" id="btnEditOpen" type="button">自訂手機按鈕位置</button></div>
-      <div class="field btnVisField"><span>手機上顯示的按鈕（取消勾選就暫時隱藏，「跑」一定會顯示）</span></div>
+      <div class="field btnVisField"><span>手機上顯示的按鈕</span></div>
       <div class="btnChks" id="btnChks"><label class="btnChk"><input type="checkbox" data-btn="atk" checked><span>打</span></label><label class="btnChk"><input type="checkbox" data-btn="gun" checked><span>槍</span></label><label class="btnChk"><input type="checkbox" data-btn="rescue" checked><span>救</span></label><label class="btnChk"><input type="checkbox" data-btn="jump" checked><span>跳</span></label><label class="btnChk"><input type="checkbox" data-btn="skill" checked><span>技</span></label><label class="btnChk"><input type="checkbox" data-btn="smoke" checked><span>煙</span></label><label class="btnChk"><input type="checkbox" data-btn="bomb" checked><span>炸</span></label><label class="btnChk"><input type="checkbox" data-btn="tower" checked><span>塔</span></label><label class="btnChk"><input type="checkbox" data-btn="veh" checked><span>車</span></label></div>
       <div class="col"><button class="btn" id="setFull" type="button">全螢幕（電腦按 F11）</button></div>
       <div class="field btnVisField"><span>電腦按鍵（點一下再按新的鍵）</span></div>
@@ -1046,39 +1046,39 @@
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/firebase-app-compat.js"></script>
 <script src="vendor/firebase-auth-compat.js"></script>
-<script src="js/config.js?v=588"></script>
-<script src="js/race_tracks.js?v=588"></script>
-<script src="js/race_arenas.js?v=588"></script>
-<script src="js/sim.js?v=588"></script>
-<script src="js/audio.js?v=588"></script>
-<script src="js/auth.js?v=588"></script>
-<script src="js/cloud.js?v=588"></script>
-<script src="js/net.js?v=588"></script>
-<script src="js/game.js?v=588"></script>
-<script src="js/minigames.js?v=588"></script>
-<script src="js/ar.js?v=588"></script>
-<script src="js/padnav.js?v=588"></script>
-<script src="js/cards.js?v=588"></script>
-<script src="js/chess.js?v=588"></script>
-<script src="js/chess_art.js?v=588"></script>
-<script src="js/xiangqi.js?v=588"></script>
-<script src="js/rummi.js?v=588"></script>
-<script src="js/gomoku.js?v=588"></script>
-<script src="js/blackjack.js?v=588"></script>
-<script src="js/g2048.js?v=588"></script>
-<script src="js/orb.js?v=588"></script>
-<script src="js/minesweeper.js?v=588"></script>
-<script src="js/mahjong.js?v=588"></script>
-<script src="js/connect4.js?v=588"></script>
-<script src="js/flight.js?v=588"></script>
-<script src="js/pachinko.js?v=588"></script>
-<script src="js/carrom.js?v=588"></script>
-<script src="js/platform.js?v=588"></script>
-<script src="js/marble.js?v=588"></script>
-<script src="js/modeprev.js?v=588"></script>
-<script src="js/minibg.js?v=588"></script>
-<script src="js/fx.js?v=588"></script>
-<script src="js/main.js?v=588"></script>
+<script src="js/config.js?v=589"></script>
+<script src="js/race_tracks.js?v=589"></script>
+<script src="js/race_arenas.js?v=589"></script>
+<script src="js/sim.js?v=589"></script>
+<script src="js/audio.js?v=589"></script>
+<script src="js/auth.js?v=589"></script>
+<script src="js/cloud.js?v=589"></script>
+<script src="js/net.js?v=589"></script>
+<script src="js/game.js?v=589"></script>
+<script src="js/minigames.js?v=589"></script>
+<script src="js/ar.js?v=589"></script>
+<script src="js/padnav.js?v=589"></script>
+<script src="js/cards.js?v=589"></script>
+<script src="js/chess.js?v=589"></script>
+<script src="js/chess_art.js?v=589"></script>
+<script src="js/xiangqi.js?v=589"></script>
+<script src="js/rummi.js?v=589"></script>
+<script src="js/gomoku.js?v=589"></script>
+<script src="js/blackjack.js?v=589"></script>
+<script src="js/g2048.js?v=589"></script>
+<script src="js/orb.js?v=589"></script>
+<script src="js/minesweeper.js?v=589"></script>
+<script src="js/mahjong.js?v=589"></script>
+<script src="js/connect4.js?v=589"></script>
+<script src="js/flight.js?v=589"></script>
+<script src="js/pachinko.js?v=589"></script>
+<script src="js/carrom.js?v=589"></script>
+<script src="js/platform.js?v=589"></script>
+<script src="js/marble.js?v=589"></script>
+<script src="js/modeprev.js?v=589"></script>
+<script src="js/minibg.js?v=589"></script>
+<script src="js/fx.js?v=589"></script>
+<script src="js/main.js?v=589"></script>
 <div id="clearFx" class="hide" aria-live="polite"><b></b><span></span></div>
 </body>
 </html>
