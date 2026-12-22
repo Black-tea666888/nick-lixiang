@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-22
+- "Beyond the code" is two large films and five short lines; the about table, space intro, contact text and footer are shorter.
 - **New opening**: the hero is now the Earth's horizon, rendered by the site's own 3D space section, with a drifting space station. Click the station to fly to it in 3D. The planet moves closer as you scroll.
 - Skills and "Now" are one short section, the journey is one line per step, and each project story opens with three plain steps. The technical part folds away under "See the technical details".
 - The assistant, 404, thank-you, privacy and brand pages and the share image follow the new look.
