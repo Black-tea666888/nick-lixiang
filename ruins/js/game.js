@@ -1444,6 +1444,51 @@ function buildBase() {
   }
   const vl = new THREE.PointLight(col, 0.9, 12, 1.6); vl.position.set(VAN[0], 2.4, VAN[1]); level.add(vl);
 }
+/* 賽道場景：天空 [上, 地平線, 陽光, 護欄主色]，依賽道編號輪流 */
+const RACE_SKY = [[0x3f9be6, 0xd8eefb, 0xfff4dc, '#e23b2e'], [0x6a5aa8, 0xffb37a, 0xffc890, '#2f7de0'], [0x54b4d8, 0xfbe9c8, 0xffe9c0, '#f2a71b'], [0x3a4f9a, 0xf3a5b5, 0xffd0c0, '#8a4fe0']];
+// 護欄：彩色與白色相間的防撞牆、上緣白線、下緣輪胎
+function makeBarrierTex(col) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
+  for (let i = 0; i < 4; i++) { x.fillStyle = i % 2 ? '#f4f4f0' : col; x.fillRect(i * 64, 0, 64, 64); }
+  x.fillStyle = 'rgba(255,255,255,.85)'; x.fillRect(0, 0, 256, 5); x.fillStyle = 'rgba(0,0,0,.12)'; x.fillRect(0, 5, 256, 3);
+  for (let i = 0; i < 16; i++) { x.fillStyle = '#1b1d20'; x.beginPath(); x.arc(8 + i * 16, 60, 9, 0, 7); x.fill(); x.fillStyle = '#4a4e54'; x.beginPath(); x.arc(8 + i * 16, 60, 3.5, 0, 7); x.fill(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+function buildRaceScene(hr, tops, ringSpots, hazeMat, Wd, D, sk) {
+  const PI = Math.PI, P = [], cx = Wd / 2, cz = D / 2, B = function (w, h, d, x, y, z, c, ry, rx) { P.push([new THREE.BoxGeometry(w, h, d), M4(x, y, z, rx || 0, ry || 0, 0), c]); };
+  // 場外草地
+  const gr = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), litMat({ color: 0x5f9c48, shininess: 2 })); gr.rotation.x = -PI / 2; gr.position.set(cx, -0.06, cz); level.add(gr);
+  // 太陽、遠山
+  level.add(part(new THREE.SphereGeometry(11, 18, 14), new THREE.MeshBasicMaterial({ color: sk[2], fog: false }), cx + 150, 85, cz - 190));
+  [[0x5f8f5a, 0.45, 150, 24], [0x6d86a0, 0.62, 215, 46]].forEach(function (q) { const m = [], n = 13; for (let k = 0; k < n; k++) { const a = k / n * 6.283 + hr() * 0.4, R = q[2] + hr() * 30, h = q[3] * (0.7 + hr() * 0.7), w = 40 + hr() * 30; m.push([new THREE.ConeGeometry(w, h, 8), M4(cx + Math.cos(a) * R, h / 2 - 3, cz + Math.sin(a) * R, 0, hr() * 3, 0), 0xffffff]); } level.add(new THREE.Mesh(mergeGeos(m), hazeMat(q[0], q[1]))); });
+  // 看台：四邊各一座，階梯座椅、遮陽棚、五顏六色的觀眾
+  const ppl = [], stand = function (x, z, ry, L) {
+    const c = Math.cos(ry), s = Math.sin(ry), W2 = function (lx, lz) { return [x + lx * c + lz * s, z - lx * s + lz * c]; };
+    for (let k = 0; k < 5; k++) { const q = W2(0, -k * 1.3); B(L, 0.9 + k * 0.85, 1.3, q[0], (0.9 + k * 0.85) / 2, q[1], k % 2 ? 0xc9d0d8 : 0xe4e8ec, ry); for (let i = 0; i < L / 0.85 - 1; i++) if (hr() < 0.78) { const u = W2(-L / 2 + 0.8 + i * 0.85, -k * 1.3); ppl.push([u[0], 0.9 + k * 0.85, u[1]]); } }
+    const r = W2(0, -3.6); B(L + 1, 0.18, 7, r[0], 7.4, r[1], parseInt(sk[3].slice(1), 16), ry, 0.12); [-1, 0, 1].forEach(function (d) { const q = W2(d * L * 0.46, -6); B(0.25, 7.4, 0.25, q[0], 3.7, q[1], 0x5a636c, ry); });
+    for (let i = -2; i < 3; i++) { const q = W2(i * L / 5, 0); B(0.06, 1.7, 0.06, q[0], 8.2, q[1], 0xe8e8e8, ry); B(0.9, 0.5, 0.04, q[0] + c * 0.45, 8.8, q[1] - s * 0.45, [0xe23b2e, 0xf2c21b, 0x2f7de0, 0x35a853, 0xffffff][i + 2], ry); }
+  };
+  stand(cx - Wd * 0.18, -2.2, 0, Math.min(34, Wd * 0.4)); stand(cx + Wd * 0.2, D + 2.2, PI, Math.min(34, Wd * 0.4)); stand(-2.2, cz, PI / 2, Math.min(26, D * 0.5)); stand(Wd + 2.2, cz, -PI / 2, Math.min(26, D * 0.5));
+  if (ppl.length) {
+    const bd = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.24, 0.62, 7), litMat({ color: 0xffffff }), ppl.length), hd = new THREE.InstancedMesh(new THREE.SphereGeometry(0.15, 8, 6), litMat({ color: 0xffffff }), ppl.length), col = new THREE.Color(), cs = [0xe23b2e, 0xf2c21b, 0x2f7de0, 0x35a853, 0xffffff, 0xf07bb0, 0xff8a1e, 0x6c4fd0], sn = [0xf0c8a8, 0xc68e64, 0x8d5a3b, 0xe0b48e];
+    ppl.forEach(function (q, i) { bd.setMatrixAt(i, M4(q[0], q[1] + 0.31, q[2])); hd.setMatrixAt(i, M4(q[0], q[1] + 0.76, q[2])); bd.setColorAt(i, col.setHex(cs[Math.floor(hr() * cs.length)])); hd.setColorAt(i, col.setHex(sn[Math.floor(hr() * sn.length)])); });
+    level.add(bd, hd);
+  }
+  // 中島：廣告看板、燈塔、樹叢
+  const bush = [], tree = [];
+  tops.forEach(function (t, k) {
+    const u = hr(); if (u < 0.3) bush.push(t); else if (u < 0.5) tree.push([t[0] + (hr() - 0.5), t[1], t[2] + (hr() - 0.5), hr() * 6.3, 0.5 + hr() * 0.25, t[3]]);
+    else if (u < 0.56) { B(0.22, 7, 0.22, t[0], 4.4, t[2], 0x5a636c); B(1.6, 0.7, 0.2, t[0], 8, t[2], 0xfff6d8, hr() * 3); }
+  });
+  ringSpots(46, 13, 46).forEach(function (q) { tree.push([q[0], 0, q[1], hr() * 6.3, 1.2 + hr() * 0.9]); });
+  plantTrees(pineGeos(false), tree, {}).forEach(function (m) { m.userData.keep = true; level.add(m); });
+  if (bush.length) { const bm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.62, 10, 7), litMat({ color: 0xffffff }), bush.length * 2), col = new THREE.Color(); bush.forEach(function (t, i) { for (let j = 0; j < 2; j++) { const s0 = 0.6 + hr() * 0.6; bm.setMatrixAt(i * 2 + j, M4(t[0] + (hr() - 0.5) * 2.4, t[1] + 0.2, t[2] + (hr() - 0.5) * 2.4, 0, 0, 0, s0, s0 * 0.75, s0)); bm.setColorAt(i * 2 + j, col.setHex([0x4f8f3c, 0x68a84a, 0xe87fa0, 0xf2d04a][Math.floor(hr() * 4)])); } }); level.add(bm); }
+  level.add(new THREE.Mesh(mergeGeos(P), litMat({ vertexColors: true, shininess: 12 })));
+  // 熱氣球
+  const bl = []; for (let k = 0; k < 5; k++) { const a = k * 1.35 + 0.5, R = 75 + hr() * 45, x = cx + Math.cos(a) * R, z = cz + Math.sin(a) * R, y = 34 + hr() * 26, cs = [[0xe23b2e, 0xffffff], [0xf2c21b, 0x2f7de0], [0x35a853, 0xffe9a8], [0xf07bb0, 0xffffff], [0xff8a1e, 0x6c4fd0]][k];
+    for (let j = 0; j < 8; j++) bl.push([new THREE.SphereGeometry(5.2, 5, 14, j * PI / 4, PI / 4), M4(x, y, z, 0, 0, 0, 1, 1.12, 1), cs[j % 2]]); bl.push([new THREE.ConeGeometry(3.4, 4.4, 16, 1, true), M4(x, y - 6, z, PI), cs[0]], [new THREE.BoxGeometry(1.6, 1.3, 1.6), M4(x, y - 9.6, z), 0x8a5a30]); }
+  level.add(new THREE.Mesh(mergeGeos(bl), litMat({ vertexColors: true, side: THREE.DoubleSide, fog: false, emissive: 0x222222 })));
+}
 function buildLevel() {
   if (level) {
     scene.remove(level);
@@ -1453,15 +1498,15 @@ function buildLevel() {
   level = new THREE.Group(); lockerMeshes = []; builtMap = W.mapIndex; solids = []; wallIdx = {}; cellTopH = {}; brokenVis = {}; cellInst = {}; brokenSave = {};
   const COLS = W.COLS, ROWS = W.ROWS, MAP = W.MAP, T = W.theme, VAN = W.VAN;
   // 光線：室內也調亮；開放場景（海邊、城市、太空站）沒有天花板，有天空與陽光
-  const open = !!T.open, br = T.bright || 1.5, sk = SKY[T.style], skyC = open ? (sk ? sk[1] : T.sky) : 0x0a0f0d;
-  scene.fog.density = (open ? T.fog : T.fog * (raceLvl ? 0.45 : 0.7)) * FOG_K; scene.fog.color.setHex(skyC); scene.background.setHex(skyC);
-  const ex = T.exp || 1;   // 每張地圖的曝光倍率（太亮的開放場景調低）
+  const open = !!T.open || raceLvl, br = T.bright || 1.5, sk = raceLvl ? RACE_SKY[W.mapIndex % RACE_SKY.length] : SKY[T.style], skyC = open ? (sk ? sk[1] : T.sky) : 0x0a0f0d;
+  scene.fog.density = (raceLvl ? 0.004 : open ? T.fog : T.fog * 0.7) * FOG_K; scene.fog.color.setHex(skyC); scene.background.setHex(skyC);
+  const ex = raceLvl ? 1 : T.exp || 1;   // 每張地圖的曝光倍率（太亮的開放場景調低）
   // 室內恐怖關卡：環境光壓低，讓手電筒成為主要光源，遠處沉進黑暗裡（賽車場地維持明亮）
   const moody = !open && !raceLvl;
-  if (ambient) { ambient.color.setHex(T.amb); ambient.intensity = (open ? 0.42 : (moody ? 0.26 : 0.78) * br) * ex; }
+  if (ambient) { ambient.color.setHex(raceLvl ? 0xffffff : T.amb); ambient.intensity = (open ? 0.42 : (moody ? 0.26 : 0.78) * br) * ex; }
   // 半球光：天空色從上照、地面色從下反射，開放地圖的明暗比較自然
-  if (hemi) { hemi.intensity = (open ? 0.55 : (moody ? 0.14 : 0.38) * br) * ex; hemi.color.setHex(open && sk ? sk[0] : 0xcfd8e6).lerp(new THREE.Color(0xffffff), open ? 0.55 : 0); hemi.groundColor.set(open ? T.floor : '#3a3f3a').multiplyScalar(open ? 0.7 : 1); }
-  if (sun) { sun.intensity = open ? ((T.sun || 0.5) + 0.12) * ex : 0; sun.color.setHex(T.style === 'park' || T.style === 'city' ? 0xffd2a0 : 0xfff2d8); }
+  if (hemi) { hemi.intensity = (open ? 0.55 : (moody ? 0.14 : 0.38) * br) * ex; hemi.color.setHex(open && sk ? sk[0] : 0xcfd8e6).lerp(new THREE.Color(0xffffff), open ? 0.55 : 0); hemi.groundColor.set(raceLvl ? '#5f8a4a' : open ? T.floor : '#3a3f3a').multiplyScalar(open ? 0.7 : 1); }
+  if (sun) { sun.intensity = open ? ((raceLvl ? 0.6 : T.sun || 0.5) + 0.12) * ex : 0; sun.color.setHex(raceLvl ? sk[2] : T.style === 'park' || T.style === 'city' ? 0xffd2a0 : 0xfff2d8); }
   skyDome = null;
   // 戶外總亮度上限：環境光＋半球光＋陽光加起來不超過 1.05，淺色牆面才不會過曝
   if (open && ambient && hemi && sun) {
@@ -1475,7 +1520,7 @@ function buildLevel() {
   // 戶外沒設定手電筒亮度時用 0.2：白天開 2.2 的手電筒，靠近淺色牆會整片反白
   torchBase = T.torch != null ? T.torch : open ? 0.2 : moody ? 2.6 : 2.2;
   baseLight = { fog: scene.fog.density, fogC: skyC, amb: ambient ? ambient.intensity : 1, hemi: hemi ? hemi.intensity : 0.4, sun: sun ? sun.intensity : 0, torch: torchBase, open: open };
-  const style = T.style || 'ruin', wallH = T.wallH || WH;
+  const style = raceLvl ? 'race' : T.style || 'ruin', wallH = T.wallH || WH;
   const floorTex = style === 'space' ? makeSpaceFloorTex(T.floor) : (open || FLOOR_STYLES.indexOf(style) >= 0) && style !== 'city' ? makeFloorTex(style, T.floor) : makeTex(T.floor, '0,0,0', false); floorTex.repeat.set(COLS, ROWS);
   const Wd = COLS * CS, D = ROWS * CS;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(Wd, D, LITE ? COLS * 2 : 1, LITE ? ROWS * 2 : 1), litMat({ map: floorTex, shininess: style === 'space' ? 40 : 8 }));
@@ -1485,7 +1530,7 @@ function buildLevel() {
     const ceil = new THREE.Mesh(new THREE.PlaneGeometry(Wd, D, LITE ? COLS : 1, LITE ? ROWS : 1), litMat({ map: ceilTex, shininess: 2 }));
     ceil.rotation.x = Math.PI / 2; ceil.position.set(Wd / 2, WH, D / 2); level.add(ceil);
   }
-  const wallTex = style === 'city' ? makeWinTex(T.wall, true) : style === 'space' ? makeWinTex(T.wall, false) : WALL_STYLES.indexOf(style) >= 0 ? makeWallTex(style, T.wall) : makeTex(T.wall, '20,20,20', style !== 'office');
+  const wallTex = raceLvl ? makeBarrierTex(sk[3]) : style === 'city' ? makeWinTex(T.wall, true) : style === 'space' ? makeWinTex(T.wall, false) : WALL_STYLES.indexOf(style) >= 0 ? makeWallTex(style, T.wall) : makeTex(T.wall, '20,20,20', style !== 'office');
   let n = 0;
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (MAP[r][c] === '#') n++;
   const walls = new THREE.InstancedMesh(new THREE.BoxGeometry(CS, 1, CS), litMat({ map: wallTex, shininess: style === 'space' ? 50 : 4 }), n);
@@ -1502,14 +1547,15 @@ function buildLevel() {
     else if (style === 'park') hgt = edge ? 1.6 : 2.2;
     else if (style === 'snow') hgt = edge ? 1.6 : 2.6 + hr() * 0.6;
     else if (style === 'site') hgt = edge ? 2.0 : 2.6 + Math.floor(hr() * 3) * 0.6;
-    v3.set(c * CS + CS / 2, hgt / 2, r * CS + CS / 2); sc3.set(1, hgt, 1); m4.compose(v3, q4, sc3); walls.setMatrixAt(i++, m4);
+    const vh = raceLvl ? 0.95 : hgt;   // 賽道：看起來是矮護欄，碰撞高度不變
+    v3.set(c * CS + CS / 2, vh / 2, r * CS + CS / 2); sc3.set(1, vh, 1); m4.compose(v3, q4, sc3); walls.setMatrixAt(i++, m4);
     wallIdx[r * COLS + c] = i - 1; cellTopH[r * COLS + c] = hgt;
-    if (!edge) tops.push([c * CS + CS / 2, hgt, r * CS + CS / 2, r * COLS + c]);
-    caps.push([c * CS + CS / 2, hgt, r * CS + CS / 2, r * COLS + c]);
+    if (!edge) tops.push([c * CS + CS / 2, vh, r * CS + CS / 2, r * COLS + c]);
+    caps.push([c * CS + CS / 2, vh, r * CS + CS / 2, r * COLS + c]);
   }
   walls.instanceMatrix.needsUpdate = true; level.add(walls); wallsMesh = walls;
   // 牆頂壓頂（砂岩頂、積雪、圍板頂條、混凝土頂）
-  const cp = CAP[style];
+  const cp = raceLvl ? [0x5c9a45, 0.08, 0] : CAP[style];
   if (cp) {
     const cm = new THREE.InstancedMesh(new THREE.BoxGeometry(CS + cp[2] * 2, cp[1], CS + cp[2] * 2), litMat({ color: cp[0] }), caps.length);
     caps.forEach(function (t, k) { cm.setMatrixAt(k, M4(t[0], t[1] + cp[1] / 2, t[2])); (cellInst[t[3]] = cellInst[t[3]] || []).push([cm, k]); });
@@ -1622,6 +1668,7 @@ function buildLevel() {
     const bld = mergeGeos(bf);
     [[-60, -80, 0.3], [80, 60, -0.8], [-20, 110, 1.2]].forEach(function (q) { const m = new THREE.Mesh(bld, cm); m.position.set(Wd / 2 + q[0], 0, D / 2 + q[1]); m.rotation.y = q[2]; level.add(m); });
   }
+  if (raceLvl) buildRaceScene(hr, tops, ringSpots, hazeMat, Wd, D, sk);
   if (open && !raceLvl) scatterGround(style, hr);
   if (!raceLvl) buildProps(style, hr);
   if (!raceLvl) buildBase();
@@ -3475,7 +3522,7 @@ function updateMe(dt) {
     const ry = me.yaw + (me.slideAng || 0) * 0.5, sy2 = Math.sin(ry), cy2 = Math.cos(ry);
     // 鏡頭往車後拉，遇到牆就停在牆前（窄道或轉角時不會卡進牆裡只看到牆）
     let back = 5.2;
-    for (let d = 0.6; d <= 5.2; d += 0.2) { const cx = me.x + sy2 * d, cz = me.z + cy2 * d; if (W.isWall(Math.floor(cx / W.CS), Math.floor(cz / W.CS))) { back = Math.max(0.6, d - 0.5); break; } }
+    for (let d = 0.6; d <= 5.2; d += 0.2) { const cx = me.x + sy2 * d, cz = me.z + cy2 * d; if (W.isWall(Math.floor(cx / W.CS), Math.floor(cz / W.CS))) { back = Math.max(4.2, d - 0.5); break; } }   // 護欄很矮，鏡頭可以越過去
     camera.position.set(me.x + sy2 * back, 2.6 + (5.2 - back) * 0.35, me.z + cy2 * back);
     camera.lookAt(me.x - sy2 * 2, 0.9, me.z - cy2 * 2);
     if (gunMesh) gunMesh.visible = false;
@@ -3969,10 +4016,10 @@ RR.Game = {
       const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.1, 0.36, 16, 1, true), gold); cup.position.y = 0.16; trophyMesh.add(cup);
       [-1, 1].forEach(function (sd) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.025, 6, 12, Math.PI), gold); h.position.set(sd * 0.26, 0.18, 0); h.rotation.z = sd * -Math.PI / 2; trophyMesh.add(h); });
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 8, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
-      beam.position.y = 4.4; trophyMesh.add(beam);
+      beam.position.y = 4.4; trophyMesh.add(beam); trophyMesh.userData.beam = beam;
       scene.add(trophyMesh);
     }
-    if (s.tr) { trophyMesh.position.set(s.tr[0], 0.6, s.tr[1]); trophyMesh.rotation.y += 0.06; }
+    if (s.tr) { trophyMesh.position.set(s.tr[0], 0.6, s.tr[1]); trophyMesh.rotation.y += 0.06; const bd = Math.hypot(s.tr[0] - me.x, s.tr[1] - me.z); trophyMesh.userData.beam.material.opacity = 0.18 * Math.max(0, Math.min(1, (bd - 1.5) / 4)); }   // 走近時光柱淡掉，不要糊住畫面
     if (!s.tr && trophyMesh) { scene.remove(trophyMesh); trophyMesh = null; }
     if (s.bp && !boardMesh) {
       boardMesh = buildBoard();
