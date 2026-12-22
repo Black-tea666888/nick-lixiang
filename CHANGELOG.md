@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-22
+- Projects are large screens without boxes (tap the picture for the story), the story title stays in view while reading, the phone menu uses big plain words, and search can open project sites again.
 - One calm palette: white-on-black buttons (black-on-white in light), teal only as a hint, and no divider lines between sections.
 - Planet facts read in plain words ("150 million km", "11× Earth"), the planet picker is one swipeable row on phones, and project stories are shorter.
 - Stories shrink back into their card when closed. On phones the floating buttons step aside while you read down. GridSight shows its real screen, and project subtitles are in plain words.
