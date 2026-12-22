@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v618', items: ['打地鼠重做：立體地洞，三種地鼠各有造型（普通、皇冠、炸彈）', '飛行棋重做：機場棋盤和真正的飛機，橫式一頁看完'] };
+const UPD = { v: 'v619', items: ['彈珠台重做：木頭機台、彩色釘子會亮會響、砲口跟著瞄準', '麻將直式改成一張完整牌桌，牌河看得清楚', '修好：高刷新率手機的彈珠跑太快'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -2758,11 +2758,14 @@ function pcFire(angle, power) {
   }
   if (!pcS || pcS.path || pcS.balls <= 0) return;
   const r = RR.Pachinko.sim(angle, power, Math.random);
-  pcS.balls--; pcS.path = r.path; pcS.idx = 0; pcS.payout = r.payout; pcS.pocket = r.pocket;
+  pcS.balls--; pcS.path = r.path; pcS.idx = 0; pcS.payout = r.payout; pcS.pocket = r.pocket; pcS.ts = null; pcKick = 1; Sfx.tone(150, 0.12, 'square', 0.1, 70);
   pcStep();
 }
-function pcStep() {
-  pcS.idx = Math.min(pcS.path.length - 1, pcS.idx + 3);
+function pcStep(ts) {
+  // 依經過的時間前進，不依畫格數：高刷新率的手機球才不會跑得特別快
+  const now = ts || performance.now(); if (pcS.ts == null) { pcS.ts = now; pcS.acc = 0; }
+  pcS.acc += Math.min(0.1, Math.max(0, now - pcS.ts) / 1000) * PC_PLAY_STEPS_PER_SEC; pcS.ts = now;
+  const adv = Math.floor(pcS.acc); pcS.acc -= adv; pcS.idx = Math.min(pcS.path.length - 1, pcS.idx + adv);
   pcDraw();
   if (pcS.idx < pcS.path.length - 1) { pcRaf = requestAnimationFrame(pcStep); return; }
   pcRaf = 0;
@@ -2779,6 +2782,32 @@ function pcFxRun() {
   pcDraw();
   if (pcS && pcS.fx && pcS.fx.t > 0) requestAnimationFrame(pcFxRun);
 }
+let pcKick = 0, pcGun = 0, pcBk = null;
+// 這一格畫面之間球有沒有經過這根釘子（播放一次跳好幾步，不能只看目前位置）
+function pcNear(an, p, P) { for (let k = Math.max(0, an.idx - 3); k < an.idx; k++) if (Math.hypot(an.path[k].x - p.x, an.path[k].y - p.y) < P.PIN_R + P.BALL_R + 1.5) return true; return false; }
+/** 機台底圖（畫一次存起來）：木框、放射條紋、齒輪裝飾、五個立體袋口 */
+function pcBack(P, sc) {
+  const key = Math.round(P.W * sc); if (pcBk && pcBk.width === key) return pcBk;
+  const cv = document.createElement('canvas'); cv.width = key; cv.height = Math.round(P.H * sc); const g = cv.getContext('2d'); g.scale(sc, sc);
+  const rnd = pcRng(77), W2 = P.W / 2, hall = function () { g.beginPath(); g.moveTo(14, P.H); g.lineTo(14, 66); g.quadraticCurveTo(14, 16, W2, 14); g.quadraticCurveTo(P.W - 14, 16, P.W - 14, 66); g.lineTo(P.W - 14, P.H); g.closePath(); };
+  g.fillStyle = '#8a5a2e'; g.fillRect(0, 0, P.W, P.H); for (let k = 0; k < 90; k++) { g.fillStyle = 'rgba(' + (rnd() < 0.5 ? '50,26,8' : '220,160,96') + ',' + (0.05 + rnd() * 0.12).toFixed(2) + ')'; g.fillRect(rnd() * P.W, 0, 1 + rnd() * 2.5, P.H); }
+  g.save(); hall(); g.fillStyle = '#17415a'; g.fill(); g.clip();
+  for (let k = 0; k < 24; k++) if (k % 2) { g.fillStyle = 'rgba(255,255,255,.055)'; g.beginPath(); g.moveTo(W2, 200); g.arc(W2, 200, 420, k / 24 * 6.283, (k + 1) / 24 * 6.283); g.fill(); }
+  const gear = function (x, y, R, n, c) { g.fillStyle = c; g.beginPath(); for (let k = 0; k < n * 4; k++) { const a = k / (n * 4) * 6.283, q = k % 4 < 2 ? R : R * 0.82; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.arc(x, y, R * 0.4, 0, 6.3, true); g.fill(); };
+  gear(52, 150, 58, 12, 'rgba(255,190,70,.13)'); gear(252, 250, 66, 14, 'rgba(110,240,200,.1)'); gear(150, 330, 44, 10, 'rgba(255,120,90,.12)'); gear(232, 108, 34, 9, 'rgba(255,190,70,.1)');
+  let v = g.createLinearGradient(0, 14, 0, 90); v.addColorStop(0, 'rgba(0,0,0,.45)'); v.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = v; g.fillRect(0, 0, P.W, 90);
+  // 袋口
+  const pw = P.W / P.PAYOUT.length, mx = Math.max.apply(null, P.PAYOUT);
+  P.PAYOUT.forEach(function (n, i) {
+    const x = i * pw, big = n === mx, y = P.H - 38; v = g.createLinearGradient(0, y, 0, P.H); v.addColorStop(0, big ? '#c98a10' : n ? '#1f6a56' : '#2a3038'); v.addColorStop(1, big ? '#ffd84a' : n ? '#3fae8a' : '#48515b');
+    g.fillStyle = v; g.beginPath(); g.moveTo(x + 4, y); g.lineTo(x + pw - 4, y); g.lineTo(x + pw - 8, P.H); g.lineTo(x + 8, P.H); g.fill(); g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.ellipse(x + pw / 2, y + 1, pw / 2 - 4, 5, 0, 0, 6.3); g.fill();
+    for (let k = 0; k < n; k++) { const bx = x + pw / 2 + (k - (n - 1) / 2) * 13; g.fillStyle = '#eef3f7'; g.strokeStyle = '#1b242c'; g.lineWidth = 1.2; g.beginPath(); g.arc(bx, y + 21, 5, 0, 6.3); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(bx - 1.5, y + 19.5, 1.4, 0, 6.3); g.fill(); }
+    if (!n) { g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(x + pw / 2 - 5, y + 16); g.lineTo(x + pw / 2 + 5, y + 26); g.moveTo(x + pw / 2 + 5, y + 16); g.lineTo(x + pw / 2 - 5, y + 26); g.stroke(); g.lineCap = 'butt'; }
+  });
+  for (let i = 1; i < P.PAYOUT.length; i++) { const x = i * pw; g.fillStyle = '#d9a441'; g.strokeStyle = '#4a2c0c'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - 4, P.H); g.lineTo(x - 3, P.H - 44); g.arc(x, P.H - 44, 3, Math.PI, 0); g.lineTo(x + 4, P.H); g.closePath(); g.fill(); g.stroke(); }
+  g.restore(); hall(); g.strokeStyle = '#3c220c'; g.lineWidth = 5; g.stroke(); g.strokeStyle = '#e8b04a'; g.lineWidth = 2; g.stroke();
+  pcBk = cv; return cv;
+}
 function pcDraw() {
   const P = RR.Pachinko, cv = $('pcCanvas'), ctx = cv.getContext('2d');
   // 依螢幕實際像素決定解析度，再用變換把遊戲座標放大，避免手機上糊掉
@@ -2790,65 +2819,48 @@ function pcDraw() {
   if (online) pcSyncOnline();
   const an = online ? pcA : pcS;
   ctx.clearRect(0, 0, P.W, P.H);
-  // 機台背景：深藍漸層＋四周暗角
-  { const g = ctx.createLinearGradient(0, 0, 0, P.H); g.addColorStop(0, '#22385a'); g.addColorStop(1, '#0f1a2a'); ctx.fillStyle = g; ctx.fillRect(0, 0, P.W, P.H);
-    const v = ctx.createRadialGradient(P.W / 2, P.H / 2, P.W * 0.2, P.W / 2, P.H / 2, P.W * 0.85); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.45)'); ctx.fillStyle = v; ctx.fillRect(0, 0, P.W, P.H); }
-  // 機台裝飾：彩虹光暈、上方霓虹招牌、外框跑馬燈
-  { const tN = performance.now() / 1000;
-    [[0.25, 0.35, '#ff3fa4'], [0.75, 0.55, '#2ad8ff'], [0.5, 0.2, '#ffd23f']].forEach(function (c) { const rg = ctx.createRadialGradient(P.W * c[0], P.H * c[1], 0, P.W * c[0], P.H * c[1], P.W * 0.45); rg.addColorStop(0, c[2] + '33'); rg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = rg; ctx.fillRect(0, 0, P.W, P.H); });
-    const fr = ctx.createLinearGradient(0, 0, P.W, 0); fr.addColorStop(0, '#8a96a8'); fr.addColorStop(0.5, '#e8eef6'); fr.addColorStop(1, '#8a96a8');
-    ctx.strokeStyle = fr; ctx.lineWidth = 6; ctx.strokeRect(3, 3, P.W - 6, P.H - 6); ctx.strokeStyle = '#c8962e'; ctx.lineWidth = 1.5; ctx.strokeRect(7, 7, P.W - 14, P.H - 14);
-    const per = 2 * (P.W + P.H), n = 44, step = per / n;
-    for (let k = 0; k < n; k++) {
-      let d = k * step, x, y; if (d < P.W) { x = d; y = 3; } else if ((d -= P.W) < P.H) { x = P.W - 3; y = d; } else if ((d -= P.H) < P.W) { x = P.W - d; y = P.H - 3; } else { d -= P.W; x = 3; y = P.H - d; }
-      const on = (k + Math.floor(tN * 6)) % 3 === 0;
-      ctx.fillStyle = on ? ['#ffe066', '#ff6bd5', '#6bf0ff'][k % 3] : 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(x, y, on ? 2.6 : 1.8, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.font = 'bold 15px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.shadowColor = '#ff3fa4'; ctx.shadowBlur = 10 + Math.sin(tN * 4) * 4;
-    ctx.fillStyle = '#ffe6f6'; ctx.fillText('彈 珠 台', P.W / 2, 44); ctx.shadowBlur = 0; ctx.textAlign = 'left'; }
-  // 袋子：中間大獎袋金色，其餘依獎勵深淺
-  const pw = P.W / P.PAYOUT.length, pmax = Math.max.apply(null, P.PAYOUT);
-  P.PAYOUT.forEach(function (v, i) {
-    const big = v === pmax, x0 = i * pw + 2, gg = ctx.createLinearGradient(0, P.H - 36, 0, P.H);
-    gg.addColorStop(0, big ? 'rgba(255,214,90,.75)' : 'rgba(120,170,230,' + (0.18 + v / pmax * 0.3).toFixed(2) + ')'); gg.addColorStop(1, big ? 'rgba(200,140,20,.75)' : 'rgba(40,70,120,.5)');
-    ctx.fillStyle = gg; ctx.fillRect(x0, P.H - 36, pw - 4, 34);
-    ctx.strokeStyle = big ? '#ffe28a' : 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.5; ctx.strokeRect(x0 + 0.5, P.H - 35.5, pw - 5, 33);
-    if (big) { ctx.strokeStyle = 'rgba(255,230,120,' + (0.4 + 0.4 * Math.sin(performance.now() / 180)).toFixed(2) + ')'; ctx.lineWidth = 3; ctx.strokeRect(x0 - 1, P.H - 37, pw - 2, 36); }
-    ctx.fillStyle = big ? '#3a2400' : '#fff'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(v + '顆', i * pw + pw / 2, P.H - 14);
-  });
-  // 釘子：金屬質感（亮點＋陰影），球碰到時閃一下
-  const ballNow = an.path ? an.path[an.idx] : null;
+  ctx.drawImage(pcBack(P, sc), 0, 0, P.W, P.H);
+  const tN = performance.now() / 1000, an0 = an.path ? an.path[an.idx] : null, pw = P.W / P.PAYOUT.length, pmax = Math.max.apply(null, P.PAYOUT);
+  // 外框燈泡：平常跑馬燈，中獎時全部一起閃
+  const win = an.fx && an.fx.t > 0 && an.fx.payout > 0;
+  for (let k = 0; k < 30; k++) {
+    const a = k / 30, x = a < 0.36 ? 7 : a < 0.64 ? 7 + (a - 0.36) / 0.28 * (P.W - 14) : P.W - 7, y = a < 0.36 ? P.H - 60 - a / 0.36 * (P.H - 120) : a < 0.64 ? 60 - Math.sin((a - 0.36) / 0.28 * Math.PI) * 52 : 60 + (a - 0.64) / 0.36 * (P.H - 120);
+    const on = win ? Math.floor(tN * 10) % 2 === 0 : (k + Math.floor(tN * 5)) % 3 === 0, c = ['#ffe066', '#ff7a5c', '#6bf0c8'][k % 3];
+    if (on) { ctx.fillStyle = c + '55'; ctx.beginPath(); ctx.arc(x, y, 6.5, 0, 6.3); ctx.fill(); }
+    ctx.fillStyle = on ? c : '#5b4a3a'; ctx.beginPath(); ctx.arc(x, y, 3, 0, 6.3); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(x - 0.9, y - 0.9, 0.9, 0, 6.3); ctx.fill();
+  }
+  // 大獎袋：呼吸光
+  { const x = 2 * pw, g = ctx.createLinearGradient(0, P.H - 78, 0, P.H - 30); g.addColorStop(0, 'rgba(255,216,74,0)'); g.addColorStop(1, 'rgba(255,216,74,' + (0.3 + 0.2 * Math.sin(tN * 4)).toFixed(2) + ')'); ctx.fillStyle = g; ctx.fillRect(x + 4, P.H - 78, pw - 8, 48); }
+  // 釘子：彩色圓帽的銅釘，碰到會亮、冒光圈並發出越來越高的叮聲
   if (!pcPinFx) pcPinFx = {};
   P.pins().forEach(function (p, k) {
-    if (ballNow && Math.hypot(ballNow.x - p.x, ballNow.y - p.y) < P.PIN_R + P.BALL_R + 1.5) pcPinFx[k] = 1;
-    const f = pcPinFx[k] || 0;
-    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(p.x + 1, p.y + 1.5, P.PIN_R, 0, Math.PI * 2); ctx.fill();
-    if (f > 0) { ctx.fillStyle = 'rgba(255,226,122,' + (f * 0.5).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(p.x, p.y, P.PIN_R + 5 * f, 0, Math.PI * 2); ctx.fill(); pcPinFx[k] = Math.max(0, f - 0.06); }
-    const pg = ctx.createRadialGradient(p.x - P.PIN_R * 0.4, p.y - P.PIN_R * 0.4, 0.5, p.x, p.y, P.PIN_R);
-    pg.addColorStop(0, '#ffffff'); pg.addColorStop(0.5, f > 0 ? '#ffe28a' : '#c9d6e3'); pg.addColorStop(1, f > 0 ? '#c8961e' : '#6f8296');
-    ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(p.x, p.y, P.PIN_R, 0, Math.PI * 2); ctx.fill();
+    if (an0 && Math.hypot(an0.x - p.x, an0.y - p.y) < P.PIN_R + P.BALL_R + 1.5 || (an0 && pcNear(an, p, P))) { if (!(pcPinFx[k] > 0.7)) Sfx.tone(620 + p.y * 2.2, 0.06, 'triangle', 0.05, 760 + p.y * 2.2); pcPinFx[k] = 1; }
+    const f = pcPinFx[k] || 0, c = ['#ff7a5c', '#ffc53d', '#5fd8a8', '#6bb8ff'][Math.round((p.y - 90) / 36) % 4];
+    if (f > 0) { ctx.strokeStyle = 'rgba(255,240,190,' + f.toFixed(2) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, P.PIN_R + 3 + (1 - f) * 13, 0, 6.3); ctx.stroke(); ctx.fillStyle = 'rgba(255,236,160,' + (f * 0.55).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(p.x, p.y, P.PIN_R + 6 * f, 0, 6.3); ctx.fill(); pcPinFx[k] = Math.max(0, f - 0.05); }
+    ctx.fillStyle = '#7a4d20'; ctx.beginPath(); ctx.arc(p.x, p.y, P.PIN_R + 1.4, 0, 6.3); ctx.fill(); ctx.fillStyle = f > 0.3 ? '#fff6cf' : c; ctx.beginPath(); ctx.arc(p.x, p.y, P.PIN_R, 0, 6.3); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(p.x - 1.2, p.y - 1.4, 1.2, 0, 6.3); ctx.fill();
   });
-  // 發射軌跡提示：角度線
-  if (!an.path && pcAim) {
-    const L = 40 + pcAim.power * 200;
-    ctx.strokeStyle = 'rgba(255,210,58,.95)'; ctx.setLineDash([5, 5]); ctx.lineWidth = 3; ctx.beginPath();
-    ctx.moveTo(P.W / 2, 14); ctx.lineTo(P.W / 2 + Math.sin(pcAim.angle) * L, 14 + Math.cos(pcAim.angle) * L); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
-    ctx.fillStyle = 'rgba(255,210,58,.95)'; ctx.beginPath(); ctx.arc(P.W / 2, 14, 6, 0, Math.PI * 2); ctx.fill();
+  // 發射砲：跟著瞄準方向轉，發射時後座
+  pcKick = Math.max(0, pcKick - 0.09);
+  if (pcAim) {   // 預測軌跡：照真正的重力算到第一排釘子
+    const sp = 260 + pcAim.power * 320, vx = Math.sin(pcAim.angle) * sp, vy = Math.cos(pcAim.angle) * sp;
+    for (let k = 1; k < 12; k++) { const t = k * 0.026, x = P.W / 2 + vx * t, y = 14 + vy * t + 450 * t * t; if (y > 210 || x < 8 || x > P.W - 8) break; ctx.fillStyle = 'rgba(255,255,255,' + (0.95 - k * 0.07).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(x, y, 3.2 - k * 0.14, 0, 6.3); ctx.fill(); }
   }
-  // 球
+  ctx.save(); ctx.translate(P.W / 2, 14); ctx.rotate(-(pcAim ? pcAim.angle : pcGun)); if (pcAim) pcGun = pcAim.angle; ctx.translate(0, -pcKick * 7);
+  ctx.fillStyle = '#23303a'; ctx.strokeStyle = '#12181d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-10, -4, 20, 34, 4) : ctx.rect(-10, -4, 20, 34); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#e8a11c'; ctx.fillRect(-12, 22, 24, 7); ctx.strokeRect(-12, 22, 24, 7);
+  if (pcAim) { ctx.fillStyle = pcAim.power > 0.75 ? '#ff5a3f' : '#7be06a'; ctx.fillRect(-4, 18 - 18 * pcAim.power, 8, 18 * pcAim.power); }
+  ctx.restore(); ctx.fillStyle = '#c23a2a'; ctx.strokeStyle = '#12181d'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(P.W / 2, 12, 15, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.arc(P.W / 2, 12, 5, 0, 6.3); ctx.fill();
+  // 球：亮面鋼珠與光尾
   if (an.path) {
     const q = an.path[an.idx];
-    // 光尾：最近幾個位置畫成漸淡的圓
-    for (let t = 6; t >= 1; t--) { const o = an.path[Math.max(0, an.idx - t * 2)]; ctx.fillStyle = 'rgba(255,226,122,' + (0.05 * (7 - t)).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(o.x, o.y, P.BALL_R * (1 - t * 0.08), 0, Math.PI * 2); ctx.fill(); }
-    const bg = ctx.createRadialGradient(q.x - P.BALL_R * 0.4, q.y - P.BALL_R * 0.4, 0.5, q.x, q.y, P.BALL_R);
-    bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.35, '#ffe9a0'); bg.addColorStop(1, '#c58a12');
-    ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(q.x, q.y, P.BALL_R, 0, Math.PI * 2); ctx.fill();
+    for (let t = 8; t >= 1; t--) { const o = an.path[Math.max(0, an.idx - t * 2)]; ctx.fillStyle = 'rgba(255,240,190,' + (0.045 * (9 - t)).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(o.x, o.y, (P.BALL_R + 1.5) * (1 - t * 0.07), 0, 6.3); ctx.fill(); }
+    const R = P.BALL_R + 1.5, bg = ctx.createRadialGradient(q.x - R * 0.4, q.y - R * 0.45, 0.4, q.x, q.y, R); bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.45, '#dfe7ee'); bg.addColorStop(1, '#6d7b88');
+    ctx.fillStyle = bg; ctx.strokeStyle = '#1b242c'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(q.x, q.y, R, 0, 6.3); ctx.fill(); ctx.stroke();
   }
   // 落袋特效
   const fx = an.fx;
   if (fx && fx.t > 0) {
-    const pw = P.W / P.PAYOUT.length, a = fx.t / 44;
+    const a = fx.t / 44;
     ctx.fillStyle = 'rgba(255,240,150,' + (a * 0.6).toFixed(2) + ')';
     ctx.fillRect(fx.pocket * pw + 2, P.H - 36, pw - 4, 34);
     ctx.fillStyle = 'rgba(255,210,58,' + a.toFixed(2) + ')'; ctx.font = 'bold ' + (fx.jackpot ? 18 : 14) + 'px sans-serif'; ctx.textAlign = 'center';
@@ -3572,6 +3584,8 @@ function mjDraw() {
     dEl.appendChild(row);
     row.scrollLeft = row.scrollWidth;   // 牌河固定一行高，打出的牌多了就橫向捲動，永遠看得到最新的一張
   });
+  // 桌子中央：剩下的牌堆與輪到誰的指示燈
+  { const c = document.createElement('div'); c.className = 'mjMid ' + (s.over ? '' : mjTurn === 'cpu' ? 'cpu' : 'you'); c.innerHTML = '<i></i><b></b><i></i>'; c.children[1].textContent = s.wall.length; c.setAttribute('aria-label', '牌堆剩 ' + s.wall.length + ' 張'); dEl.insertBefore(c, dEl.lastChild); }
   if (s.discards.length !== mjPrevD) { mjPrevD = s.discards.length; const lt = dEl.querySelector('.mjMini.last'); if (lt) fxRestart(lt, 'mjNew'); }
   document.getElementById('mjStatus').textContent = mjTurn === 'you' ? '請出一張牌'
     : mjTurn === 'cpu' ? '電腦思考中…' : mjTurn === 'ron' ? '電腦打出 ' + M.tileName(s.last.tile) + '，要胡嗎？' : '';
