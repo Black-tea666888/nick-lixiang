@@ -459,7 +459,7 @@ function Sim(rng) {
   this.players = [];
   this.phase = 'lobby'; this.smokes = [];
   this.day = 1; this.money = 0; this.quota = 0; this.time = 0;
-  this.diff = 'normal'; this.maxDay = 0;   // 回收任務的難度與天數上限（0＝無限天）
+  this.diff = 'normal'; this.adapt = 1; this.maxDay = 0;   // 回收任務的難度與天數上限（0＝無限天）
   this.items = []; this.monsters = []; this.events = [];
   this.pvp = true;   // 互相傷害（房主可在大廳開關）
   this.map = 0;      // 地圖編號（房主可在大廳選）
@@ -550,8 +550,8 @@ Sim.prototype.startDay = function (day) {
   // 依玩家表現調整怪物強度：上一天大家掉血很少（太簡單）就加強，掉血很多（太難）就減弱；目標是大約掉 50% 血
   if (day > 1) {
     const n = Math.max(1, this.players.filter(function (p) { return !p.ai; }).length), ratio = (this.dayHurt || 0) / (100 * n);
-    this.diff = Math.max(0.75, Math.min(1.35, (this.diff || 1) + (ratio < 0.25 ? 0.08 : ratio > 0.9 ? -0.08 : 0)));
-  }
+    this.adapt = Math.max(0.75, Math.min(1.35, (this.adapt || 1) + (ratio < 0.25 ? 0.08 : ratio > 0.9 ? -0.08 : 0)));
+  } else this.adapt = 1;   // 自動調整的倍率；和玩家選的難度 this.diff（easy／normal／hard 字串）是兩回事
   this.dayHurt = 0;
   restoreMap();
   if (this.mode === 'race' && this.map < RUIN_N) this.map = arenaIdx(this.map);   // 賽車一律用賽道場地
@@ -602,7 +602,7 @@ Sim.prototype.startDay = function (day) {
   for (let i = 0; i < mc; i++) {
     const mcell = MONSTER_CELLS[i] || floorCells[Math.floor(this.rng() * floorCells.length)];   // 地圖的怪物點不夠時，隨機放在地板上
     const p = center(mcell[0], mcell[1]);
-    const type = day >= 3 && i % 4 === 3 ? 2 : day >= 2 && i % 4 === 1 ? 1 : day >= 4 && i % 4 === 2 ? 3 : 0, st = monStats(this.upg, day, this.diff), fk = type === 1 ? 0.7 : type === 3 ? 2.2 : 1;   // 3 重型：血厚、走得慢、體型大
+    const type = day >= 3 && i % 4 === 3 ? 2 : day >= 2 && i % 4 === 1 ? 1 : day >= 4 && i % 4 === 2 ? 3 : 0, st = monStats(this.upg, day, this.adapt), fk = type === 1 ? 0.7 : type === 3 ? 2.2 : 1;   // 3 重型：血厚、走得慢、體型大
     this.monsters.push({ type: type, statue: type === 0 && day >= 4 && i % 2 === 1, x: p[0], z: p[1], rot: 0, state: 'wander', path: null, goal: null, lost: 0, repath: 0, cool: 0, target: null, hp: Math.round(st.hp * fk), maxHp: Math.round(st.hp * fk), sh: st.sh, shMax: st.sh, shT: 0, dead: 0, under: false, ut: 2 + this.rng() * 3 });
   }
   if (hunt || br || this.mode === 'race') this.trophy = null;

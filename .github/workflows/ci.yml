@@ -42,3 +42,5 @@ jobs:
         run: node ruins/test/carrom.test.js
       - name: 棋牌規則（西洋棋、象棋、四子棋、五子棋、麻將、拉密、飛行棋、2048）
         run: node ruins/test/rules.test.js
+      - name: 實際遊玩測試（機器人開槍、走到出口、搶獎盃，第 1 關都要過得了）
+        run: node ruins/test/play.test.js
