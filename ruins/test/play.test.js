@@ -99,4 +99,35 @@ MAPS.forEach(function (m) {
   }, 300);
   assert.strictEqual(r.S.phase, 'won', '回收 地圖 ' + m + ' 第 1 天賺不到目標');
 });
+// 6. 每一項強化都真的有作用，疊滿就不再出現
+{
+  const mk = function (mode, upg) { const S = new W.Sim(); S.mode = mode; S.map = 0; S.rng = (function () { let x = 7; return function () { x = (x * 16807) % 2147483647; return x / 2147483647; }; })(); S.addPlayer('a', 'a', {}); S.startDay(1); S.upg = upg; S.startDay(8); return S; };
+  const b = mk('hunt', {}), u = function (id, n) { const o = {}; o[id] = n || 1; return mk('hunt', o); };
+  assert(u('hp').players[0].hp === b.players[0].hp + 20, '血量強化沒有作用');
+  assert(u('time').time === b.time + 15, '時間強化沒有作用');
+  assert(u('coin')._killGold() > b._killGold(), '金幣強化沒有作用');
+  assert(u('slow').chaseSpeed < b.chaseSpeed && u('slow').wanderSpeed < b.wanderSpeed, '怪物減速沒有作用');
+  assert(u('hpdown').monsters[0].maxHp < b.monsters[0].maxHp, '怪物血量下降沒有作用');
+  assert(u('noarmor').monsters[0].shMax === 0 && b.monsters[0].shMax > 0, '移除護甲沒有作用');
+  const t0 = mk('td', {}).td, t1 = mk('td', { slow: 1, hpdown: 1 }); assert(t1.td.speed < t0.speed && t1.td.hp < t0.hp, '死守沒有吃到怪物強化');
+  assert(mk('td', { noarmor: 1 }).monsters[0].shMax === 0, '死守移除護甲沒有作用');
+  const seen = function (n) { const S = mk('hunt', { sight: n }), m = S.monsters[0]; S.monsters = [m]; m.type = 0; m.state = 'wander'; m.path = null; m.cool = 0; m.statue = false; m.under = false; m.ut = 99; const p = S.players[0]; p.x = 1e4; p.z = 1e4; p.run = true; p.bag = [1, 1, 1, 1]; S.step(DT); return m.state === 'chase'; };
+  [0, 4, 7, 9].forEach(function (n) { assert(!seen(n), '感知縮短 ' + n + ' 層，很遠的人反而被發現'); });
+  const m = b.monsters[0]; b._respawn(m); assert.strictEqual(m.hp, m.maxHp, '重生的怪物血量不對');
+  const full = mk('hunt', { noarmor: 1, hpdown: 4, slow: 5, sight: 4 }), tdS = mk('td', {});
+  for (let k = 0; k < 50; k++) {
+    assert(full.pickOptions().every(function (o) { return ['coin', 'hp', 'time'].indexOf(o.id) >= 0; }), '疊滿的強化還會出現');
+    const o = tdS.pickOptions(); assert(o.length === 3 && o.every(function (q) { return q.id !== 'hp' && q.id !== 'sight'; }), '死守出現沒用的強化');
+  }
+}
+// 7. 怪物貼身：不會疊進身體裡，而且一定打得到
+{
+  const S = new W.Sim(); S.mode = 'hunt'; S.map = 0; S.addPlayer('a', 'a', {}); S.startDay(1);
+  const p = S.players[0], c = W.floorCells[Math.floor(W.floorCells.length / 2)], m = S.monsters[0]; S.monsters = [m];
+  p.x = c[0] * CS + CS / 2; p.z = c[1] * CS + CS / 2; m.x = p.x; m.z = p.z; m.cool = 9; m.under = false;
+  const h0 = m.hp + m.sh; S.shoot('a', 0); assert(m.hp + m.sh < h0, '怪物貼在身上打不到');
+  m.x = p.x + 1.5; m.cool = 0; m.type = 0; m.statue = false; let min = 9;
+  for (let t = 0; t < 4; t += DT) { p.hp = 100; m.ut = 99; S.step(DT); min = Math.min(min, Math.hypot(m.x - p.x, m.z - p.z)); }
+  assert(min > 0.6, '怪物疊進玩家身體裡（' + min.toFixed(2) + ' 公尺）');
+}
 console.log('play ok');

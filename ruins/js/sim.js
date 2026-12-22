@@ -319,6 +319,8 @@ const UPG = {
 };
 const UPG_MODES = { coop: 1, hunt: 1, td: 1 };   // 有怪物的模式才有強化
 const MON_SH = 40;
+function slowMul(up) { return Math.max(0.6, 1 - 0.08 * ((up || {}).slow || 0)); }   // 怪物減速：最多慢 40%
+const UPG_MAX = { noarmor: 1, hpdown: 4, slow: 5, sight: 4 };   // 疊滿就不再出現
 // 怪物血量／護盾（依強化調整）
 function monStats(up, day, diff) { const lv = (up || {}).hpdown || 0, na = (up || {}).noarmor || 0, dd = Math.max(0, (day | 0) - 1), k = diff || 1; return { hp: Math.round(100 * Math.max(0.4, 1 - 0.15 * lv) * (1 + 0.15 * dd) * k), sh: na ? 0 : Math.round((MON_SH + 8 * dd) * k) }; }   // 隨天數變強：每多一天血量 +15%、護盾 +8   // 怪物護盾：傷害先扣護盾再扣血；5 秒沒被打就每秒回 10 點
 function monHit(m, dmg) { m.shT = 0; const a = Math.min(m.sh || 0, dmg); m.sh = (m.sh || 0) - a; m.hp -= dmg - a; }
@@ -351,7 +353,7 @@ function bagCap(p) { return BAG_MAX + (p.bt | 0) + (hasAcc(p, 2) ? 1 : 0) + (p.v
 // 天氣：0 晴朗、1 下雨（開放場景；雨聲蓋過腳步，怪物聽力 ×0.7）、2 濃霧（怪物視線變短）、3 停電（室內；很暗，怪物視線變短）、4 沙塵暴／太陽風暴（開放場景；能見度低、小地圖不顯示怪物）
 const WEATHERS = ['晴朗', '下雨', '濃霧', '停電', '風暴'];
 const WX_SIGHT = [1, 1.15, 2.1, 1.6, 1.9], WX_HEAR = [1, 0.7, 1, 1, 0.85];
-function maxHp(p) { return hasAcc(p, 4) ? 130 : 100; }
+function maxHp(p) { return (hasAcc(p, 4) ? 130 : 100) + (p.hpUp || 0); }   // hpUp：血量強化，每層 +20
 const KINDS = [
   // rar＝稀有度（0 普通、1 優良、2 稀有、3 傳說）：越值錢越稀有，地圖上會用不同顏色的光圈標出來；誰都撿得起來
   { n: '齒輪', lo: 25, hi: 45, rar: 0 }, { n: '電池', lo: 40, hi: 70, rar: 1 }, { n: '銅線圈', lo: 60, hi: 95, rar: 2 },
@@ -558,9 +560,9 @@ Sim.prototype.startDay = function (day) {
   this.map = setMap(this.map);
   const self = this, n = Math.max(1, this.players.length);
   this.day = day; this.phase = 'play'; this.money = 0; this.pad = null;
-  const U = this.upg || {};
-  this.time = DAY_TIME + 15 * (U.time || 0);   // 延長時限
   if (day === 1) this.upg = {};   // 新一局才清空強化
+  const U = this.upg || {}, slowK = slowMul(U);
+  this.time = DAY_TIME + 15 * (U.time || 0);   // 延長時限
   this.pendingPick = null;   // 三選一在結算畫面產生（見 main.js upgShow）
   this.boardPos = this._spotAt(VAN[0], VAN[1], 2.5, 4) || [VAN[0] + 2.5, VAN[1]];
   this.tt = newTT();
@@ -610,6 +612,7 @@ Sim.prototype.startDay = function (day) {
   if (this.mode === 'race') this.boardPos = null;   // 賽道上不放圈圈叉叉桌（會擋路）
   this.chaseSpeed = Math.min(3.9 + 0.1 * (day - 1), 4.9);   // 跑步（9）一定甩得掉；走路（4.2）在後期甩不掉
   this.wanderSpeed = Math.min(2.1 + 0.05 * (day - 1), 2.8);
+  this.chaseSpeed *= slowK; this.wanderSpeed *= slowK;
   if (this.mode === 'coop') { const sp = DIFF_SPD[this.diff] || 1; this.chaseSpeed *= sp; this.wanderSpeed *= sp; }   // 困難怪物跑得快一點
   let mapCenterSpawn = null;
   if (td) { const cc = COLS / 2, cr = ROWS / 2; let best = null, bd = Infinity; for (const c of floorCells) { const d = Math.hypot(c[0] - cc, c[1] - cr); if (d < bd) { bd = d; best = c; } } if (best) mapCenterSpawn = center(best[0], best[1]); }
@@ -621,7 +624,7 @@ Sim.prototype.startDay = function (day) {
     if (blocked(p.x, p.z, 0.45)) { const f = this._freeNear(p.x, p.z); p.x = f[0]; p.z = f[1]; }   // 出生點卡在牆裡：找附近空地 p.yaw = -Math.PI * 0.75;
     if (self.mode === 'race' && self.race) { const g = raceGrid(self.race.route, p.slot | 0); if (g) { p.x = g[0]; p.z = g[1]; p.yaw = g[2]; } }   // 賽車：站在起跑線上、面向賽道
     p.bombs = 99;   // 炸藥不限量（顯示成 ∞）
-    p.run = p.loud = false; p.hp = maxHp(p); p.atkCd = 0; p.hurtT = 99; p.esc = false;
+    p.run = p.loud = false; p.hpUp = 20 * ((self.upg || {}).hp || 0); p.hp = maxHp(p); p.atkCd = 0; p.hurtT = 99; p.esc = false;
     p.clip = Math.round(GUNS[p.gun | 0].clip[hunt || br ? 1 : 0] * (hasAcc(p, 3) ? 1.5 : 1)); p.ammo = p.clip; p.gunCd = 0; p.reload = 0;   // 回收任務每天 6 發（擊中讓怪物暈 2.5 秒）；清剿行動彈匣 12 發、自動裝填
     if (day === 1) { p.earned = 0; p.kills = 0; p.mk = 0; }
   });
@@ -630,9 +633,9 @@ Sim.prototype.startDay = function (day) {
   this.td = null; this.towers = [];
   if (td) {
     const total = 10 + 4 * (day - 1) + 3 * (n - 1);
-    this.td = { core: 100, total: total, left: total, spawnT: 3, gap: Math.max(1.3, 3.2 - 0.2 * day), hp: 55 + 15 * day, speed: Math.min(2.4 + 0.15 * day, 4) };
+    this.td = { core: 100, total: total, left: total, spawnT: 3, gap: Math.max(1.3, 3.2 - 0.2 * day), hp: Math.round((55 + 15 * day) * Math.max(0.4, 1 - 0.15 * (U.hpdown || 0))), speed: Math.min(2.4 + 0.15 * day, 4) * slowK };
     this.money = 100; this.quota = 0;   // 開局 $100，剛好蓋一座砲塔；每擊倒一隻 +$50
-    for (let i = 0; i < 6; i++) this.monsters.push({ x: VAN[0], z: VAN[1], rot: 0, state: 'wander', path: null, goal: null, lost: 0, repath: 0, cool: 0, target: null, hp: 0, maxHp: 100, sh: MON_SH, shMax: MON_SH, shT: 0, dead: 1e9, idle: true });
+    for (let i = 0; i < 6; i++) this.monsters.push({ x: VAN[0], z: VAN[1], rot: 0, state: 'wander', path: null, goal: null, lost: 0, repath: 0, cool: 0, target: null, hp: 0, maxHp: 100, sh: U.noarmor ? 0 : MON_SH, shMax: U.noarmor ? 0 : MON_SH, shT: 0, dead: 1e9, idle: true });
   }
   // 天氣與天然災害（第 1 天固定晴朗、沒有災害；廢墟生存戰不啟用）
   const openMap = !!MAPS[this.map].theme.open;
@@ -684,7 +687,7 @@ Sim.prototype.dayInfo = function () {
   const spawns = {};
   const isRace = this.mode === 'race';
   this.players.forEach(function (p) { spawns[p.id] = isRace ? [p.x, p.z, p.yaw] : [p.x, p.z]; });
-  return { t: 'day', map: this.map, mode: this.mode, base: this.baseStyle, day: this.day, quota: this.quota, time: this.time, monsters: this.monsters.length, exit: this.exit || null, need: this.mode === 'relic' ? this.relicNeed : undefined,
+  return { t: 'day', map: this.map, mode: this.mode, base: this.baseStyle, day: this.day, quota: this.quota, time: this.time, monsters: this.monsters.length, exit: this.exit || null, hpUp: 20 * ((this.upg || {}).hp || 0), need: this.mode === 'relic' ? this.relicNeed : undefined,
     items: this.items.map(function (i) { return [i.x, i.z, i.kind, i.value]; }), traps: this.traps || [], spawns: spawns, weather: this.weather || 0, zone: this.zone ? [this.zone.x, this.zone.z, this.zone.r0] : null };
 };
 Sim.prototype.toLobby = function () { this.phase = 'lobby'; this.day = 1; this.events = []; this.zone = null; this.players = this.players.filter(function (p) { return !p.ai; }); };
@@ -769,6 +772,7 @@ Sim.prototype.shoot = function (id, yaw) {
       const m = this.monsters[i];
       if (m.dead > 0 || m.under) continue;
       const dx = m.x - p.x, dz = m.z - p.z, along = dx * fx + dz * fz;
+      if (dx * dx + dz * dz < 0.49) { hit = i; hd = 0.01; continue; }   // 貼身（0.7 公尺內）一定打得到
       if (along <= 0 || along > hd || Math.abs(dx * fz - dz * fx) > G.w) continue;
       if (!los(p.x, p.z, m.x, m.z)) continue;
       hit = i; hd = along;
@@ -956,21 +960,21 @@ Sim.prototype._respawn = function (m) {
     this.players.forEach(function (p) { if (p.alive) near = Math.min(near, Math.hypot(p.x - c[0], p.z - c[1])); });
     if (near > bd) { bd = near; best = c; }
   }
-  m.x = best[0]; m.z = best[1]; m.hp = 100; m.sh = m.shMax; m.shT = 0; m.dead = 0; m.state = 'wander'; m.path = null; m.goal = null; m.cool = 0.5;
+  m.x = best[0]; m.z = best[1]; m.hp = m.maxHp || 100; m.sh = m.shMax; m.shT = 0; m.dead = 0; m.state = 'wander'; m.path = null; m.goal = null; m.cool = 0.5;
 };
 
 /** 近戰攻擊：前方 2.4 公尺、約 110 度扇形內最近的玩家。兩下致死。 */
 // 近戰打怪物（清剿／死守／回收）：前方扇形內最近的怪物，傷害先扣護盾；回收任務打中會暈
 Sim.prototype._killGold = function () { return Math.round(50 * (1 + 0.15 * ((this.upg || {}).coin || 0))); };
 Sim.prototype.pickOptions = function () {
-  const pool = UPG.p.concat(UPG.m), out = [];
+  const own = this.upg || {}, td = this.mode === 'td', out = [];
+  const pool = UPG.p.concat(UPG.m).filter(function (o) { return (own[o.id] || 0) < (UPG_MAX[o.id] || 99) && !(td && (o.id === 'hp' || o.id === 'sight')); });   // 死守的怪物只衝回收車，血量和視野用不到
   while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(this.rng() * pool.length), 1)[0]);
   return out;
 };
 Sim.prototype.applyUpgrade = function (id) {
   if (!this.pendingPick || !this.pendingPick.some(function (o) { return o.id === id; })) return false;
   this.upg = this.upg || {}; this.upg[id] = (this.upg[id] || 0) + 1; this.pendingPick = null;
-  if (id === 'hp') this.players.forEach(function (p) { p.hp = Math.min(p.hp + 20, maxHp(p) + 20); });
   return true;
 };
 Sim.prototype._meleeMon = function (a, wf) {
@@ -1238,7 +1242,7 @@ Sim.prototype._monster = function (m, mi, dt, alive) {
   if (m.type === 2) { m.ut -= dt; if (m.ut <= 0) { m.under = !m.under; m.ut = m.under ? 4 : 3; } }   // 鑽地：地下 4 秒、地上 3 秒
   let best = null, bd = 1e9, bestSees = false;
   for (let i = 0; i < alive.length; i++) {
-    const wx = this.weather || 0, hf = WX_HEAR[wx], sightMul = 1 / (1 - 0.15 * ((this.upg || {}).sight || 0));
+    const wx = this.weather || 0, hf = WX_HEAR[wx], sightMul = 1 / (1 - 0.15 * Math.min(4, (this.upg || {}).sight || 0));   // 最多疊 4 層，再多算式會變負數
     const p = alive[i], d = Math.hypot(p.x - m.x, p.z - m.z) * (p.c === 5 ? 1.33 : 1) * (p.stealthT > 0 ? 2 : 1) * WX_SIGHT[wx] * sightMul;   // 紙箱人較難被發現；壞天氣怪物看不遠
     // 躲在櫃子旁（1.4 公尺內、沒有在跑）：怪物看不到，除非牠已經貼到 2.5 公尺內
     const hid = p.lk ? d > 1.0 : !p.run && d > 2.5 && LOCKERS.some(function (k) { return Math.hypot(k[0] - p.x, k[1] - p.z) < 1.4; });
@@ -1282,7 +1286,9 @@ Sim.prototype._monster = function (m, mi, dt, alive) {
   // 紅色（火）怪物追逐時較快；藍色（冰）怪物的減速光環在客戶端計算
   const sp = (m.state === 'chase' ? this.chaseSpeed * KIND_CHASE[mi % 4] : this.wanderSpeed * (mi % 4 === 2 ? 0.8 : 1)) * (m.type === 1 ? 1.25 : m.type === 3 ? 0.65 : 1) * (m.under ? 1.5 : 1);
   if (m.type === 1) direct = true;   // 飛行：直線飛過牆與障礙
-  if (dd > 0.05) {
+  const near = best ? Math.hypot(best.x - m.x, best.z - m.z) : 99;
+  if (near < 0.8) m.rot = Math.atan2(best.x - m.x, best.z - m.z);   // 停在人面前，不要疊進身體裡（會看不到也打不到）
+  else if (dd > 0.05) {
     const step = Math.min(dd, sp * dt), mx = ddx / dd * step, mz = ddz / dd * step;
     if (direct && m.type !== 1) {
       if (!blocked(m.x + mx, m.z, 0.4)) m.x += mx;
@@ -1296,7 +1302,7 @@ Sim.prototype._monster = function (m, mi, dt, alive) {
       if (hasAcc(p, 6) && !p.esc) { p.esc = true; m.cool = 2.5; m.state = 'wander'; m.path = null; this.events.push({ t: 'escape', id: p.id }); break; }   // 急救針
       if ((p.monCd || 0) > 0) continue;   // 剛被打過，短暫無敵，不會連續被扣
       p.monCd = 1.5;
-      p.hp -= maxHp(p) / 2; p.hurtT = 0;   // 怪物一次扣一半血，碰到兩下才會倒
+      p.hp -= 50; p.hurtT = 0;   // 怪物一次扣 50：一般人兩下倒，血量加過的人撐得更久
       if (p.hp > 0) {
         this.events.push({ t: 'hit', id: p.id, by: null, hp: Math.round(p.hp) });
         m.state = 'wander'; m.path = null; m.cool = 1.5;   // 怪物退開，讓玩家有時間跑

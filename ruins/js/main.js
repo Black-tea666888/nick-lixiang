@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v584', items: ['死守：時間到、回收車還在，就算守住', '結算星星和獎勵改用同一套算法', '結算文字更短'] };
+const UPD = { v: 'v585', items: ['怪物貼到身上也打得到了，不再疊進身體裡', '強化改成圖示卡，每一項都真的有效', '強化疊滿就不再出現', '清剿的重型怪重生後不再變脆'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1210,19 +1210,35 @@ function dispatch(msg) {
       break;
   }
 }
+// 強化卡：圖示、短效果、這項是加自己（綠）還是削怪物（紅）
+const UPG_LOOK = {
+  coin: ['<circle cx="12" cy="12" r="8"/><path d="M12 7v10M9.5 9.5h4a1.7 1.7 0 0 1 0 3.4h-3a1.7 1.7 0 0 0 0 3.4h4"/>', '金幣 +15%', 1],
+  hp: ['<path d="M12 20S4 15 4 9.5A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 8 1.9C20 15 12 20 12 20z"/><path d="M12 10v5M9.5 12.5h5"/>', '血量 +20', 1],
+  time: ['<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l3 2M10 2.5h4M12 2.5v3"/>', '時間 +15 秒', 1],
+  hpdown: ['<path d="M5 11a7 7 0 1 1 14 0v3l-2 1v3H7v-3l-2-1z"/><path d="M12 5l-2 4 4 2-2 4"/>', '怪物血量 −15%', 0],
+  noarmor: ['<path d="M12 3l7 2.5v6c0 4.5-3 7.5-7 9.5-4-2-7-5-7-9.5v-6z"/><path d="M4 20L20 4"/>', '怪物無護甲', 0],
+  slow: ['<path d="M3 17h14a3 3 0 0 0 3-3v-3h-2v2"/><circle cx="10" cy="12" r="5"/><path d="M10 12a2 2 0 1 1 2 2M18 11V8M20 11V8"/>', '怪物速度 −8%', 0],
+  sight: ['<path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 20L20 4"/>', '怪物視野 −15%', 0]
+};
 /** 每日三選一強化（只在主機端顯示；效果由主機模擬套用，全員同步） */
 function upgShow(then) {
+  if (document.querySelector('.upgOv')) return;   // 連點「下一關」不要疊好幾層
   const sim = S.sim; sim.pendingPick = sim.pickOptions();
   const ov = mk('div', 'upgOv'), box = mk('div', 'upgBox');
-  box.appendChild(mk('h2', null, '第 ' + sim.day + ' 天結束：選一項強化'));
-  box.appendChild(mk('p', 'note', '同一項重複選會疊加層數。'));
+  box.appendChild(mk('h2', null, '選一項強化'));
+  const row = mk('div', 'upgRow'); box.appendChild(row);
   sim.pendingPick.forEach(function (o) {
-    const lv = (sim.upg || {})[o.id] || 0;
-    const b = mk('button', 'upgCard', null); b.type = 'button';
-    b.appendChild(mk('b', null, o.name + (lv ? '（目前 ' + lv + ' 層）' : '')));
-    b.appendChild(mk('span', null, o.desc));
-    b.addEventListener('click', function () { sim.applyUpgrade(o.id); ov.remove(); then(); });
-    box.appendChild(b);
+    const lv = (sim.upg || {})[o.id] || 0, look = UPG_LOOK[o.id] || UPG_LOOK.coin;
+    const b = mk('button', 'upgCard ' + (look[2] ? 'self' : 'foe'), null); b.type = 'button'; b.setAttribute('aria-label', o.name + '，' + o.desc);
+    const ic = mk('i', 'upgIc'); ic.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + look[0] + '</svg>'; b.appendChild(ic);
+    b.appendChild(mk('b', null, look[1]));
+    const pips = mk('span', 'upgPips'); for (let k = 0; k < Math.min(5, lv + 1); k++) pips.appendChild(mk('i', k < lv ? 'on' : 'new')); b.appendChild(pips);
+    b.addEventListener('click', function () {
+      if (ov.dataset.done) return; ov.dataset.done = '1';
+      b.classList.add('pick'); sim.applyUpgrade(o.id); Sfx.tone(660, 0.1, 'triangle', 0.14, 880); setTimeout(function () { Sfx.tone(990, 0.2, 'triangle', 0.14, 1320); }, 90);
+      setTimeout(function () { ov.remove(); if (S.sim === sim) then(); }, 380);
+    });
+    row.appendChild(b);
   });
   ov.appendChild(box); document.body.appendChild(ov);
 }
@@ -1386,6 +1402,7 @@ function enterRoom() {
   tmPubKey = ''; S.timers.push(setInterval(function () { voiceSync(); tmPublish(); if (!$('scrLobby').classList.contains('hide')) tickLobby(); }, 400));
 }
 function leave() {
+  document.querySelectorAll('.upgOv').forEach(function (o) { o.remove(); });
   S.timers.forEach(clearInterval); S.timers = [];
   if (S.mode === 'client') Net.send({ t: 'bye' });   // 主動告訴房主我走了，不用等逾時
   if (S.mode === 'host') RR.Cloud.roomClose(Net.code());
@@ -4613,7 +4630,7 @@ function showResult(e) {
   const hunt = S.gmode === 'hunt', td = S.gmode === 'td';
   if (hunt) $('resTitle').textContent = e.win ? '清剿第 ' + e.day + ' 關完成！' : '清剿失敗';
   const lose = e.why === 'time' ? '時間到' : '全員被抓', upto = '　止步第 ' + e.day + (hunt ? ' 關' : ' 天');
-  $('resText').textContent = (hunt ? '擊倒 ' + (e.money / 50) + ' / ' + (e.quota / 50) + ' 隻' : '$' + e.money + ' / $' + e.quota) + (e.win ? '　剩 ' + e.time + ' 秒' : '　' + lose + upto);
+  $('resText').textContent = (hunt ? '擊倒 ' + (e.stats || []).reduce(function (n, q) { return n + (q.mk | 0); }, 0) + ' 隻　$' + e.money + ' / $' + e.quota : '$' + e.money + ' / $' + e.quota) + (e.win ? '　剩 ' + e.time + ' 秒' : '　' + lose + upto);
   if ((S.gmode === 'escape' || S.gmode === 'relic') && e.ec) {   // 逃離出口／奪寶：看人數／座數與剩餘時間
     const esc = S.gmode === 'escape', unit = esc ? ' 人' : ' 座';
     $('resTitle').textContent = e.win ? (esc ? '成功逃出！' : '奪寶成功！') : (esc ? '沒能逃出去' : '奪寶失敗');
@@ -4650,7 +4667,7 @@ function showResult(e) {
   });
   st.classList.toggle('hide', solo || !e.stats);
   $('resNext').classList.toggle('hide', !(e.win && (host || solo)));
-  $('resNext').textContent = S.sim && S.sim.maxDay && S.sim.day >= S.sim.maxDay ? '通關，回大廳' : '下一天';
+  $('resNext').textContent = S.sim && S.sim.maxDay && S.sim.day >= S.sim.maxDay ? '通關，回大廳' : ['coop', undefined].indexOf(S.gmode) >= 0 ? '下一天' : '下一關';
   $('resRetry').classList.toggle('hide', !(!e.win && solo));
   $('resLobby').classList.toggle('hide', !(!e.win && host));
   $('resWait').classList.toggle('hide', host || solo);

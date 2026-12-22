@@ -32,7 +32,7 @@ function myGem(i) { const pm = view.players.get(myId); return pm && pm.gems ? pm
     last = v;
   }).observe(bar, { attributes: true, attributeFilter: ['style'] });
 })();
-function hpPct() { return Math.max(0, Math.min(100, me.hp / (myEq(4) ? 130 : 100) * 100)) + '%'; }
+function hpPct() { return Math.max(0, Math.min(100, me.hp / ((myEq(4) ? 130 : 100) + (view.hpUp || 0)) * 100)) + '%'; }
 function myPet() { const pm = view.players.get(myId); return pm && pm.pet ? pm.pet : 0; }
 // 背包容量：基礎 3 格 + 背包等級（每 10 等 +1，最多 +10）+ 大背包配件 + 推車
 function myBt() { const pm = view.players.get(myId); return pm && pm.bt ? pm.bt | 0 : 0; }
@@ -3663,7 +3663,7 @@ RR.Game = {
     view.items.forEach(function (it) { scene.remove(it.mesh); if (it.fx) scene.remove(it.fx); });
     view.items = info.items.map(makeItem);
     view.traps = info.traps || []; buildTraps();
-    view.mode = info.mode || 'coop'; document.body.classList.toggle('td', view.mode === 'td'); syncTowers([]); view.td = null;
+    view.hpUp = info.hpUp || 0; view.mode = info.mode || 'coop'; document.body.classList.toggle('td', view.mode === 'td'); syncTowers([]); view.td = null;
     buildRaceTrack(view.mode === 'race' ? (info.map || 0) : -1);
     if (view.mode === 'race') { me.spd = 0; me.boostT = 0; me.charge = 0; me.slideAng = 0; me.drifting = false; me.item = null; me.ckX = null; me.hp = 100; me.nitro = 0; me.nitroT = 0; me.pauseT = 0; me.hitCd = 0; }
     document.body.classList.toggle('timed', view.mode === 'escape' || view.mode === 'relic');   // 限時模式沒有廢料，不顯示背包
