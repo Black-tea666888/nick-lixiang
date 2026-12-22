@@ -2135,7 +2135,7 @@ function buildProps(style, hr) {
   // 每 16 公尺切一塊各自合併：看不到的區塊整塊不畫
   const flush = function (list, mat) {
     const ch = {}; list.forEach(function (q) { const e = q[1].elements, k = Math.floor(e[12] / 16) + ',' + Math.floor(e[14] / 16); (ch[k] = ch[k] || []).push(q); });
-    Object.keys(ch).forEach(function (k) { level.add(new THREE.Mesh(mergeGeos(ch[k]), mat)); });
+    Object.keys(ch).forEach(function (k) { const o = new THREE.Mesh(mergeGeos(ch[k]), mat); o.userData.far = k; level.add(o); });
   };
   flush(P, litMat({ vertexColors: true, shininess: 22 })); flush(G, new THREE.MeshBasicMaterial({ vertexColors: true }));
 }
@@ -3120,7 +3120,7 @@ function deathFx(x, z) {
 // 地圖小物件：木箱、鐵桶、置物櫃。都是「零件清單」，由 addChunks 依 16 公尺一塊合併（看不到的區塊不畫）
 function addChunks(list, mat) {
   const by = {}; list.forEach(function (q) { const e = q[1].elements, k = Math.floor(e[12] / 16) + ',' + Math.floor(e[14] / 16); (by[k] = by[k] || []).push(q); });
-  for (const k in by) level.add(new THREE.Mesh(mergeGeos(by[k]), mat));
+  for (const k in by) { const o = new THREE.Mesh(mergeGeos(by[k]), mat); o.userData.far = k; level.add(o); }
 }
 function crateParts(L, x, y, z, s, a, n) {
   const C = [[0x8a6238, 0x6a4826], [0x9a7a4a, 0x7a5c32], [0x5f6b52, 0x454f3b], [0x77583a, 0x573e27]][Math.abs(n | 0) % 4], h = s / 2, t = s * 0.1, sn = Math.sin(a), cs = Math.cos(a);
@@ -3628,23 +3628,47 @@ function makeItem(a) {
 /* 地圖陷阱：彈簧（綠色彈簧圈，踩到衝刺）、大坑（深色坑洞，踩到減速） */
 let trapMeshes = [];
 function clearTraps() { trapMeshes.forEach(function (m) { scene.remove(m); }); trapMeshes = []; }
+const trapGeo = [];
+/** 陷阱模型：0 彈跳板（底座、彈簧、警示踏板、箭頭）、1 塌陷的地板（深洞、裂開的地磚、碎石、露出的鋼筋）。[實體, 發光] */
+function trapParts(k) {
+  if (trapGeo[k]) return trapGeo[k];
+  const P = [], G = [], PI = Math.PI, B = function (L, w, h, d, x, y, z, c, rx, ry, rz) { L.push([new THREE.BoxGeometry(w, h, d), M4(x, y, z, rx, ry, rz), c]); };
+  if (k === 0) {
+    B(P, 1.15, 0.05, 1.15, 0, 0.025, 0, 0x3a4148); [-1, 1].forEach(function (x) { [-1, 1].forEach(function (z) { P.push([new THREE.CylinderGeometry(0.045, 0.045, 0.03, 8), M4(x * 0.49, 0.06, z * 0.49), 0xa9b3bb]); for (let t = 0; t < 4; t++) P.push([new THREE.TorusGeometry(0.09, 0.016, 6, 14), M4(x * 0.3, 0.07 + t * 0.045, z * 0.3, PI / 2 + 0.12), 0xc8d0d6]); }); });
+    B(P, 0.98, 0.05, 0.98, 0, 0.27, 0, 0x2f8f56); for (let q = 0; q < 4; q++) { const a = q * PI / 2; for (let t = 0; t < 6; t++) B(P, 0.082, 0.054, 0.09, Math.cos(a) * 0.45 + Math.sin(a) * (t - 2.5) * 0.164, 0.271, Math.sin(a) * 0.45 - Math.cos(a) * (t - 2.5) * 0.164, t % 2 ? 0x1c2024 : 0xf2c21b, 0, a, 0); }
+    [-0.14, 0.12].forEach(function (z) { [-1, 1].forEach(function (x) { B(G, 0.32, 0.01, 0.08, x * 0.1, 0.302, z, 0x8dffb4, 0, x * 0.75, 0); }); });
+  } else {
+    P.push([new THREE.CircleGeometry(0.84, 22), M4(0, 0.02, 0, -PI / 2), 0x050607], [new THREE.RingGeometry(0.5, 0.86, 22), M4(0, 0.024, 0, -PI / 2), 0x17140f]);
+    for (let q = 0; q < 13; q++) { const a = q / 13 * PI * 2, w = 0.3 + (q * 7 % 5) * 0.05, o = 0.93 + (q * 5 % 4) * 0.045; B(P, w, 0.07, 0.28, Math.sin(a) * o, 0.035 + (q % 3) * 0.012, Math.cos(a) * o, [0x6f6a60, 0x837d70, 0x5d594f][q % 3], 0.2 + (q % 3) * 0.12, a, (q % 2 ? 1 : -1) * 0.09); }
+    for (let q = 0; q < 9; q++) { const a = q * 2.4, d = 1.08 + (q % 3) * 0.12, z = 0.05 + (q % 4) * 0.02; P.push([new THREE.DodecahedronGeometry(z, 0), M4(Math.sin(a) * d, z * 0.6, Math.cos(a) * d, a, a), q % 2 ? 0x77716a : 0x5d594f]); }
+    for (let q = 0; q < 5; q++) { const a = q * 1.256 + 0.4; P.push([new THREE.CylinderGeometry(0.014, 0.014, 0.5, 6), M4(Math.sin(a) * 0.68, 0.06, Math.cos(a) * 0.68, PI / 2 - 0.25, a, 0), 0x9a4a2c]); }
+    for (let q = 0; q < 6; q++) { const a = q * 1.047 + 0.2; B(P, 0.022, 0.006, 0.42 + (q % 3) * 0.12, Math.sin(a) * 1.3, 0.012, Math.cos(a) * 1.3, 0x14110e, 0, a + (q % 2 ? 0.25 : -0.2), 0); }
+  }
+  return (trapGeo[k] = [mergeGeos(P), G.length ? mergeGeos(G) : null]);
+}
 function buildTraps() {
-  clearTraps();
-  (view.traps || []).forEach(function (t) {
-    const g = new THREE.Group();
-    if (t[2] === 0) {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.1, 8, 20), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
-      ring.rotation.x = Math.PI / 2; ring.position.y = 0.12; g.add(ring);
-      const coil = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.28, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0x86efac, wireframe: true }));
-      coil.position.y = 0.18; g.add(coil);
-    } else {
-      const hole = new THREE.Mesh(new THREE.CircleGeometry(0.85, 24), new THREE.MeshBasicMaterial({ color: 0x1a120c }));
-      hole.rotation.x = -Math.PI / 2; hole.position.y = 0.03; g.add(hole);
-      const rim = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.0, 24), new THREE.MeshBasicMaterial({ color: 0x8a6a4a, side: THREE.DoubleSide }));
-      rim.rotation.x = -Math.PI / 2; rim.position.y = 0.035; g.add(rim);
-    }
-    g.position.set(t[0], 0, t[1]); scene.add(g); trapMeshes.push(g);
+  clearTraps(); const m = litMat({ vertexColors: true, shininess: 30, emissive: 0x0c0e0f }), gm = new THREE.MeshBasicMaterial({ vertexColors: true });
+  (view.traps || []).forEach(function (t, i) {
+    const q = trapParts(t[2] ? 1 : 0), g = new THREE.Mesh(q[0], m); if (q[1]) g.add(new THREE.Mesh(q[1], gm));
+    g.position.set(t[0], 0, t[1]); g.rotation.y = t[2] ? i * 1.7 : 0; scene.add(g); trapMeshes.push(g);
   });
+}
+// 看不到的就不畫。室內的牆到天花板，從玩家往四周射線，只畫照得到的格子（外加一格邊界，轉彎時才不會突然冒出來）；
+// 戶外看得到牆的上方，不能這樣做，只有低、中畫質少畫遠處的小擺設
+let cullN = 0;
+function farCull(x, z) {
+  if (--cullN > 0 || !level) return; cullN = 6;
+  const open = !!(baseLight && baseLight.open), fd = scene.fog && scene.fog.density ? scene.fog.density : 0;
+  const R = !open && fd > 0.02 ? Math.min(80, 3 / fd) : quality === 'low' ? 38 : quality === 'mid' ? 64 : 1e4;
+  let cell = null, ch = null;
+  if (!open && camera.position.y < WH && !W.isWall(Math.floor(x / CS), Math.floor(z / CS))) {
+    cell = {}; ch = {};
+    const mark = function (c, r) { const k = c + ',' + r; if (cell[k] === 2) return; cell[k] = 2; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const q = (c + a) + ',' + (r + b); if (!cell[q]) cell[q] = 1; ch[Math.floor((c + a) * CS / 16) + ',' + Math.floor((r + b) * CS / 16)] = 1; } };
+    for (let k = 0; k < 240; k++) { const dx = Math.sin(k * Math.PI / 120), dz = Math.cos(k * Math.PI / 120); let lc = -1, lr = -1; for (let d = 0; d < R; d += 0.8) { const c = Math.floor((x + dx * d) / CS), r = Math.floor((z + dz * d) / CS); if (c === lc && r === lr) continue; if (W.isWall(c, r)) break; lc = c; lr = r; mark(c, r); } }
+  }
+  const see = function (px, pz) { return Math.hypot(px - x, pz - z) < R && (!cell || !!cell[Math.floor(px / CS) + ',' + Math.floor(pz / CS)]); };
+  level.children.forEach(function (c) { const f = c.userData.far; if (!f) return; const b = c.geometry.boundingSphere || (c.geometry.computeBoundingSphere(), c.geometry.boundingSphere); c.visible = Math.hypot(b.center.x - x, b.center.z - z) - b.radius < R && (!ch || !!ch[f]); });
+  view.items.forEach(function (it) { if (!it.taken) itemVis(it, see(it.x, it.z)); }); trapMeshes.forEach(function (m) { m.visible = see(m.position.x, m.position.z); });
 }
 /** 站在陷阱上的速度倍率：彈簧衝刺 1.2 秒（冷卻 1.5 秒），大坑減速。 */
 function trapMul(dt) {
@@ -3998,7 +4022,7 @@ function frame(nowMs) {
     else L = spectate();
     lastL = L;
     interpolate(dt, now);
-    atmosphere(L, dt);
+    atmosphere(L, dt); farCull(L.x, L.z);
     miniT -= dt; if (miniT <= 0) { miniT = 0.08; drawMini(L); }
   } else if (active) {
     interpolate(dt, now);
