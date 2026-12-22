@@ -3498,6 +3498,7 @@ function frame(nowMs) {
   if (playing) {
     let L;
     renderTT();
+    document.body.classList.toggle('downed', !me.alive);
     if (me.alive) { updateMe(dt); L = me; $('spec').classList.add('hide'); }
     else L = spectate();
     lastL = L;
