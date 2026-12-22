@@ -2764,3 +2764,8 @@ body:not(.touch) .raceB::after { content: attr(data-key); position: absolute; le
 
 /* 角色、武器、槍的 3D 縮圖卡片 */
 .cardTh { width: 100%; max-width: 104px; aspect-ratio: 168 / 128; height: auto; display: block; margin: -2px 0 -2px; pointer-events: none; filter: drop-shadow(0 2px 0 rgba(0,0,0,.25)); }
+
+/* 多人：小地圖排在隊友名單下面；名單在矮螢幕縮小一點 */
+body.playing:not(.solo):not(.race):not(.br) #mini { top: var(--plb, 112px); }
+@media (max-height: 500px) { body.playing:not(.solo) #plist .prow { padding: 1px 7px; margin-bottom: 2px; font-size: 12px; } }
+#hud > #rescue[data-icon] svg { width: 30px; height: 30px; }
