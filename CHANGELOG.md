@@ -2,6 +2,8 @@
 
 ## 2026-12-22
 - **New opening**: the hero is now the Earth's horizon, rendered by the site's own 3D space section, with a drifting space station. Click the station to fly to it in 3D. The planet moves closer as you scroll.
+- Skills and "Now" are one short section, the journey is one line per step, and each project story opens with three plain steps. The technical part folds away under "See the technical details".
+- The assistant, 404, thank-you, privacy and brand pages and the share image follow the new look.
 - Project cards show real screens and expand into their story. Deeper black palette, and dark is the default theme (the light theme is one tap away).
 - **Simpler interface**: two button styles in one shape, plain wording, and short project descriptions. The hero shows three real project screens instead of a code window. Removed section numbers, tech tags, project filters, the tech strip, background effects, side dots, the scroll bar and the "Recent code" section; the menu is down to five links.
 - **Space**: close-ups get shader-generated craters, terrain and cloud detail; soft atmospheres; Saturn has a fixed axis tilt with ring and planet shadows; phones adapt 3D resolution to frame rate; a textured 2D globe replaces the 3D view when WebGL is unavailable; reduced motion is fully still.

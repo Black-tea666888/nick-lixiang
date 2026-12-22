@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet"></noscript>
 <script>try{var l=localStorage.getItem("lang")||(/^zh/i.test(navigator.language||"")?"zh":"en");document.documentElement.lang=l==="en"?"en":"zh-Hant"}catch(e){}</script><style>
-:root{--bg:#0b0d12;--card:#141821;--line:#232838;--text:#e8eaf0;--mute:#9aa1b2;--accent:#5eead4;--accent2:#818cf8}
+:root{--bg:#05060a;--card:#0d1018;--line:#1c2130;--text:#e8eaf0;--mute:#9aa1b2;--accent:#5eead4;--accent2:#818cf8}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--text);font-family:Inter,"Noto Sans TC",system-ui,sans-serif;line-height:1.7}
 a{color:var(--accent);text-decoration:none}
@@ -28,7 +28,7 @@ h2{font-family:"Space Grotesk","Noto Sans TC",system-ui,sans-serif;font-size:26p
 .tile .meta{padding:14px 16px;display:flex;justify-content:space-between;align-items:center;font-size:14px;gap:8px}
 .tile .meta span{color:var(--mute)}
 .sw{height:120px}
-.copy{background:none;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer}
+.copy{background:none;border:1px solid var(--line);color:var(--text);border-radius:999px;padding:6px 14px;font:inherit;font-size:12px;cursor:pointer}
 .copy:hover{border-color:var(--accent)}
 .type{display:grid;gap:16px}
 .type div{border:1px solid var(--line);border-radius:16px;padding:24px;background:var(--card)}
@@ -40,7 +40,7 @@ h2{font-family:"Space Grotesk","Noto Sans TC",system-ui,sans-serif;font-size:26p
 .voice ul{padding-left:18px;color:var(--mute);font-size:15px;display:grid;gap:6px}
 footer{padding:32px 0;color:var(--mute);font-size:13px}
 @media(max-width:640px){.voice{grid-template-columns:1fr}}
-html[lang="en"] [lang="zh-Hant"],html:not([lang="en"]) [lang="en"]:not(html){display:none!important}.lgb{font:600 13px Inter,system-ui,sans-serif;min-width:44px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid currentColor;background:none;color:inherit;cursor:pointer;opacity:.85}.lgb:hover{opacity:1}:focus-visible{outline:2px solid #5eead4;outline-offset:3px;border-radius:6px}</style>
+html[lang="en"] [lang="zh-Hant"],html:not([lang="en"]) [lang="en"]:not(html){display:none!important}.lgb{font:600 13px Inter,system-ui,sans-serif;min-width:44px;min-height:40px;padding:0 14px;border-radius:999px;border:0;background:#24272f;color:inherit;cursor:pointer;opacity:.85}.lgb:hover{opacity:1}:focus-visible{outline:2px solid #5eead4;outline-offset:3px;border-radius:6px}</style>
 </head>
 <body>
 <header><div class="wrap">
@@ -89,7 +89,7 @@ html[lang="en"] [lang="zh-Hant"],html:not([lang="en"]) [lang="en"]:not(html){dis
 </main>
 <footer><div class="wrap">© <span id="yr"></span> Lixiang Nick Studio</div></footer>
 <script>
-const C=[["Ink","#0B0D12",["背景","Background"]],["Panel","#141821",["卡片","Card"]],["Line","#232838",["分隔線","Divider"]],["Paper","#E8EAF0",["主要文字","Main text"]],["Mist","#9AA1B2",["次要文字","Muted text"]],["Mint","#5EEAD4",["主色","Primary"]],["Indigo","#818CF8",["輔色","Secondary"]]];
+const C=[["Ink","#05060A",["背景","Background"]],["Panel","#0D1018",["卡片","Card"]],["Line","#1C2130",["分隔線","Divider"]],["Paper","#E8EAF0",["主要文字","Main text"]],["Mist","#9AA1B2",["次要文字","Muted text"]],["Mint","#5EEAD4",["主色","Primary"]],["Indigo","#818CF8",["輔色","Secondary"]]];
 const g=document.getElementById("colors");
 C.forEach(([n,h,u])=>{const d=document.createElement("div");d.className="tile";d.innerHTML=`<div class="sw" style="background:${h}"></div><div class="meta"><div><b>${n}</b> <span lang="zh-Hant">${u[0]}</span><span lang="en">${u[1]}</span><br><span>${h}</span></div><button class="copy"><span lang="zh-Hant">複製</span><span lang="en">Copy</span></button></div>`;d.querySelector("button").onclick=async e=>{const b=e.currentTarget;b._h=b._h||b.innerHTML;try{await navigator.clipboard.writeText(h);b.textContent=document.documentElement.lang==="en"?"Copied":"已複製"}catch(_){b.textContent=h}setTimeout(()=>b.innerHTML=b._h,1500)};g.appendChild(d)});
 const gd=document.createElement("div");gd.className="tile";gd.innerHTML='<div class="sw" style="background:linear-gradient(90deg,#5EEAD4,#818CF8)"></div><div class="meta"><div><b>Signature</b> <span lang="zh-Hant">品牌漸層</span><span lang="en">Brand gradient</span><br><span>#5EEAD4 → #818CF8</span></div></div>';g.appendChild(gd);
