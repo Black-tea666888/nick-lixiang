@@ -2659,3 +2659,16 @@ body.hunt .bagrow, body.td .bagrow { display: none; }
 #wx.hide { display: none; }
 #wx svg { width: 22px; height: 22px; fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 body.td #compass em { display: none; }
+
+/* 單人與生存戰：不列名單、不顯示用不到的欄位，小地圖往上 */
+body.solo.playing #plist, body.br #plist { display: none; }
+body.solo.playing:not(.race) #mini, body.br #mini { top: 92px; left: 12px; }
+body.br .dayBox, body.br .bagrow, body.br #qbar { display: none; }
+#resStats .prow.me { background: var(--haz); font-weight: 900; }
+#resStats .prow.me span { text-decoration: none; opacity: 1; }
+body.downed.playing #hud > button { opacity: 0 !important; pointer-events: none !important; }
+@media (orientation: landscape) and (max-height: 520px) {
+  body.solo.playing:not(.race) #mini, body.br #mini { top: 76px; left: 12px; }
+  body.solo.playing.timed #mini, body.solo.playing.hunt #mini, body.solo.playing.td #mini, body.br #mini { top: 68px; }
+  #resStats { display: grid; grid-template-columns: 1fr 1fr; }
+}

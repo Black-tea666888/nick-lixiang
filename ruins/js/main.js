@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v591', items: ['死守每 5 關來一隻魔王', '死守後面的關卡更熱鬧，最多同時 12 隻', '重型怪真的變大了', '死守會依你的表現調整難度'] };
+const UPD = { v: 'v592', items: ['生存戰和單人的畫面更乾淨，小地圖不再擋視線', '生存戰被淘汰後 3 秒就結算', '結算名單橫式一次看完'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -4599,14 +4599,14 @@ function showResultBR(e) {
   $('resTitle').textContent = win ? '第 1 名！你活到最後' : '第 ' + mine.rank + ' 名'; $('resTitle').style.color = '';
   const stars = win ? 3 : mine.rank <= 3 ? 2 : 1, sb = $('resStars'); sb.textContent = '';
   for (let k = 0; k < 3; k++) { const x = document.createElement(k < stars ? 'span' : 'i'); x.textContent = '★'; sb.appendChild(x); }
-  $('resText').textContent = '共 ' + n + ' 人，你淘汰了 ' + (mine.kills || 0) + ' 人。';
+  $('resText').textContent = '淘汰 ' + (mine.kills || 0) + ' 人';
   const p = prog(), coins = 15 + (mine.kills || 0) * 15 + (win ? 60 : mine.rank <= 3 ? 20 : 0); p.coins += coins; p.xp += coins + 10; if (win) p.m[0] += 1; progSave(p);
   gainSet('金幣 +' + coins + '，經驗 +' + (coins + 10) + afterMatch('br', win, 1, null, coins, { score: (mine.kills || 0) * 100 + (n - mine.rank + 1) * 50, kills: mine.kills || 0, deaths: win ? 0 : 1, rank: mine.rank, mvp: win, n: n }));
   const st = $('resStats'); st.textContent = '';
   (e.stats || []).slice().sort(function (a, b) { return a.rank - b.rank; }).forEach(function (q) {
     const row = document.createElement('div'); row.className = 'prow' + (q.rank === 1 ? '' : ' dead');
     const dot = document.createElement('i'); dot.style.background = CSSCOL[q.slot % 4];
-    const nm = document.createElement('span'); nm.textContent = '#' + q.rank + '　' + q.name + (q.ai ? '（電腦）' : '') + (q.id === S.myId ? '（你）' : '');
+    const nm = document.createElement('span'); nm.textContent = '#' + q.rank + '　' + q.name; if (q.id === S.myId) row.classList.add('me');
     const sm = document.createElement('small'); sm.textContent = '淘汰 ' + (q.kills || 0);
     row.appendChild(dot); row.appendChild(nm); row.appendChild(sm); st.appendChild(row);
   });

@@ -903,7 +903,9 @@ Sim.prototype._stepBR = function (dt, alive) {
     if (p.ai) this._bot(p, dt, alive);
   }
   const left = this.players.filter(function (p) { return p.alive; });
-  if (left.length <= 1 || this.time <= 0) {
+  // 真人都被淘汰了：再看 3 秒就結算，不用等電腦打完
+  this.brOut = left.some(function (p) { return !p.ai; }) ? 0 : (this.brOut || 0) + dt;
+  if (left.length <= 1 || this.time <= 0 || this.brOut > 3) {
     left.sort(function (a, b) { return (b.kills || 0) - (a.kills || 0) || b.hp - a.hp; });
     left.forEach(function (p, i) { p.rank = i + 1; });
     this._end(true, left.length <= 1 ? 'last' : 'time');
