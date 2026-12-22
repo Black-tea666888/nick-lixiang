@@ -1659,7 +1659,7 @@ function restoreMap() {
 function setMap(i) {
   i = pick(i, MAPS.length);
   if (i === mapIndex) return i;
-  mapIndex = i; MAP = MAPS[i].rows.slice(); BROKEN = []; ROWS = MAP.length;   // 複製一份：牆可以被炸開，但不能改到原始地圖 COLS = MAP[0].length;
+  mapIndex = i; MAP = MAPS[i].rows.slice(); BROKEN = []; ROWS = MAP.length; COLS = MAP[0].length;   // 複製一份：牆可以被炸開，但不能改到原始地圖
   floorCells = []; MONSTER_CELLS = [];
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const ch = MAP[r][c];
