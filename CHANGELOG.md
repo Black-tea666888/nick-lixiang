@@ -2,6 +2,7 @@
 
 ## 2026-12-22
 - **Space**: close-ups get shader-generated craters, terrain and cloud detail; soft atmospheres; Saturn has a fixed axis tilt with ring and planet shadows; phones adapt 3D resolution to frame rate; a textured 2D globe replaces the 3D view when WebGL is unavailable; reduced motion is fully still.
+- **Space**: picking a planet lists the moons around it (Io, Europa, Ganymede, Callisto, Titan, Phobos, Deimos, Triton); they are in site search and have their own links (`#space/europa`); real axial tilts and Uranus rings.
 - **Fixed**: the 3D scene sometimes never loaded after jumping to the space section; the English phone hero no longer jumps when the role text rotates; the AI chat input was cut off on landscape phones; quick double taps sent the contact form twice.
 - **Pages**: Privacy, Brand Kit, 404 and thanks pages follow the visitor's language; landscape phones show space text and 3D side by side; new social preview image; case studies show real screenshots.
 - **Projects**: the Ruins Salvage Crew case study adds how the game is tested: rules tests (chess and Chinese chess perft, blackjack, minesweeper) on every update, plus a tool that opens every screen at landscape phone sizes.
