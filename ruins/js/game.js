@@ -2436,28 +2436,37 @@ function buildHat(h) {
 }
 
 /** 攻擊物造型（純外觀，傷害相同）。握把在原點，往 +y 延伸。 */
+const wepGeo = [];
+/** 近戰武器：握把在原點附近，往 +y 長。形狀只算一次 */
 function buildWeapon(w) {
-  const g = new THREE.Group();
-  const steel = litMat({ color: 0x8a8f93, shininess: 60, emissive: 0x15171a });
-  if (w === 1) {            // 扳手
-    g.add(part(new THREE.CylinderGeometry(0.022, 0.022, 0.6, 8), steel, 0, 0.25, 0), part(new THREE.BoxGeometry(0.15, 0.13, 0.04), steel, 0, 0.6, 0),
-      part(new THREE.BoxGeometry(0.06, 0.08, 0.05), new THREE.MeshBasicMaterial({ color: 0x050505 }), 0, 0.64, 0));
-  } else if (w === 2) {     // 球棒
-    g.add(part(new THREE.CylinderGeometry(0.055, 0.025, 0.8, 10), pmat(0xb07a45, 0.15), 0, 0.33, 0));
-  } else if (w === 3) {     // 平底鍋
-    const pan = part(new THREE.CylinderGeometry(0.2, 0.18, 0.04, 18), pmat(0x2f3338, 0.2), 0, 0.55, 0); pan.rotation.x = Math.PI / 2;
-    g.add(part(new THREE.CylinderGeometry(0.02, 0.02, 0.4, 8), pmat(0x1c1e21, 0.2), 0, 0.15, 0), pan);
-  } else if (w === 4) {     // 雨傘
-    g.add(part(new THREE.CylinderGeometry(0.014, 0.014, 0.9, 6), steel, 0, 0.36, 0), part(new THREE.ConeGeometry(0.075, 0.55, 10), pmat(0xff7eb6, 0.3), 0, 0.5, 0),
-      part(new THREE.SphereGeometry(0.03, 8, 8), pmat(0x3a2a1c, 0.2), 0, -0.1, 0));
-  } else if (w === 5) {     // 鹹魚
-    const fb = part(new THREE.SphereGeometry(1, 12, 10), pmat(0x9fb7c9, 0.2), 0, 0.42, 0); fb.scale.set(0.1, 0.32, 0.045);
-    const tail = part(new THREE.ConeGeometry(0.1, 0.16, 4), pmat(0x7f97a9, 0.2), 0, 0.06, 0); tail.scale.z = 0.3;
-    g.add(fb, tail, part(new THREE.SphereGeometry(0.018, 6, 6), new THREE.MeshBasicMaterial({ color: 0x050505 }), 0.03, 0.62, 0.04));
-  } else {                  // 鐵管
-    g.add(part(new THREE.CylinderGeometry(0.025, 0.025, 0.75, 8), steel, 0, 0.3, 0));
+  w = Math.max(0, Math.min(5, w | 0));
+  if (!wepGeo[w]) {
+    const P = [], PI = Math.PI, ST = 0x9aa3aa, DK = 0x2a2f34, C = function (r1, r2, h, x, y, z, c, rx, rz, n) { P.push([new THREE.CylinderGeometry(r1, r2, h, n || 14), M4(x, y, z, rx, 0, rz), c]); }, B = function (a1, b1, c1, x, y, z, c, rx, ry, rz) { P.push([new THREE.BoxGeometry(a1, b1, c1), M4(x, y, z, rx, ry, rz), c]); }, S = function (r, x, y, z, c, sx, sy, sz) { P.push([new THREE.SphereGeometry(r, 16, 12), M4(x, y, z, 0, 0, 0, sx, sy, sz), c]); }, R = function (r, t, x, y, z, c, rx) { P.push([new THREE.TorusGeometry(r, t, 7, 18), M4(x, y, z, rx == null ? PI / 2 : rx), c]); };
+    if (w === 0) {          // 鐵管：接頭、螺紋、纏布握把、鏽斑
+      C(0.025, 0.025, 0.78, 0, 0.3, 0, ST); C(0.037, 0.037, 0.1, 0, 0.66, 0, 0x7b858c, 0, 0, 8); for (let k = 0; k < 4; k++) R(0.026, 0.004, 0, 0.57 + k * 0.012, 0, 0x6a7278); [[0.2, 0.05], [0.42, 0.07], [0.33, 0.03]].forEach(function (q) { C(0.0258, 0.0258, q[1], 0, q[0] + 0.05, 0, 0x8a5636); }); for (let k = 0; k < 6; k++) R(0.027, 0.008, 0, -0.06 + k * 0.026, 0, k % 2 ? 0xb8a888 : 0xa8966f, PI / 2 + 0.2);
+    } else if (w === 1) {   // 扳手：開口頭、梅花尾、凹槽
+      B(0.05, 0.52, 0.024, 0, 0.24, 0, ST); B(0.024, 0.36, 0.03, 0, 0.24, 0, 0x757e85); C(0.085, 0.085, 0.034, 0, 0.56, 0, ST, PI / 2, 0, 20); B(0.064, 0.13, 0.05, 0, 0.62, 0, DK, 0, 0, 0.12); [-1, 1].forEach(function (q) { B(0.036, 0.09, 0.034, q * 0.056, 0.63, 0, ST, 0, 0, -q * 0.15); }); R(0.05, 0.018, 0, -0.05, 0, ST, 0); B(0.054, 0.12, 0.028, 0, 0.08, 0, 0xd8412f);
+    } else if (w === 2) {   // 球棒：木紋環、球桿膠帶、底部圓頭
+      C(0.057, 0.034, 0.42, 0, 0.5, 0, 0xc08a50, 0, 0, 18); S(0.057, 0, 0.71, 0, 0xc08a50, 1, 0.45, 1); C(0.034, 0.022, 0.26, 0, 0.17, 0, 0xb57f46, 0, 0, 16); [0.36, 0.42].forEach(function (y) { C(0.044 + (y - 0.36) * 0.06, 0.043 + (y - 0.36) * 0.06, 0.012, 0, y, 0, 0x7a4a26, 0, 0, 18); }); C(0.0265, 0.0255, 0.22, 0, 0.0, 0, 0x23272b); for (let k = 0; k < 7; k++) R(0.0258, 0.0035, 0, -0.09 + k * 0.03, 0, 0x3d444a, PI / 2 + 0.25); S(0.036, 0, -0.12, 0, 0xb57f46, 1, 0.5, 1);
+    } else if (w === 3) {   // 平底鍋：鍋身、鍋沿、鉚釘、木柄
+      C(0.2, 0.17, 0.055, 0, 0.56, 0, 0x33393f, PI / 2, 0, 26); C(0.178, 0.16, 0.02, 0, 0.56, 0.022, 0x1d2125, PI / 2, 0, 26); R(0.198, 0.009, 0, 0.56, 0.028, 0x6d767d, 0); B(0.05, 0.16, 0.018, 0, 0.32, 0, 0x8a9298); [0.29, 0.37].forEach(function (y) { S(0.011, 0, y, 0.012, 0xc8ced2); }); C(0.026, 0.02, 0.28, 0, 0.12, 0, 0x6b4226); C(0.028, 0.028, 0.02, 0, 0.26, 0, 0xb8912f); R(0.016, 0.005, 0, -0.03, 0, 0x8a9298, 0);
+    } else if (w === 4) {   // 雨傘：收合的傘面有摺痕、彎勾木柄
+      C(0.01, 0.01, 0.98, 0, 0.4, 0, ST, 0, 0, 8); for (let k = 0; k < 8; k++) { const an = k / 8 * PI * 2; P.push([new THREE.ConeGeometry(0.032, 0.58, 5), M4(Math.cos(an) * 0.03, 0.48, Math.sin(an) * 0.03, Math.sin(an) * 0.05, 0, -Math.cos(an) * 0.05), k % 2 ? 0xff7eb6 : 0xe85a9a]); } R(0.05, 0.01, 0, 0.36, 0, 0xffffff); C(0.005, 0.012, 0.1, 0, 0.88, 0, DK); C(0.018, 0.018, 0.2, 0, 0.0, 0, 0x8a5a30); P.push([new THREE.TorusGeometry(0.055, 0.018, 9, 16, PI), M4(0.055, -0.1, 0, PI, 0, 0), 0x8a5a30]);
+    } else {                // 鹹魚：身體、魚鱗、魚鰭、魚尾、死魚眼、嘴
+      S(0.1, 0, 0.44, 0, 0x9fb7c9, 1.05, 3.1, 0.5); S(0.085, 0.022, 0.44, 0, 0xdfe7ea, 0.95, 2.9, 0.52); [-1, 1].forEach(function (q) { P.push([new THREE.ConeGeometry(0.06, 0.17, 4), M4(q * 0.05, 0.06, 0, 0, 0, q * 2.6, 1, 1, 0.22), 0x6f889b]); S(0.02, 0.028, 0.65, q * 0.04, 0xffffff, 1, 1, 0.5); S(0.01, 0.028, 0.65, q * 0.05, 0x0a0c0e, 1, 1, 0.5); for (let r = 0; r < 4; r++) for (let k = 0; k < 2; k++) P.push([new THREE.TorusGeometry(0.02, 0.0035, 4, 8, PI), M4(-0.035 + k * 0.045 + (r % 2) * 0.02, 0.3 + r * 0.07, q * 0.047, 0, 0, PI), 0x7f98ab]); P.push([new THREE.TorusGeometry(0.03, 0.004, 5, 8, 1.4), M4(0.05, 0.6, q * 0.035, 0, 0, 1.8), 0x5f788b]); });
+      P.push([new THREE.ConeGeometry(0.05, 0.2, 4), M4(-0.11, 0.46, 0, 0, 0, 1.1, 1, 1, 0.22), 0x6f889b]); C(0.036, 0.03, 0.12, 0, 0.13, 0, 0x8fa8ba); B(0.02, 0.012, 0.05, 0.06, 0.735, 0, 0xc86a6a);
+    }
+    wepGeo[w] = mergeGeos(P);
   }
-  return g;
+  const g = new THREE.Group(); g.add(new THREE.Mesh(wepGeo[w], litMat({ vertexColors: true, shininess: 60, specular: 0x777777, emissive: 0x15171a }))); return g;
+}
+// 第一人稱握近戰武器的手：拳頭、手指、護腕、前臂（袖子用角色顏色）
+function meleeHand() {
+  const P = [], pm = view.players.get(myId), slv = CHAR_TINT[pm ? pm.c | 0 : 0] || CHAR_TINT[0], GL = 0x2c3138, KN = 0xe08a2a, S = function (r, x, y, z, sx, sy, sz, c) { P.push([new THREE.SphereGeometry(r, 14, 10), M4(x, y, z, 0, 0, 0, sx, sy, sz), c]); };
+  S(0.05, 0.012, 0.02, 0.02, 0.95, 1.15, 0.95, GL); for (let k = 0; k < 4; k++) S(0.02, -0.004, 0.065 - k * 0.029, -0.034, 1.75, 0.75, 1, k % 2 ? GL : 0x3a4048); S(0.019, -0.034, 0.075, 0.005, 0.9, 1, 1.7, GL); S(0.022, 0.03, 0.03, 0.055, 0.9, 1.2, 0.5, KN);
+  const d = new THREE.Vector3(0.34, -0.62, 0.72).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d), o = new THREE.Vector3(1, 1, 1), at = function (t) { return new THREE.Vector3(0.015, -0.01, 0.03).addScaledVector(d, t); };
+  P.push([new THREE.CylinderGeometry(0.064, 0.042, 0.42, 14), new THREE.Matrix4().compose(at(0.28), q, o), slv], [new THREE.CylinderGeometry(0.052, 0.05, 0.04, 14), new THREE.Matrix4().compose(at(0.075), q, o), KN], [new THREE.CylinderGeometry(0.062, 0.062, 0.022, 14), new THREE.Matrix4().compose(at(0.22), q, o), new THREE.Color(slv).multiplyScalar(0.7).getHex()]);
+  return new THREE.Mesh(mergeGeos(P), litMat({ vertexColors: true, shininess: 14, emissive: 0x15171a }));
 }
 
 // 別人看到的槍：同一組槍身模型。角色的正面是本地 +z，槍模型的槍口是 -z，所以外層多包一層轉 180 度
@@ -2520,8 +2529,8 @@ let viewW = -1;
 function setViewWeapon(w) {
   if (w === viewW && pipe) return;
   if (pipe) camera.remove(pipe);
-  pipe = buildWeapon(w); viewW = w;
-  pipe.position.set(0.32, -0.42, -0.55); pipe.rotation.set(-0.5, 0, -0.25);
+  pipe = buildWeapon(w); viewW = w; pipe.add(meleeHand());
+  pipe.position.set(0.32, -0.34, -0.6); pipe.rotation.set(-0.5, 0, -0.25);
   camera.add(pipe);
   if (renderer) resize();
 }
@@ -3627,7 +3636,7 @@ function updateMe(dt) {
     camera.lookAt(me.x - sy2 * 2, 0.9, me.z - cy2 * 2);
     if (gunMesh) gunMesh.visible = false;
   } else {
-    if (gunMesh) gunMesh.visible = !me.riding;
+    if (me.riding && gunMesh) gunMesh.visible = false;
     // 腳步聲：鏡頭晃動每到最低點踩一步
     { const ph = Math.floor(me.walkT * 2 / Math.PI); if (moving && me.vy === 0 && ph !== stepPh) Sfx.step(0.2); stepPh = ph; }
     camera.position.set(me.x + (Math.random() - 0.5) * sk2, 1.65 + me.y + (moving && me.vy === 0 ? Math.sin(me.walkT * 2) * 0.045 : 0) + (Math.random() - 0.5) * sk2, me.z + (Math.random() - 0.5) * sk2);
