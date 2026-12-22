@@ -2704,3 +2704,15 @@ body:not(.touch) .raceB::after { content: attr(data-key); position: absolute; le
 #raceTracks > *, #raceCars > * { flex: 0 0 118px; scroll-snap-align: center; } #raceCars > * { flex-basis: 128px; }
 @media (orientation: landscape) and (max-height: 520px) { #raceOpts .panel { width: min(92vw, 720px); max-width: none; padding: 12px 16px; } #raceOpts h2 { display: none; } #raceTracks > * { flex-basis: 104px; } }
 @media (orientation: landscape) and (max-height: 520px) { #raceCarTip { display: none; } #raceOpts .aiLvBtn { min-height: 34px; padding: 4px 14px; font-size: 14px; } #raceTracks, #raceCars { margin: 3px -4px; } #raceCars > * { padding: 5px 8px; gap: 1px; } #raceTracks > * { flex-basis: 92px; padding: 4px; } #raceOpts .row { margin-top: 4px; } }
+
+/* 小遊戲：上方鍵改圖示、連線三鍵一排、說明可收合 */
+.casIc { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.dwTop .btn.icB { position: relative; width: 44px; min-width: 44px; height: 40px; min-height: 40px; padding: 0; display: grid; place-items: center; }
+.aiLvBtn.icB { position: relative; width: 56px; min-height: 40px; display: grid; place-items: center; flex: none; }
+.aiPips { position: absolute; left: 0; right: 0; bottom: 3px; display: flex; justify-content: center; gap: 2px; } .aiPips u { width: 6px; height: 4px; border-radius: 2px; background: rgba(0,0,0,.22); } .aiPips .on { background: #c8361b; }
+.btn:has(> .aiPips) .casIc { margin-bottom: 5px; }
+.aiOff .casIc { opacity: .4; }
+.miniTools { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.miniTools .btn.icT, .miniTools .netFoldBtn { display: flex !important; align-items: center; justify-content: center; gap: 6px; width: auto !important; max-width: none !important; min-width: 0; min-height: 38px; height: 38px; margin: 0; padding: 0 8px; font-size: 14px; white-space: nowrap; justify-self: stretch; align-self: stretch; }
+.miniTools .netFoldBtn[aria-expanded=true] { background: var(--haz); }
+.casTip { cursor: pointer; } .casTip.fold { width: 40px; height: 40px; margin: 6px auto; padding: 0; font-size: 0; display: grid; place-items: center; border-radius: 50%; flex: none; } .casTip.fold::before { content: "?"; font-size: 20px; font-weight: 900; }

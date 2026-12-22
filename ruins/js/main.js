@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v594', items: ['賽車選單左右滑，一屏就能開始', '被怪物發現、躲藏改用眼睛圖示'] };
+const UPD = { v: 'v595', items: ['16 款小遊戲上方改成圖示鍵，棋盤更靠上', '電腦強度看紅色格數，一眼就懂', '玩法說明看過兩次就收成「?」'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1937,7 +1937,7 @@ RR.aiLv = aiLv;
 function aiLvBtn(key, before, onChange) {
   if (!before || $('ailv_' + key)) return;
   const b = mk('button', 'btn aiLvBtn', ''); b.type = 'button'; b.id = 'ailv_' + key;
-  const paint = function () { b.textContent = '電腦：' + AI_LV_NAME[aiLv(key)]; };
+  const paint = function () { aiFace(b, aiLv(key)); };
   b.addEventListener('click', function () { lsSet('rr_ailv_' + key, String((aiLv(key) + 1) % 3)); paint(); mtoast('電腦難度：' + AI_LV_NAME[aiLv(key)] + (onChange ? '（重新開始一局）' : ''), 'info'); if (onChange) onChange(); });
   paint(); before.parentNode.insertBefore(b, before);
 }
@@ -2027,14 +2027,42 @@ function botPickKg() {
   }
   return best;
 }
-function botLabel(g) { return '電腦：' + (BOT[g] ? AI_LV_NAME[aiLv(g)] : '關'); }
+/* 小遊戲共用的圖示鍵：重新開始、悔棋、電腦強度（格數＝強度，斜線＝關）、世界頻道、組隊、連線 */
+const CAS_IC = {
+  redo: '<path d="M5 12a7 7 0 1 0 2.3-5.2M5 4v4h4"/>',
+  undo: '<path d="M9 5L4 10l5 5"/><path d="M4 10h10a5.5 5.5 0 0 1 0 11h-3"/>',
+  bot: '<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01"/><circle cx="12" cy="3.5" r="1"/>',
+  globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.500c-3 3-3 14 0 17"/>',
+  team: '<circle cx="8.5" cy="8.5" r="3"/><circle cx="16.5" cy="9.5" r="2.3"/><path d="M3 19c0-3.500 2.500-5.500 5.500-5.500S14 15.500 14 19M15.500 14c2.800 0 5 1.800 5 4.500"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/>'
+};
+Object.keys(CAS_IC).forEach(function (k) { CAS_IC[k] = CAS_IC[k].replace(/(\.\d)00/g, '$1'); });
+function icBtn(b, k, label, text) {
+  b.innerHTML = '<svg class="casIc" viewBox="0 0 24 24" aria-hidden="true">' + CAS_IC[k] + '</svg>' + (text ? '<span></span>' : ''); if (text) b.lastChild.textContent = text;
+  b.setAttribute('aria-label', label); b.title = label; b.classList.add('icB'); if (text) b.classList.add('icT');
+}
+function aiFace(b, lv) {   // lv：-1 關、0～2 強度
+  icBtn(b, 'bot', '電腦：' + (lv < 0 ? '關' : AI_LV_NAME[lv])); b.classList.toggle('aiOff', lv < 0);
+  const pp = mk('i', 'aiPips'); for (let i = 0; i < 3; i++) pp.appendChild(mk('u', i <= lv ? 'on' : '')); b.appendChild(pp);
+}
+function casTidy() {
+  document.querySelectorAll('.screen .dwTop .btn').forEach(function (b) { const t = b.textContent.trim(); if (t === '重新開始') icBtn(b, 'redo', t); else if (t === '悔棋') icBtn(b, 'undo', t); });
+  // 玩法說明：前兩次打開時展開，之後縮成「?」，點一下再展開
+  document.querySelectorAll('.screen .cc > p.ccEmpty').forEach(function (p) {
+    if (p.querySelector('b') || p.textContent.length < 12) return;
+    const sc = p.closest('.screen'), key = 'rr_tip_' + sc.id; p.classList.add('casTip'); p.setAttribute('role', 'button'); p.tabIndex = 0;
+    const flip = function () { p.classList.toggle('fold'); }; p.addEventListener('click', flip); p.addEventListener('keydown', function (e) { if (e.key === 'Enter') flip(); });
+    let was = true; new MutationObserver(function () { const hid = sc.classList.contains('hide'); if (was && !hid) { const n = +(ls(key) || 0); p.classList.toggle('fold', n >= 2); lsSet(key, String(n + 1)); } was = hid; }).observe(sc, { attributes: true, attributeFilter: ['class'] });
+  });
+}
+function botPaint(b, g) { aiFace(b, BOT[g] ? aiLv(g) : -1); }
 function botToggle(g) {
   if ((duo.on && duo.g === g) || (g === 'chess' && chessNet.on)) { mtoast('線上對戰中不能開電腦對手', 'warn'); return; }
   // 點一下依序切換：關 → 簡單 → 普通 → 困難 → 關
   if (!BOT[g]) { BOT[g] = true; lsSet('rr_ailv_' + g, '0'); }
   else if (aiLv(g) < 2) lsSet('rr_ailv_' + g, String(aiLv(g) + 1));
   else BOT[g] = false;
-  $(g + 'BotBtn').textContent = botLabel(g);
+  botPaint($(g + 'BotBtn'), g);
   BOT_RESTART[g]();
   mtoast(BOT[g] ? '電腦對手：' + AI_LV_NAME[aiLv(g)] + '（你先下）' : '已切回同機雙人', 'info');
 }
@@ -2043,9 +2071,9 @@ function netFoldInit() {
   Array.prototype.forEach.call(document.querySelectorAll('.duoNet, .chessNet'), function (box) {
     const host = box.querySelector(':scope > .btn[id$="Host"]'), join = box.querySelector(':scope > .row.join');
     if (!host || !join) return;
-    const t = mk('button', 'btn netFoldBtn', '線上對戰 ▾'); t.type = 'button';
+    const t = mk('button', 'btn netFoldBtn', ''); icBtn(t, 'link', '線上對戰', '連線'); t.type = 'button'; t.setAttribute('aria-expanded', 'false');
     host.classList.add('netFold'); join.classList.add('netFold');
-    t.addEventListener('click', function () { const open = box.classList.toggle('netOpen'); t.textContent = open ? '線上對戰 ▴' : '線上對戰 ▾'; });
+    t.addEventListener('click', function () { t.setAttribute('aria-expanded', String(box.classList.toggle('netOpen'))); });
     box.insertBefore(t, host);
   });
 }
@@ -2158,7 +2186,7 @@ function botBtnInit() {
   { const t = $('raceTracks'); if (t && !$('ailv_race')) { const r = mk('div', 'row', ''); const anchor = mk('span', '', ''); r.appendChild(anchor); t.parentNode.insertBefore(r, t); aiLvBtn('race', anchor); } }
   Object.keys(BOT_NEW_BTN).forEach(function (g) {
     const nb = $(BOT_NEW_BTN[g]); if (!nb) return;
-    const b = mk('button', 'btn', botLabel(g)); b.type = 'button'; b.id = g + 'BotBtn';
+    const b = mk('button', 'btn', ''); botPaint(b, g); b.type = 'button'; b.id = g + 'BotBtn';
     b.addEventListener('click', function () { botToggle(g); });
     nb.parentNode.insertBefore(b, nb);
   });
@@ -4952,10 +4980,11 @@ function bind() {
   /* 小遊戲線上房：每個線上面板都有「世界頻道／快速組隊」；點房號可複製連結（?room=代碼&g=遊戲）；房主建房後自動公開到快速組隊列表 */
   document.querySelectorAll('.duoNet, .chessNet').forEach(function (box) {
     const row = mk('div', 'miniTools');
-    const wc = mk('button', 'btn', '世界頻道'); wc.type = 'button'; wc.addEventListener('click', function () { const sc = box.closest('.screen'); mkFrom = sc ? sc.id : null; marketOpen(); mkSetTab('chat'); });
-    const tm = mk('button', 'btn', '快速組隊'); tm.type = 'button'; tm.addEventListener('click', function () { const sc = box.closest('.screen'); mkFrom = sc ? sc.id : null; marketOpen(); mkSetTab('team'); });
-    row.appendChild(wc); row.appendChild(tm); box.insertBefore(row, box.firstChild);
+    const wc = mk('button', 'btn', ''); icBtn(wc, 'globe', '世界頻道', '頻道'); wc.type = 'button'; wc.addEventListener('click', function () { const sc = box.closest('.screen'); mkFrom = sc ? sc.id : null; marketOpen(); mkSetTab('chat'); });
+    const tm = mk('button', 'btn', ''); icBtn(tm, 'team', '快速組隊', '組隊'); tm.type = 'button'; tm.addEventListener('click', function () { const sc = box.closest('.screen'); mkFrom = sc ? sc.id : null; marketOpen(); mkSetTab('team'); });
+    row.appendChild(wc); row.appendChild(tm); const nf = box.querySelector('.netFoldBtn'); if (nf) row.appendChild(nf); box.insertBefore(row, box.firstChild);
   });
+  casTidy();
   const miniKeyOf = function (el) { const sc = el && el.closest && el.closest('.screen'); return sc ? MINI_SCR[sc.id] || null : null; };
   document.addEventListener('click', function (e) {
     const p = e.target.closest && e.target.closest('.duoNet p.note, .chessNet p.note'); if (!p) return;
