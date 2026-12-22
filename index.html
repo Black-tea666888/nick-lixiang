@@ -69,34 +69,27 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;height:6
 .cmdk-list{max-height:min(52vh,440px);overflow-y:auto;padding:8px;margin:0;list-style:none;overscroll-behavior:contain}
 .cmdk-g{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);padding:10px 12px 6px}
 .cmdk-it{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;cursor:pointer;color:var(--text);font-size:14.5px}
-.cmdk-it .ic{width:28px;height:28px;flex:none;border-radius:8px;display:grid;place-items:center;background:var(--line);font-size:14px}
+
 .cmdk-it small{margin-left:auto;color:var(--mute);font-size:12px;text-align:right}
 .cmdk-it.on{background:linear-gradient(90deg,rgba(94,234,212,.16),rgba(129,140,248,.12))}
 .cmdk-it mark{background:none;color:var(--accent);font-weight:700}
 .cmdk-empty{padding:26px;text-align:center;color:var(--mute)}
-.cmdk-foot{display:flex;gap:14px;padding:9px 16px;border-top:1px solid var(--line);font-size:11.5px;color:var(--mute)}.cmdk-foot kbd{font-family:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px;margin-right:4px}.cmdk-foot b{font-weight:500}
-@media(hover:none){.kbtn kbd,.cmdk-foot,.cmdk-in kbd{display:none}}
+
+@media(hover:none){.kbtn kbd,.cmdk-in kbd{display:none}}
 @media(max-width:860px){.kbtn{margin:0;padding:10px 12px}}
-
-
-.sdots a:hover,.sdots a.on{background:var(--accent);transform:scale(1.35)}
-
-.sdots a:hover span,.sdots a:focus-visible span{opacity:1;transform:translateY(-50%)}
-
-
 .hlink{font:inherit;font-size:.55em;vertical-align:middle;margin-left:.35em;padding:0 .3em;border:0;background:none;color:var(--accent);opacity:0;cursor:pointer;transition:opacity .2s}section h2:hover .hlink,.hlink:focus-visible,.hlink.ok{opacity:.8}@media(hover:none){.hlink{display:none}}
 .keys{border:1px solid var(--line);border-radius:18px;background:var(--solid);color:var(--text);padding:0;width:min(420px,calc(100vw - 32px))}.keys::backdrop{background:rgba(5,8,14,.55);backdrop-filter:blur(4px)}
 .keys-in{padding:26px 28px}.keys h2{font-size:20px;margin:0 0 18px}.keys .x{float:right;background:none;border:1px solid var(--line);color:var(--mute);width:32px;height:32px;border-radius:9px;cursor:pointer;font-size:18px}
 .keys dl{display:grid;grid-template-columns:auto 1fr;gap:12px 18px;margin:0;align-items:center}.keys dt{display:flex;gap:4px}.keys dd{margin:0;color:var(--mute);font-size:14.5px}
 .keys kbd{font-family:inherit;font-size:12.5px;min-width:26px;text-align:center;padding:4px 7px;border-radius:7px;border:1px solid var(--line);border-bottom-width:2px;background:var(--card)}
-.age{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mute);margin:12px 0 16px}.age::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--line)}.age.fresh::before{background:#34d399;box-shadow:0 0 0 3px rgba(52,211,153,.18)}
+.age{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mute);margin:12px 0 16px}.age::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--line)}
 .ask-retry{font:inherit;font-size:12.5px;margin-left:6px;padding:3px 10px;border-radius:999px;border:1px solid currentColor;background:none;color:inherit;cursor:pointer}.ask-retry:hover{background:rgba(255,255,255,.08)}
 .am.bot{position:relative}.am-copy{position:absolute;right:-8px;bottom:-8px;width:26px;height:26px;border-radius:8px;border:1px solid var(--line);background:var(--solid);color:var(--mute);display:grid;place-items:center;cursor:pointer;opacity:0;transition:opacity .2s}.am.bot:hover .am-copy,.am-copy:focus-visible{opacity:1}.am-copy.ok{color:#06221d;background:var(--accent);border-color:var(--accent);opacity:1}@media(hover:none){.am-copy{opacity:.7}}
 .gl-load{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:2px solid rgba(94,234,212,.15);border-top-color:#5eead4;animation:glspin .9s linear infinite;z-index:2;pointer-events:none;transition:opacity .5s}.gl-load.off{opacity:0}@keyframes glspin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.gl-load{animation-duration:3s}}
 .tour-btn[aria-pressed="true"]{border-color:#5eead4;color:#5eead4}.tour-bar{position:absolute;left:0;right:0;bottom:0;height:3px;z-index:5;background:linear-gradient(90deg,#5eead4,#818cf8);transform-origin:left;transform:scaleX(0);opacity:0;transition:opacity .3s}.tour-bar.on{opacity:1}.tour-cap{position:absolute;left:50%;top:92px;transform:translate(-50%,8px);z-index:5;padding:7px 14px;border-radius:999px;background:rgba(8,12,20,.72);border:1px solid rgba(94,234,212,.35);color:#e6fffa;font-size:13px;letter-spacing:.04em;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .35s,transform .35s;backdrop-filter:blur(6px)}.tour-cap.on{opacity:1;transform:translate(-50%,0)}.tour-cap b{color:#5eead4;font-weight:600;margin-left:8px}@media(prefers-reduced-motion:reduce){.tour-cap{transition:none}}@media(max-width:860px){.tour-cap{top:14px;font-size:12px}}
 .ntools{display:contents}
 .upd{margin-left:10px}.upd::before{content:"· ";}
-.upd:empty{display:none}.m-only{display:none!important}
+.upd:empty{display:none}
 .links a{color:var(--mute);padding:8px 12px;border-radius:8px;transition:color .2s,background .2s}
 .links a:hover,.links a.active{color:var(--text);background:rgba(255,255,255,.05)}
 [data-theme="light"] .links a:hover,[data-theme="light"] .links a.active{background:rgba(15,23,42,.06)}
@@ -109,17 +102,10 @@ nav.open .burger span:nth-child(2){opacity:0}
 nav.open .burger span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
 /* hero */
 header{min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:120px 0 80px;position:relative;overflow:hidden}
-
-
-
-
 @keyframes float{50%{transform:translate(30px,40px) scale(1.08)}}
 .hero-grid{position:relative;display:grid;grid-template-columns:1.25fr 1fr;gap:48px;align-items:center}
 .hero{position:relative;max-width:760px}
 .code{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 30px 80px -30px rgba(0,0,0,.6);overflow:hidden;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;line-height:1.75}
-
-
-
 .code pre{margin:0;padding:20px 22px 24px;white-space:pre-wrap;min-height:250px;color:var(--text)}
 .code .k{color:var(--accent2)}.code .s{color:var(--accent)}.code .p{color:var(--mute)}
 
@@ -140,17 +126,10 @@ h1{font-family:"Space Grotesk","SG Fallback","Noto Sans TC",system-ui,sans-serif
 .btn{display:inline-flex;align-items:center;gap:8px;padding:13px 24px;border-radius:12px;font-weight:600;font-size:15px;transition:transform .2s,box-shadow .2s,border-color .2s;border:1px solid transparent;cursor:pointer;font-family:inherit}
 .btn.primary{background:var(--accent);color:#06221d}
 .btn.primary:hover{transform:translateY(-2px);box-shadow:0 10px 30px -10px rgba(94,234,212,.6)}
-.btn.ghost{border-color:var(--line);background:rgba(255,255,255,.02);color:var(--text)}
-.btn.ghost:hover{border-color:var(--accent)}
-.stats{display:flex;gap:48px;margin-top:64px;flex-wrap:wrap}
-.stat b{display:block;font-family:"Space Grotesk","SG Fallback",system-ui,sans-serif;font-size:34px;line-height:1}
-.stat span{font-size:13px;color:var(--mute)}
 /* sections */
 section{padding:110px 0;position:relative}
 section.alt{background:var(--bg2);border-block:1px solid var(--line)}
 main{counter-reset:sec}
-main section > .wrap > .eyebrow:not(.nonum)::before,main section > .wrap > div > .eyebrow:not(.nonum)::before{counter-increment:sec;content:counter(sec,decimal-leading-zero) "  —  ";color:var(--mute)}
-.eyebrow{font-size:13px;color:var(--accent);letter-spacing:.12em;text-transform:uppercase;margin-bottom:10px;font-weight:600}
 h2{font-family:"Space Grotesk","SG Fallback","Noto Sans TC",system-ui,sans-serif;font-size:clamp(32px,4.6vw,52px);line-height:1.08;letter-spacing:-.03em;margin-bottom:14px}
 .sub{color:var(--mute);margin-bottom:48px;max-width:560px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:20px}
@@ -163,7 +142,7 @@ h2{font-family:"Space Grotesk","SG Fallback","Noto Sans TC",system-ui,sans-serif
 .card h3{font-size:19px;margin-bottom:10px;line-height:1.35}
 .card p{color:var(--mute);font-size:15px;flex:1}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
-.chip{font-size:12px;padding:4px 10px;border-radius:6px;background:var(--chipbg);color:var(--chiptx);border:1px solid var(--line)}
+
 .more{margin-top:20px;font-size:14px;color:var(--accent);font-weight:500;display:inline-flex;gap:6px}
 .more:hover{text-decoration:underline}
 .label{position:absolute;top:22px;right:22px;font-size:11px;padding:3px 9px;border-radius:999px;background:rgba(12,16,28,.62);color:#e0e4ff;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
@@ -180,7 +159,7 @@ h2{font-family:"Space Grotesk","SG Fallback","Noto Sans TC",system-ui,sans-serif
 .pr p{margin:0;font-size:15px}
 /* footer */
 .fbar{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:20px 0;border-top:1px solid var(--line)}
-@media(max-width:760px){.fgrid{grid-template-columns:1fr 1fr}.fgrid>div:first-child{grid-column:1/-1}}
+
 .mail{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:20px}
 .mail-link{max-width:100%;overflow-wrap:anywhere;display:inline-flex;align-items:center;gap:10px;font-size:18px;font-weight:600;color:var(--text);padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);transition:border-color .2s}
 .mail-link:hover{border-color:var(--accent)}
@@ -197,8 +176,6 @@ h2{font-family:"Space Grotesk","SG Fallback","Noto Sans TC",system-ui,sans-serif
 /* progress */
 .progress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));z-index:60}
 /* case study dialog */
-
-
 dialog.case{margin:auto;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:20px;padding:0;max-width:680px;width:calc(100% - 32px);max-height:85vh}
 dialog.case::backdrop{background:rgba(5,7,12,.7);backdrop-filter:blur(4px)}
 .case-in{padding:32px;overflow:auto;max-height:85vh}
@@ -216,17 +193,11 @@ dialog.lb{border:0;padding:0;margin:auto;background:transparent;width:min(1280px
 .arch span{padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:13px;color:var(--text)}
 .arch b{color:var(--accent)}
 /* github */
-
-
-
-
-
-
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:-1px}
 
 /* beyond */
 @media(max-width:1000px){.beyond{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.beyond{grid-template-columns:1fr}.beyond .hb.wide{grid-column:auto}}
+@media(max-width:600px){.beyond{grid-template-columns:1fr}}
 /* space */
 #space{overflow:hidden}
 #space .stars{position:absolute;inset:0;background-image:radial-gradient(1px 1px at 20% 30%,#fff8,transparent),radial-gradient(1px 1px at 70% 20%,#fff6,transparent),radial-gradient(1.5px 1.5px at 40% 80%,#fff7,transparent),radial-gradient(1px 1px at 85% 65%,#fff5,transparent),radial-gradient(1px 1px at 10% 70%,#fff6,transparent),radial-gradient(1.5px 1.5px at 55% 45%,#fff5,transparent),radial-gradient(1px 1px at 92% 90%,#fff6,transparent),radial-gradient(1px 1px at 30% 10%,#fff5,transparent);background-size:400px 400px;opacity:.7;pointer-events:none}
@@ -234,12 +205,12 @@ dialog.lb{border:0;padding:0;margin:auto;background:transparent;width:min(1280px
 #space{background:#05060a;color:#e8eaf0;--text:#e8eaf0;--mute:#9aa1b2;--card:#0d1018;--line:#1e2433;--accent:#5eead4}
 #space .stars{opacity:.8!important}
 #space h2{text-transform:uppercase;letter-spacing:.04em}
-.explore{display:grid;grid-template-columns:1.35fr 1fr;gap:28px;align-items:center;margin-bottom:28px}
+
 .orrery{position:relative;aspect-ratio:1;width:100%;max-width:640px;margin:auto;overflow:hidden;border-radius:24px;background:radial-gradient(circle at 50% 50%,#0f1424 0%,#05060a 70%);border:1px solid #1e2433}
 .stage{position:absolute;inset:0;transform-origin:0 0;transition:transform 1.1s cubic-bezier(.7,0,.2,1)}
 .orrery .sun{position:absolute;left:50%;top:50%;width:11%;height:11%;margin:-5.5% 0 0 -5.5%;border-radius:50%;border:0;padding:0;cursor:pointer;background:radial-gradient(circle at 40% 40%,#fff7d1,#fbbf24 45%,#f97316 100%);box-shadow:0 0 60px #f59e0bAA,0 0 120px #f9731655}
 .orbit{position:absolute;left:50%;top:50%;border:1px solid rgba(255,255,255,.09);border-radius:50%;animation:spin linear infinite;pointer-events:none;transition:opacity .6s}
-.orrery.paused .orbit,.orrery:hover .orbit{animation-play-state:paused}
+.orrery:hover .orbit{animation-play-state:paused}
 .planet{position:absolute;top:0;left:50%;border:0;padding:0;border-radius:50%;cursor:pointer;pointer-events:auto;transform:translate(-50%,-50%);transition:box-shadow .3s,opacity .6s}
 .planet:hover,.planet:focus-visible,.sun:hover{box-shadow:0 0 0 3px rgba(94,234,212,.55)}
 .o1{width:24%;height:24%;margin:-12% 0 0 -12%;animation-duration:28s;animation-delay:-2s}
@@ -270,7 +241,7 @@ dialog.lb{border:0;padding:0;margin:auto;background:transparent;width:min(1280px
 .pstats b{font-family:"Space Grotesk","SG Fallback",system-ui,sans-serif;font-size:26px;font-weight:500;font-variant-numeric:tabular-nums}
 .pinfo.swap{animation:swap .6s}
 @keyframes swap{from{opacity:0;transform:translateY(10px)}}
-@media(max-width:860px){.explore{grid-template-columns:1fr}}
+
 @keyframes spin{to{transform:rotate(360deg)}}
 .space-side{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 @media(max-width:760px){.space-side{grid-template-columns:1fr}}
@@ -285,27 +256,19 @@ dialog.lb{border:0;padding:0;margin:auto;background:transparent;width:min(1280px
 .fact-btn{margin-top:14px;background:none;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:8px 14px;font:inherit;font-size:13px;cursor:pointer}
 .fact-btn:hover{border-color:var(--accent)}
 /* marquee (Vercel/Stripe style) */
-
-.marquee::before,.marquee::after{content:"";position:absolute;top:0;bottom:0;width:12%;z-index:1;pointer-events:none}
-
-
-.track{display:flex;width:max-content;animation:scroll 38s linear infinite;will-change:transform;transform:translate3d(0,0,0);backface-visibility:hidden;contain:layout paint}
-
-.track span{font-family:"Space Grotesk","SG Fallback",system-ui,sans-serif;font-size:20px;font-weight:500;color:var(--mute);white-space:nowrap;display:flex;align-items:center;gap:56px;padding-right:56px}
-.track span::after{content:"✦";font-size:12px;color:var(--accent)}
 @keyframes scroll{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
-@media(pointer:coarse),(max-width:760px){.marquee::before,.marquee::after{width:24px}.track{animation:none;will-change:auto;transform:none;contain:none;width:auto;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 20px}.track::-webkit-scrollbar{display:none}.track span{font-size:17px;gap:36px;padding-right:36px}.track span:nth-child(n+17){display:none}}
+
 .tile{position:relative;padding:26px;border-radius:20px;background:var(--card);border:1px solid var(--line);overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
 .tile h3{font-size:20px;margin-bottom:6px;letter-spacing:-.01em}
 .tile p{color:var(--mute);font-size:14.5px}
 .tile .chips{margin-top:14px}
 .tile .big{display:block;margin-bottom:auto;padding-bottom:18px;font-family:"Space Grotesk","SG Fallback",system-ui,sans-serif;font-size:13px;color:var(--accent);letter-spacing:.08em;text-transform:uppercase;font-weight:600}
-.tile .art{position:absolute;right:-20px;top:-20px;width:180px;height:180px;opacity:.9;pointer-events:none}
+
 .tile>*:not(.art){position:relative;z-index:1}
 /* gradient border on hover (Linear style) */
-.card,.tile,.hb,.repo,.panel{isolation:isolate}
-.tile::after,.hb::after,.card::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(135deg,var(--accent),transparent 40%,transparent 60%,var(--accent2));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .35s;pointer-events:none}
-.tile:hover::after,.hb:hover::after,.card:hover::after{opacity:1}
+.card,.tile,.panel{isolation:isolate}
+.tile::after,.card::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(135deg,var(--accent),transparent 40%,transparent 60%,var(--accent2));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .35s;pointer-events:none}
+.tile:hover::after,.card:hover::after{opacity:1}
 /* hero spotlight (Linear style) */
 
 /* giant footer wordmark (Vercel/Framer style) */
@@ -350,11 +313,6 @@ dialog.vdlg::backdrop{background:rgba(5,7,12,.85);backdrop-filter:blur(6px)}
 .space-ui .pstats{max-width:480px}
 .sp-why{color:#c9ced8;font-size:15px;line-height:1.7;margin:10px 0 18px;max-width:460px;padding-left:12px;border-left:2px solid #5eead4}
 .space-ui .pn.long{font-size:clamp(44px,6.2vw,88px)}
-
-
-
-
-
 #pgrid .card.hide{display:none}
 #pgrid .card.pop{animation:pop .35s ease}
 @keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
@@ -363,23 +321,17 @@ dialog.vdlg::backdrop{background:rgba(5,7,12,.85);backdrop-filter:blur(6px)}
 .totop{position:fixed;right:24px;bottom:84px;z-index:69;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);display:grid;place-items:center;cursor:pointer;opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .25s,transform .25s;box-shadow:0 8px 24px -10px rgba(0,0,0,.5)}
 .totop.show{opacity:1;pointer-events:auto;transform:none}.totop:hover{border-color:var(--accent);color:var(--accent)}
 .space-tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-
-
-
-
 .iss-lbls{position:absolute;inset:0;pointer-events:none;z-index:3;opacity:0;transition:opacity .4s}.iss-lbls.on{opacity:1}.iss-lbls span{position:absolute;left:0;top:0;white-space:nowrap;font-size:11.5px;letter-spacing:.04em;color:#e8f6ff;padding:3px 8px;border-radius:999px;background:rgba(8,14,26,.62);border:1px solid rgba(94,234,212,.35);margin:-11px 0 0 8px;transition:opacity .25s}.iss-lbls span.l{margin-left:0;translate:calc(-100% - 8px) 0}.iss-lbls span.l::before{left:auto;right:-9px}.iss-lbls span::before{content:"";position:absolute;left:-9px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#5eead4;box-shadow:0 0 0 3px rgba(94,234,212,.25)}
 .zctl{position:absolute;right:88px;top:50%;transform:translateY(-50%);z-index:4;display:none;flex-direction:column;gap:8px}
 .orrery.zoom .zctl{display:flex}
 .zctl button{width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(10,14,24,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#e8eaf0;font-size:20px;line-height:1;cursor:pointer;transition:border-color .2s,color .2s}
 .zctl button:hover{border-color:#5eead4;color:#5eead4}
 .space-hero .space-ui{transition:opacity .45s ease}.space-hero::after{transition:opacity .45s ease}
-.space-ui .eyebrow,.space-ui .sp-why,.space-ui .pinfo{transition:opacity .45s ease}@media(min-width:861px){.space-hero.deep .space-ui .eyebrow,.space-hero.deep .space-ui .sp-why,.space-hero.deep .space-ui .pinfo{opacity:0}.space-hero.deep::after{opacity:.55}}
+.space-ui .sp-why,.space-ui .pinfo{transition:opacity .45s ease}@media(min-width:861px){.space-hero.deep .space-ui .sp-why,.space-hero.deep .space-ui .pinfo{opacity:0}.space-hero.deep::after{opacity:.55}}
 @media(max-width:860px){.zctl{right:12px;top:120px;transform:none}.zctl button{width:36px;height:36px}}
 .psels{display:flex;flex-wrap:wrap;gap:4px 18px;margin:30px 0 26px}
 .psel{background:none;border:0;padding:6px 0;color:#9aa1b2;font:inherit;font-size:13px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;border-bottom:2px solid transparent;transition:color .2s,border-color .2s}
 .psel:hover{color:#fff}.psel.on{color:#fff;border-color:#fff}
-
-
 .space-hero .hint,.space-hero .back{left:auto;right:28px;transform:none;bottom:24px}
 .space-hero .orrery.zoom .back{display:none}
 .space-hero .hint{display:block}
@@ -393,8 +345,6 @@ dialog.vdlg::backdrop{background:rgba(5,7,12,.85);backdrop-filter:blur(6px)}
   .space-hero .hint{right:50%;transform:translateX(50%);bottom:auto;top:84px}
 }
 /* hero fx */
-.fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-header .bg-grid{opacity:.25}
 /* section fx */
 main section{position:relative;overflow:hidden}
 
@@ -415,7 +365,7 @@ main section{position:relative;overflow:hidden}
   .space-hero .space-ui{grid-column:1;grid-row:1;margin:0;padding-top:28px;padding-right:12px}
   #space{overflow:clip}
   .space-hero::after{display:none}
-  .space-hero.deep .space-ui .eyebrow,.space-hero.deep .space-ui .sp-why,.space-hero.deep .space-ui .pinfo{opacity:1}
+  .space-hero.deep .space-ui .sp-why,.space-hero.deep .space-ui .pinfo{opacity:1}
   .space-ui .pn,.space-ui .pn.long{font-size:clamp(38px,7vw,60px)}
   .space-hero .hint{top:10px;bottom:auto;right:50%;transform:translateX(50%);font-size:11px;white-space:nowrap}
   .zctl{top:14px;right:16px;transform:none}
@@ -424,7 +374,7 @@ main section{position:relative;overflow:hidden}
 }
 main section>.wrap,main section>.space-hero{position:relative;z-index:1}
 /* low-power */
-@media (pointer:coarse),(max-width:760px){nav.scrolled,.photo figcaption,.vlab{backdrop-filter:none;-webkit-backdrop-filter:none}nav.scrolled{background:var(--solid)}.grad{animation:none}.card::before{display:none}}
+@media (pointer:coarse),(max-width:760px){nav.scrolled,.photo figcaption{backdrop-filter:none;-webkit-backdrop-filter:none}nav.scrolled{background:var(--solid)}.grad{animation:none}.card::before{display:none}}
 /* ask lixiang */
 .ask-fab{position:fixed;right:20px;bottom:20px;z-index:70;display:flex;align-items:center;gap:8px;padding:13px 18px;border-radius:999px;border:0;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#06221d;font:inherit;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 12px 30px -10px rgba(94,234,212,.6);transition:transform .2s}
 .ask-fab:hover{transform:translateY(-2px)}
@@ -471,9 +421,6 @@ body.inspace .ask-fab{padding:0;width:48px;height:48px;justify-content:center;ga
 .step p{font-size:14px;color:var(--mute)}
 /* skills */
 .skills{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px}
-.skill{padding:24px;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
-.skill h3.sk{font-size:13px;color:var(--accent);margin-bottom:6px;text-transform:uppercase;letter-spacing:.1em}
-.skill .chips{margin-top:12px}
 /* contact */
 .contact{display:grid;grid-template-columns:1fr 1.2fr;gap:56px;align-items:start}
 .contact p{color:var(--mute);margin-bottom:24px}
@@ -498,7 +445,7 @@ footer a:hover{color:var(--text)}
 @media(max-width:980px){
   .burger{display:block}
   .links{position:fixed;top:68px;left:0;right:0;height:calc(100vh - 68px);height:calc(100dvh - 68px);overflow-y:auto;flex-direction:column;align-items:stretch;gap:0;padding:12px 24px 32px;background:var(--solid);transform:translateY(calc(-100% - 80px));visibility:hidden;transition:transform .35s,visibility 0s .35s;z-index:-1}
-  .m-only{display:block!important}
+  
   .ntools{display:flex;gap:10px;align-items:center;margin-top:20px}
   .ntools .lang{margin:0}
   body.navopen{overflow:hidden}body.navopen .totop,body.navopen #askFab{opacity:0;pointer-events:none}
@@ -507,13 +454,13 @@ footer a:hover{color:var(--text)}
   .links a{padding:14px 4px;font-size:16px;border-bottom:1px solid var(--line);border-radius:0}
 }
 @media(max-width:760px){
-  .stats{gap:32px}
+  
   section{padding:80px 0}
   .row{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-height:500px) and (max-width:980px){.links{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;align-content:start}.links a{padding:9px 4px}.links .ntools{grid-column:1/-1;margin-top:12px}.hero-grid{width:100%}header{padding-top:92px;align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}html{scroll-behavior:auto}}
-@media print{nav,#askFab,.totop,.ask-box,.gl-canvas,.sfx,canvas,.marquee,#space,#github,.pfilter,footer .big,video{display:none!important}body{background:#fff!important;color:#000!important}section{padding:24px 0!important;break-inside:avoid}.card,.tile{box-shadow:none!important;border:1px solid #ccc!important}.reveal{opacity:1!important;transform:none!important}a{color:#000!important}}
+@media print{nav,#askFab,.totop,.gl-canvas,canvas,#space,#github,.pfilter,footer .big,video{display:none!important}body{background:#fff!important;color:#000!important}section{padding:24px 0!important;break-inside:avoid}.card,.tile{box-shadow:none!important;border:1px solid #ccc!important}.reveal{opacity:1!important;transform:none!important}a{color:#000!important}}
 
 /* ===== simple controls: two button looks, one shape, plain words ===== */
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -607,6 +554,7 @@ form input,form textarea{border:1px solid transparent;border-radius:16px;padding
 form .msg:empty{display:none}form .legal{font-size:14px;margin:0}
 .mail-link,.copy-mail{border:0;border-radius:999px;min-height:48px}.mail-link{padding:12px 20px;background:color-mix(in srgb,var(--text) 7%,transparent)}.copy-mail{padding:12px 18px;font-size:15px}.copy-mail:hover{background:color-mix(in srgb,var(--text) 7%,transparent)}
 @media(max-width:480px){form{padding:22px}.mail{gap:0}.mail-link{font-size:16px;padding-inline:16px}.copy-mail{padding-inline:12px}}
+@media(max-width:860px){.ask-fab,.totop{transition:opacity .25s,transform .3s cubic-bezier(.2,.8,.2,1)!important}body.reading:not(.askopen) .ask-fab:not(:focus-visible),body.reading .totop:not(:focus-visible){transform:translateY(90px);opacity:0;pointer-events:none}}
 /* real screens on the cards, light follows the pointer along the edge */
 .thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 20%;transition:transform .6s cubic-bezier(.2,.8,.2,1)}.card:hover .thumb img{transform:scale(1.04)}
 .thumb{height:210px}.card:hover{transform:none}
@@ -725,7 +673,7 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
       <div class="acts"><a class="btn soft" href="https://black-tea666888.github.io/earth-diff/" target="_blank" rel="noopener" data-i18n="visit">打開網站</a><button class="btn text" type="button" data-case="case-ed" data-i18n="case_btn">怎麼做的</button></div>
     </article>
     <article class="card reveal" data-cat="sat">
-      <div class="thumb" aria-hidden="true"><svg viewBox="0 0 320 170" preserveAspectRatio="xMidYMid slice"><rect width="320" height="170" fill="#0e1a24"/><g stroke="#1e3242" stroke-width="1"><path d="M0 42h320M0 85h320M0 128h320M64 0v170M128 0v170M192 0v170M256 0v170"/></g><g transform="translate(-14 22)"><g fill="#22465c"><path d="M150 52h110v74H150z"/></g><g fill="#3a7ca5"><path d="M158 60h20v26h-20zM182 60h20v26h-20zM206 60h20v26h-20zM230 60h22v26h-22zM158 92h20v26h-20zM182 92h20v26h-20z"/></g><g fill="#f5b83d" opacity=".85"><path d="M206 92h20v26h-20zM230 92h22v26h-22z"/></g><rect x="146" y="48" width="118" height="82" fill="none" stroke="#f5b83d" stroke-width="2" stroke-dasharray="6 4"/></g><path d="M20 150L60 138L95 142L130 120" fill="none" stroke="#5eead4" stroke-width="2"/><g stroke="#cbd5e1" stroke-width="2" fill="none"><path d="M60 40l-12 46h24zM48 86h24M52 70h16M54 56h12"/><path d="M60 40l-26 10M60 40l26 10"/></g><circle cx="282" cy="146" r="9" fill="#ef4444"/><text x="282" y="150" font-family="Arial,sans-serif" font-size="11" font-weight="700" text-anchor="middle" fill="#fff">!</text></svg></div>
+      <div class="thumb" aria-hidden="true"><img src="media/work/gridsight.webp" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
       <h3>GridSight</h3>
       <p data-i18n="p7_d">選一個太陽能場或變電站，比較兩個日期的衛星照片，看看那裡多了什麼、少了什麼。</p>
       <div class="acts"><a class="btn soft" href="https://black-tea666888.github.io/Gridsight-/" target="_blank" rel="noopener" data-i18n="visit">打開網站</a><button class="btn text" type="button" data-case="case-gs" data-i18n="case_btn">怎麼做的</button></div>
@@ -874,7 +822,7 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
   <div class="case-in">
     <button class="x" aria-label="Close">×</button>
     <h2 id="caseTitle" data-i18n="cs_t">雲端載重智慧車位偵測</h2>
-    <p class="sub" data-i18n="cs_s">專題 · 軟體端</p>
+    <p class="sub" data-i18n="cs_s">學校專題，我負責軟體</p>
     <button class="shot" type="button"><img src="media/work/parking.webp" width="1280" height="720" loading="lazy" decoding="async" alt="雲端載重智慧車位偵測的使用者網頁" data-i18n-alt="shot_parking"><span class="shot-z" aria-hidden="true">⤢</span></button>
     <h3 data-i18n="cs_h1">為什麼做</h3>
     <p data-i18n="cs_p1">找車位很花時間。目標是讓每個車位的狀態即時上雲，駕駛、管理員和業主都能用手機或電腦看到。</p>
@@ -897,7 +845,7 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
   <div class="case-in">
     <button class="x" aria-label="Close">×</button>
     <h2 id="csTitle2">Skyline Daily Boost</h2>
-    <p class="sub" data-i18n="sk2_s">個人專案 · 從設計到部署</p>
+    <p class="sub" data-i18n="sk2_s">每天一座城市，一句鼓勵</p>
     <button class="shot" type="button"><img src="media/work/skyline.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Skyline Daily Boost 首頁" data-i18n-alt="shot_skyline"><span class="shot-z" aria-hidden="true">⤢</span></button>
     <h3 data-i18n="cs_h1">為什麼做</h3>
     <p data-i18n="sk2_p1">做一個每天打開就能得到一點鼓勵、順便學點東西的網站：城市景色、每日鼓勵、科技公司資訊和讀書工具，給全世界的人用。</p>
@@ -919,7 +867,7 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
   <div class="case-in">
     <button class="x" aria-label="Close">×</button>
     <h2 id="csTitle3" data-i18n="p4_t">廢墟回收隊</h2>
-    <p class="sub" data-i18n="ru_s">個人專案 · 1–4 人 3D 合作恐怖網頁遊戲</p>
+    <p class="sub" data-i18n="ru_s">1 到 4 人一起玩的 3D 恐怖遊戲</p>
     <button class="shot" type="button"><img src="media/work/ruins.webp" width="1280" height="720" loading="lazy" decoding="async" alt="廢墟回收隊遊玩畫面：第一人稱、手電筒和小地圖" data-i18n-alt="shot_ruins"><span class="shot-z" aria-hidden="true">⤢</span></button>
     <h3 data-i18n="cs_h1">為什麼做</h3>
     <p data-i18n="ru_p1">做一款打開網頁就能跟朋友一起玩、不用下載安裝的 3D 多人遊戲，而且有機會紅起來。</p>
@@ -945,7 +893,8 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
   <div class="case-in">
     <button class="x" aria-label="Close">×</button>
     <h2 id="csTitle7">GridSight</h2>
-    <p class="sub" data-i18n="gs_s">個人專案 · 能源場址的衛星變化監測</p>
+    <p class="sub" data-i18n="gs_s">從衛星看哪裡蓋了什麼</p>
+    <button class="shot" type="button"><img src="media/work/gridsight.webp" width="1280" height="720" loading="lazy" decoding="async" alt="GridSight 選地點和日期的畫面" data-i18n-alt="shot_gs"><span class="shot-z" aria-hidden="true">⤢</span></button>
     <h3 data-i18n="cs_h1">為什麼做</h3>
     <p data-i18n="gs_p1">太陽能場、變電站這類能源場址常常分散在各地，很難一直派人去現場看。GridSight 用免費的衛星影像，讓人在瀏覽器裡就能比較同一個地方前後的變化，並持續追蹤自己關心的場址，面向全世界的使用者。</p>
     <h3 data-i18n="cs_h2">怎麼運作</h3>
@@ -968,7 +917,7 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
   <div class="case-in">
     <button class="x" aria-label="Close">×</button>
     <h2 id="csTitle5">Earth Diff</h2>
-    <p class="sub" data-i18n="ed_s">個人專案 · 用衛星影像偵測台灣地表變化</p>
+    <p class="sub" data-i18n="ed_s">從衛星看台灣哪裡變了</p>
     <button class="shot" type="button"><img src="media/work/ed.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Earth Diff 首頁的 3D 地球" data-i18n-alt="shot_ed"><span class="shot-z" aria-hidden="true">⤢</span></button>
     <h3 data-i18n="cs_h1">為什麼做</h3>
     <p data-i18n="ed_p1">一塊地這幾年到底變了什麼？選一個地方和兩個時間點，就能用 Sentinel-2 衛星影像標出新開發、植被增減、崩塌和水體變化，打開網頁就能用。</p>
@@ -995,7 +944,7 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
   <div class="case-in">
     <button class="x" aria-label="Close">×</button>
     <h2 id="csTitle4">TW Strategy Lab</h2>
-    <p class="sub" data-i18n="tl_s">個人專案 · 量化交易策略研究與模擬交易平台</p>
+    <p class="sub" data-i18n="tl_s">不用寫程式，也能測試投資策略</p>
     <button class="shot" type="button"><img src="media/work/tsl.webp" width="1280" height="720" loading="lazy" decoding="async" alt="TW Strategy Lab 首頁與回測圖" data-i18n-alt="shot_tsl"><span class="shot-z" aria-hidden="true">⤢</span></button>
     <h3 data-i18n="cs_h1">為什麼做</h3>
     <p data-i18n="tl_p1">很多回測工具只告訴你一個策略「賺多少」，卻不告訴你結果是不是運氣。我想做一個不用寫程式、打開網頁就能用的平台，讓人在投入真錢之前，先知道一個策略可不可信。</p>
@@ -1023,8 +972,8 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
 <script>
 document.body.classList.remove("no-js");
 const LOWFX=matchMedia("(pointer:coarse)").matches||innerWidth<760||(navigator.hardwareConcurrency||8)<=4;
-const en={...window.__hero,fl5_0:"Put a strategy together",fl5_1:"Test it on past data",fl5_2:"See if it holds up",fl4_0:"Pick a place",fl4_1:"Choose two dates",fl4_2:"The map marks the changes",fl3_0:"Pick a place",fl3_1:"Choose two dates",fl3_2:"See what changed",fl2_0:"Open a room",fl2_1:"Friends join",fl2_2:"Head into the ruins",fl1_0:"Open the site",fl1_1:"See a city and a kind word",fl1_2:"Learn something small",fl0_0:"A sensor notices a car",fl0_1:"The cloud gets the update",fl0_2:"Your phone shows it",cs_more:"See the technical details",b5_t:"Problem solving",b4_t:"Sensors",b2_t:"Cloud data",st_a:"See the space station up close",sp_moons:"Orbiting it:",sp_near:"Nearby:",shot_parking:"Driver web page of the smart parking system",shot_skyline:"Skyline Daily Boost home screen",shot_ruins:"Ruins Salvage Crew gameplay: first person, flashlight and minimap",shot_ed:"Earth Diff home page with a 3D globe",shot_tsl:"TW Strategy Lab home page with a backtest chart",fm_sending:"Sending…",sp_tour:"Space tour",sp_tour_stop:"Stop tour",ky_t:"Keyboard shortcuts",ky_k:"Search the site",ky_ask:"Open the AI assistant",ky_arr:"Switch planets / case studies",ky_esc:"Close a window",ky_q:"Show this help",ck_ph:"What are you looking for?",ck_sec:"Sections",ck_proj:"Projects",ck_space:"Space",ck_act:"Actions",ck_none:"No results",ck_theme:"Toggle light / dark",ck_lang:"切換成中文",ck_ask:"Ask Lixiang (AI)",ck_mail:"Copy email address",ck_top:"Back to top",ck_case:"How I made it",ck_copied:"Copied!",cn_prev:"Previous",cn_next:"Next",upd_l:"Updated",ask_clr:"Clear",fm_ph_name:"Your name",fm_ph_msg:"Anything you'd like to talk about — a project, tech, or just to say hi…",fv_req:"Please fill in this field",fv_mail:"That email doesn't look quite right",sp_rand:"Surprise me",p7_d:"Pick a solar farm or substation, compare satellite photos from two dates, and see what appeared or disappeared.",gs_s:"Personal project · satellite change monitoring for energy sites",gs_p1:"Energy sites like solar farms and substations are spread out and hard to visit all the time. GridSight uses free satellite imagery so anyone can compare a place before and after right in the browser, and keep watching the sites they care about — built for users worldwide.",gs_a1:"Area · dates",gs_a2:"Read imagery",gs_a3:"Compare · classify",gs_a4:"Map · trends · export",gs_l1:"A fully static site with no backend on GitHub Pages: searching, reading and processing imagery all happen in the browser.",gs_l2:"Connects to two free Sentinel-2 catalogues (Element 84 Earth Search and Microsoft Planetary Computer), so there is a second source when one comes up empty.",gs_l3:"Uses each scene's own cloud-classification layer to drop cloud and no-data pixels; the changed share is computed from clear pixels only.",gs_l4:"Sorts change into new built / panel surface, vegetation loss, vegetation gain and water change, with three sensitivity levels.",gs_l5:"\"My sites\" live in the browser: set an alert threshold and baseline date, check all due sites in one click, and export a backup.",gs_l6:"Builds a monthly trend from one clear scene per month; results export as CSV, GeoJSON or a report image, or as a shareable link.",gs_p4:"After Earth Diff, I wanted to see whether the same satellite techniques could serve another field. This time the focus is ongoing monitoring: not just one comparison, but helping people keep an eye on the places that matter to them over time.",ed_s:"Personal project · detecting land change in Taiwan from satellite imagery",ed_p1:"What has actually changed on a piece of land over the years? Pick a place and two dates, and Sentinel-2 satellite imagery marks new construction, vegetation gain and loss, landslides and water changes — right in the browser.",ed_a1:"Pick cloud-free scenes",ed_a2:"Greenest-pixel composite",ed_a3:"Change classes · map",ed_l1:"A fully static site with no backend: scenes come from Microsoft Planetary Computer's STAC catalog, and all processing runs in the browser.",ed_l2:"First fetches a tiny cloud-classification map of each scene to measure cloud cover inside the chosen area, then picks up to 8 of the clearest scenes spread across the seasons.",ed_l3:"Downloads only the area needed: server-side cropping returns six aligned bands in one request, parsed in the browser.",ed_l4:"Keeps each pixel's highest-NDVI observation (a greenest-pixel composite), so harvests and fallow fields aren't mistaken for development.",ed_l5:"Classifies change by comparing NDVI, NDWI and NDBI, filtering out shadows and isolated pixels to cut noise.",ed_l6:"Screening runs on GitHub Actions: Hualien and Nantou every 3 days, and a ranking of all 368 townships every Monday, written straight back to the site with an RSS feed. No server needed.",ed_l7:"Validated against real events: the April 2024 earthquake landslides, the 2025 Mataian barrier-lake flood, the 2026 Wanlixi landslide and land clearing at the Qiaotou and Chiayi science parks and TSMC Baoshan are all caught, with no false alarms at 6 control sites.",ed_l8:"Brings in the 1,745 official debris-flow potential streams: type an address to see streams and risk levels near home.",ed_l9:"A crop-damage module: compares Sentinel-2 scenes before and after a typhoon, grades the vegetation drop on farmland into four levels, totals the damaged hectares per township, compares pixel by pixel with the same dates a year earlier to discount seasonal harvest, and marks flooded farmland. Tested on Typhoons Danas (2025) and Qiangpi (2026), with CSV and PNG export.",ed_p4:"Building this, I found that clouds and seasons have a big effect on the results: the same field looks different from season to season and can easily read as \"change\". Validation showed my first rule flagged seasonal farmland, so I changed it to new bare ground plus vegetation loss minus vegetation gain; after that every real event was caught and no control raised a false alarm. The lesson: detection results that have not been checked against real cases should not be trusted.",p6_d:"See what has changed across Taiwan from satellite photos: new buildings, lost forest, farmland after a typhoon.",t6_t:"Launched Earth Diff",t6_d:"My first satellite project: seeing where Taiwan has changed.",tl_s:"Personal project · a research and paper-trading platform for quantitative strategies",tl_p1:"Most backtesting tools tell you how much a strategy made, but not whether the result was luck. I wanted a platform anyone can use in a browser, without code, to find out whether a strategy can be trusted before putting real money in.",tl_a1:"Daily closes (12 markets)",tl_a2:"In-browser backtest engine",tl_a3:"Strategy Check · paper trading",tl_l1:"Every backtest runs in the browser, so the site is fully static on GitHub Pages with no server; GitHub Actions refreshes the data after the Asian and the US/European closes each day.",tl_l2:"No look-ahead bias: a signal from today's close trades the next day, with each market's commission, tax and slippage included.",tl_l3:"Built a Strategy Check that scores a rule from 0 to 100 on five tests — out-of-sample, parameter stability, double costs, random-timing baseline and risk — to catch overfit strategies.",tl_l4:"A no-code strategy builder: combine SMA, RSI, MACD, Bollinger bands and more into buy and sell rules, then save them or share them as a link.",tl_l5:"Automated browser tests before every release: each page is tested on phone and desktop, and nothing ships if a test fails.",tl_p4:"What makes backtests misleading is rarely a bug — it's overfitting and ignoring costs. Making “can this result be trusted?” the core of the product mattered more than adding indicators. And because markets keep different calendars, returns must be aligned by date before measuring correlation.",p5_d:"Have an idea for trading stocks? Try it on real past prices first. It gives you a score that shows whether the idea holds up or just got lucky.",t5_t:"Launched TW Strategy Lab",t5_d:"Test whether a trading strategy can be trusted, no code needed.",jr_t:"My journey",jr_s:"What I've done along the way.",t1_t:"Built this personal website",t1_d:"Designed, built and launched on my own.",t2_t:"Presented the smart parking system",t2_d:"Led the team and built the whole software side.",t3_t:"Launched Skyline Daily Boost",t3_d:"My first site made for people everywhere.",t7_t:"Launched GridSight",t7_d:"Watching solar farms and substations change, from satellites.",t4_y:"Earlier",t4_t:"Started writing Android",sk2_s:"Personal project · designed and deployed end to end",sk2_p1:"A site that gives you a little encouragement every time you open it — city scenes, daily motivation, tech-company info and study tools — built for people worldwide.",sk2_l1:"Shifted from building it for myself to designing it for users worldwide, with content and UI aimed at an international audience.",sk2_l2:"Started on Netlify; when the free deploy credits ran out, moved to GitHub Pages — every push now goes live automatically with no credit limits.",sk2_l3:"Kept quiz and learning content in English so visitors from any country can follow it.",sk2_h4:"What\u2019s next",sk2_p4:"Add Firebase cloud sync so progress carries across devices, and keep improving it based on real use.",ru_s:"Personal project · a 3D co-op horror web game for 1–4 players",ru_p1:"A 3D multiplayer game you can play with friends straight from a web page — no download or install — with a real shot at going viral.",ru_a1:"WebSocket relay fallback",ru_a2:"Firebase accounts · leaderboards · clans",ru_l1:"A fully static site on GitHub Pages with no game server of its own; players connect to each other directly over WebRTC.",ru_l2:"Direct connections often fail on mobile data or in in-app browsers, so if one isn\u2019t up within 10 seconds the game switches to a WebSocket relay automatically.",ru_l3:"The microphone is off by default and only turns on when you tap it, so it never interrupts voice calls outside the game.",ru_l4:"Smooth on phones too: resolution is picked from the screen, it drops a quality level after staying under 28 FPS, and touch devices use lighter materials.",ru_l5:"No generic AI-generated look: a solid, recycling-yard color palette with hard shadows, and menus that look the same on every device.",ru_l6:"As the modes kept growing, I added social features: a world channel, crews, a trading post, and quick match that lists public rooms you can join in one tap, so players without a regular squad can still find people to play with.",ru_l7:"With this many modes, automated tests keep things honest: every update runs rules tests such as chess and Chinese chess move counts (perft), blackjack and minesweeper, and I built a tool that opens every screen at several landscape phone sizes to check the layout.",ru_p4:"The hardest part of a multiplayer game is a stable connection. Having both a direct path and a relay, plus automatic quality scaling, is what lets players on any network and any phone actually play.",t4_d:"Wrote my first app in Java and never stopped.",p4_t:"Ruins Salvage Crew",p4_d:"A 3D horror game you play with friends right in the browser: 1 to 4 people raiding ruins for scrap. Plus 20+ other modes, from racing to chess and mahjong.",play:"Play",nav_space:"Space",about_t:"About me",about_p1:"I'm Lixiang, a computer science student in Taiwan. I'd rather build things people really use than just do homework.",about_p2:"Apps, websites, games: I often build them start to finish on my own. This is where I keep what I've made and what I'm learning.",f_study:"Major",f_study_v:"Computer science",f_loc:"Lives in",f_loc_v:"Taiwan",f_lang:"Speaks",f_lang_v:"Chinese, English",f_learn:"Learning",f_learn_v:"Spanish, Japanese",proj_t:"My projects",proj_s:"Things I've built and keep improving.",p1_t:"Cloud Smart Parking Detection",p1_d:"See which parking spots are still free, right on your phone. The map changes the moment a car pulls in.",code:"See the code",p2_d:"Open it each day for a new city, a few kind words and something small to learn.",visit:"Open site",skill_t:"What I do, and what I'm up to",skill_s:"What I can build",b1_t:"Phone apps",b1_d:"Android apps in Java, built from scratch and made to be used.",b2_d:"Firebase keeps apps, sites and devices in sync.",b3_t:"Websites",b3_d:"Good on phones and computers, including 3D and online multiplayer.",b4_d:"An ESP32 sends what it measures to the cloud.",b5_d:"Practising algorithms in Python.",nw_t:"Keeping me busy",n1_t:"Smart parking project",n1_d:"Making the app, site and cloud work together reliably.",n2_t:"Algorithms",n2_d:"Solving UVa problems in Python.",n4_t:"New languages",n4_d:"Beginner Spanish (¡Hola!) and Japanese kana (あ・ア).",n5_t:"Ruins Salvage Crew",n5_d:"Updated almost daily: new modes, smoother on phones, steadier online.",t8_t:"Launched Ruins Salvage Crew",t8_d:"My first multiplayer 3D game: 1–4 players, right in the browser.",n3_t:"My own platforms",n3_d:"Improving GridSight, Earth Diff, TW Strategy Lab and this site.",ct_t:"Say hello",ct_s:"Talk about a project, swap ideas, or just say hi.",fm_name:"Name",fm_email:"Email",fm_msg:"Message",fm_send:"Send",lg1:"By sending, you agree I handle your data under the",lg2:"Privacy Policy",lg3:".",f_brand:"Brand kit",top:"Back to top",ask_fab:"Ask Lixiang",ask_t:"Lixiang's AI assistant",ask_s:"Answered by Gemini · may be wrong · no personal info, please",ask_hi:"Hi! Ask me about Lixiang's projects, skills and interests — or about coding, AI, space, economics, language learning and more.",ask_c1:"What is he working on?",ask_c2:"What are his interests?",ask_c3:"How can I contact him?",ask_c4:"How do satellites spot land change?",ask_c5:"What is a black hole?",ask_ph:"Type a question…",ask_off:"The AI assistant isn't available right now. Email lixiangsu6@gmail.com instead!",ask_busy:"Too many questions right now — try again in a minute.",ask_fail:"Something went wrong. Please try again.",sp_hint:"Tap a planet to zoom in",sp_drag:" · drag to rotate · double-click or pinch to zoom",sp_scale:"Sizes and distances are not to scale; close-up detail is generated",sp_over:"View the whole solar system",sp_why:"I love space. Pick a planet and let's go see it.",pl_sun:"Sun",pl_mercury:"Mercury",pl_venus:"Venus",pl_earth:"Earth",pl_mars:"Mars",pl_jupiter:"Jupiter",pl_saturn:"Saturn",pl_uranus:"Uranus",pl_neptune:"Neptune",pl_moon:"Moon",pl_iss:"ISS",pl_ceres:"Asteroid belt",pl_comet:"Comet",sp_sys:"Solar system",sp_sys_d:"Tap a planet and fly there.",v_swim:"Watch swimming video",v_violin:"Watch practice video",photo_cap:"On the road ✈ dreaming of seeing the world",photo_alt:"Photo of Lixiang Nick",iss_t:"The space station, right now",iss_lat:"Latitude",iss_lon:"Longitude",iss_alt:"Altitude",iss_vel:"Speed",iss_note:"Updates every 5 seconds, data from wheretheiss.at",iss_fail:"Live position unavailable here, so these are typical ISS figures.",iss_t2:"The ISS, by the numbers",iss_per:"One orbit",iss_day:"Orbits per day",iss_avgalt:"Typical altitude",iss_avgvel:"Typical speed",fact_t:"Space fact",fact_btn:"Another one",by_t:"Beyond the code",by_s:"What I do when I'm not coding.",h1_t:"AI",h1_d:"I try new tools as soon as they appear.",h2_t:"Swimming",h2_d:"Clearing my head in the water.",h3_t:"Violin",h3_d:"It takes patience, a lot like coding.",h4_t:"Travel",h4_d:"I dream of seeing the whole world.",h6_t:"Economics",h7_t:"Bowling",h7_d:"Nothing beats a strike.",h6_d:"I like watching how markets move.",h5_t:"Space",h5_d:"Always following the latest space news.",case_btn:"How I made it",cs_t:"Cloud Smart Parking Detection",cs_s:"Project · software side",cs_h1:"Why I made it",cs_p1:"Finding a parking spot wastes time. The goal: push every spot's status to the cloud in real time so drivers, admins and owners can see it on any phone or computer.",cs_h2:"How it works",cs_a1:"Sensors",cs_a2:"App + 3 web clients",cs_l1:"Switched the hardware from MSP430 to a dual-ESP32 setup with built-in Wi-Fi for a more direct path to the cloud.",cs_l2:"Light sensors alone gave false readings, so we added weight sensors and combine both signals to decide if a spot is taken.",cs_l3:"Split the web into user, admin and owner roles, each seeing only what they need.",cs_l4:"Treated Apple support as a real feature: smooth on iOS, iPadOS and macOS, with a Chinese/English switch.",cs_h4:"What I learned",cs_p4:"Every layer, from sensor to screen, has to line up. Agreeing on the data format first and then building in parallel made integration painless.",ok:"Thanks! Your message was sent.",err:"Couldn't send. Please try again or email lixiangsu6@gmail.com.",cp:"Copy",cpd:"Copied"};
-const zh={st_a:"近看國際太空站",sp_moons:"環繞它的：",sp_near:"附近：",shot_parking:"雲端載重智慧車位偵測的使用者網頁",shot_skyline:"Skyline Daily Boost 首頁",shot_ruins:"廢墟回收隊遊玩畫面：第一人稱、手電筒和小地圖",shot_ed:"Earth Diff 首頁的 3D 地球",shot_tsl:"TW Strategy Lab 首頁與回測圖",fm_sending:"傳送中…",sp_tour:"太空導覽",sp_tour_stop:"停止導覽",ky_t:"鍵盤快捷鍵",ck_btn:"搜尋",ck_ph:"想找什麼？",ck_sec:"區塊",ck_proj:"作品",ck_space:"太空",ck_act:"功能",ck_none:"找不到結果",ck_theme:"切換深色／淺色",ck_lang:"Switch to English",ck_ask:"問問 Lixiang（AI）",ck_mail:"複製 Email",ck_top:"回到頂部",ck_case:"怎麼做的",ck_copied:"已複製！",cn_prev:"上一個",cn_next:"下一個",upd_l:"最後更新",fm_ph_name:"你的名字",fm_ph_msg:"想聊什麼都可以，專案、技術或只是打聲招呼…",fv_req:"這一欄還沒填喔",fv_mail:"Email 格式好像不太對",ask_ph:"輸入問題…",ask_off:"這裡暫時用不了 AI 助理，可以直接寄信到 lixiangsu6@gmail.com！",ask_busy:"現在問的人有點多，請一分鐘後再試。",ask_fail:"出了點問題，請再試一次。",photo_alt:"Lixiang Nick 的照片",iss_fail:"這裡抓不到即時位置，先顯示國際太空站的平均數值。",iss_t2:"國際太空站小檔案",iss_per:"繞地球一圈",iss_day:"每天繞地球",iss_avgalt:"平均高度",iss_avgvel:"平均速度",ok:"謝謝！訊息已送出。",err:"送出失敗，請再試一次，或直接寄信到 lixiangsu6@gmail.com。",cpd:"已複製"};
+const en={...window.__hero,fl5_0:"Put a strategy together",fl5_1:"Test it on past data",fl5_2:"See if it holds up",fl4_0:"Pick a place",fl4_1:"Choose two dates",fl4_2:"The map marks the changes",fl3_0:"Pick a place",fl3_1:"Choose two dates",fl3_2:"See what changed",fl2_0:"Open a room",fl2_1:"Friends join",fl2_2:"Head into the ruins",fl1_0:"Open the site",fl1_1:"See a city and a kind word",fl1_2:"Learn something small",fl0_0:"A sensor notices a car",fl0_1:"The cloud gets the update",fl0_2:"Your phone shows it",cs_more:"See the technical details",b5_t:"Problem solving",b4_t:"Sensors",b2_t:"Cloud data",st_a:"See the space station up close",sp_moons:"Orbiting it:",sp_near:"Nearby:",shot_gs:"GridSight: choosing a place and dates",shot_parking:"Driver web page of the smart parking system",shot_skyline:"Skyline Daily Boost home screen",shot_ruins:"Ruins Salvage Crew gameplay: first person, flashlight and minimap",shot_ed:"Earth Diff home page with a 3D globe",shot_tsl:"TW Strategy Lab home page with a backtest chart",fm_sending:"Sending…",sp_tour:"Space tour",sp_tour_stop:"Stop tour",ky_t:"Keyboard shortcuts",ky_k:"Search the site",ky_ask:"Open the AI assistant",ky_arr:"Switch planets / case studies",ky_esc:"Close a window",ky_q:"Show this help",ck_ph:"What are you looking for?",ck_sec:"Sections",ck_proj:"Projects",ck_space:"Space",ck_act:"Actions",ck_none:"No results",ck_theme:"Toggle light / dark",ck_lang:"切換成中文",ck_ask:"Ask Lixiang (AI)",ck_mail:"Copy email address",ck_top:"Back to top",ck_case:"How I made it",ck_copied:"Copied!",cn_prev:"Previous",cn_next:"Next",upd_l:"Updated",ask_clr:"Clear",fm_ph_name:"Your name",fm_ph_msg:"Anything you'd like to talk about — a project, tech, or just to say hi…",fv_req:"Please fill in this field",fv_mail:"That email doesn't look quite right",sp_rand:"Surprise me",p7_d:"Pick a solar farm or substation, compare satellite photos from two dates, and see what appeared or disappeared.",gs_s:"See what got built, from space",gs_p1:"Energy sites like solar farms and substations are spread out and hard to visit all the time. GridSight uses free satellite imagery so anyone can compare a place before and after right in the browser, and keep watching the sites they care about — built for users worldwide.",gs_a1:"Area · dates",gs_a2:"Read imagery",gs_a3:"Compare · classify",gs_a4:"Map · trends · export",gs_l1:"A fully static site with no backend on GitHub Pages: searching, reading and processing imagery all happen in the browser.",gs_l2:"Connects to two free Sentinel-2 catalogues (Element 84 Earth Search and Microsoft Planetary Computer), so there is a second source when one comes up empty.",gs_l3:"Uses each scene's own cloud-classification layer to drop cloud and no-data pixels; the changed share is computed from clear pixels only.",gs_l4:"Sorts change into new built / panel surface, vegetation loss, vegetation gain and water change, with three sensitivity levels.",gs_l5:"\"My sites\" live in the browser: set an alert threshold and baseline date, check all due sites in one click, and export a backup.",gs_l6:"Builds a monthly trend from one clear scene per month; results export as CSV, GeoJSON or a report image, or as a shareable link.",gs_p4:"After Earth Diff, I wanted to see whether the same satellite techniques could serve another field. This time the focus is ongoing monitoring: not just one comparison, but helping people keep an eye on the places that matter to them over time.",ed_s:"See how Taiwan is changing, from space",ed_p1:"What has actually changed on a piece of land over the years? Pick a place and two dates, and Sentinel-2 satellite imagery marks new construction, vegetation gain and loss, landslides and water changes — right in the browser.",ed_a1:"Pick cloud-free scenes",ed_a2:"Greenest-pixel composite",ed_a3:"Change classes · map",ed_l1:"A fully static site with no backend: scenes come from Microsoft Planetary Computer's STAC catalog, and all processing runs in the browser.",ed_l2:"First fetches a tiny cloud-classification map of each scene to measure cloud cover inside the chosen area, then picks up to 8 of the clearest scenes spread across the seasons.",ed_l3:"Downloads only the area needed: server-side cropping returns six aligned bands in one request, parsed in the browser.",ed_l4:"Keeps each pixel's highest-NDVI observation (a greenest-pixel composite), so harvests and fallow fields aren't mistaken for development.",ed_l5:"Classifies change by comparing NDVI, NDWI and NDBI, filtering out shadows and isolated pixels to cut noise.",ed_l6:"Screening runs on GitHub Actions: Hualien and Nantou every 3 days, and a ranking of all 368 townships every Monday, written straight back to the site with an RSS feed. No server needed.",ed_l7:"Validated against real events: the April 2024 earthquake landslides, the 2025 Mataian barrier-lake flood, the 2026 Wanlixi landslide and land clearing at the Qiaotou and Chiayi science parks and TSMC Baoshan are all caught, with no false alarms at 6 control sites.",ed_l8:"Brings in the 1,745 official debris-flow potential streams: type an address to see streams and risk levels near home.",ed_l9:"A crop-damage module: compares Sentinel-2 scenes before and after a typhoon, grades the vegetation drop on farmland into four levels, totals the damaged hectares per township, compares pixel by pixel with the same dates a year earlier to discount seasonal harvest, and marks flooded farmland. Tested on Typhoons Danas (2025) and Qiangpi (2026), with CSV and PNG export.",ed_p4:"Building this, I found that clouds and seasons have a big effect on the results: the same field looks different from season to season and can easily read as \"change\". Validation showed my first rule flagged seasonal farmland, so I changed it to new bare ground plus vegetation loss minus vegetation gain; after that every real event was caught and no control raised a false alarm. The lesson: detection results that have not been checked against real cases should not be trusted.",p6_d:"See what has changed across Taiwan from satellite photos: new buildings, lost forest, farmland after a typhoon.",t6_t:"Launched Earth Diff",t6_d:"My first satellite project: seeing where Taiwan has changed.",tl_s:"Test a trading strategy, no code needed",tl_p1:"Most backtesting tools tell you how much a strategy made, but not whether the result was luck. I wanted a platform anyone can use in a browser, without code, to find out whether a strategy can be trusted before putting real money in.",tl_a1:"Daily closes (12 markets)",tl_a2:"In-browser backtest engine",tl_a3:"Strategy Check · paper trading",tl_l1:"Every backtest runs in the browser, so the site is fully static on GitHub Pages with no server; GitHub Actions refreshes the data after the Asian and the US/European closes each day.",tl_l2:"No look-ahead bias: a signal from today's close trades the next day, with each market's commission, tax and slippage included.",tl_l3:"Built a Strategy Check that scores a rule from 0 to 100 on five tests — out-of-sample, parameter stability, double costs, random-timing baseline and risk — to catch overfit strategies.",tl_l4:"A no-code strategy builder: combine SMA, RSI, MACD, Bollinger bands and more into buy and sell rules, then save them or share them as a link.",tl_l5:"Automated browser tests before every release: each page is tested on phone and desktop, and nothing ships if a test fails.",tl_p4:"What makes backtests misleading is rarely a bug — it's overfitting and ignoring costs. Making “can this result be trusted?” the core of the product mattered more than adding indicators. And because markets keep different calendars, returns must be aligned by date before measuring correlation.",p5_d:"Have an idea for trading stocks? Try it on real past prices first. It gives you a score that shows whether the idea holds up or just got lucky.",t5_t:"Launched TW Strategy Lab",t5_d:"Test whether a trading strategy can be trusted, no code needed.",jr_t:"My journey",jr_s:"What I've done along the way.",t1_t:"Built this personal website",t1_d:"Designed, built and launched on my own.",t2_t:"Presented the smart parking system",t2_d:"Led the team and built the whole software side.",t3_t:"Launched Skyline Daily Boost",t3_d:"My first site made for people everywhere.",t7_t:"Launched GridSight",t7_d:"Watching solar farms and substations change, from satellites.",t4_y:"Earlier",t4_t:"Started writing Android",sk2_s:"A city and a kind word, every day",sk2_p1:"A site that gives you a little encouragement every time you open it — city scenes, daily motivation, tech-company info and study tools — built for people worldwide.",sk2_l1:"Shifted from building it for myself to designing it for users worldwide, with content and UI aimed at an international audience.",sk2_l2:"Started on Netlify; when the free deploy credits ran out, moved to GitHub Pages — every push now goes live automatically with no credit limits.",sk2_l3:"Kept quiz and learning content in English so visitors from any country can follow it.",sk2_h4:"What\u2019s next",sk2_p4:"Add Firebase cloud sync so progress carries across devices, and keep improving it based on real use.",ru_s:"A 3D horror game for 1 to 4 friends",ru_p1:"A 3D multiplayer game you can play with friends straight from a web page — no download or install — with a real shot at going viral.",ru_a1:"WebSocket relay fallback",ru_a2:"Firebase accounts · leaderboards · clans",ru_l1:"A fully static site on GitHub Pages with no game server of its own; players connect to each other directly over WebRTC.",ru_l2:"Direct connections often fail on mobile data or in in-app browsers, so if one isn\u2019t up within 10 seconds the game switches to a WebSocket relay automatically.",ru_l3:"The microphone is off by default and only turns on when you tap it, so it never interrupts voice calls outside the game.",ru_l4:"Smooth on phones too: resolution is picked from the screen, it drops a quality level after staying under 28 FPS, and touch devices use lighter materials.",ru_l5:"No generic AI-generated look: a solid, recycling-yard color palette with hard shadows, and menus that look the same on every device.",ru_l6:"As the modes kept growing, I added social features: a world channel, crews, a trading post, and quick match that lists public rooms you can join in one tap, so players without a regular squad can still find people to play with.",ru_l7:"With this many modes, automated tests keep things honest: every update runs rules tests such as chess and Chinese chess move counts (perft), blackjack and minesweeper, and I built a tool that opens every screen at several landscape phone sizes to check the layout.",ru_p4:"The hardest part of a multiplayer game is a stable connection. Having both a direct path and a relay, plus automatic quality scaling, is what lets players on any network and any phone actually play.",t4_d:"Wrote my first app in Java and never stopped.",p4_t:"Ruins Salvage Crew",p4_d:"A 3D horror game you play with friends right in the browser: 1 to 4 people raiding ruins for scrap. Plus 20+ other modes, from racing to chess and mahjong.",play:"Play",nav_space:"Space",about_t:"About me",about_p1:"I'm Lixiang, a computer science student in Taiwan. I'd rather build things people really use than just do homework.",about_p2:"Apps, websites, games: I often build them start to finish on my own. This is where I keep what I've made and what I'm learning.",f_study:"Major",f_study_v:"Computer science",f_loc:"Lives in",f_loc_v:"Taiwan",f_lang:"Speaks",f_lang_v:"Chinese, English",f_learn:"Learning",f_learn_v:"Spanish, Japanese",proj_t:"My projects",proj_s:"Things I've built and keep improving.",p1_t:"Cloud Smart Parking Detection",p1_d:"See which parking spots are still free, right on your phone. The map changes the moment a car pulls in.",code:"See the code",p2_d:"Open it each day for a new city, a few kind words and something small to learn.",visit:"Open site",skill_t:"What I do, and what I'm up to",skill_s:"What I can build",b1_t:"Phone apps",b1_d:"Android apps in Java, built from scratch and made to be used.",b2_d:"Firebase keeps apps, sites and devices in sync.",b3_t:"Websites",b3_d:"Good on phones and computers, including 3D and online multiplayer.",b4_d:"An ESP32 sends what it measures to the cloud.",b5_d:"Practising algorithms in Python.",nw_t:"Keeping me busy",n1_t:"Smart parking project",n1_d:"Making the app, site and cloud work together reliably.",n2_t:"Algorithms",n2_d:"Solving UVa problems in Python.",n4_t:"New languages",n4_d:"Beginner Spanish (¡Hola!) and Japanese kana (あ・ア).",n5_t:"Ruins Salvage Crew",n5_d:"Updated almost daily: new modes, smoother on phones, steadier online.",t8_t:"Launched Ruins Salvage Crew",t8_d:"My first multiplayer 3D game: 1–4 players, right in the browser.",n3_t:"My own platforms",n3_d:"Improving GridSight, Earth Diff, TW Strategy Lab and this site.",ct_t:"Say hello",ct_s:"Talk about a project, swap ideas, or just say hi.",fm_name:"Name",fm_email:"Email",fm_msg:"Message",fm_send:"Send",lg1:"By sending, you agree I handle your data under the",lg2:"Privacy Policy",lg3:".",f_brand:"Brand kit",top:"Back to top",ask_fab:"Ask Lixiang",ask_t:"Lixiang's AI assistant",ask_s:"Answered by Gemini · may be wrong · no personal info, please",ask_hi:"Hi! Ask me about Lixiang's projects, skills and interests — or about coding, AI, space, economics, language learning and more.",ask_c1:"What is he working on?",ask_c2:"What are his interests?",ask_c3:"How can I contact him?",ask_c4:"How do satellites spot land change?",ask_c5:"What is a black hole?",ask_ph:"Type a question…",ask_off:"The AI assistant isn't available right now. Email lixiangsu6@gmail.com instead!",ask_busy:"Too many questions right now — try again in a minute.",ask_fail:"Something went wrong. Please try again.",sp_hint:"Tap a planet to zoom in",sp_drag:" · drag to rotate · double-click or pinch to zoom",sp_scale:"Sizes and distances are not to scale; close-up detail is generated",sp_over:"View the whole solar system",sp_why:"I love space. Pick a planet and let's go see it.",pl_sun:"Sun",pl_mercury:"Mercury",pl_venus:"Venus",pl_earth:"Earth",pl_mars:"Mars",pl_jupiter:"Jupiter",pl_saturn:"Saturn",pl_uranus:"Uranus",pl_neptune:"Neptune",pl_moon:"Moon",pl_iss:"ISS",pl_ceres:"Asteroid belt",pl_comet:"Comet",sp_sys:"Solar system",sp_sys_d:"Tap a planet and fly there.",v_swim:"Watch swimming video",v_violin:"Watch practice video",photo_cap:"On the road ✈ dreaming of seeing the world",photo_alt:"Photo of Lixiang Nick",iss_t:"The space station, right now",iss_lat:"Latitude",iss_lon:"Longitude",iss_alt:"Altitude",iss_vel:"Speed",iss_note:"Updates every 5 seconds, data from wheretheiss.at",iss_fail:"Live position unavailable here, so these are typical ISS figures.",iss_t2:"The ISS, by the numbers",iss_per:"One orbit",iss_day:"Orbits per day",iss_avgalt:"Typical altitude",iss_avgvel:"Typical speed",fact_t:"Space fact",fact_btn:"Another one",by_t:"Beyond the code",by_s:"What I do when I'm not coding.",h1_t:"AI",h1_d:"I try new tools as soon as they appear.",h2_t:"Swimming",h2_d:"Clearing my head in the water.",h3_t:"Violin",h3_d:"It takes patience, a lot like coding.",h4_t:"Travel",h4_d:"I dream of seeing the whole world.",h6_t:"Economics",h7_t:"Bowling",h7_d:"Nothing beats a strike.",h6_d:"I like watching how markets move.",h5_t:"Space",h5_d:"Always following the latest space news.",case_btn:"How I made it",cs_t:"Cloud Smart Parking Detection",cs_s:"School project. I built the software",cs_h1:"Why I made it",cs_p1:"Finding a parking spot wastes time. The goal: push every spot's status to the cloud in real time so drivers, admins and owners can see it on any phone or computer.",cs_h2:"How it works",cs_a1:"Sensors",cs_a2:"App + 3 web clients",cs_l1:"Switched the hardware from MSP430 to a dual-ESP32 setup with built-in Wi-Fi for a more direct path to the cloud.",cs_l2:"Light sensors alone gave false readings, so we added weight sensors and combine both signals to decide if a spot is taken.",cs_l3:"Split the web into user, admin and owner roles, each seeing only what they need.",cs_l4:"Treated Apple support as a real feature: smooth on iOS, iPadOS and macOS, with a Chinese/English switch.",cs_h4:"What I learned",cs_p4:"Every layer, from sensor to screen, has to line up. Agreeing on the data format first and then building in parallel made integration painless.",ok:"Thanks! Your message was sent.",err:"Couldn't send. Please try again or email lixiangsu6@gmail.com.",cp:"Copy",cpd:"Copied"};
+const zh={st_a:"近看國際太空站",sp_moons:"環繞它的：",sp_near:"附近：",shot_gs:"GridSight 選地點和日期的畫面",shot_parking:"雲端載重智慧車位偵測的使用者網頁",shot_skyline:"Skyline Daily Boost 首頁",shot_ruins:"廢墟回收隊遊玩畫面：第一人稱、手電筒和小地圖",shot_ed:"Earth Diff 首頁的 3D 地球",shot_tsl:"TW Strategy Lab 首頁與回測圖",fm_sending:"傳送中…",sp_tour:"太空導覽",sp_tour_stop:"停止導覽",ky_t:"鍵盤快捷鍵",ck_btn:"搜尋",ck_ph:"想找什麼？",ck_sec:"區塊",ck_proj:"作品",ck_space:"太空",ck_act:"功能",ck_none:"找不到結果",ck_theme:"切換深色／淺色",ck_lang:"Switch to English",ck_ask:"問問 Lixiang（AI）",ck_mail:"複製 Email",ck_top:"回到頂部",ck_case:"怎麼做的",ck_copied:"已複製！",cn_prev:"上一個",cn_next:"下一個",upd_l:"最後更新",fm_ph_name:"你的名字",fm_ph_msg:"想聊什麼都可以，專案、技術或只是打聲招呼…",fv_req:"這一欄還沒填喔",fv_mail:"Email 格式好像不太對",ask_ph:"輸入問題…",ask_off:"這裡暫時用不了 AI 助理，可以直接寄信到 lixiangsu6@gmail.com！",ask_busy:"現在問的人有點多，請一分鐘後再試。",ask_fail:"出了點問題，請再試一次。",photo_alt:"Lixiang Nick 的照片",iss_fail:"這裡抓不到即時位置，先顯示國際太空站的平均數值。",iss_t2:"國際太空站小檔案",iss_per:"繞地球一圈",iss_day:"每天繞地球",iss_avgalt:"平均高度",iss_avgvel:"平均速度",ok:"謝謝！訊息已送出。",err:"送出失敗，請再試一次，或直接寄信到 lixiangsu6@gmail.com。",cpd:"已複製"};
 document.querySelectorAll("[data-i18n]").forEach(e=>zh[e.dataset.i18n]=e.dataset.zh||e.textContent);
 let cur="zh";const btn=document.getElementById("lang");
 function set(l){const d=l==="en"?en:zh;document.querySelectorAll("[data-i18n]").forEach(e=>{const v=d[e.dataset.i18n];if(v)e.textContent=v});document.querySelectorAll("[data-i18n-alt]").forEach(e=>{const v=d[e.dataset.i18nAlt];if(v)e.alt=v});document.querySelectorAll("[data-i18n-aria]").forEach(e=>{const v=d[e.dataset.i18nAria];if(v){e.setAttribute("aria-label",v);if(e.title)e.title=v}});document.querySelectorAll("[data-i18n-ph]").forEach(e=>{const v=d[e.dataset.i18nPh];if(v)e.placeholder=v});document.documentElement.lang=l==="en"?"en":"zh-Hant";btn.textContent=l==="en"?"中文":"EN";cur=l;try{localStorage.setItem("lang",l)}catch(e){}}
@@ -1071,7 +1020,11 @@ document.querySelectorAll("dialog.case").forEach(d=>{d.addEventListener("close",
   if(cur==="en")document.querySelectorAll(".cnav [data-i18n]").forEach(e=>{const v=en[e.dataset.i18n];if(v)e.textContent=v})})();
 const fromHash=()=>{const h=decodeURIComponent(location.hash.slice(1));if(/^case/.test(h))openCase(h);else if(/^space\/[a-z]+$/.test(h)){const id=h.split("/")[1];if(PL[id]){document.getElementById("space").scrollIntoView();const t=setInterval(()=>{if(window.__space3d){clearInterval(t);goBody(id)}},300);setTimeout(()=>clearInterval(t),15000)}}};
 addEventListener("hashchange",fromHash);setTimeout(fromHash,0);
-document.querySelectorAll("dialog.case").forEach(d=>{d.querySelector(".x").onclick=()=>d.close?d.close():d.removeAttribute("open");d.addEventListener("click",e=>{if(e.target===d)d.close()})});
+const closeCase=d=>{if(!d.open||d.dataset.shut)return;const b=document.querySelector(`#pgrid [data-case="${d.id}"]`),pic=b&&b.closest(".card").querySelector(".thumb"),r=pic&&pic.getBoundingClientRect();if(!r||r.bottom<80||r.top>innerHeight-40||!document.startViewTransition||matchMedia("(prefers-reduced-motion: reduce)").matches){d.close();return}
+  d.dataset.shut=1;d.style.viewTransitionName="work";const v=document.startViewTransition(()=>{d.style.viewTransitionName="";d.close();pic.style.viewTransitionName="work"});v.finished.finally(()=>{pic.style.viewTransitionName="";delete d.dataset.shut})};
+document.querySelectorAll("dialog.case").forEach(d=>{d.querySelector(".x").onclick=()=>closeCase(d);d.addEventListener("cancel",e=>{if(e.target===d){e.preventDefault();closeCase(d)}});d.addEventListener("click",e=>{if(e.target===d)closeCase(d)})});
+/* phones: the floating buttons step aside while reading down, return on the way up */
+{let y0=scrollY;addEventListener("scroll",()=>{const y=scrollY,k=y-y0;if(Math.abs(k)<10)return;y0=y;document.body.classList.toggle("reading",k>0&&y>innerHeight*.6)},{passive:true})}
 const esc=t=>String(t??"").replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
 function ghJSON(u,ttl=6e5){const k="gh:"+u;try{const c=JSON.parse(localStorage.getItem(k)||"null");if(c&&Date.now()-c.t<ttl)return Promise.resolve(c.d)}catch(e){}return fetch(u).then(r=>r.ok?r.json():Promise.reject(r.status)).then(d=>{try{localStorage.setItem(k,JSON.stringify({t:Date.now(),d}))}catch(e){}return d}).catch(e=>{try{const c=JSON.parse(localStorage.getItem(k)||"null");if(c)return c.d}catch(_){}throw e})}
 ghJSON("https://api.github.com/users/Black-tea666888/repos?sort=pushed&per_page=30").then(j=>{const me=j.find(r=>r.name==="nick-lixiang");if(me){window.__upd=me.pushed_at;showUpd()}}).catch(()=>{});
