@@ -22,7 +22,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="廢墟回收隊">
 <style>html:not(.css) body{visibility:hidden}</style>
-<link rel="stylesheet" href="css/style.css?v=617" onload="document.documentElement.classList.add('css')">
+<link rel="stylesheet" href="css/style.css?v=618" onload="document.documentElement.classList.add('css')">
 <script>setTimeout(function(){document.documentElement.classList.add('css')},4000)</script>
 </head>
 <body>
@@ -558,8 +558,8 @@
       <button class="btn" id="flightNew" type="button">換人數</button>
     </header>
     <div id="flSetup" class="flSetup">
-      <p class="ccEmpty">選擇人數</p>
-      <div class="flSetupBtns"><button class="btn" type="button" data-flp="2">2 人</button><button class="btn" type="button" data-flp="3">3 人</button><button class="btn" type="button" data-flp="4">4 人</button></div>
+      
+      <div class="flSetupBtns"><button class="btn flN" type="button" data-flp="2"><span><svg class="flSv c0" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c1.3 0 2 1.6 2 3.5v4l8.5 5v2.5L14 14v4.5l2.5 2v2L12 21.2l-4.5 1.3v-2l2.5-2V14l-8.5 2.5V14L10 9V5c0-1.9.7-3.5 2-3.5z"/></svg><svg class="flSv c2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c1.3 0 2 1.6 2 3.5v4l8.5 5v2.5L14 14v4.5l2.5 2v2L12 21.2l-4.5 1.3v-2l2.5-2V14l-8.5 2.5V14L10 9V5c0-1.9.7-3.5 2-3.5z"/></svg></span><b>2 人</b></button><button class="btn flN" type="button" data-flp="3"><span><svg class="flSv c0" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c1.3 0 2 1.6 2 3.5v4l8.5 5v2.5L14 14v4.5l2.5 2v2L12 21.2l-4.5 1.3v-2l2.5-2V14l-8.5 2.5V14L10 9V5c0-1.9.7-3.5 2-3.5z"/></svg><svg class="flSv c1" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c1.3 0 2 1.6 2 3.5v4l8.5 5v2.5L14 14v4.5l2.5 2v2L12 21.2l-4.5 1.3v-2l2.5-2V14l-8.5 2.5V14L10 9V5c0-1.9.7-3.5 2-3.5z"/></svg><svg class="flSv c2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c1.3 0 2 1.6 2 3.5v4l8.5 5v2.5L14 14v4.5l2.5 2v2L12 21.2l-4.5 1.3v-2l2.5-2V14l-8.5 2.5V14L10 9V5c0-1.9.7-3.5 2-3.5z"/></svg></span><b>3 人</b></button><button class="btn flN" type="button" data-flp="4"><span><svg class="flSv c0" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c1.3 0 2 1.6 2 3.5v4l8.5 5v2.5L14 14v4.5l2.5 2v2L12 21.2l-4.5 1.3v-2l2.5-2V14l-8.5 2.5V14L10 9V5c0-1.9.7-3.5 2-3.5z"/></svg><svg class="flSv c1" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c1.3 0 2 1.6 2 3.5v4l8.5 5v2.5L14 14v4.5l2.5 2v2L12 21.2l-4.5 1.3v-2l2.5-2V14l-8.5 2.5V14L10 9V5c0-1.9.7-3.5 2-3.5z"/></svg><svg class="flSv c2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c1.3 0 2 1.6 2 3.5v4l8.5 5v2.5L14 14v4.5l2.5 2v2L12 21.2l-4.5 1.3v-2l2.5-2V14l-8.5 2.5V14L10 9V5c0-1.9.7-3.5 2-3.5z"/></svg><svg class="flSv c3" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c1.3 0 2 1.6 2 3.5v4l8.5 5v2.5L14 14v4.5l2.5 2v2L12 21.2l-4.5 1.3v-2l2.5-2V14l-8.5 2.5V14L10 9V5c0-1.9.7-3.5 2-3.5z"/></svg></span><b>4 人</b></button></div>
     </div>
     <div id="flBoard" class="hide">
       <p class="chessStatus" id="flightStatus" aria-live="polite"></p>
@@ -1049,39 +1049,39 @@
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/firebase-app-compat.js"></script>
 <script src="vendor/firebase-auth-compat.js"></script>
-<script src="js/config.js?v=617"></script>
-<script src="js/race_tracks.js?v=617"></script>
-<script src="js/race_arenas.js?v=617"></script>
-<script src="js/sim.js?v=617"></script>
-<script src="js/audio.js?v=617"></script>
-<script src="js/auth.js?v=617"></script>
-<script src="js/cloud.js?v=617"></script>
-<script src="js/net.js?v=617"></script>
-<script src="js/game.js?v=617"></script>
-<script src="js/minigames.js?v=617"></script>
-<script src="js/ar.js?v=617"></script>
-<script src="js/padnav.js?v=617"></script>
-<script src="js/cards.js?v=617"></script>
-<script src="js/chess.js?v=617"></script>
-<script src="js/chess_art.js?v=617"></script>
-<script src="js/xiangqi.js?v=617"></script>
-<script src="js/rummi.js?v=617"></script>
-<script src="js/gomoku.js?v=617"></script>
-<script src="js/blackjack.js?v=617"></script>
-<script src="js/g2048.js?v=617"></script>
-<script src="js/orb.js?v=617"></script>
-<script src="js/minesweeper.js?v=617"></script>
-<script src="js/mahjong.js?v=617"></script>
-<script src="js/connect4.js?v=617"></script>
-<script src="js/flight.js?v=617"></script>
-<script src="js/pachinko.js?v=617"></script>
-<script src="js/carrom.js?v=617"></script>
-<script src="js/platform.js?v=617"></script>
-<script src="js/marble.js?v=617"></script>
-<script src="js/modeprev.js?v=617"></script>
-<script src="js/minibg.js?v=617"></script>
-<script src="js/fx.js?v=617"></script>
-<script src="js/main.js?v=617"></script>
+<script src="js/config.js?v=618"></script>
+<script src="js/race_tracks.js?v=618"></script>
+<script src="js/race_arenas.js?v=618"></script>
+<script src="js/sim.js?v=618"></script>
+<script src="js/audio.js?v=618"></script>
+<script src="js/auth.js?v=618"></script>
+<script src="js/cloud.js?v=618"></script>
+<script src="js/net.js?v=618"></script>
+<script src="js/game.js?v=618"></script>
+<script src="js/minigames.js?v=618"></script>
+<script src="js/ar.js?v=618"></script>
+<script src="js/padnav.js?v=618"></script>
+<script src="js/cards.js?v=618"></script>
+<script src="js/chess.js?v=618"></script>
+<script src="js/chess_art.js?v=618"></script>
+<script src="js/xiangqi.js?v=618"></script>
+<script src="js/rummi.js?v=618"></script>
+<script src="js/gomoku.js?v=618"></script>
+<script src="js/blackjack.js?v=618"></script>
+<script src="js/g2048.js?v=618"></script>
+<script src="js/orb.js?v=618"></script>
+<script src="js/minesweeper.js?v=618"></script>
+<script src="js/mahjong.js?v=618"></script>
+<script src="js/connect4.js?v=618"></script>
+<script src="js/flight.js?v=618"></script>
+<script src="js/pachinko.js?v=618"></script>
+<script src="js/carrom.js?v=618"></script>
+<script src="js/platform.js?v=618"></script>
+<script src="js/marble.js?v=618"></script>
+<script src="js/modeprev.js?v=618"></script>
+<script src="js/minibg.js?v=618"></script>
+<script src="js/fx.js?v=618"></script>
+<script src="js/main.js?v=618"></script>
 <div id="clearFx" class="hide" aria-live="polite"><b></b><span></span></div>
 </body>
 </html>
