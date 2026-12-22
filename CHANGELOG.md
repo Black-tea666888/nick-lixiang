@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-23
+- Five project stories have a second real picture, in Chinese and English where the project supports it.
 - Sideways phones get the same menu style, and printing gives a clean white document.
 - New smart parking pictures in both languages (demo data). On phones and tablets the zoom buttons sit clear of the planet, and columns line up.
 - English visitors see English screens of Earth Diff, TW Strategy Lab and Skyline, and project pictures are no longer cropped. About fits the screen at 200% text size.
