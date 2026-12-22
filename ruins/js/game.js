@@ -2560,6 +2560,8 @@ function meleeHand() {
 }
 
 // 別人看到的槍：同一組槍身模型。角色的正面是本地 +z，槍模型的槍口是 -z，所以外層多包一層轉 180 度
+/** 第 i 把槍套上造型 k 的零件清單 */
+function skinGun(i, k) { const gp = gunParts(i)[0], sk = GUN_SKIN[k | 0]; if (sk) gp.forEach(function (e) { for (const q in GM) if (e[2] === GM[q] && sk[q] != null) { e[2] = sk[q]; break; } }); return gp; }
 function buildGunProp(i) {
   const gp = gunParts(i | 0), geo = mergeGeos(gp[0]); bevelGun(geo);
   geo.computeBoundingBox(); const c = geo.boundingBox.getCenter(new THREE.Vector3());
@@ -4094,7 +4096,7 @@ function frame(nowMs) {
   voiceSpatial(playing, lastL);
   hudT -= dt; if (hudT <= 0) { hudT = 0.15; tickHud(); }
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('show'); }
-  pvs.forEach(function (pv) { if (pv.model && pv.model.userData.pet && pv.canvas.offsetParent) petAnim(pv.model.userData.pet, now, 0.25); if (pv.model && pv.model.userData.mixer && pv.canvas.offsetParent) { pv.model.userData.mixer.update(dt); followHand(pv.model); } });
+  pvs.forEach(function (pv) { if (pv.model && pv.model.userData.pet && pv.canvas.offsetParent) petAnim(pv.model.userData.pet, now, 0.25); if (pv.model && pv.model.userData.mixer && pv.canvas.offsetParent) { pv.model.userData.mixer.update(dt); if (pv.model.userData.gun) holdGun(pv.model, 0); else followHand(pv.model); } });
   pvs.forEach(function (pv) { if (pv.model && pv.canvas.offsetParent) { pv.model.rotation.y = (pv.gun ? Math.PI / 2 + Math.sin(now * 0.7) * 0.6 : pv.sway ? -0.35 + Math.sin(now * 0.6) * 0.3 : now * 0.9) + (pv.spin || 0); pv.model.rotation.x = pv.gun ? 0.15 : 0; pv.r.render(pv.sc, pv.cam); } });
   tickFx(dt);
   tickRaceCars(dt);
@@ -4212,6 +4214,10 @@ RR.Game = {
     // 大廳展示：AR 抓到的怪物站在角色旁邊（buddy＝[屬性, 外觀]）
     if (buddy) { const m = buildMonster(['fire', 'ice', 'poison', 'shadow'][buddy[0] | 0], buddy[1] | 0); m.group.visible = true; m.group.scale.multiplyScalar(0.33); m.group.position.set(-0.85, 0, -0.2); m.group.rotation.y = 0.5; if (m.bar) m.bar.visible = false; g.add(m.group); }
     g.userData.weapon = wg; pv.model = g; pv.sc.add(g);
+    if (canvas.id === 'lobbyChar') {   // 主選單：鏡頭拉近、手上拿目前選的槍
+      pv.cam.position.set(0, 1.15, 3.55); pv.cam.lookAt(0, 0.98, 0);
+      const gn = buildGunProp(settings.gun | 0); g.add(gn); g.userData.gun = gn; wg.visible = false; pv.gunK = settings.gun | 0;
+    }
   },
   // 槍的 3D 預覽（抽獎機看槍枝造型用）：同一張畫布可以在角色和槍之間切換
   gunPreview: function (canvas, gi, skin) {
@@ -4227,8 +4233,10 @@ RR.Game = {
     pv.model = g; pv.gun = true; pv.sc.add(g);
   },
   /** 小縮圖（選角色、武器、槍用）：畫一次存成圖片，不佔用長駐的 3D 畫布。模型還沒載好先回傳 null */
-  thumbs: function (kind, list, cb) {
-    if (!ready || (kind === 'char' && !SOLDIER)) return false;
+  fxColor: function (i) { const c = FX_COL[i | 0]; return c == null ? 0xffd98a : typeof c === 'number' ? c : c[0] != null ? c[0] : 0xffd98a; },
+  /* kind 另有 'o'（服裝：me 角色穿第 i 套）、'gs'（槍枝造型：me 這把槍套第 i 種） */
+  thumbs: function (kind, list, cb, me) {
+    if (!ready || ((kind === 'char' || kind === 'o') && !SOLDIER)) return false;
     let r; try { const cv = document.createElement('canvas'); cv.width = 168; cv.height = 128; r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }); } catch (e) { return false; }
     r.outputEncoding = THREE.sRGBEncoding; r.setPixelRatio(1); r.setSize(168, 128, false);
     const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 168 / 128, 0.1, 20); sc.add(new THREE.AmbientLight(0xffffff, 0.42));
@@ -4236,8 +4244,9 @@ RR.Game = {
     list.forEach(function (i) {
       let g;
       if (kind === 'char') { g = buildChar(i, 0, 0, 0, 0); g.rotation.y = -0.42; g.position.x = -0.03; cam.position.set(0, 1.66, 1.55); cam.lookAt(0, 1.63, 0); }
+      else if (kind === 'o') { g = buildChar(me | 0, 0, 0, i, 0); if (g.userData.mixer) g.userData.mixer.update(0.5); g.rotation.y = -0.35; cam.position.set(0, 1.35, 2.75); cam.lookAt(0, 1.2, 0); }
       else {
-        const gp = kind === 'gun' ? gunParts(i)[0] : null, flat = kind === 'pet' || kind === 'hat', m = gp ? new THREE.Mesh(mergeGeos(gp), litMat({ vertexColors: true, shininess: 70 })) : kind === 'pet' ? buildPet(i) : kind === 'hat' ? buildHat(i) : buildWeapon(i);
+        const gp = kind === 'gun' ? gunParts(i)[0] : kind === 'gs' ? skinGun(me | 0, i) : null, flat = kind === 'pet' || kind === 'hat', m = gp ? new THREE.Mesh(mergeGeos(gp), litMat({ vertexColors: true, shininess: 70, emissive: kind === 'gs' && GUN_SKIN[i] && GUN_SKIN[i].glow ? GUN_SKIN[i].glow : 0x000000 })) : kind === 'pet' ? buildPet(i) : kind === 'hat' ? buildHat(i) : buildWeapon(i);
         if (!m) return; if (kind === 'pet') { m.children.slice(1).forEach(function (q) { m.remove(q); }); petAnim(m, 0.4, 0); }
         const o = new THREE.Group(); o.add(m); if (gp) o.rotation.y = Math.PI / 2; else if (flat) { o.rotation.y = -0.35; if (kind === 'hat') o.rotation.x = 0.35; } else o.rotation.z = -0.95; g = new THREE.Group(); g.add(o); g.updateMatrixWorld(true);
         const bx = new THREE.Box3().setFromObject(g), sz = bx.getSize(new THREE.Vector3()), ct = bx.getCenter(new THREE.Vector3()), k = Math.min(1.25 / Math.max(sz.x, 0.05), 0.9 / Math.max(sz.y, 0.05));
@@ -4247,6 +4256,29 @@ RR.Game = {
     });
     r.dispose(); if (r.forceContextLoss) r.forceContextLoss();
     return true;
+  },
+  /** 首頁主視覺：用遊戲裡的模型畫一次、存成圖片。'squad' 隊伍合照（me＝自己選的角色站中間）、'mon' 手電筒照到的怪物 */
+  poster: function (kind, me0, w, h) {
+    if (!ready || !SOLDIER) return null;
+    let r; try { const cv = document.createElement('canvas'); r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }); } catch (e) { return null; }
+    r.outputEncoding = THREE.sRGBEncoding; r.setPixelRatio(1); r.setSize(w, h, false);
+    const mk = function (k, v) { const o = buildMonster(k, v); scene.remove(o.group); scene.remove(o.bar); o.group.visible = true; return o.group; };   // 只借模型，不留在遊戲場景裡
+    const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, w / h, 0.1, 30), L = function (c, i, x, y, z) { const d = new THREE.DirectionalLight(c, i); d.position.set(x, y, z); sc.add(d); };
+    if (kind === 'squad') {
+      sc.add(new THREE.AmbientLight(0xbfd0ff, 0.34)); L(0xffe6bd, 0.95, 2.5, 2.5, 4); L(0x6fa8ff, 0.8, -3, 3, -3);
+      const rest = [1, 2, 3, 4, 5, 6, 7, 0].filter(function (c) { return c !== me0; }), who = [rest[3], rest[0], me0, rest[1], rest[2]], X = [-1.9, -1.0, 0, 1.0, 1.9], Z = [-0.75, -0.25, 0.3, -0.25, -0.75], G = [2, 0, 1, 3, 4];
+      who.forEach(function (c, i) { const g = buildChar(c, i, 0, 0, 0), gn = buildGunProp(G[i]); g.add(gn); g.userData.gun = gn; if (g.userData.mixer) g.userData.mixer.update(0.4 + i * 0.7); g.position.set(X[i], 0, Z[i]); g.rotation.y = -X[i] * 0.2; sc.add(g); holdGun(g, 0); });
+      [[-1.45, 0], [1.5, 6]].forEach(function (q, i) { const m = mk(i ? 'poison' : 'fire', q[1]); m.position.set(q[0], 0, -3.2); m.scale.multiplyScalar(1.12); m.rotation.y = -q[0] * 0.12; sc.add(m); });
+      cam.position.set(0, 1.55, 5.7); cam.lookAt(0, 1.12, 0);
+    } else {
+      sc.background = new THREE.Color(0x0b0f14); sc.fog = new THREE.FogExp2(0x0b0f14, 0.1); sc.add(new THREE.AmbientLight(0x8fa6c8, 0.22)); L(0x4a6cff, 0.35, -3, 3, -2);
+      const t = new THREE.SpotLight(0xffe2a8, 1.7, 20, 0.3, 0.8, 1); t.position.set(-1.8, 1.2, 4.8); t.target.position.set(0.35, 1.75, 0); sc.add(t, t.target);
+      const wl = new THREE.Mesh(new THREE.PlaneGeometry(14, 8), new THREE.MeshPhongMaterial({ color: 0x4c5049 })); wl.position.set(0, 3, -1.6); const fl = new THREE.Mesh(new THREE.PlaneGeometry(14, 10), new THREE.MeshPhongMaterial({ color: 0x4b4e4a })); fl.rotation.x = -Math.PI / 2; sc.add(wl, fl);
+      const m = mk('fire', 7); m.position.set(0.3, 0, 0); m.rotation.y = -0.3; sc.add(m); cam.position.set(-0.2, 1.3, 4.7); cam.lookAt(0.05, 1.78, 0);
+    }
+    sc.traverse(function (o) { if (o.isSprite) o.visible = false; });
+    let u = null; try { r.render(sc, cam); u = r.domElement.toDataURL(kind === 'squad' ? 'image/png' : 'image/jpeg', 0.86); } catch (e) { u = null; }
+    r.dispose(); if (r.forceContextLoss) r.forceContextLoss(); return u;
   },
   setMe: function (id) { myId = id; },
   state: function () { const others = {}; view.players.forEach(function (p) { if (p.id !== myId) others[p.id] = [p.x, p.z, p.alive, !!(p.avatar && p.avatar.visible)]; }); return { phase: view.phase, alive: me.alive, x: me.x, z: me.z, others: others, spec: specId, players: view.players.size, items: view.items.length, monsters: view.monsters.filter(function (m) { return m.group.visible; }).length }; },

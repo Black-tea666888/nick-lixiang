@@ -2474,7 +2474,7 @@ body.bigText .mcard, body.bigText .btn { outline: 2px solid rgba(255,255,255,.35
 /* ===== v527 質感層：只加在介面底色與卡片，不加常駐閃動 ===== */
 /* 進入畫面：黃昏漸層＋遠方廢墟剪影＋緩慢飄的塵埃 */
 #scrHub { background-color: #1b2a44; background-image:
-  url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 120' preserveAspectRatio='none'><path fill='%230f1828' d='M0 120V78h18V60h10v18h14V48h8l4-10 4 10h6v30h12V66h16v12h10V40h20v38h8V58h12v20h14V70l10-8 10 8v8h16V52h6V36h12v16h8v26h12V64h14v14h10V46h18v32h10V60h12v18h16V72h10v6h14V56h8v22h12V66h12v54z'/><path fill='%23141f33' opacity='.7' d='M0 120V96h30V84h22v12h26V88h18v8h30V80h24v16h28V90h20v6h34V84h20v12h26V88h22v8h30V82h24v14h26v24z'/></svg>"),
+  url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 120' preserveAspectRatio='none'><path fill='%230f1828' d='M0 120V78h18V60h10v18h14V48h8l4-10 4 10h6v30h12V66h16v12h10V40h20v38h8V58h12v20h14V70l10-8 10 8v8h16V52h6V36h12v16h8v26h12V64h14v14h10V46h18v32h10V60h12v18h16V72h10v6h14V56h8v22h12V66h12v12H400v42z'/><path fill='%23141f33' opacity='.7' d='M0 120V96h30V84h22v12h26V88h18v8h30V80h24v16h28V90h20v6h34V84h20v12h26V88h22v8h30V82h24v14H400v24z'/></svg>"),
   radial-gradient(120% 60% at 50% 100%, rgba(255,170,90,.22), rgba(255,170,90,0) 60%),
   linear-gradient(180deg, #16223a 0%, #24385c 55%, #3a3f5c 100%);
   background-repeat: no-repeat; background-size: 100% 26vh, 100% 100%, 100% 100%; background-position: bottom, center, center; }
@@ -2906,3 +2906,31 @@ body.downed.playing #compass, body.downed.playing #aim { visibility: hidden; }
   #scrMj .mjBacks span { height: 26px; } #scrMj .mjCpu { padding: 5px 10px; margin-top: 4px; } #scrMj #mjStatus { margin: 5px auto 0; }
 }
 @media (orientation: portrait) and (max-width: 380px) { #scrMj .mjTile { min-width: 38px; width: 38px; height: 54px; } #scrMj .mjHand { grid-template-columns: repeat(auto-fill, 38px); padding: 12px 8px; gap: 5px; } }
+
+/* ===== 首頁：主視覺與卡片改用遊戲裡的 3D 角色 ===== */
+.hubBrand { height: 196px; border-radius: 14px; background: #14243c; }
+.hubBrand .hubSquad { position: absolute; left: 50%; bottom: 0; width: 100%; max-width: 560px; height: 100%; object-fit: cover; object-position: 50% 100%; transform: translateX(-50%); animation: squadIn .6s cubic-bezier(.2,1.2,.4,1) both; pointer-events: none; }
+@keyframes squadIn { from { transform: translate(-50%, 24px); opacity: 0; } }
+.hubBrand .hubLogo { top: 10px; z-index: 2; }
+#scrHub .hubCard .hubArt img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; animation: artIn .5s ease-out both; } @keyframes artIn { from { opacity: 0; } }
+@media (orientation: landscape) and (max-height: 520px) { .hubBrand { height: 104px; } .hubBrand .hubSquad { object-fit: contain; } }
+@media (prefers-reduced-motion: reduce) { .hubBrand .hubSquad, #scrHub .hubCard .hubArt img { animation: none; } }
+.hubBrand .hubLogo { top: auto; bottom: 8px; font-size: 42px; } .hubBrand::after { content: ''; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, rgba(12,18,28,.82)); z-index: 1; pointer-events: none; }
+@media (orientation: landscape) and (max-height: 520px) { .hubBrand .hubLogo { bottom: 4px; font-size: 28px; } }
+.hubCard::after { right: auto; height: auto; border: 0; }   /* 掃光不要帶著舊箭頭的邊框 */
+@media (orientation: landscape) and (max-height: 520px) { #scrHub .hubCard .hubArt img { object-position: 50% 14%; } }
+
+/* 商品卡：真正的 3D 縮圖 */
+.itTh { width: 92%; height: 66px; object-fit: contain; filter: drop-shadow(0 3px 2px rgba(0,0,0,.3)); animation: artIn .3s ease-out; } .spCard svg.itFx { width: 72px; height: 60px; margin: 3px 0; }
+.spCard:has(.itTh), .spCard:has(.itFx) { padding-top: 5px; gap: 2px; } .spCard .itTh { background: radial-gradient(ellipse at 50% 60%, rgba(255,255,255,.65), transparent 68%); }
+
+#dw11List.pulls { grid-template-columns: repeat(4, 1fr); gap: 7px; } #dw11List.pulls i { position: relative; height: 92px; padding: 4px 2px 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; overflow: hidden; border-radius: 11px; background: linear-gradient(#fff8e6, #ead5b1); animation: pullIn .35s cubic-bezier(.2,1.5,.4,1) both; animation-delay: calc(var(--k) * 70ms); }
+@keyframes pullIn { from { transform: rotateY(90deg) scale(.7); opacity: 0; } }
+#dw11List.pulls i svg { width: 34px; height: 34px; margin-top: 12px; fill: none; stroke: var(--ink); stroke-width: 1.7; stroke-linejoin: round; } #dw11List.pulls i svg.itFx { width: 60px; height: 48px; margin-top: 6px; } #dw11List.pulls .itTh { width: 100%; height: 62px; }
+#dw11List.pulls b { width: 100%; padding: 3px 2px; font-size: 11px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: rgba(30,26,22,.88); color: #fff; }
+#dw11List.pulls i.r1 { background: linear-gradient(#e4f2ff, #9cc6ee); } #dw11List.pulls i.r2 { background: linear-gradient(#f1e0ff, #b98be6); } #dw11List.pulls i.r3 { background: linear-gradient(#fff3b0, #f0a81e); color: var(--ink); } #dw11List.pulls i.r4 { background: conic-gradient(from 40deg, #ff9ad5, #ffe27a, #8dffc0, #7ac8ff, #c79aff, #ff9ad5); color: var(--ink); }
+#dw11List.pulls i.r3, #dw11List.pulls i.r4 { box-shadow: 0 0 12px rgba(255,200,60,.9); } #dw11List.pulls i.new::after { content: 'N'; position: absolute; right: 3px; top: 3px; width: 17px; height: 17px; border-radius: 50%; background: #e23b2e; color: #fff; font-size: 11px; line-height: 17px; text-align: center; }
+.lvsIc .itTh { width: 84px; height: 56px; margin-top: 4px; } .lvsIc svg.itFx { width: 58px; height: 46px; }
+@media (orientation: landscape) and (max-height: 520px) { #dw11List.pulls { grid-template-columns: repeat(6, 1fr); } #dw11List.pulls i { height: 80px; } #dw11List.pulls .itTh { height: 50px; } }
+@media (prefers-reduced-motion: reduce) { #dw11List.pulls i, .itTh { animation: none; } }
+@media (orientation: portrait) { #lobbyChar { height: 34vh; max-height: calc(100% - 20px); } .lbStage::before { content: ''; position: absolute; left: 50%; bottom: 22px; width: 190px; height: 34px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(ellipse, rgba(255,216,120,.5), rgba(255,216,120,0) 68%); } }
