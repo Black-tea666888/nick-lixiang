@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v582', items: ['修正：手機單人玩奪寶沒有按鍵可以搶獎盃，現在靠近就會出現「搶」鍵，按住時準星外圍有進度', '逃離出口、奪寶時限依路程計算，越後面越緊、獎盃越多座；不再有把你傳回起點的傳送陣', '隊友真的會雙手端槍、槍口朝前，開槍有後座，子彈從他的槍口射出'] };
+const UPD = { v: 'v583', items: ['修正：手機單人玩奪寶沒有按鍵可以搶獎盃，現在靠近就會出現「搶」鍵，按住時準星外圍有進度', '逃離出口、奪寶時限依路程計算，越後面越緊、獎盃越多座；不再有把你傳回起點的傳送陣', '隊友真的會雙手端槍、槍口朝前，開槍有後座，子彈從他的槍口射出'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
