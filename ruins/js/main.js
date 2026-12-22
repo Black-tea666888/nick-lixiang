@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v617', items: ['多人房間重做：看得到每個人的角色，空位點一下就能邀請', '手機的手電筒有真正的光圈，地板不再出現菱形光斑', '手電筒以前歪向左邊，現在照著準星'] };
+const UPD = { v: 'v618', items: ['打地鼠重做：立體地洞，三種地鼠各有造型（普通、皇冠、炸彈）', '飛行棋重做：機場棋盤和真正的飛機，橫式一頁看完'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -2334,11 +2334,26 @@ let c4S = null;
 
 // ===== 打地鼠（休閒，30 秒）=====
 let whS = null, whT = null;
-const WH_MOLE = '<svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="26" rx="14" ry="11" fill="#7a5230"/><ellipse cx="20" cy="22" rx="11" ry="9" fill="#9a6d42"/><circle cx="15" cy="20" r="2.2" fill="#1d1208"/><circle cx="25" cy="20" r="2.2" fill="#1d1208"/><ellipse cx="20" cy="25" rx="2" ry="1.4" fill="#2d1a0e"/></svg>';
+// 地洞分三層：後緣與洞、地鼠（三種各有造型）、前緣土堆與草（蓋住地鼠下半身，看起來才像從洞裡鑽出來）
+const WH_BACK = '<svg class="whB" viewBox="0 0 120 110" aria-hidden="true"><ellipse cx="60" cy="74" rx="57" ry="30" fill="#7d5229"/><ellipse cx="60" cy="70" rx="54" ry="27" fill="#a06d3b"/><ellipse cx="60" cy="69" rx="43" ry="19" fill="#5b3a1c"/><ellipse cx="60" cy="71" rx="40" ry="16.5" fill="#170d06"/></svg>';
+const WH_FRONT = '<svg class="whF" viewBox="0 0 120 110" aria-hidden="true"><path d="M3 74a57 30 0 0 0 114 0q-3-7-15-9-1 22-42 23Q19 87 18 65 6 67 3 74z" fill="#8f5f31"/><path d="M12 82q18 17 48 17t48-17q-8 14-48 15-39-1-48-15z" fill="#6d4520"/><circle cx="30" cy="87" r="3" fill="#b98551"/><circle cx="84" cy="92" r="4" fill="#b98551"/><circle cx="66" cy="95" r="2.5" fill="#5b3a1c"/><path d="M8 98q2-14-4-20 9 5 9 18 3-12 10-15-6 8-5 19zM96 100q1-13-3-18 8 4 8 16 3-12 11-16-6 9-6 19z" fill="#4f9a34"/><path d="M12 99q2-9 0-14 5 6 4 14zM101 101q2-9 1-13 5 6 3 13z" fill="#7cc85a"/></svg>';
+function whMole(k) {
+  const f = k === 1 ? ['#e8b324', '#ffd95e', '#fff0b0'] : k === 2 ? ['#4a4650', '#66616e', '#8d8796'] : ['#7d5433', '#9c6d45', '#e2bd8e'], L = 'stroke="#24170c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
+  return '<svg class="whM m' + k + '" viewBox="0 0 80 90" aria-hidden="true"><path d="M12 90V46C12 22 24 10 40 10s28 12 28 36v44z" fill="' + f[0] + '" ' + L + '/><path d="M18 90V48c0-20 9-31 22-31s22 11 22 31v42z" fill="' + f[1] + '"/><ellipse cx="40" cy="72" rx="15" ry="19" fill="' + f[2] + '"/>'
+    + '<path d="M7 66q-4 8 2 13l9-3-1-13zM73 66q4 8-2 13l-9-3 1-13z" fill="' + f[1] + '" ' + L + '/><path d="M8 78l-1 5M12 78v5M72 78l1 5M68 78v5" ' + L + '/>'
+    + (k === 2 ? '<path d="M21 34l12 5M59 34l-12 5" ' + L + '/><circle cx="29" cy="43" r="4.5" fill="#ffdf5a"/><circle cx="51" cy="43" r="4.5" fill="#ffdf5a"/><circle cx="30" cy="43" r="2" fill="#24170c"/><circle cx="50" cy="43" r="2" fill="#24170c"/>'
+      : '<circle cx="28" cy="40" r="6" fill="#fff" ' + L + '/><circle cx="52" cy="40" r="6" fill="#fff" ' + L + '/><circle cx="30" cy="41" r="3" fill="#24170c"/><circle cx="50" cy="41" r="3" fill="#24170c"/><circle cx="31" cy="40" r="1" fill="#fff"/><circle cx="51" cy="40" r="1" fill="#fff"/>')
+    + '<g class="x">' + '<path d="M23 35l10 10M33 35L23 45M47 35l10 10M57 35L47 45" ' + L + '/></g>'
+    + '<ellipse cx="40" cy="51" rx="6.5" ry="4.5" fill="#ef7f8e" ' + L + '/><path d="M37 58h6v6h-6z" fill="#fff" ' + L + '/><path d="M26 53H13M26 57l-12 3M54 53h13M54 57l12 3" stroke="#24170c" stroke-width="1.5" stroke-linecap="round"/>'
+    + (k === 1 ? '<path d="M24 14l-3-14 10 7 9-9 9 9 10-7-3 14z" fill="#ffcf2e" ' + L + '/><circle cx="40" cy="8" r="2.5" fill="#e2453a"/>' : '')
+    + (k === 2 ? '<path d="M18 26q2-17 22-17t22 17z" fill="#d8402f" ' + L + '/><path d="M40 9q1-8 9-8" fill="none" ' + L + '/><path class="fz" d="M49-5l2 4 4 1-4 2-2 4-2-4-4-2 4-1z" fill="#ffd23a"/>' : '')
+    + '</svg>';
+}
+const WH_TOP = '<span class="whBar"><i></i></span><span class="whN"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.200L12 17l-5.6 3.1 1.2-6.200L3 9.600l6.3-.800z"/></svg><b></b></span><span class="whN c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 1.5-4 2.5-5.5.5 2 1.5 2.5 2 2.500C11.5 8 10 6 12 2z"/></svg><b></b></span>';
 function whackBuild() {
   const g = $('whackGrid'); if (!g || g.childElementCount) return;
   for (let i = 0; i < 9; i++) {
-    const b = mk('button', 'whHole', ''); b.type = 'button'; b.innerHTML = WH_MOLE;
+    const b = mk('button', 'whHole', ''); b.type = 'button'; b.setAttribute('aria-label', '第 ' + (i + 1) + ' 個洞'); b.innerHTML = WH_BACK + '<span class="whIn">' + whMole(0) + whMole(1) + whMole(2) + '</span>' + WH_FRONT;
     b.addEventListener('pointerdown', function (e) { e.preventDefault(); whackHammer(e.clientX, e.clientY); whackHit(i); });
     g.appendChild(b);
   }
@@ -2352,8 +2367,10 @@ function whackHammer(x, y) {
 function whackDraw() {
   const g = $('whackGrid'); if (!g || !whS) return;
   const hs = g.children;
-  for (let i = 0; i < hs.length; i++) { const u = whS.on === i; hs[i].classList.toggle('up', u); hs[i].classList.toggle('gold', u && whS.kind === 1); hs[i].classList.toggle('bomb', u && whS.kind === 2); }
-  $('whackStatus').textContent = '時間 ' + Math.max(0, Math.ceil(whS.left)) + ' 秒　得分 ' + whS.score + '　連擊 ' + whS.combo;
+  for (let i = 0; i < hs.length; i++) { const u = whS.on === i; if (u) hs[i].dataset.k = whS.kind | 0; hs[i].classList.toggle('up', u); }
+  const st = $('whackStatus'); if (!st.querySelector('.whBar')) st.innerHTML = WH_TOP;
+  const q = Math.max(0, whS.left / 30), bar = st.querySelector('.whBar'), bs = st.querySelectorAll('b'); bar.firstChild.style.width = (q * 100).toFixed(1) + '%'; bar.classList.toggle('low', whS.left < 6);
+  bs[0].textContent = whS.score + ' / 15'; bs[0].parentNode.classList.toggle('ok', whS.score >= 15); bs[1].textContent = whS.combo; bs[1].parentNode.classList.toggle('hot', whS.combo >= 3);
 }
 function whackOpen() { show('scrWhack'); whackBuild(); if (!whS) { $('whackStatus').textContent = '按「開始」開始一局'; } else whackDraw(); }
 function whackNew() {
@@ -2540,6 +2557,8 @@ function c4Draw() {
 let flS = null, flShownRef = null, flPrevPl = null;
 const FL_COLS = ['紅', '藍', '綠', '黃'];
 const FL_CLS = ['c0', 'c1', 'c2', 'c3'];
+const FL_PL = '<svg class="flSv" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.500c1.3 0 2 1.6 2 3.500v4l8.5 5v2.500L14 14v4.500l2.5 2v2L12 21.200l-4.5 1.300v-2l2.5-2V14l-8.5 2.500V14L10 9V5c0-1.9.7-3.5 2-3.500z"/></svg>';
+function flSvg(e) { e.innerHTML = FL_PL; return e; }
 function flOpen() { show('scrFlight'); flDraw(); }
 function flSetup() { if (flOnline()) return; flS = null; flDraw(); paintPeople(); }
 function flOnline() { return duo.on && duo.g === 'fl'; }
@@ -2557,10 +2576,10 @@ function flDraw() {
   const F = RR.Flight, ring = $('flRing');
   ring.textContent = '';
   // 中央終點：四色圓盤
-  ring.appendChild(mk('span', 'flCenter', '終'));
+  { const c = mk('span', 'flCenter', ''); c.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500l2.9 6.1 6.6.8-4.9 4.6 1.3 6.600L12 17.300l-5.9 3.3 1.3-6.600L2.5 9.400l6.6-.8z"/></svg>'; ring.appendChild(c); }
   // 跑道格：四色輪替（每色的起飛格剛好是自己的顏色），起飛格較大並畫飛機
   for (let i = 0; i < F.RING; i++) {
-    const pt = flPos(i), safe = F.SAFE.indexOf(i) >= 0, dot = mk('span', 'flCell c' + (i % 4) + (safe ? ' safe' : ''), safe ? '✈\uFE0E' : '');
+    const pt = flPos(i), safe = F.SAFE.indexOf(i) >= 0, dot = mk('span', 'flCell c' + (i % 4) + (safe ? ' safe' : ''), ''); if (safe) { flSvg(dot); dot.style.setProperty('--rot', (i * 360 / F.RING + 90) + 'deg'); }
     dot.style.left = pt.x + '%'; dot.style.top = pt.y + '%';
     ring.appendChild(dot);
   }
@@ -2571,7 +2590,7 @@ function flDraw() {
     const ab = -Math.PI / 2 + (F.ringOf(c, 0) + 4) * 2 * Math.PI / F.RING, pad = mk('span', 'flBase c' + c, '');
     pad.style.left = (50 + 25 * Math.cos(ab)) + '%'; pad.style.top = (50 + 25 * Math.sin(ab)) + '%';
     const inBase = flS.pl[q].filter(function (x) { return x === -1; }).length, done = flS.pl[q].filter(function (x) { return x === F.HOME; }).length;
-    pad.textContent = '✈\uFE0E'.repeat(inBase) || (done ? '★' + done : '');
+    for (let k = 0; k < 4; k++) { const sp = mk('i', k < inBase ? 'in' : k >= 4 - done ? 'done' : '', ''); if (k < inBase) flSvg(sp); else if (k >= 4 - done) sp.textContent = '★'; pad.appendChild(sp); }
     /* 直接點基地起飛：輪到這方挑飛機、且基地裡有可走的飛機時 */
     if (flS.phase === 'pick' && q === flS.cur && flS.win === null) {
       const jb = flS.legal.find(function (j) { return flS.pl[q][j] === -1; });
@@ -2600,7 +2619,7 @@ function flDraw() {
       if (p <= 50) { const ri = F.ringOf(flS.col[q], p), a = -Math.PI / 2 + ri * 2 * Math.PI / F.RING; pt = flPos(ri); rot = a + Math.PI / 2; }
       else { const a = -Math.PI / 2 + F.ringOf(flS.col[q], 51) * 2 * Math.PI / F.RING, r = 42 - (p - 51) * 6.6; pt = { x: 50 + r * Math.cos(a), y: 50 + r * Math.sin(a) }; rot = a + Math.PI; }
       const tokPick = flS.phase === 'pick' && q === flS.cur && flS.win === null && flS.legal.indexOf(j) >= 0;
-      const tok = mk('span', 'flTok ' + FL_CLS[flS.col[q]] + (moves.indexOf(q + ':' + j) >= 0 ? ' mv' : '') + (tokPick ? ' pick' : ''), '✈\uFE0E');
+      const tok = mk('span', 'flTok ' + FL_CLS[flS.col[q]] + (moves.indexOf(q + ':' + j) >= 0 ? ' mv' : '') + (tokPick ? ' pick' : ''), ''); flSvg(tok);
       if (tokPick) { tok.setAttribute('role', 'button'); tok.setAttribute('aria-label', '移動 ' + (j + 1) + ' 號飛機'); tok.addEventListener('click', (function (k) { return function () { flPick(k); }; })(j)); }
       tok.style.left = (pt.x + (j % 2 ? 1.6 : -1.6) * (j > 1 ? 1 : 0.4)) + '%'; tok.style.top = (pt.y + (j > 1 ? 1.6 : -0.6)) + '%';
       tok.style.setProperty('--rot', (rot * 180 / Math.PI).toFixed(0) + 'deg');
@@ -2623,7 +2642,7 @@ function flDraw() {
       const p = flS.pl[q][j];
       const label = p === -1 ? '基地' : p === F.HOME ? '終點' : '第 ' + (p + 1) + ' 步';
       const canPick = flS.phase === 'pick' && q === flS.cur && flS.legal.indexOf(j) >= 0;
-      const btn = mk('button', 'flPlane' + (canPick ? ' pick' : ''), '✈\uFE0E ' + (j + 1) + '：' + label);
+      const btn = mk('button', 'flPlane ' + FL_CLS[flS.col[q]] + (canPick ? ' pick' : '') + (p === F.HOME ? ' home' : p === -1 ? ' base' : ''), ''); btn.innerHTML = FL_PL + '<u></u>'; btn.lastChild.style.setProperty('--p', Math.max(0, p) / F.HOME * 100 + '%'); btn.setAttribute('aria-label', (j + 1) + ' 號飛機：' + label);
       btn.type = 'button';
       btn.disabled = !canPick;
       if (canPick) btn.addEventListener('click', (function (k) { return function () { flPick(k); }; })(j));

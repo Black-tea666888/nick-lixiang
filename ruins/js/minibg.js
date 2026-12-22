@@ -259,14 +259,15 @@
       fill(lin(0, 0, 0, H, [[0, s1], [0.55, s2], [1, s2]]));
       circle(W * rr(0.7, 0.9), H * 0.12, Math.min(W, H) * 0.07, 'rgba(255,250,220,.9)');
       for (let i = 0; i < 4; i++) {   // 雲：幾個圓合成一個形狀再一次填色，重疊處不會有接縫
-        const x = rr(0, W), y = rr(H * 0.04, H * 0.22), r = rr(18, 30); cx.fillStyle = 'rgba(255,255,255,.85)'; cx.beginPath();
+        const x = rr(0, W), y = rr(H * 0.02, H * 0.1), r = rr(12, 20); cx.fillStyle = 'rgba(255,255,255,.85)'; cx.beginPath();
         [[0, 0, 1], [0.9, -0.4, 1.2], [1.9, 0, 0.95], [0.95, 0.25, 1]].forEach(function (c) { cx.moveTo(x + c[0] * r + c[2] * r, y + c[1] * r); cx.arc(x + c[0] * r, y + c[1] * r, c[2] * r, 0, Math.PI * 2); }); cx.fill();
       }
-      ridge(H * 0.5, H * 0.06, g1, 1); ridge(H * 0.62, H * 0.05, g2, 1);
-      fill(lin(0, H * 0.62, 0, H, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(20,60,10,.35)']]));
-      for (let i = 0; i < 180; i++) { const x = rr(0, W), y = rr(H * 0.55, H); cx.strokeStyle = pick(['#3f8a2a', '#5aa83a', '#7cc85a']); cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + rr(-4, 4), y - rr(6, 14)); cx.stroke(); }
-      for (let i = 0; i < 40; i++) { const x = rr(0, W), y = rr(H * 0.58, H), c = pick(['#fff', '#ffd84a', '#ff8ab8', '#b78cff']); [0, 1, 2, 3, 4].forEach(function (k) { const a = k / 5 * Math.PI * 2; circle(x + Math.cos(a) * 3, y + Math.sin(a) * 3, 2.4, c); }); circle(x, y, 1.8, '#ffcf3a'); }
-      cx.fillStyle = '#a8763f'; const fy = H * 0.56; for (let x = rr(-20, 0); x < W; x += 34) cx.fillRect(x, fy - 26, 8, 30); cx.fillRect(0, fy - 20, W, 5); cx.fillRect(0, fy - 8, W, 5);
+      ridge(H * 0.15, H * 0.03, g1, 1); ridge(H * 0.19, H * 0.02, g2, 1);   // 地平線放高，地洞才會在草地上而不是浮在天空
+      for (let i = 0; i < 7; i++) { const y0 = H * (0.2 + 0.8 * (i / 7) * (i / 7)), y1 = H * (0.2 + 0.8 * ((i + 1) / 7) * ((i + 1) / 7)); if (i % 2) { cx.fillStyle = 'rgba(255,255,200,.07)'; cx.fillRect(0, y0, W, y1 - y0); } }   // 割草的深淺條紋
+      fill(lin(0, H * 0.3, 0, H, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(20,60,10,.35)']]));
+      for (let i = 0; i < 260; i++) { const x = rr(0, W), y = rr(H * 0.2, H); cx.strokeStyle = pick(['#3f8a2a', '#5aa83a', '#7cc85a']); cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + rr(-4, 4), y - rr(6, 14)); cx.stroke(); }
+      for (let i = 0; i < 46; i++) { const x = rr(0, W), y = rr(H * 0.24, H), c = pick(['#fff', '#ffd84a', '#ff8ab8', '#b78cff']); [0, 1, 2, 3, 4].forEach(function (k) { const a = k / 5 * Math.PI * 2; circle(x + Math.cos(a) * 3, y + Math.sin(a) * 3, 2.4, c); }); circle(x, y, 1.8, '#ffcf3a'); }
+      cx.fillStyle = '#a8763f'; const fy = H * 0.185; for (let x = rr(-20, 0); x < W; x += 34) cx.fillRect(x, fy - 26, 8, 30); cx.fillRect(0, fy - 20, W, 5); cx.fillRect(0, fy - 8, W, 5);
       vignette(0.25);
     } },
     // 彈珠台：夜晚街燈與霓虹招牌
