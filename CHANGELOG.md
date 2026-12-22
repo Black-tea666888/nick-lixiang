@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-22
+- **Space**: close-ups get shader-generated craters, terrain and cloud detail; soft atmospheres; Saturn has a fixed axis tilt with ring and planet shadows; phones adapt 3D resolution to frame rate; a textured 2D globe replaces the 3D view when WebGL is unavailable; reduced motion is fully still.
+- **Fixed**: the 3D scene sometimes never loaded after jumping to the space section; the English phone hero no longer jumps when the role text rotates; the AI chat input was cut off on landscape phones; quick double taps sent the contact form twice.
+- **Pages**: Privacy, Brand Kit, 404 and thanks pages follow the visitor's language; landscape phones show space text and 3D side by side; new social preview image; case studies show real screenshots.
 - **Projects**: the Ruins Salvage Crew case study adds how the game is tested: rules tests (chess and Chinese chess perft, blackjack, minesweeper) on every update, plus a tool that opens every screen at landscape phone sizes.
 
 ## 2026-12-21
@@ -23,6 +26,10 @@
 - **Journey**: added the game's launch (2026.11).
 - **Ask Lixiang**: suggestion chips hide after the first question so answers get the room on phones; Clear brings them back. Header text no longer runs into the buttons.
 - **Footer**: Site links now include Projects, Journey and Contact.
+
+## 2026-12-16
+- **Space**: detailed ISS model with module labels, zoom into any body, guided space tour with captions, city lights on Earth's night side; planets are framed between the text and the controls at every desktop width.
+- **Tablets**: hamburger menu up to 980px.
 
 ## 2026-12-09
 - **Projects**: category filters (Satellite / Web / Apps · hardware / Games / Finance); case studies open from shareable links (`#case-gs`, `#case-ed`, …) with a copy-link button.
