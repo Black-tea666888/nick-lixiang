@@ -1942,6 +1942,47 @@ function loadSoldier() {
     pvs.forEach(function (pv) { if (!pv.gun && pv.args) RR.Game.preview.apply(null, [pv.canvas].concat(pv.args)); });
   }, undefined, function () { soldierLoading = false; });
 }
+/* 每個角色的專屬頭套與背部裝備（單位公尺，掛在骨頭上；整組合併成一個網格，多人時不會變慢）
+ * head＝頭、glow＝頭上會發光的部分、back＝背後、top＝頭飾要再往上移多少 */
+const KIT = {};
+function charKit(c) {
+  if (KIT[c] !== undefined) return KIT[c];
+  const hd = [], gl = [], bk = []; let top = 0;
+  const S = function (r, a, b) { return new THREE.SphereGeometry(r, a || 20, b || 14); }, B = function (w, h, d) { return new THREE.BoxGeometry(w, h, d); };
+  const Y = function (r1, r2, h, n) { return new THREE.CylinderGeometry(r1, r2, h, n || 16); }, K = function (r, h, n) { return new THREE.ConeGeometry(r, h, n || 14); };
+  const H = function (g, m, col) { hd.push([g, m, col]); }, L = function (g, m, col) { gl.push([g, m, col]); }, BK = function (g, m, col) { bk.push([g, m, col]); };
+  const PI2 = Math.PI / 2;
+  if (c === 1) {          // 機器人：方形金屬頭、發光護目條、耳罩、天線
+    H(B(0.32, 0.28, 0.3), M4(0, 0.1, 0.01), 0xa9b4bc); H(B(0.34, 0.05, 0.32), M4(0, 0.23, 0.01), 0x76828b); H(B(0.24, 0.07, 0.04), M4(0, 0.0, 0.16), 0x59646c);
+    for (let k = -1; k < 2; k++) H(B(0.015, 0.05, 0.02), M4(k * 0.06, 0, 0.18), 0x22282c);
+    [-1, 1].forEach(function (q) { H(Y(0.065, 0.065, 0.05), M4(q * 0.18, 0.1, 0.01, 0, 0, PI2), 0xf5a623); });
+    H(Y(0.01, 0.01, 0.14, 8), M4(0.1, 0.32, 0), 0x59646c); L(S(0.028, 12, 8), M4(0.1, 0.4, 0), 0xff5a4a); L(B(0.26, 0.07, 0.03), M4(0, 0.12, 0.16), 0x5fe3ff); BK(B(0.3, 0.32, 0.14), M4(0, 0.02, -0.2), 0x87949c); top = 0.12;
+  } else if (c === 2) {   // 太空人：圓頭盔、金色面罩、維生背包
+    H(S(0.225, 28, 20), M4(0, 0.1, 0), 0xf4f6f8); H(new THREE.TorusGeometry(0.15, 0.022, 10, 30), M4(0, 0.1, 0.15), 0xc3cbd2); H(Y(0.15, 0.17, 0.05, 22), M4(0, -0.1, 0), 0xc3cbd2);
+    [-1, 1].forEach(function (q) { H(Y(0.05, 0.05, 0.05), M4(q * 0.22, 0.1, 0, 0, 0, PI2), 0xd8433a); });
+    L(S(0.155, 24, 16), M4(0, 0.1, 0.128, 0, 0, 0, 1, 0.95, 0.85), 0xf2a81e); L(S(0.03, 10, 8), M4(-0.06, 0.16, 0.236, 0, 0, 0, 1.4, 0.8, 0.4), 0xfff2c4); BK(B(0.36, 0.44, 0.18), M4(0, 0, -0.22), 0xe6eaee); BK(B(0.1, 0.06, 0.02), M4(0.08, 0.1, -0.32), 0xd8433a); BK(B(0.1, 0.06, 0.02), M4(-0.08, 0.1, -0.32), 0x2f6fd0); top = 0.13;
+  } else if (c === 3) {   // 貓貓：黑貓頭、尖耳、綠眼、鬍鬚
+    H(S(0.19, 24, 18), M4(0, 0.1, 0.01, 0, 0, 0, 1.08, 0.95, 0.98), 0x33343c); H(S(0.075, 16, 12), M4(0, 0.045, 0.165, 0, 0, 0, 1.25, 0.8, 0.8), 0xf0ece6); H(S(0.018, 10, 8), M4(0, 0.075, 0.225), 0xf08a9a);
+    [-1, 1].forEach(function (q) { H(K(0.075, 0.16, 4), M4(q * 0.115, 0.29, 0, 0, Math.PI / 4, -q * 0.2), 0x33343c); H(K(0.045, 0.1, 4), M4(q * 0.112, 0.28, 0.028, 0, Math.PI / 4, -q * 0.2), 0xf08a9a);
+      L(S(0.042, 14, 10), M4(q * 0.082, 0.13, 0.155, 0, 0, 0, 1, 1.1, 0.6), 0x9dff6a); H(B(0.012, 0.055, 0.01), M4(q * 0.082, 0.13, 0.184), 0x0a0c0d); for (let k = 0; k < 2; k++) H(B(0.13, 0.006, 0.006), M4(q * 0.15, 0.055 - k * 0.028, 0.19, 0, q * 0.3, q * (0.12 - k * 0.24)), 0xf0ece6); });
+    for (let k = 0; k < 7; k++) BK(S(0.038, 10, 8), M4(Math.sin(k * 0.55) * 0.07, -0.34 + k * 0.05, -0.16 - Math.sin(k * 0.5) * 0.16), k === 6 ? 0xf0ece6 : 0x33343c); top = 0.1;
+  } else if (c === 4) {   // 南瓜頭：一瓣一瓣的南瓜、發光的眼睛與鋸齒嘴
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; H(S(0.13, 14, 12), M4(Math.sin(a) * 0.1, 0.1, Math.cos(a) * 0.1, 0, 0, 0, 1, 1.45, 1), k % 2 ? 0xe87817 : 0xf58a22); }
+    H(Y(0.02, 0.035, 0.1, 8), M4(0.01, 0.32, 0, 0, 0, -0.25), 0x4f7a2e); H(S(0.05, 10, 6), M4(0.07, 0.29, 0.02, 0, 0, 0.3, 1.2, 0.25, 0.8), 0x5f9238);
+    [-1, 1].forEach(function (q) { L(K(0.05, 0.08, 3), M4(q * 0.085, 0.15, 0.2, PI2 * 0, 0, 0, 1, 1, 0.5), 0xffe45c); }); L(B(0.2, 0.03, 0.03), M4(0, 0.03, 0.222), 0xffe45c); for (let k = -1; k < 2; k++) L(B(0.03, 0.045, 0.03), M4(k * 0.065, 0.055, 0.222), 0xffe45c); top = 0.12;
+  } else if (c === 5) {   // 紙箱人：紙箱頭、封箱膠帶、掀開的蓋子
+    H(B(0.38, 0.34, 0.36), M4(0, 0.11, 0), 0xc99a62); H(B(0.07, 0.345, 0.345), M4(0, 0.112, -0.012), 0xe6cf9e); H(B(0.19, 0.012, 0.34), M4(-0.24, 0.32, 0, 0, 0, 0.7), 0xb58850); H(B(0.19, 0.012, 0.34), M4(0.24, 0.32, 0, 0, 0, -0.7), 0xb58850);
+    [-1, 1].forEach(function (q) { H(B(0.07, 0.09, 0.01), M4(q * 0.095, 0.14, 0.182), 0x1c1712); L(B(0.025, 0.03, 0.012), M4(q * 0.085, 0.155, 0.184), 0xffffff); }); H(B(0.1, 0.018, 0.01), M4(0, 0.02, 0.184), 0x1c1712); BK(B(0.36, 0.38, 0.16), M4(0, 0, -0.21), 0xc99a62); BK(B(0.07, 0.385, 0.165), M4(0, 0, -0.21), 0xe6cf9e); top = 0.12;
+  } else if (c === 6) {   // 恐龍：長吻、牙齒、黃眼、背刺
+    H(S(0.185, 22, 16), M4(0, 0.12, -0.01, 0, 0, 0, 1, 1, 1.05), 0x5fa343); H(B(0.2, 0.09, 0.2), M4(0, 0.1, 0.2), 0x6bb24d); H(B(0.18, 0.05, 0.17), M4(0, 0.02, 0.18, 0.12), 0xcfe08a);
+    [-1, 1].forEach(function (q) { H(S(0.055, 12, 10), M4(q * 0.1, 0.24, 0.08), 0x5fa343); L(S(0.036, 12, 10), M4(q * 0.108, 0.25, 0.115), 0xffd83a); H(S(0.017, 8, 6), M4(q * 0.112, 0.253, 0.148), 0x0a0c0d); H(S(0.013, 8, 6), M4(q * 0.045, 0.145, 0.3), 0x2f5a20); for (let k = 0; k < 3; k++) H(K(0.013, 0.035, 5), M4(q * 0.085, 0.048, 0.14 + k * 0.06, Math.PI), 0xffffff); });
+    for (let k = 0; k < 3; k++) H(K(0.045, 0.1, 4), M4(0, 0.31 - k * 0.075, -0.06 - k * 0.075, -0.5 - k * 0.45), 0xf08a32); for (let k = 0; k < 4; k++) BK(K(0.06, 0.13, 4), M4(0, 0.2 - k * 0.14, -0.2, -PI2), 0xf08a32); top = 0.12;
+  } else if (c === 7) {   // 外星人：倒蛋形大頭、黑亮大眼、觸角
+    H(S(0.2, 26, 20), M4(0, 0.18, -0.01, 0, 0, 0, 1.12, 1.05, 1.05), 0x7fd8b4); H(S(0.13, 20, 14), M4(0, 0.03, 0.03, 0, 0, 0, 1, 1.05, 1), 0x7fd8b4);
+    [-1, 1].forEach(function (q) { H(S(0.075, 18, 14), M4(q * 0.092, 0.13, 0.15, 0, q * 0.35, q * 0.5, 0.8, 1.2, 0.55), 0x10131c); L(S(0.015, 8, 6), M4(q * 0.075, 0.17, 0.2), 0xffffff); H(Y(0.008, 0.01, 0.15, 6), M4(q * 0.1, 0.43, 0, 0, 0, -q * 0.35), 0x7fd8b4); L(S(0.03, 12, 8), M4(q * 0.127, 0.51, 0), 0xc6ff5a); }); H(B(0.06, 0.01, 0.01), M4(0, 0.01, 0.16), 0x2c6b55); top = 0.2;
+  }
+  return (KIT[c] = hd.length ? { head: mergeGeos(hd), glow: gl.length ? mergeGeos(gl) : null, back: bk.length ? mergeGeos(bk) : null, top: top } : null);
+}
 function buildSoldier(c, slot, h, o, pet) {
   const g = new THREE.Group(), m = THREE.SkeletonUtils.clone(SOLDIER.scene);
   m.scale.multiplyScalar(SOLDIER_K); m.rotation.y = Math.PI;   // 模型原本面向 -z，轉成面向 +z
@@ -1966,8 +2007,13 @@ function buildSoldier(c, slot, h, o, pet) {
   const arms = ['RightArm', 'RightForeArm', 'RightHand', 'LeftArm', 'LeftForeArm', 'LeftHand'].map(bone); if (arms.every(Boolean)) g.userData.arms = arms;
   if (hand) { const v = new THREE.Vector3(); hand.getWorldPosition(v); g.worldToLocal(v); g.userData.hand = [v.x, v.y, v.z]; }
   // 頭飾掛在頭的骨頭上（骨頭有 0.01 的縮放，要放大回來）
-  const hat = buildHat(h || 0);
-  if (hat && head) { const ws = new THREE.Vector3(); head.getWorldScale(ws); hat.scale.setScalar(0.62 / ws.x); hat.position.set(0, 0.2 / ws.x, 0.01 / ws.x); head.add(hat); }
+  const hat = buildHat(h || 0), kit = charKit(c), ws = new THREE.Vector3();
+  if (kit && head) {
+    head.getWorldScale(ws); const km = litMat({ vertexColors: true, shininess: 45 });
+    const put = function (geo, mat, b) { if (!geo || !b) return; const q = new THREE.Mesh(geo, mat); q.scale.setScalar(1 / ws.x); q.castShadow = true; b.add(q); };
+    put(kit.head, km, head); put(kit.glow, new THREE.MeshBasicMaterial({ vertexColors: true }), head); put(kit.back, km, bone('Spine2'));
+  }
+  if (hat && head) { head.getWorldScale(ws); hat.scale.setScalar(0.62 / ws.x); hat.position.set(0, (0.2 + (kit ? kit.top : 0)) / ws.x, 0.01 / ws.x); head.add(hat); }
   addShadow(g, 0.36);
   const pm = buildPet(pet || 0); if (pm) { pm.position.set(-0.75, 0, -0.25); g.add(pm); g.userData.pet = pm; }
   return g;
@@ -2455,7 +2501,20 @@ const GM = { dark: 0x2a2e33, steel: 0x50565e, poly: 0x1c1f23, wood: 0x7a4b28, br
 const B = function (w, h, d, x, y, z, c, rx, ry, rz) { return [new THREE.BoxGeometry(w, h, d), M4(x, y, z, rx, ry, rz), c]; };
 const C = function (r, l, x, y, z, c, r2, seg) { return [new THREE.CylinderGeometry(r2 == null ? r : r2, r, l, seg || 12), M4(x, y, z, Math.PI / 2, 0, 0), c]; };
 // 每把槍都是一個合成的網格（一次繪製），muzzle＝槍口位置（相機座標）
+const gunFix = {};
+/** 槍的零件；有些槍的槍管和槍身中間有空隙（看起來像浮在空中），這裡自動補一段鋼管接起來 */
 function gunParts(i) {
+  const r = gunPartsRaw(i), list = r[0];
+  if (!gunFix[i]) {
+    const iv = list.map(function (e) { const b = new THREE.Box3().setFromBufferAttribute((e[0].index ? e[0].toNonIndexed() : e[0].clone()).applyMatrix4(e[1]).attributes.position); return [b.min.z, b.max.z, (b.min.y + b.max.y) / 2, (b.max.y - b.min.y) / 2]; }).sort(function (a, b) { return a[0] - b[0]; });
+    const fx = []; let end = iv[0][1], cur = iv[0];
+    iv.slice(1).forEach(function (v) { if (v[0] - end > 0.003) fx.push([end - 0.01, v[0] + 0.02, cur[2], Math.min(0.02, Math.max(0.009, cur[3] * 0.9))]); if (v[1] > end) { end = v[1]; cur = v; } });
+    gunFix[i] = fx;
+  }
+  gunFix[i].forEach(function (f) { list.push([new THREE.CylinderGeometry(f[3], f[3], f[1] - f[0], 12), M4(0, f[2], (f[0] + f[1]) / 2, Math.PI / 2), GM.steel]); });
+  return r;
+}
+function gunPartsRaw(i) {
   const p = [];
   if (i === 1) {   // 霰彈槍：長槍管、管狀彈倉、木製護木與槍托
     p.push(B(0.05, 0.07, 0.2, 0, 0, 0.02, GM.dark), C(0.014, 0.5, 0, 0.018, -0.32, GM.steel), C(0.012, 0.38, 0, -0.016, -0.26, GM.dark),
@@ -3661,6 +3720,27 @@ RR.Game = {
     const box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
     m.position.sub(ctr); const g = new THREE.Group(); g.add(m); g.scale.setScalar(2.6 / Math.max(size.z, 0.3)); g.position.set(0, 1.1, 0);
     pv.model = g; pv.gun = true; pv.sc.add(g);
+  },
+  /** 小縮圖（選角色、武器、槍用）：畫一次存成圖片，不佔用長駐的 3D 畫布。模型還沒載好先回傳 null */
+  thumbs: function (kind, list, cb) {
+    if (!ready || (kind === 'char' && !SOLDIER)) return false;
+    let r; try { const cv = document.createElement('canvas'); cv.width = 168; cv.height = 128; r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }); } catch (e) { return false; }
+    r.outputEncoding = THREE.sRGBEncoding; r.setPixelRatio(1); r.setSize(168, 128, false);
+    const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 168 / 128, 0.1, 20); sc.add(new THREE.AmbientLight(0xffffff, 0.42));
+    const d = new THREE.DirectionalLight(0xfff2dc, 0.8); d.position.set(2, 3, 3); sc.add(d);
+    list.forEach(function (i) {
+      let g;
+      if (kind === 'char') { g = buildChar(i, 0, 0, 0, 0); g.rotation.y = -0.42; g.position.x = -0.03; cam.position.set(0, 1.66, 1.55); cam.lookAt(0, 1.63, 0); }
+      else {
+        const gp = kind === 'gun' ? gunParts(i)[0] : null, m = gp ? new THREE.Mesh(mergeGeos(gp), litMat({ vertexColors: true, shininess: 70 })) : buildWeapon(i);
+        const o = new THREE.Group(); o.add(m); if (gp) o.rotation.y = Math.PI / 2; else o.rotation.z = -0.95; g = new THREE.Group(); g.add(o); g.updateMatrixWorld(true);
+        const bx = new THREE.Box3().setFromObject(g), sz = bx.getSize(new THREE.Vector3()), ct = bx.getCenter(new THREE.Vector3()), k = Math.min(1.25 / Math.max(sz.x, 0.05), 0.9 / Math.max(sz.y, 0.05));
+        g.scale.setScalar(k); g.position.copy(ct).multiplyScalar(-k); cam.position.set(0, 0, 2.3); cam.lookAt(0, 0, 0);
+      }
+      sc.add(g); r.render(sc, cam); let u = ''; try { u = r.domElement.toDataURL('image/png'); } catch (e) {} sc.remove(g); if (u) cb(i, u);
+    });
+    r.dispose(); if (r.forceContextLoss) r.forceContextLoss();
+    return true;
   },
   setMe: function (id) { myId = id; },
   state: function () { const others = {}; view.players.forEach(function (p) { if (p.id !== myId) others[p.id] = [p.x, p.z, p.alive, !!(p.avatar && p.avatar.visible)]; }); return { phase: view.phase, alive: me.alive, x: me.x, z: me.z, others: others, spec: specId, players: view.players.size, items: view.items.length, monsters: view.monsters.filter(function (m) { return m.group.visible; }).length }; },

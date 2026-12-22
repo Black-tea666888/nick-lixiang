@@ -2757,3 +2757,6 @@ body:not(.touch) .raceB::after { content: attr(data-key); position: absolute; le
 #scrHub .hubCard .hubArt { position: absolute; inset: 0 0 0 auto; width: 52%; height: 100%; margin: 0; padding: 0; border: 0; border-left: 3px solid var(--ink); border-radius: 0; transform: none; animation: none; }
 #scrHub .hubCard .hubArt svg { position: static; display: block; width: 100%; height: 100%; padding: 0; background: none; border-radius: 0; transform: none; }
 @media (orientation: landscape) and (max-height: 520px) { .v600 { width: 44px; height: 44px; bottom: 6px; } .v600 b { font-size: 14px; } }
+
+/* 角色、武器、槍的 3D 縮圖卡片 */
+.cardTh { width: 100%; max-width: 104px; aspect-ratio: 168 / 128; height: auto; display: block; margin: -2px 0 -2px; pointer-events: none; filter: drop-shadow(0 2px 0 rgba(0,0,0,.25)); }
