@@ -22,7 +22,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="廢墟回收隊">
 <style>html:not(.css) body{visibility:hidden}</style>
-<link rel="stylesheet" href="css/style.css?v=592" onload="document.documentElement.classList.add('css')">
+<link rel="stylesheet" href="css/style.css?v=593" onload="document.documentElement.classList.add('css')">
 <script>setTimeout(function(){document.documentElement.classList.add('css')},4000)</script>
 </head>
 <body>
@@ -364,10 +364,10 @@
 <div id="aim" class="hide" aria-hidden="true"><i></i><b></b></div>
 <div id="mtoast" role="status"></div>
 <div id="banner" role="status" aria-live="polite"><b></b><span></span></div>
-<button class="btn primary hide" id="raceUse" type="button" style="position:fixed;right:12px;bottom:18px;z-index:40">無道具</button>
+<button class="raceB hide" id="raceUse" type="button" aria-label="使用道具" data-key="E"></button>
 <div id="raceOff" class="hide" aria-live="polite">出界！回到賽道</div>
-<button class="btn primary hide" id="raceNitro" type="button" style="position:fixed;right:12px;bottom:70px;z-index:40">氮氣 0%</button>
-<button class="btn hide" id="raceReset" type="button" style="position:fixed;right:12px;bottom:122px;z-index:40">復位（R）</button>
+<button class="raceB hide" id="raceNitro" type="button" aria-label="氮氣" data-key="N"></button>
+<button class="raceB hide" id="raceReset" type="button" aria-label="復位" data-key="R"></button>
 <div class="hide" id="raceStat" style="position:fixed;left:12px;bottom:18px;z-index:40;background:rgba(0,0,0,.45);color:#fff;padding:4px 8px;border-radius:6px;font-size:13px"></div>
 <div id="invBanner" class="invBanner hide" role="alert"><div><b></b><span></span></div><button class="btn primary" id="invJoin" type="button">加入</button><button class="btn" id="invNo" type="button">略過</button></div>
 <!-- 市集：每日精選直購、免費補給 -->
@@ -1046,39 +1046,39 @@
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/firebase-app-compat.js"></script>
 <script src="vendor/firebase-auth-compat.js"></script>
-<script src="js/config.js?v=592"></script>
-<script src="js/race_tracks.js?v=592"></script>
-<script src="js/race_arenas.js?v=592"></script>
-<script src="js/sim.js?v=592"></script>
-<script src="js/audio.js?v=592"></script>
-<script src="js/auth.js?v=592"></script>
-<script src="js/cloud.js?v=592"></script>
-<script src="js/net.js?v=592"></script>
-<script src="js/game.js?v=592"></script>
-<script src="js/minigames.js?v=592"></script>
-<script src="js/ar.js?v=592"></script>
-<script src="js/padnav.js?v=592"></script>
-<script src="js/cards.js?v=592"></script>
-<script src="js/chess.js?v=592"></script>
-<script src="js/chess_art.js?v=592"></script>
-<script src="js/xiangqi.js?v=592"></script>
-<script src="js/rummi.js?v=592"></script>
-<script src="js/gomoku.js?v=592"></script>
-<script src="js/blackjack.js?v=592"></script>
-<script src="js/g2048.js?v=592"></script>
-<script src="js/orb.js?v=592"></script>
-<script src="js/minesweeper.js?v=592"></script>
-<script src="js/mahjong.js?v=592"></script>
-<script src="js/connect4.js?v=592"></script>
-<script src="js/flight.js?v=592"></script>
-<script src="js/pachinko.js?v=592"></script>
-<script src="js/carrom.js?v=592"></script>
-<script src="js/platform.js?v=592"></script>
-<script src="js/marble.js?v=592"></script>
-<script src="js/modeprev.js?v=592"></script>
-<script src="js/minibg.js?v=592"></script>
-<script src="js/fx.js?v=592"></script>
-<script src="js/main.js?v=592"></script>
+<script src="js/config.js?v=593"></script>
+<script src="js/race_tracks.js?v=593"></script>
+<script src="js/race_arenas.js?v=593"></script>
+<script src="js/sim.js?v=593"></script>
+<script src="js/audio.js?v=593"></script>
+<script src="js/auth.js?v=593"></script>
+<script src="js/cloud.js?v=593"></script>
+<script src="js/net.js?v=593"></script>
+<script src="js/game.js?v=593"></script>
+<script src="js/minigames.js?v=593"></script>
+<script src="js/ar.js?v=593"></script>
+<script src="js/padnav.js?v=593"></script>
+<script src="js/cards.js?v=593"></script>
+<script src="js/chess.js?v=593"></script>
+<script src="js/chess_art.js?v=593"></script>
+<script src="js/xiangqi.js?v=593"></script>
+<script src="js/rummi.js?v=593"></script>
+<script src="js/gomoku.js?v=593"></script>
+<script src="js/blackjack.js?v=593"></script>
+<script src="js/g2048.js?v=593"></script>
+<script src="js/orb.js?v=593"></script>
+<script src="js/minesweeper.js?v=593"></script>
+<script src="js/mahjong.js?v=593"></script>
+<script src="js/connect4.js?v=593"></script>
+<script src="js/flight.js?v=593"></script>
+<script src="js/pachinko.js?v=593"></script>
+<script src="js/carrom.js?v=593"></script>
+<script src="js/platform.js?v=593"></script>
+<script src="js/marble.js?v=593"></script>
+<script src="js/modeprev.js?v=593"></script>
+<script src="js/minibg.js?v=593"></script>
+<script src="js/fx.js?v=593"></script>
+<script src="js/main.js?v=593"></script>
 <div id="clearFx" class="hide" aria-live="polite"><b></b><span></span></div>
 </body>
 </html>

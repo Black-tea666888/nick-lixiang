@@ -2672,3 +2672,22 @@ body.downed.playing #hud > button { opacity: 0 !important; pointer-events: none 
   body.solo.playing.timed #mini, body.solo.playing.hunt #mini, body.solo.playing.td #mini, body.br #mini { top: 68px; }
   #resStats { display: grid; grid-template-columns: 1fr 1fr; }
 }
+
+/* 賽車：圓形圖示鍵，外圈是存量 */
+.raceB { --v: 0%; position: fixed; z-index: 40; width: 62px; height: 62px; padding: 0; border: 0; border-radius: 50%; color: #fff; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent;
+  background: radial-gradient(circle closest-side, rgba(16,20,24,.72) 0 88%, transparent 89%), conic-gradient(var(--haz) var(--v), rgba(255,255,255,.4) 0); }
+.raceB.hide { display: none; }
+.raceB svg { display: block; width: 32px; height: 32px; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.raceB:disabled { color: rgba(255,255,255,.5); }
+.raceB:active:not(:disabled) { transform: scale(.92); }
+.raceB > b { position: absolute; right: -4px; top: -4px; font-size: 13px; color: var(--ink); background: var(--haz); border-radius: 9px; padding: 0 6px; }
+.raceB > b:empty { display: none; }
+#raceUse:not(:disabled) { color: var(--ink); background: radial-gradient(circle closest-side, var(--haz) 0 88%, transparent 89%), conic-gradient(#fff 100%, #fff 0); }
+#raceNitro.full { color: #ffb02e; animation: nitroPulse .7s ease-in-out infinite alternate; }
+@keyframes nitroPulse { to { box-shadow: 0 0 0 7px rgba(255,150,30,.35); } }
+body.race #run { right: 22px !important; bottom: 26px !important; }
+#raceNitro { right: 114px; bottom: 32px; } #raceUse { right: 29px; bottom: 118px; } #raceReset { right: 118px; bottom: 112px; width: 48px; height: 48px; } #raceReset svg { width: 24px; height: 24px; }
+body.race #stam, body.race #stamIco { display: none; }
+#raceStat { bottom: 44px !important; }
+body:not(.touch) .raceB::after { content: attr(data-key); position: absolute; left: -6px; bottom: -4px; min-width: 18px; padding: 1px 4px; font-size: 11px; font-weight: 900; line-height: 1.2; color: var(--ink); background: #f4ead0; border: 1px solid var(--ink); border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { #raceNitro.full { animation: none; } }
