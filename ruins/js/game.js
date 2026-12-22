@@ -800,6 +800,18 @@ function makeExitGate() {
   beam.position.y = 5; g.add(beam);
   return g;
 }
+// 靠近獎盃：手機的「救」鍵變成「搶」並亮起（單人模式平常沒有這顆鍵，這時會出現）；按住時準星外圍跑一圈進度（3 秒）
+let grabP = 0, grabNear = false;
+function grabUi(dt, playing) {
+  const near = !!(playing && trophyMesh && me.alive && Math.hypot(me.x - trophyMesh.position.x, me.z - trophyMesh.position.z) < 2.2);
+  if (near !== grabNear) { grabNear = near; document.body.classList.toggle('grab', near); $('rescue').textContent = near ? '搶' : '救'; if (!near) keys.KeyE = keys.KeyE && !isTouchDev(); }
+  grabP = near && (keys.KeyE || keys.PadRescue) ? Math.min(1, grabP + dt / 3) : 0;
+  let el = $('grabRing');
+  if (!near) { if (el) el.style.display = 'none'; return; }
+  if (!el) { el = document.createElement('div'); el.id = 'grabRing'; el.appendChild(document.createElement('b')); document.body.appendChild(el); }
+  el.style.display = 'block'; el.style.setProperty('--p', (grabP * 360).toFixed(0) + 'deg');
+  const tx = isTouchDev() ? '搶' : 'E'; if (el.firstChild.textContent !== tx) el.firstChild.textContent = tx;
+}
 // 好事發生時（賣出、搶到獎盃、逃出）畫面四周亮一圈淡金光，0.6 秒淡出
 function goodGlow() {
   let el = $('goodGlow'); if (!el) { el = document.createElement('div'); el.id = 'goodGlow'; document.body.appendChild(el); }
@@ -1916,6 +1928,7 @@ function buildSoldier(c, slot, h, o, pet) {
   const bone = function (n) { return m.getObjectByName('mixamorig' + n); };
   const head = bone('Head'), hand = bone('RightHand');
   g.userData.handBone = hand;
+  const arms = ['RightArm', 'RightForeArm', 'RightHand', 'LeftArm', 'LeftForeArm', 'LeftHand'].map(bone); if (arms.every(Boolean)) g.userData.arms = arms;
   if (hand) { const v = new THREE.Vector3(); hand.getWorldPosition(v); g.worldToLocal(v); g.userData.hand = [v.x, v.y, v.z]; }
   // 頭飾掛在頭的骨頭上（骨頭有 0.01 的縮放，要放大回來）
   const hat = buildHat(h || 0);
@@ -2149,18 +2162,48 @@ function buildWeapon(w) {
   return g;
 }
 
-// 別人看到的槍：同一組槍身模型，縮到角色手上大小，槍口朝角色前方（本地 -z）
+// 別人看到的槍：同一組槍身模型。角色的正面是本地 +z，槍模型的槍口是 -z，所以外層多包一層轉 180 度
 function buildGunProp(i) {
   const gp = gunParts(i | 0), geo = mergeGeos(gp[0]); bevelGun(geo);
   geo.computeBoundingBox(); const c = geo.boundingBox.getCenter(new THREE.Vector3());
   geo.translate(-c.x, -c.y, -c.z);
-  const g = new THREE.Group(); g.add(new THREE.Mesh(geo, litMat({ vertexColors: true, shininess: 70, specular: 0x666666 })));
-  g.scale.setScalar(1.25); return g;
+  const g = new THREE.Group(), body = new THREE.Mesh(geo, litMat({ vertexColors: true, shininess: 70, specular: 0x666666 }));
+  const L0 = geo.boundingBox.max.z - geo.boundingBox.min.z, len = Math.max(0.34, Math.min(0.95, L0 * 1.35));   // 手槍約 34 公分、長槍最長 95 公分
+  body.rotation.y = Math.PI; body.scale.setScalar(len / L0); g.add(body);
+  g.userData.len = len; g.userData.h = (geo.boundingBox.max.y - geo.boundingBox.min.y) * len / L0; return g;
+}
+// 雙手持槍：動畫算完後，用兩段骨頭的 IK 把右手拉到握把、左手拉到槍身前段（短槍兩手都在握把）
+const _ik = { a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), t: new THREE.Vector3(), d: new THREE.Vector3(), n: new THREE.Vector3(), e: new THREE.Vector3(), q: new THREE.Quaternion(), w: new THREE.Quaternion(), p: new THREE.Quaternion() };
+function boneAim(bone, from, to, dir) {   // 轉動 bone，讓 from→to 的方向變成 dir（世界座標）
+  _ik.e.subVectors(to, from).normalize(); _ik.q.setFromUnitVectors(_ik.e, dir);
+  bone.getWorldQuaternion(_ik.w); bone.parent.getWorldQuaternion(_ik.p);
+  bone.quaternion.copy(_ik.p.invert().multiply(_ik.q).multiply(_ik.w)); bone.updateMatrixWorld(true);
+}
+function armIK(up, fore, hand, target, pole) {
+  const k = _ik; up.getWorldPosition(k.a); fore.getWorldPosition(k.b); hand.getWorldPosition(k.c);
+  const l1 = k.a.distanceTo(k.b), l2 = k.b.distanceTo(k.c); k.d.subVectors(target, k.a);
+  const D = Math.min(k.d.length(), (l1 + l2) * 0.995); k.d.normalize();
+  const x = (l1 * l1 - l2 * l2 + D * D) / (2 * D), y = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+  k.n.copy(pole).addScaledVector(k.d, -pole.dot(k.d)).normalize();
+  k.t.copy(k.d).multiplyScalar(x).addScaledVector(k.n, y).normalize(); boneAim(up, k.a, k.b, k.t);
+  fore.getWorldPosition(k.b); hand.getWorldPosition(k.c); k.t.copy(k.a).addScaledVector(k.d, D).sub(k.b).normalize(); boneAim(fore, k.b, k.c, k.t);
+}
+const _gp = new THREE.Vector3(), _pole = new THREE.Vector3();
+function holdGun(g, kick) {
+  const gn = g.userData.gun, A = g.userData.arms; if (!gn) return;
+  const len = gn.userData.len, long = len > 0.5;
+  if (!A) { gn.rotation.x = -(kick || 0) * 0.35; return; }   // 簡易角色：槍固定在右手前方
+  gn.position.set(-0.13, 1.33, (long ? 0.36 : 0.46) - (kick || 0) * 0.07); gn.rotation.x = -(kick || 0) * 0.2;
+  g.updateMatrixWorld(true);
+  _gp.set(0, -gn.userData.h * 0.25, long ? -len * 0.22 : -len * 0.25); gn.localToWorld(_gp);
+  _pole.set(-0.7, -1, -0.2).transformDirection(g.matrixWorld); armIK(A[0], A[1], A[2], _gp, _pole);
+  _gp.set(long ? 0.02 : 0.05, -gn.userData.h * 0.25, long ? len * 0.16 : -len * 0.2); gn.localToWorld(_gp);
+  _pole.set(0.7, -1, -0.2).transformDirection(g.matrixWorld); armIK(A[3], A[4], A[5], _gp, _pole);
 }
 function buildAvatar(p) {
   const g = buildChar(p.c || 0, p.slot, p.h || 0, p.o || 0, p.pet || 0);
   const wg = buildWeapon(p.w || 0), hd = g.userData.hand || [0.37, 0.67, 0.3]; wg.position.set(hd[0], hd[1], hd[2]); wg.rotation.x = 0.5; wg.rotation.z = -0.4; g.add(wg);   // 握在右手上
-  const gn = buildGunProp(p.gun | 0); gn.position.set(hd[0], hd[1] - 0.05, hd[2] - 0.2); g.add(gn); wg.visible = false;   // 有槍就拿槍（近戰武器先收起）
+  const gn = buildGunProp(p.gun | 0); gn.position.set(hd[0], hd[1] + 0.03, hd[2] + gn.userData.len * 0.25); g.add(gn); g.userData.gun = gn; wg.visible = false;   // 平常拿槍，揮近戰的那一下才換成近戰武器
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
   const c = cv.getContext('2d');
   c.font = 'bold 30px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -2625,7 +2668,11 @@ function showShot(e) {
   let from;
   // 先更新槍與相機的世界矩陣，槍口位置才是這一刻的（否則會用上一幀的位置，彈道從錯的地方出發）
   if (mine && gunMesh) { camera.updateMatrixWorld(true); from = gunMesh.userData.muzzle.clone(); gunMesh.localToWorld(from); }
-  else from = new THREE.Vector3(e.x, e.ty || 1.25, e.z);
+  else {
+    from = new THREE.Vector3(e.x, e.ty || 1.25, e.z);
+    const q = view.players.get(e.id), gn = q && q.avatar && q.avatar.visible && q.avatar.userData.gun;
+    if (gn) { q.kickT = 1; q.avatar.updateMatrixWorld(true); from.set(0, 0, gn.userData.len / 2); gn.localToWorld(from); }   // 隊友：槍後座，彈道從他的槍口出發
+  }
   const to = new THREE.Vector3(e.hx, e.mi >= 0 ? 1.4 : 1.2 + Math.random() * 0.4, e.hz);
   // 彈道：一條很細、很快消失的亮線（用細長方塊，手機上也看得到粗細）
   // 子彈：一小段亮光從槍口「飛」到目標（不是一條瞬間出現又消失的線），飛行中看得出是從槍口射出
@@ -3250,7 +3297,10 @@ function interpolate(dt, now) {
       p.avatar.userData.weapon.rotation.x = 0.5 + (p.swingT > 0 ? Math.sin((1 - p.swingT / 0.28) * Math.PI) * 1.5 : 0);
       const sp = Math.min(1, Math.hypot(p.tx - p.x, p.tz - p.z) * 2.2); p.walk = (p.walk || 0) + dt * (5 + sp * 9) * (sp > 0.05 ? 1 : 0);
       const L = p.avatar.userData.limbs, sw = Math.sin(p.walk) * sp;
-      if (p.avatar.userData.mixer) { soldierAnim(p.avatar, sp > 0.6 ? 'Run' : sp > 0.05 ? 'Walk' : 'Idle'); p.avatar.userData.mixer.update(dt); followHand(p.avatar); }
+      if (p.avatar.userData.mixer) { soldierAnim(p.avatar, sp > 0.6 ? 'Run' : sp > 0.05 ? 'Walk' : 'Idle'); p.avatar.userData.mixer.update(dt); }
+      const melee = p.swingT > 0; p.avatar.userData.weapon.visible = melee; p.avatar.userData.gun.visible = !melee;
+      p.kickT = Math.max(0, (p.kickT || 0) - dt * 7);
+      if (melee) { if (p.avatar.userData.mixer) followHand(p.avatar); } else if (p.avatar.visible) holdGun(p.avatar, p.kickT);
       if (L) { L[0].rotation.x = sw * 0.9; L[1].rotation.x = -0.45 - sw * 0.25 - (p.swingT > 0 ? Math.sin((1 - p.swingT / 0.28) * Math.PI) * 1.1 : 0); L[2].rotation.x = -sw * 0.7; L[3].rotation.x = sw * 0.7; }
       p.airY = (p.airY || 0) + (((p.flags & 8) ? 0.75 : 0) - (p.airY || 0)) * Math.min(1, dt * 10);
       p.avatar.position.y = Math.abs(Math.sin(p.walk)) * 0.04 * sp + p.airY;
@@ -3361,7 +3411,7 @@ function updateHud() {
   const gb = $('gun'); setIcon('gun', wpnMode === 'melee' ? 'knife' : me.reloading ? 'reload' : 'gun'); gb.classList.toggle('cd', !!me.reloading || !(me.ammo > 0)); gb.classList.toggle('hide', !!me.riding);
   // 近戰模式下「槍」鍵已經是近戰攻擊，攻擊鍵隱藏避免兩顆一樣
   $('atk').classList.toggle('hide', wpnMode === 'melee');
-  const qf = $('qfill'), pct = view.mode === 'td' && view.td ? view.td[0] : view.quota ? Math.min(100, view.money / view.quota * 100) : 0;
+  const qf = $('qfill'), pct = view.mode === 'td' && view.td ? view.td[0] : view.ec ? Math.min(100, view.ec[0] / Math.max(1, view.ec[1]) * 100) : view.quota ? Math.min(100, view.money / view.quota * 100) : 0;
   qf.style.width = pct + '%'; qf.classList.toggle('done', pct >= 100);
   const cap = myCap(), pp = $('pips'); while (pp.children.length < 16) pp.appendChild(document.createElement('i')); if ($('bagCap').textContent !== String(cap)) $('bagCap').textContent = cap;
   for (let i = 0; i < 16; i++) { pp.children[i].className = i < me.bagN ? 'on' : ''; pp.children[i].style.display = i < cap ? '' : 'none'; } pp.className = (me.bagN >= cap ? 'full' : '') + (cap > 6 ? ' many' : '');
@@ -3403,6 +3453,7 @@ function frame(nowMs) {
   spk = lvl > 0.035;
   if (lvl > 0.16) loudT = 0.6; else loudT = Math.max(0, loudT - dt);
   const playing = active && view.phase === 'play';
+  grabUi(dt, playing);
   if (atkT > 0) atkT -= dt;
   if (cartHop > 0) cartHop = Math.max(0, cartHop - dt);
   if (cartMesh) { const hk = cartHop / 0.45, up = cartHop > 0 ? Math.sin(hk * Math.PI) : 0; cartMesh.position.y = up * 0.3; cartMesh.rotation.x = -up * 0.1; }   // 上下車／換車：車子跳一下
@@ -3615,6 +3666,7 @@ RR.Game = {
     view.mode = info.mode || 'coop'; document.body.classList.toggle('td', view.mode === 'td'); syncTowers([]); view.td = null;
     buildRaceTrack(view.mode === 'race' ? (info.map || 0) : -1);
     if (view.mode === 'race') { me.spd = 0; me.boostT = 0; me.charge = 0; me.slideAng = 0; me.drifting = false; me.item = null; me.ckX = null; me.hp = 100; me.nitro = 0; me.nitroT = 0; me.pauseT = 0; me.hitCd = 0; }
+    document.body.classList.toggle('timed', view.mode === 'escape' || view.mode === 'relic');   // 限時模式沒有廢料，不顯示背包
     document.body.classList.toggle('hunt', view.mode === 'hunt'); document.body.classList.toggle('br', view.mode === 'br'); document.body.classList.toggle('race', view.mode === 'race');
     applyWeather(info.weather || 0); quakeT = 0; me.riding = false; rings.forEach(function (r) { scene.remove(r.mesh); }); rings.length = 0;
     setTimeout(function () { if (canControl() && view.mode !== 'br' && view.mode !== 'race') skillHint('你的技能'); }, info.weather ? 7000 : 3500);
@@ -3642,7 +3694,7 @@ RR.Game = {
     $('flash').style.opacity = 0; $('warn').style.opacity = 0; $('spec').classList.add('hide');
     Sfx.drone(true);
     updateHud();
-    toast(view.mode === 'race' ? '3 圈　撞黃箱拿道具' : view.mode === 'td' ? '死守 ' + info.day + '　守住回收車' : view.mode === 'br' ? '活到最後　白圈外扣血' : view.mode === 'hunt' ? '清剿 ' + info.day + '　擊倒 ' + (info.quota / 50) + ' 隻' : view.mode === 'escape' ? '找金色光柱　150 秒' : view.mode === 'relic' ? '搶 3 座獎盃（按住 E）' : '第 ' + info.day + ' 天　目標 $' + info.quota);
+    toast(view.mode === 'race' ? '3 圈　撞黃箱拿道具' : view.mode === 'td' ? '死守 ' + info.day + '　守住回收車' : view.mode === 'br' ? '活到最後　白圈外扣血' : view.mode === 'hunt' ? '清剿 ' + info.day + '　擊倒 ' + (info.quota / 50) + ' 隻' : view.mode === 'escape' ? '找金色光柱　' + Math.round(info.time) + ' 秒' : view.mode === 'relic' ? '搶 ' + (info.need || 3) + ' 座獎盃（' + (isTouchDev() ? '按住手掌鍵' : '按住 E') + '）' : '第 ' + info.day + ' 天　目標 $' + info.quota);
     lockPointer();
   },
   onSnapshot: function (s) {
@@ -3813,7 +3865,7 @@ RR.Game = {
       else { const p = view.players.get(e.id); if (p) { p.x = p.tx = e.x; p.z = p.tz = e.z; } }
     } else if (e.t === 'trophy') {
       if (e.id === myId) goodGlow();
-      toast((e.id === myId ? '搶到獎盃！+120' : nameOf(e.id) + ' 搶到獎盃！') + (e.n ? '（' + e.n + '/3）' : ''));
+      toast((e.id === myId ? '搶到獎盃！+120' : nameOf(e.id) + ' 搶到獎盃！') + (e.n ? '（' + e.n + '/' + (view.ec ? view.ec[1] : 3) + '）' : ''));
       Sfx.tone(523, 0.2, 'triangle', 0.15, 784); Sfx.tone(784, 0.4, 'triangle', 0.15, 1046);
     } else if (e.t === 'ttmove') {
       Sfx.tone(e.mark === 'X' ? 440 : 330, 0.12, 'square', 0.1);
