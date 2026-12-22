@@ -2541,29 +2541,42 @@ function showBoom(x, z) {
   Sfx.noise(0.5, Math.max(0.05, 0.4 - d * 0.02)); Sfx.tone(90, 0.5, 'sawtooth', Math.max(0.03, 0.25 - d * 0.012), 40);
   if (d < 10) shakeT = Math.max(shakeT, 0.5 - d * 0.04);
 }
-// 推車模型：一人（短車）／雙人（加長、車尾有座位與扶手、上方有棚）。車頭在 -z，車尾在 +z
-// 車身是實心箱子加一片平整的車蓋（不留凹槽），四顆輪子貼在車身底下
+// 推車：電動工程車。一人（短車、後面載貨）／雙人（加長、多一排座位）。車頭在 -z
+function cartParts(two) {
+  const P = [], G = [], PI = Math.PI, Y0 = 0xf2a71b, D = 0x23282e, S0 = 0xa8b2ba, SE = 0x39424c, L = two ? 0.42 : 0;   // L：雙人車車尾往後加長
+  const B = function (w, h, d, x, y, z, c, rx, ry, rz) { P.push([new THREE.BoxGeometry(w, h, d), M4(x, y, z, rx, ry, rz), c]); }, C = function (r, h, x, y, z, c, rx, rz, n) { P.push([new THREE.CylinderGeometry(r, r, h, n || 14), M4(x, y, z, rx, 0, rz), c]); };
+  B(0.82, 0.12, 1.5 + L, 0, 0.27, L / 2, D);                                              // 底盤
+  B(0.78, 0.26, 0.46, 0, 0.45, -0.52, Y0); B(0.74, 0.05, 0.44, 0, 0.6, -0.5, Y0, 0.12); B(0.8, 0.12, 0.08, 0, 0.3, -0.79, D); B(0.44, 0.1, 0.02, 0, 0.45, -0.757, D); for (let k = -2; k < 3; k++) B(0.012, 0.09, 0.03, k * 0.08, 0.45, -0.762, S0);   // 車頭、保險桿、水箱罩
+  [-1, 1].forEach(function (q) {
+    C(0.075, 0.04, q * 0.3, 0.46, -0.76, D, PI / 2); G.push([new THREE.CylinderGeometry(0.058, 0.058, 0.02, 14), M4(q * 0.3, 0.46, -0.785, PI / 2), 0xfff3c0]);   // 大燈
+    G.push([new THREE.BoxGeometry(0.1, 0.05, 0.02), M4(q * 0.32, 0.42, 0.765 + L), 0xff3b2a]);   // 尾燈
+    B(0.05, 0.1, 0.62 + L, q * 0.4, 0.38, 0.02 + L / 2, Y0);                              // 側踏板
+    [-0.5, 0.5 + L].forEach(function (z) { P.push([new THREE.TorusGeometry(0.25, 0.045, 8, 16, PI), M4(q * 0.42, 0.22, z, 0, PI / 2, 0, 1, 1, 2.2), Y0]); C(0.2, 0.15, q * 0.43, 0.2, z, 0x15181b, 0, PI / 2, 20); C(0.1, 0.16, q * 0.432, 0.2, z, S0, 0, PI / 2, 8); for (let k = 0; k < 10; k++) { const a = k / 10 * PI * 2; B(0.15, 0.035, 0.05, q * 0.43, 0.2 + Math.sin(a) * 0.2, z + Math.cos(a) * 0.2, 0x0c0e10, -a); } });
+    C(0.022, 0.86, q * 0.36, 0.98, -0.28, D, -0.14); C(0.022, 0.84, q * 0.36, 0.98, 0.3 + L, D); C(0.02, 0.62 + L, q * 0.36, 1.4, 0.0 + L / 2, D, PI / 2);   // 防滾架
+  });
+  C(0.02, 0.72, 0, 1.4, -0.34, D, 0, PI / 2); C(0.02, 0.72, 0, 1.4, 0.3 + L, D, 0, PI / 2); B(0.78, 0.03, 0.66 + L, 0, 1.43, -0.01 + L / 2, Y0); G.push([new THREE.BoxGeometry(0.4, 0.05, 0.05), M4(0, 1.4, -0.39), 0xfff3c0]);   // 車頂與燈條
+  B(0.7, 0.2, 0.05, 0, 0.7, -0.3, D, -0.25); C(0.018, 0.24, 0.16, 0.76, -0.2, S0, -0.9); P.push([new THREE.TorusGeometry(0.115, 0.018, 8, 20), M4(0.16, 0.84, -0.12, -0.6), 0x111417]);   // 儀表板、方向盤
+  const seat = function (z) { B(0.7, 0.1, 0.28, 0, 0.5, z, SE); B(0.7, 0.34, 0.08, 0, 0.7, z + 0.15, SE, -0.12); }; seat(0.12); if (two) seat(0.54);
+  B(0.8, 0.04, 0.44, 0, 0.4, 0.52 + L, S0); [-1, 1].forEach(function (q) { B(0.03, 0.16, 0.44, q * 0.39, 0.48, 0.52 + L, Y0); }); B(0.8, 0.16, 0.03, 0, 0.48, 0.74 + L, Y0); for (let k = -2; k < 3; k++) B(0.07, 0.165, 0.032, k * 0.16, 0.48, 0.742 + L, k % 2 ? Y0 : D, 0, 0, 0.5);   // 貨斗、警示斜紋
+  B(0.28, 0.24, 0.28, -0.2, 0.54, 0.54 + L, 0x9a6b3a, 0, 0.12); B(0.29, 0.04, 0.29, -0.2, 0.56, 0.54 + L, 0xe6cf9e, 0, 0.12); C(0.1, 0.26, 0.2, 0.55, 0.52 + L, 0x3f7f5a);   // 車上的貨
+  return { body: mergeGeos(P), glow: mergeGeos(G) };
+}
 function buildCart(two) {
-  const g = new THREE.Group(), body = pmat(0xd9902f, 0.25), lid = pmat(0xd9902f, 0.25), dark = pmat(0x1c2026, 0.05), steel = pmat(0x9aa3a8, 0.15);
-  const L = two ? 1.7 : 1.2, zc = two ? 0.3 : 0;
-  g.add(part(new THREE.BoxGeometry(0.92, 0.56, L), body, 0, 0.36, zc),              // 車身（實心）
-    part(new THREE.BoxGeometry(1.0, 0.08, L + 0.08), lid, 0, 0.68, zc),              // 車蓋（比車身寬，看起來是蓋上的）
-    part(new THREE.CylinderGeometry(0.035, 0.035, 0.9, 8), steel, -0.36, 1.12, -0.6), part(new THREE.CylinderGeometry(0.035, 0.035, 0.9, 8), steel, 0.36, 1.12, -0.6),
-    part(new THREE.CylinderGeometry(0.04, 0.04, 0.8, 8), steel, 0, 1.56, -0.6));    // 推把
-  g.children[4].rotation.z = Math.PI / 2;
-  const rearZ = two ? 0.95 : 0.4;
-  [[-0.5, -0.42], [0.5, -0.42], [-0.5, rearZ], [0.5, rearZ]].forEach(function (q) { const w = part(new THREE.CylinderGeometry(0.2, 0.2, 0.1, 16), dark, q[0], 0.2, q[1]); w.rotation.z = Math.PI / 2; g.add(w); });
-  if (two) {
-    // 車尾座位：座墊、靠背、扶手、棚
-    const seat = pmat(0x3b4a5c, 0.2), canopy = pmat(0x3b4a5c, 0.3);
-    g.add(part(new THREE.BoxGeometry(0.8, 0.14, 0.6), seat, 0, 0.8, 0.7), part(new THREE.BoxGeometry(0.8, 0.5, 0.1), seat, 0, 1.08, 0.97));
-    g.add(part(new THREE.CylinderGeometry(0.035, 0.035, 1.0, 8), steel, -0.42, 1.28, 0.97), part(new THREE.CylinderGeometry(0.035, 0.035, 1.0, 8), steel, 0.42, 1.28, 0.97));
-    const bar = part(new THREE.CylinderGeometry(0.035, 0.035, 0.9, 8), steel, 0, 1.78, 0.97); bar.rotation.z = Math.PI / 2; g.add(bar);
-    g.add(part(new THREE.BoxGeometry(1.05, 0.07, 1.1), canopy, 0, 1.8, 0.62));   // 棚頂
-  }
-  addShadow(g, two ? 1.1 : 0.85);
+  const g = new THREE.Group(), q = cartParts(two);
+  g.add(new THREE.Mesh(q.body, litMat({ vertexColors: true, shininess: 55, emissive: 0x141414 })), new THREE.Mesh(q.glow, new THREE.MeshBasicMaterial({ vertexColors: true })));
+  castAll(g); addShadow(g, two ? 1.1 : 0.9);
   g.scale.setScalar(1.6);   // 推車模型放大（底部仍貼地）
   return g;
+}
+// 圈圈叉叉桌：木桌、發光格線、上面擺著幾顆 O 和 X
+function buildBoard() {
+  const g = new THREE.Group(), P = [], G = [], PI = Math.PI, W0 = 0x8a5a30;
+  P.push([new THREE.BoxGeometry(1.3, 0.09, 1.3), M4(0, 0.78, 0), W0], [new THREE.BoxGeometry(1.14, 0.03, 1.14), M4(0, 0.835, 0), 0x22303c]);
+  [-1, 1].forEach(function (x) { [-1, 1].forEach(function (z) { P.push([new THREE.CylinderGeometry(0.05, 0.035, 0.74, 10), M4(x * 0.55, 0.37, z * 0.55), 0x5f3c1e]); }); P.push([new THREE.BoxGeometry(0.05, 0.05, 1.1), M4(x * 0.55, 0.22, 0), 0x5f3c1e], [new THREE.BoxGeometry(0.34, 0.06, 0.34), M4(x * 0.98, 0.46, 0), W0], [new THREE.CylinderGeometry(0.04, 0.06, 0.44, 8), M4(x * 0.98, 0.22, 0), 0x5f3c1e]); G.push([new THREE.BoxGeometry(0.025, 0.012, 1.04), M4(x * 0.175, 0.855, 0), 0xffd23a], [new THREE.BoxGeometry(1.04, 0.012, 0.025), M4(0, 0.855, x * 0.175), 0xffd23a]); });
+  [[0, 0], [-1, 1], [1, 1]].forEach(function (q) { G.push([new THREE.TorusGeometry(0.095, 0.024, 8, 22), M4(q[0] * 0.35, 0.87, q[1] * 0.35, PI / 2), 0x4fd0ff]); });
+  [[1, -1], [-1, -1], [0, 1]].forEach(function (q) { [-1, 1].forEach(function (d) { G.push([new THREE.BoxGeometry(0.25, 0.03, 0.045), M4(q[0] * 0.35, 0.87, q[1] * 0.35, 0, d * PI / 4), 0xff5a4a]); }); });
+  g.add(new THREE.Mesh(mergeGeos(P), litMat({ vertexColors: true, shininess: 30 })), new THREE.Mesh(mergeGeos(G), new THREE.MeshBasicMaterial({ vertexColors: true })));
+  castAll(g); addShadow(g, 0.8); return g;
 }
 // 死守：砲塔模型與射擊
 const towerMeshes = [];
@@ -2783,18 +2796,41 @@ function bevelGun(geo) {
   }
   geo.attributes.color.needsUpdate = true;
 }
+// 第一人稱的雙手：右手握槍把、長槍再加左手托護木；袖子用角色的顏色
+function gunHands(list, muz) {
+  const P = [], bx = list.map(function (e) { const g = e[0].clone().applyMatrix4(e[1]); g.computeBoundingBox(); return g.boundingBox; });
+  // 槍把＝扳機後方、往下長的零件裡最高的那一個
+  let grip = null; bx.forEach(function (b) { const h = b.max.y - b.min.y, cz = (b.min.z + b.max.z) / 2; if (cz > -0.03 && b.min.y < -0.05 && b.max.z - b.min.z < 0.14 && h > 0.05 && (!grip || h > grip.max.y - grip.min.y)) grip = b; });
+  if (!grip) grip = new THREE.Box3(new THREE.Vector3(-0.02, -0.11, 0.05), new THREE.Vector3(0.02, -0.02, 0.1));
+  const pm = view.players.get(myId), slv = CHAR_TINT[pm ? pm.c | 0 : 0] || CHAR_TINT[0], gz = (grip.min.z + grip.max.z) / 2, gy = grip.min.y + (grip.max.y - grip.min.y) * 0.5, GL = 0x2c3138, KN = 0xe08a2a;
+  const S = function (r, x, y, z, sx, sy, sz, c) { P.push([new THREE.SphereGeometry(r, 14, 10), M4(x, y, z, 0, 0, 0, sx, sy, sz), c]); };
+  const arm = function (x1, y1, z1, x2, y2, z2) {
+    const d = new THREE.Vector3(x2 - x1, y2 - y1, z2 - z1), l = d.length(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    const at = function (t) { return new THREE.Vector3(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, z1 + (z2 - z1) * t); }, one = new THREE.Vector3(1, 1, 1), put = function (r1, r2, h, t, c) { P.push([new THREE.CylinderGeometry(r2, r1, h, 14), new THREE.Matrix4().compose(at(t), q, one), c]); };
+    put(0.034, 0.05, l * 0.86, 0.57, slv); put(0.042, 0.042, 0.035, 0.12, KN); put(0.05, 0.05, 0.02, 0.4, new THREE.Color(slv).multiplyScalar(0.7).getHex());
+  };
+  // 握把手：手掌＋四根手指＋拇指
+  S(0.042, 0, gy, gz + 0.018, 0.95, 1.15, 0.85, GL); for (let k = 0; k < 4; k++) S(0.0165, -0.012, gy + 0.03 - k * 0.021, gz - 0.026, 1.9, 0.75, 1.1, k ? GL : 0x3a4048); S(0.016, 0.03, gy + 0.045, gz - 0.005, 0.8, 0.8, 2.1, GL); S(0.02, 0, gy + 0.016, gz + 0.05, 1.15, 0.6, 0.35, KN);
+  arm(0, gy - 0.02, gz + 0.045, -0.13, gy - 0.26, gz + 0.36);
+  if (muz[2] < -0.34) {   // 長槍：另一隻手托在前面
+    const z = Math.max(-0.3, muz[2] * 0.5); let low = 9; bx.forEach(function (b) { if (b.min.z < z + 0.02 && b.max.z > z - 0.02) low = Math.min(low, b.min.y); }); if (low > 1) low = -0.03; low = Math.max(low, -0.09);
+    S(0.04, 0.004, low - 0.018, z, 1.05, 0.75, 1.25, GL); for (let k = 0; k < 4; k++) S(0.015, -0.032, low + 0.004, z - 0.034 + k * 0.022, 0.8, 1.7, 0.75, GL); S(0.016, 0.036, low + 0.008, z + 0.005, 0.8, 1.5, 1.1, GL); S(0.026, 0.01, low - 0.04, z, 1.1, 0.5, 1.1, KN);
+    arm(0.01, low - 0.035, z + 0.02, 0.24, low - 0.27, z + 0.4);
+  }
+  return new THREE.Mesh(mergeGeos(P), litMat({ vertexColors: true, shininess: 14, emissive: 0x15171a }));
+}
 function buildGunView(i) {
   if (gunMesh) { camera.remove(gunMesh); gunMesh.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
   const gp = gunParts(i | 0), sk = GUN_SKIN[settings.gunSkin | 0];
   if (sk) gp[0].forEach(function (e) { for (const k in GM) if (e[2] === GM[k] && sk[k] != null) { e[2] = sk[k]; break; } });
   gunMesh = new THREE.Group();
   const bodyGeo = mergeGeos(gp[0]); bevelGun(bodyGeo);
-  const body = new THREE.Mesh(bodyGeo, litMat({ vertexColors: true, shininess: sk && sk.shine ? 120 : 70, specular: sk && sk.shine ? 0xbbbbbb : 0x666666, emissive: sk && sk.glow ? sk.glow : 0x000000 }));
-  gunMesh.add(body);
+  const body = new THREE.Mesh(bodyGeo, litMat({ vertexColors: true, shininess: sk && sk.shine ? 120 : 70, specular: sk && sk.shine ? 0xbbbbbb : 0x8a8a8a, emissive: sk && sk.glow ? sk.glow : 0x1d2024 }));
+  gunMesh.add(body, gunHands(gp[0], gp[1]));
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.22), new THREE.MeshBasicMaterial({ map: getFlashTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   const fl2 = fl.clone(); fl2.rotation.y = Math.PI / 2; fl.add(fl2);
   fl.position.set(gp[1][0], gp[1][1], gp[1][2] - 0.05); fl.visible = false; gunMesh.add(fl);
-  gunMesh.userData = { kick: 0, flash: fl, muzzle: new THREE.Vector3(gp[1][0], gp[1][1], gp[1][2]), kind: i | 0 };
+  gunMesh.userData = { kick: 0, flash: fl, muzzle: new THREE.Vector3(gp[1][0], gp[1][1], gp[1][2]), kind: i | 0, up: gp[1][2] < -0.34 ? 0.015 : 0.07 };   // 短槍抬高一點，看得到握槍的手
   gunMesh.position.set(-0.26, -0.27, -0.5); camera.add(gunMesh);
 }
 // 彈殼：從槍側邊彈出，受重力掉落（相機座標，只給自己看）
@@ -3430,7 +3466,7 @@ function updateMe(dt) {
   fpsWatch(dt); tickWeather(dt); tickPad(dt);
   if (view.zone && me.alive && Math.hypot(me.x - view.zone[0], me.z - view.zone[1]) > view.zr) { outT -= dt; if (outT <= 0) { outT = 2.5; toast('你在安全區外，正在扣血！往白圈裡跑'); Sfx.tone(300, 0.15, 'square', 0.08); } hurtFlash = Math.max(hurtFlash, 0.35); }
   if (gunMesh) { const kk = gunMesh.userData.kick || 0, tt = performance.now() / 1000, mv = (keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD || Math.abs(touch.jx) + Math.abs(touch.jy) > 0.1) ? 1 : 0.25;
-    gunMesh.userData.kick = Math.max(0, kk - dt * 8); gunSway *= Math.max(0, 1 - dt * 6); gunMesh.position.set(-0.26 + gunSway + Math.sin(tt * 5) * 0.006 * mv, -0.27 + kk * 0.025 + Math.abs(Math.cos(tt * 5)) * 0.008 * mv, -0.5 + kk * 0.06); gunMesh.rotation.x = kk * 0.18; gunMesh.rotation.z = Math.sin(tt * 2.5) * 0.01 * mv; }
+    gunMesh.userData.kick = Math.max(0, kk - dt * 8); gunSway *= Math.max(0, 1 - dt * 6); gunMesh.position.set(-0.26 + gunSway + Math.sin(tt * 5) * 0.006 * mv, -0.27 + (gunMesh.userData.up || 0) + kk * 0.025 + Math.abs(Math.cos(tt * 5)) * 0.008 * mv, -0.5 - (gunMesh.userData.up || 0) * 1.4 + kk * 0.06); gunMesh.rotation.x = kk * 0.18; gunMesh.rotation.z = Math.sin(tt * 2.5) * 0.01 * mv; }
   if (gunHeld && gunT <= 0 && wpnMode === 'gun') shoot();   // 每一種槍按住都會連續射擊（速度依各槍的射擊間隔）
   if (shakeT > 0) shakeT = Math.max(0, shakeT - dt);
   if (muzzleLight && muzzleT > 0) { muzzleT -= dt; if (muzzleT <= 0) muzzleLight.intensity = 0; }
@@ -3444,7 +3480,7 @@ function updateMe(dt) {
     camera.lookAt(me.x - sy2 * 2, 0.9, me.z - cy2 * 2);
     if (gunMesh) gunMesh.visible = false;
   } else {
-    if (gunMesh) gunMesh.visible = true;
+    if (gunMesh) gunMesh.visible = !me.riding;
     // 腳步聲：鏡頭晃動每到最低點踩一步
     { const ph = Math.floor(me.walkT * 2 / Math.PI); if (moving && me.vy === 0 && ph !== stepPh) Sfx.step(0.2); stepPh = ph; }
     camera.position.set(me.x + (Math.random() - 0.5) * sk2, 1.65 + me.y + (moving && me.vy === 0 ? Math.sin(me.walkT * 2) * 0.045 : 0) + (Math.random() - 0.5) * sk2, me.z + (Math.random() - 0.5) * sk2);
@@ -3660,7 +3696,7 @@ function frame(nowMs) {
     // 一次只拿一把：近戰模式（或用槍時按「打」揮一下）只顯示近戰武器，用槍時只顯示槍
     const meleeUp = wpnMode === 'melee' || !gunMesh || swingT > 0;
     pipe.visible = active && me.alive && meleeUp;
-    if (gunMesh) gunMesh.visible = active && me.alive && !meleeUp;
+    if (gunMesh) gunMesh.visible = active && me.alive && !meleeUp && !me.riding;
   }
   if (hurtFlash > 0) { hurtFlash = Math.max(0, hurtFlash - dt * 1.6); if (me.alive) $('flash').style.opacity = (hurtFlash * 0.5).toFixed(2); }
   if (playing) {
@@ -3751,7 +3787,12 @@ RR.Game = {
     dust = buildDust(); scene.add(dust);
     loadSoldierSoon();
     buildGunView(settings.gun | 0);
-    cartView = new THREE.Group(); cartView.add(part(new THREE.BoxGeometry(0.9, 0.3, 0.6), pmat(0xd9902f, 0.25), 0, -0.78, -1.05), part(new THREE.CylinderGeometry(0.02, 0.02, 0.8, 8), pmat(0x9aa3a8, 0.15), 0, -0.5, -0.62)); cartView.children[1].rotation.z = Math.PI / 2; cartView.visible = false; camera.add(cartView);
+    cartView = new THREE.Group();
+    { const P = [[new THREE.BoxGeometry(1.25, 0.16, 0.8), M4(0, -0.92, -1.75, 0.06), 0xf2a71b], [new THREE.BoxGeometry(0.16, 0.03, 0.8), M4(0, -0.83, -1.75, 0.06), 0x23282e], [new THREE.BoxGeometry(1.7, 0.2, 0.16), M4(0, -0.8, -1.12, -0.35), 0x23282e], [new THREE.TorusGeometry(0.2, 0.021, 10, 34), M4(0, -0.56, -0.9, -0.6), 0x15181b], [new THREE.CylinderGeometry(0.022, 0.022, 0.24, 8), M4(0, -0.66, -1.0, -0.75), 0x8c98a2], [new THREE.BoxGeometry(0.38, 0.035, 0.02), M4(0, -0.56, -0.9, -0.6), 0x23282e]];
+      [-1, 1].forEach(function (q) { P.push([new THREE.CylinderGeometry(0.02, 0.02, 2.6, 8), M4(q * 1.32, 0.2, -1.3, -0.12), 0x23282e], [new THREE.SphereGeometry(0.046, 12, 9), M4(q * 0.19, -0.55, -0.87), 0x2c3138], [new THREE.CylinderGeometry(0.036, 0.05, 0.42, 12), M4(q * 0.27, -0.66, -0.7, 1.0, 0, q * 0.5), 0x8a9a6a], [new THREE.CylinderGeometry(0.042, 0.042, 0.04, 12), M4(q * 0.215, -0.585, -0.82, 1.0, 0, q * 0.5), 0xe08a2a]); });
+      const G = [[new THREE.CircleGeometry(0.05, 22), M4(-0.42, -0.755, -1.02, -0.35), 0x5fe3ff], [new THREE.CircleGeometry(0.05, 22), M4(0.42, -0.755, -1.02, -0.35), 0xffd23a]];
+      cartView.add(new THREE.Mesh(mergeGeos(P), litMat({ vertexColors: true, shininess: 50, emissive: 0x141414 })), new THREE.Mesh(mergeGeos(G), new THREE.MeshBasicMaterial({ vertexColors: true }))); }
+    cartView.visible = false; camera.add(cartView);
     torch.position.set(0.25, -0.2, 0); camera.add(torch); camera.add(torch.target); torch.target.position.set(0, -0.05, -1);
     buildLevel();
     for (let i = 0; i < 6; i++) view.monsters.push(buildMonster(['fire', 'ice', 'poison', 'shadow'][i % 4], i + (view.day | 0) * 2));
@@ -3934,10 +3975,10 @@ RR.Game = {
     if (s.tr) { trophyMesh.position.set(s.tr[0], 0.6, s.tr[1]); trophyMesh.rotation.y += 0.06; }
     if (!s.tr && trophyMesh) { scene.remove(trophyMesh); trophyMesh = null; }
     if (s.bp && !boardMesh) {
-      boardMesh = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.9, 2.4), litMat({ color: 0x6b4a2b }));
+      boardMesh = buildBoard();
       scene.add(boardMesh);
     }
-    if (s.bp) boardMesh.position.set(s.bp[0], 0.45, s.bp[1]);   // 換地圖時跟著移位
+    if (s.bp) boardMesh.position.set(s.bp[0], 0, s.bp[1]);   // 換地圖時跟著移位
     else if (boardMesh) { scene.remove(boardMesh); boardMesh = null; }   // 賽車沒有這張桌子
     if (s.bp && s.tt) view.bp = s.bp;
     if (s.tt) view.tt = s.tt;
