@@ -1396,6 +1396,10 @@ function drawMini(L) {
     if (!m.group.visible || (view.weather === 4 && uavT <= 0) || (uavT <= 0 && view.mode !== 'hunt' && view.mode !== 'td' && Math.hypot(m.x - L.x, m.z - L.z) > (myPet() === 2 ? 22 : 14))) continue;   // 無人機開啟時顯示全圖敵人   // 14 公尺內才顯示
     const mx = m.x * k, my = m.z * k;
     if (m.chase && Math.floor(Date.now() / 250) % 2) { g.strokeStyle = '#ffffff'; g.lineWidth = 1.5; g.beginPath(); g.arc(mx, my, MC * 0.75, 0, Math.PI * 2); g.stroke(); }
+    if (m.sc > 2) {   // 魔王：金底紅圈
+      const bp = MC * (0.85 + 0.15 * Math.sin(Date.now() / 160)); g.fillStyle = '#f2b632'; g.strokeStyle = '#c8361b'; g.lineWidth = 2.5; g.beginPath(); g.arc(mx, my, bp, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#1b1b1b'; g.fillRect(mx - bp * 0.45, my - bp * 0.2, bp * 0.3, bp * 0.3); g.fillRect(mx + bp * 0.15, my - bp * 0.2, bp * 0.3, bp * 0.3); continue;
+    }
     g.fillStyle = MC_COL[i % 4]; g.strokeStyle = '#000'; g.lineWidth = 1;
     g.beginPath(); g.moveTo(mx, my - MC * 0.55); g.lineTo(mx + MC * 0.5, my + MC * 0.4); g.lineTo(mx - MC * 0.5, my + MC * 0.4); g.closePath(); g.fill(); g.stroke();
   }
@@ -4017,7 +4021,8 @@ RR.Game = {
         if (e.md[1] > 0) floatText('血 -' + e.md[1], true);
         hitMarker();
       }
-      if (e.kill) { Sfx.tone(180, 0.35, 'sawtooth', 0.14, 60); floatText(e.id === myId ? '擊倒 +$' + (view.kg || 50) : '擊倒', false, 'kill'); if (e.id === myId) killStreak(); }
+      if (e.kill) { Sfx.tone(180, 0.35, 'sawtooth', 0.14, 60); floatText(e.id === myId ? '擊倒 +$' + (e.kg || view.kg || 50) : '擊倒', false, 'kill'); if (e.kg > (view.kg || 50) * 2) { shakeT = Math.max(shakeT, 0.9); goodGlow(); Sfx.noise(0.8, 0.3); Sfx.tone(90, 0.9, 'sawtooth', 0.2, 40); [523, 659, 784, 1046].forEach(function (f, i) { setTimeout(function () { Sfx.tone(f, 0.22, 'triangle', 0.14, f); }, 260 + i * 110); }); }   // 打倒魔王
+        if (e.id === myId) killStreak(); }
       else if (e.mi >= 0 && e.id === myId && view.mode !== 'hunt' && !e.md) hitMarker();
     } else if (e.t === 'air') {
       Sfx.noise(0.5, 0.5); shakeT = Math.max(shakeT, 0.6);
