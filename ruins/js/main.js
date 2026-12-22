@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v623', items: ['選地圖改看實景照', '加油站：雨棚、加油機、超商櫥窗、路邊招牌', '辦公室：隔間座位、百葉窗', '房間裡的地圖鈕也有照片'] };
+const UPD = { v: 'v624', items: ['修正：離開打地鼠後，結果會跳到別的遊戲上', '打地鼠離開就暫停，回來接著打', '結算畫面：你的角色出場，隊員數據改用圖示', '結算時不再要求轉橫式'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -2416,7 +2416,7 @@ function whackNew() {
   whackDraw(); whT = setInterval(whackTick, 100);
 }
 function whackTick() {
-  if (!whS || whS.done) return;
+  if (!whS || whS.done || document.hidden || $('scrWhack').classList.contains('hide')) return;   // 離開畫面就暫停，回來接著打
   whS.left -= 0.1;
   if (whS.left <= 0) {
     whS.left = 0; clearInterval(whT); whS.done = true; whackDraw();
@@ -4159,7 +4159,9 @@ function gainSet(txt) {
     items.forEach(function (it) {
       const c = document.createElement('span'); c.className = 'gch' + (/成就|任務|新紀錄|升級|升到/.test(part) ? ' hl' : '');
       if (m) { const l = document.createElement('small'); l.textContent = m[1]; c.appendChild(l); }
-      c.appendChild(document.createTextNode(it.trim())); el.appendChild(c);
+      it = it.trim().replace(/（大廳.*?）/, '');
+      if (!m && /^金幣 \+/.test(it)) { c.innerHTML = COIN_SVG; c.setAttribute('aria-label', it); it = it.slice(3); }
+      c.appendChild(document.createTextNode(it)); el.appendChild(c);
     });
   });
 }
@@ -4363,10 +4365,12 @@ function matchBanner(kind, title, sub, force) {
 }
 function miniClear(title, sub) { matchBanner('win', title, sub); }
 function matchReset(g) { delete MT[g]; if (UNDO[g]) UNDO[g] = { list: [], last: null }; }
+// 這個遊戲的畫面現在看得到嗎？看不到就不跳它的開始／結束，免得蓋在別的遊戲上
+function gameShown(g) { const id = recScr()[g], e = id && $(id); return !e || !e.classList.contains('hide'); }
 function matchTrack(g, over, name) {
   const m = MT[g];
-  if (!m) { MT[g] = { ended: !!over }; if (!over) matchBanner('start', '對局開始', name); return; }
-  if (m.ended && !over) { m.ended = false; matchBanner('start', '對局開始', name); }
+  if (!m) { MT[g] = { ended: !!over }; if (!over && gameShown(g)) matchBanner('start', '對局開始', name); return; }
+  if (m.ended && !over) { m.ended = false; if (gameShown(g)) matchBanner('start', '對局開始', name); }
 }
 /* 各小遊戲戰績（本機）：勝／負／平，顯示在遊戲標題旁 */
 /* 今日挑戰：每天依日期輪到一個對電腦的小遊戲，贏一場就完成（記在本機） */
@@ -4433,7 +4437,7 @@ function matchEnd(g, res, sub, title) {
   sub = dailyCheck(g, res, sub);
   const st = recScr()[g] ? recGet(g).st | 0 : 0;
   if (res === 'win' && st > 1) sub = (sub ? sub + '　' : '') + st + ' 連勝！' + (st === recGet(g).bst && st > 2 ? '（新紀錄）' : '');
-  matchBanner(res, title || MATCH_TITLE[res], sub);
+  if (gameShown(g)) matchBanner(res, title || MATCH_TITLE[res], sub);
 }
 // 我是哪一方：線上對戰看房主／加入者，開電腦對手時是電腦的另一方；同機兩人輪流時回傳 null
 function matchSide(g) {
@@ -4747,6 +4751,15 @@ function renderSocial() {
     }));
   }
 }
+// 結算左側的角色照：贏了亮色加光芒，輸了灰暗；多人局下排是隊友的小照片
+function resHero(win) {
+  const el = $('resHero'); el.textContent = ''; el.className = win ? 'win' : 'lose';
+  const im = new Image(); im.alt = ''; im.src = 'img/hero-' + (myLook().c | 0) % 8 + '.webp'; el.appendChild(im);
+  const mates = (S.roster || []).filter(function (q) { return q.id !== S.myId; }).slice(0, 3);
+  if (S.mode !== 'solo' && mates.length) { const d = mk('div', 'mates'); mates.forEach(function (q) { const m = new Image(); m.alt = ''; m.style.borderColor = CSSCOL[q.slot % 4]; rmThumb(q.c | 0, m); d.appendChild(m); }); el.appendChild(d); }
+}
+function resStat(icon, txt, label) { const sm = document.createElement('small'); sm.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + icon + '</svg>'; sm.appendChild(document.createTextNode(txt)); sm.setAttribute('aria-label', label); return sm; }
+const RS_SKULL = '<path d="M12 3a8 8 0 0 0-8 8c0 2.700 1.300 4.700 3 6v3h10v-3c1.700-1.300 3-3.300 3-6a8 8 0 0 0-8-8zM10 20v-2M14 20v-2"/><circle cx="9" cy="11.500" r="1.600"/><circle cx="15" cy="11.500" r="1.600"/>', RS_COIN = '<circle cx="12" cy="12" r="8.500"/><path d="M14.500 9c-.5-1-1.400-1.400-2.500-1.400-1.500 0-2.500.8-2.500 2 0 2.900 5 1.600 5 4.600 0 1.300-1.100 2.200-2.500 2.200-1.300 0-2.200-.5-2.700-1.600M12 6v12"/>';
 function showResultBR(e) {
   const host = S.mode === 'host', solo = S.mode === 'solo';
   const mine = (e.stats || []).filter(function (p) { return p.id === S.myId; })[0] || { rank: e.stats ? e.stats.length : 1, kills: 0 };
@@ -4757,12 +4770,12 @@ function showResultBR(e) {
   $('resText').textContent = '淘汰 ' + (mine.kills || 0) + ' 人';
   const p = prog(), coins = 15 + (mine.kills || 0) * 15 + (win ? 60 : mine.rank <= 3 ? 20 : 0); p.coins += coins; p.xp += coins + 10; if (win) p.m[0] += 1; progSave(p);
   gainSet('金幣 +' + coins + '，經驗 +' + (coins + 10) + afterMatch('br', win, 1, null, coins, { score: (mine.kills || 0) * 100 + (n - mine.rank + 1) * 50, kills: mine.kills || 0, deaths: win ? 0 : 1, rank: mine.rank, mvp: win, n: n }));
-  const st = $('resStats'); st.textContent = '';
+  resHero(win); const st = $('resStats'); st.textContent = '';
   (e.stats || []).slice().sort(function (a, b) { return a.rank - b.rank; }).forEach(function (q) {
     const row = document.createElement('div'); row.className = 'prow' + (q.rank === 1 ? '' : ' dead');
     const dot = document.createElement('i'); dot.style.background = CSSCOL[q.slot % 4];
     const nm = document.createElement('span'); nm.textContent = '#' + q.rank + '　' + q.name; if (q.id === S.myId) row.classList.add('me');
-    const sm = document.createElement('small'); sm.textContent = '淘汰 ' + (q.kills || 0);
+    const sm = resStat(RS_SKULL, String(q.kills || 0), '淘汰 ' + (q.kills || 0));
     row.appendChild(dot); row.appendChild(nm); row.appendChild(sm); st.appendChild(row);
   });
   st.classList.remove('hide');
@@ -4811,15 +4824,16 @@ function showResult(e) {
     $('resText').textContent = rtxt;
     if (solo && e.win && e.rr && RR.Cloud && RR.Cloud.ready()) { RR.Cloud.submit('race', e.rr.laps); RR.Cloud.submit('racet', 99999 - Math.floor(e.rr.time * 10)); }
   }
-  const st = $('resStats'); st.textContent = '';
+  resHero(e.why === 'race' ? $('resTitle').textContent === '完賽！' : !!e.win); const st = $('resStats'); st.textContent = '';
   if (!solo && e.stats) e.stats.forEach(function (p) {
     const row = document.createElement('div'); row.className = 'prow' + (p.alive ? '' : ' dead');
     const dot = document.createElement('i'); dot.style.background = CSSCOL[p.slot % 4];
     const nm = document.createElement('span'); nm.textContent = p.name;
-    const sm = document.createElement('small'); sm.textContent = hunt ? '擊倒怪物 ' + (p.mk || 0) + ' 隻' : '賣出 $' + p.earned + '，擊殺 ' + p.kills;
+    if (p.id === S.myId) row.classList.add('me');
     row.appendChild(dot); row.appendChild(nm);
     if (top && top.id === p.id) { const mv = document.createElement('span'); mv.className = 'mvp'; mv.textContent = 'MVP'; row.appendChild(mv); }
-    row.appendChild(sm); st.appendChild(row);
+    if (!hunt && e.why !== 'race') row.appendChild(resStat(RS_COIN, String(p.earned | 0), '賣出 $' + (p.earned | 0)));
+    row.appendChild(resStat(RS_SKULL, String(p.mk | 0), '擊倒怪物 ' + (p.mk | 0) + ' 隻')); st.appendChild(row);
   });
   st.classList.toggle('hide', solo || !e.stats);
   $('resNext').classList.toggle('hide', !(e.win && (host || solo)));

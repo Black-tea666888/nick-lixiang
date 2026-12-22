@@ -2955,3 +2955,29 @@ svg.coinIc path, svg.coinIc ellipse { stroke: #1e1a16 !important; stroke-width: 
 @media (prefers-reduced-motion: reduce) { .mapCard.pop { animation: none; } }
 #mapBtn.hasShot { background-image: linear-gradient(0deg, rgba(20,18,16,.82) 0%, rgba(20,18,16,.12) 75%), var(--ms); background-size: cover; background-position: center; color: #fff; }
 #mapBtn.hasShot svg { opacity: 0; } #mapBtn.hasShot b { color: #fff; }
+
+/* 結算：角色照＋光芒，隊員數據用圖示 */
+#resHero { position: relative; height: 150px; margin: 0 0 10px; border: 2px solid var(--ink); border-radius: 12px; overflow: hidden; background: repeating-conic-gradient(from 0deg at 50% 70%, #ffd54a 0 12deg, #f5b800 12deg 24deg); }
+#resHero.lose { background: linear-gradient(180deg, #6d7680, #3b424a); }
+#resHero > img { position: absolute; left: 50%; bottom: 0; height: 100%; width: auto; transform: translateX(-50%); animation: resIn .45s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+#resHero.lose > img { filter: grayscale(.75) brightness(.8); }
+#resHero .mates { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 5px; } #resHero .mates img { width: 34px; height: 34px; object-fit: cover; border: 2px solid; border-radius: 50%; background: #2a3038; }
+@keyframes resIn { from { transform: translate(-50%, 40%) scale(.8); opacity: 0; } }
+#resStats .prow { display: flex; align-items: center; gap: 6px; } #resStats .prow > span:not(.mvp) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+#resStats .prow small { display: inline-flex; align-items: center; gap: 3px; margin-left: 4px; font-size: 14px; font-weight: 900; color: var(--ink); } #resStats .prow > span:not(.mvp) { margin-right: auto; }
+#resStats .prow small svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+body:has(#scrResult:not(.hide)) .rotateHint { display: none !important; }
+@media (orientation: landscape) and (max-height: 520px) {
+  #scrResult .panel { display: grid; grid-template-columns: 190px 1fr; column-gap: 16px; width: min(660px, 92vw); max-width: none; align-content: center; }
+  #scrResult .panel > * { grid-column: 2; }
+  #resHero { grid-column: 1 !important; grid-row: 1 / span 7; height: auto; min-height: 210px; margin: 0; }
+  #resHero > img { height: auto; width: 128%; max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) { #resHero > img { animation: none; } }
+
+#resHero > img { height: 165%; } #resGain .gch svg.coinIc { width: 18px; height: 18px; align-self: center; margin: -2px 0; }
+@media (orientation: landscape) and (max-height: 520px) { #resHero > img { height: auto; width: 215%; } }
+
+#resHero > img { height: 178%; bottom: auto; top: 6px; }
+@media (orientation: landscape) and (max-height: 520px) { #resHero > img { top: auto; bottom: 0; width: auto; height: 96%; max-height: 300px; } }
+@media (orientation: portrait) { #resHero > img { height: 205%; top: -2px; } }
