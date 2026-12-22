@@ -47,12 +47,20 @@ function init() {
   const tl = new THREE.TextureLoader();
   const tex = (f) => { const t = tl.load('tex/' + f, (t) => renderer.initTexture(t)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 
-  const atmo = (r, color, power = 3.0, k = 1.2) => new THREE.Mesh(new THREE.SphereGeometry(r * 1.06, SEG, SEG * 0.75), new THREE.ShaderMaterial({
-    uniforms: { c: { value: new THREE.Color(color) }, p: { value: power }, k: { value: k } },
-    vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vW; varying vec3 vC; void main(){ vN=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.0); vV=normalize(-mv.xyz); vC=(modelMatrix*vec4(0.,0.,0.,1.)).xyz; vW=normalize((modelMatrix*vec4(position,1.0)).xyz - vC); gl_Position=projectionMatrix*mv; }',
-    fragmentShader: 'uniform vec3 c; uniform float p; uniform float k; varying vec3 vN; varying vec3 vV; varying vec3 vW; varying vec3 vC; void main(){ float f=pow(1.0-max(dot(vN,vV),0.0),p); float lit=smoothstep(-0.2,0.45,dot(vW,normalize(-vC))); gl_FragColor=vec4(c, f*k*lit); }',
-    blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
-  // Milky Way backdrop
+  // atmosphere: density from how close each view ray passes to the planet, so it fades softly into space and dims on the night side
+  const ATM = 1.09;
+  const atmo = (r, color, k = 1, H = 0.018) => new THREE.Mesh(new THREE.SphereGeometry(r * ATM, SEG, SEG * 0.75), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { c: { value: new THREE.Color(color) }, k: { value: k }, R: { value: r }, H: { value: H } },
+    vertexShader: 'varying vec3 vW; varying vec3 vC; void main(){ vec4 w = modelMatrix * vec4(position,1.); vW = w.xyz; vC = (modelMatrix * vec4(0.,0.,0.,1.)).xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `uniform vec3 c; uniform float k, R, H; varying vec3 vW, vC;
+void main(){ vec3 rd = normalize(vW - cameraPosition), oc = cameraPosition - vC; float t = -dot(oc, rd); vec3 q = oc + rd * t; float b = length(q) / R;
+ float a, day; vec3 sun = normalize(-vC);
+ if (b >= 1.) { float h = (b - 1.) / ${(ATM - 1).toFixed(3)}; a = exp(-(b - 1.) / H) * smoothstep(1., .55, h); day = dot(q / (b * R), sun); }
+ else { float z = sqrt(1. - b * b); vec3 n = (q - rd * z * R) / R; a = pow(1. - z, 3.2) * .95 + .05; day = dot(n, sun); }
+ day = smoothstep(-.22, .35, day); gl_FragColor = vec4(mix(c, vec3(1.), .25 * a * day), a * day * k);
+ #include <colorspace_fragment>
+}` }));
   const sky = new THREE.Mesh(new THREE.SphereGeometry(2000, 32, 20), new THREE.MeshBasicMaterial({ map: tex('stars.jpg'), side: THREE.BackSide, color: 0x8899aa }));
   scene.add(sky);
 
@@ -104,7 +112,7 @@ function init() {
     }
     if (id === 'uranus') m.rotation.z = 1.7;
     const AC = { venus: 0xffd59a, earth: 0x5fa8ff, mars: 0xff8a50, uranus: 0x9fe8f0, neptune: 0x6f8cff };
-    if (AC[id]) m.add(atmo(r, AC[id], 4.0, id === 'earth' ? 0.9 : 0.45));
+    if (AC[id]) m.add(atmo(r, AC[id], id === 'earth' ? 1 : id === 'mars' ? 0.45 : 0.6, id === 'mars' ? 0.012 : id === 'earth' ? 0.018 : 0.022));
     const orbit = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 180 }, (_, k) => new THREE.Vector3(Math.cos(k / 180 * Math.PI * 2) * d, 0, Math.sin(k / 180 * Math.PI * 2) * d))), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.12 }));
     scene.add(orbit);
     const hit = new THREE.Mesh(new THREE.SphereGeometry(Math.max(r * 2.2, 4.5), 12, 8), new THREE.MeshBasicMaterial({ visible: false }));
@@ -188,7 +196,8 @@ function init() {
     iss.userData = { id: 'iss', r: 0.62, rTrue: 0.08, parent: 'earth', rx: 0, ry: 0 }; extras.iss = iss; addHit(iss, 0.9); }
   addHit(extras.moon, 1.3);
   // --- satellite constellation around Earth (glinting points)
-  { const n = LOW ? 60 : 140, pos = new Float32Array(n * 3); const sats = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xcfe8ff, size: 0.06, sizeAttenuation: true, transparent: true, opacity: 0.9 }));
+  const dotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), a = g.createRadialGradient(16, 16, 0, 16, 16, 16); a.addColorStop(0, '#fff'); a.addColorStop(0.35, '#fff'); a.addColorStop(1, '#fff0'); g.fillStyle = a; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
+  { const n = LOW ? 60 : 140, pos = new Float32Array(n * 3); const sats = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xcfe8ff, size: 0.07, sizeAttenuation: true, transparent: true, opacity: 0.95, depthWrite: false, map: dotTex }));
     const data = Array.from({ length: n }, (_, i) => ({ r: 2.65 + Math.random() * 0.35, inc: (i % 7) * 0.45 + Math.random() * 0.1, ph: Math.random() * 6.28, sp: 0.6 + Math.random() * 0.5 }));
     sats.geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3)); E.add(sats); extras.sats = sats;
     extras.satTick = (t) => { data.forEach((d, i) => { const a = d.ph + t * d.sp; const x = Math.cos(a) * d.r, z = Math.sin(a) * d.r; pos[i * 3] = x; pos[i * 3 + 1] = z * Math.sin(d.inc); pos[i * 3 + 2] = z * Math.cos(d.inc); }); sats.geometry.attributes.position.needsUpdate = true; }; }

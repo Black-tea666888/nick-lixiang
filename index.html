@@ -1307,7 +1307,7 @@ document.addEventListener("keydown",e=>{if(e.key==="/"&&!e.target.closest("input
   d.querySelector(".x").onclick=()=>d.close();d.addEventListener("click",e=>{if(e.target===d)d.close()});
   document.addEventListener("keydown",e=>{if(e.key!=="?"||e.target.closest("input,textarea,select,[contenteditable]")||document.querySelector("dialog[open]")||document.querySelector(".cmdk.open"))return;e.preventDefault();d.showModal()})})();
 (function tour(){const btn=document.getElementById("tourBtn"),orr=document.getElementById("orrery");if(!btn||!orr)return;
-  const SEQ=[["earth",0.34],["iss",0.14],["moon",0.45],["mars",0.4],["ceres",1],["jupiter",0.6],["saturn",1],["uranus",1],["neptune",1],["comet",1],["sun",1]],STEP=7000;
+  const SEQ=[["earth",0.27],["iss",0.14],["moon",0.27],["mars",0.27],["ceres",1],["jupiter",0.3],["saturn",1],["uranus",1],["neptune",1],["comet",1],["sun",1]],STEP=7000;
   const bar=document.createElement("div");bar.className="tour-bar";orr.appendChild(bar);const cap=document.createElement("div");cap.className="tour-cap";cap.setAttribute("aria-live","polite");orr.appendChild(cap);
   let on=false,i=0,tm=0,zt=0,raf=0,t0=0,auto=false;const D=()=>cur==="en"?en:zh;
   const label=()=>{btn.firstElementChild.textContent=on?D().sp_tour_stop:D().sp_tour;btn.setAttribute("aria-pressed",on)};
