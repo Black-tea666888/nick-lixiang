@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v616', items: ['倒下後的觀戰畫面重做：鏡頭跟在隊友身後，看得到救援離你多遠', '自己倒下的位置會標在小地圖上'] };
+const UPD = { v: 'v617', items: ['多人房間重做：看得到每個人的角色，空位點一下就能邀請', '手機的手電筒有真正的光圈，地板不再出現菱形光斑', '手電筒以前歪向左邊，現在照著準星'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3826,40 +3826,65 @@ function showLobby(code) {
   $('startBtn').classList.toggle('hide', !host);
   $('waitHost').classList.toggle('hide', host);
   $('shareLink').classList.add('hide');
-  $('micNote').textContent = Voice.hasMic() ? '語音已連線：進遊戲後離得越遠聲音越小。' : '沒有麥克風權限，只能聽。';
+  $('micNote').textContent = Voice.hasMic() ? '' : '沒有麥克風，只能聽';
   renderLobby(); tickLobby();
   if (S.mode !== 'solo') RR.Cloud.setRoom(code || Net.code());
   show('scrLobby');
 }
+// 房間：四個位置（角色半身像、名字、房主皇冠），空位點了就邀請朋友
+const rmTh = {};
+function rmThumb(c, img) {
+  if (rmTh[c]) { img.src = rmTh[c]; return; }
+  let n = 0; (function go() {
+    if (rmTh[c]) { img.src = rmTh[c]; return; }
+    if (!Game.thumbs || !Game.thumbs('char', [c], function (i, u) { rmTh[c] = u; img.src = u; })) if (n++ < 20) setTimeout(go, 500);
+  })();
+}
+const RM_IC = {
+  crown: '<path d="M4 18h16M4.5 15 3 7l5 3.500L12 5l4 5.500L21 7l-1.5 8z"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.500V21"/>', micOff: '<path d="M9 5.500a3 3 0 0 1 6 .5v5M9 9v2a3 3 0 0 0 4.5 2.600M5.5 11a6.5 6.5 0 0 0 10 5.500M12 17.500V21M4 4l16 16"/>',
+  coop: '<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>', hunt: '<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>', td: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+  br: '<path d="M5 4l12 12M19 4L7 16M4 15l5 5M20 15l-5 5"/>', escape: '<path d="M13 4h6v16h-6M4 12h10M10 8l4 4-4 4"/>', relic: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v3M8 20h8"/>', race: '<path d="M5 21V4M5 5h14l-3 4 3 4H5"/>',
+  map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>', dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 8.500h.01M15.5 8.500h.01M12 12h.01M8.5 15.500h.01M15.5 15.500h.01"/>',
+  base: '<path d="M2 7h12v9H2zM14 10h4l3 3v3h-7M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>', pvp: '<path d="M5 4l12 12M19 4L7 16M4 15l5 5M20 15l-5 5"/>', peace: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.600A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'
+};
+function rmSvg(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + RM_IC[k] + '</svg>'; }
 function renderLobby(code) {
   if (code) $('roomCode').textContent = code;
-  const el = $('lobbyList'); el.textContent = '';
-  S.roster.forEach(function (p) {
-    const row = document.createElement('div'); row.className = 'prow'; row.dataset.id = p.id;
-    const dot = document.createElement('i'); dot.style.background = CSSCOL[p.slot % 4];
-    const nm = document.createElement('span'); nm.textContent = p.name;
-    row.appendChild(dot); row.appendChild(nm);
-    const tag = (p.id === S.hostId ? '房主' : '') + (p.id === S.myId ? (p.id === S.hostId ? '・你' : '你') : '');
-    if (tag) { const sm = document.createElement('small'); sm.textContent = tag; row.appendChild(sm); }
-    el.appendChild(row);
-  });
+  const el = $('lobbyList'), was = {}; Array.prototype.forEach.call(el.children, function (r) { if (r.dataset.id) was[r.dataset.id] = 1; }); el.textContent = '';
+  for (let i = 0; i < Math.max(4, S.roster.length); i++) {
+    const p = S.roster[i], row = document.createElement(p ? 'div' : 'button');
+    if (!p) {
+      row.type = 'button'; row.className = 'seat free'; row.innerHTML = rmSvg('plus'); row.setAttribute('aria-label', '邀請朋友'); row.addEventListener('click', invPickOpen); el.appendChild(row); continue;
+    }
+    row.className = 'seat' + (p.id === S.myId ? ' me' : '') + (was[p.id] ? '' : ' in'); row.dataset.id = p.id; row.style.setProperty('--c', CSSCOL[p.slot % 4]);
+    const im = new Image(); im.alt = ''; rmThumb(p.c | 0, im); row.appendChild(im);
+    if (p.id === S.hostId) { const h = document.createElement('i'); h.className = 'host'; h.setAttribute('role', 'img'); h.setAttribute('aria-label', '房主'); h.innerHTML = rmSvg('crown'); row.appendChild(h); }
+    const nm = document.createElement('span'); nm.textContent = p.name; row.appendChild(nm); el.appendChild(row);
+  }
+}
+const rmKey = {};
+function rmTile(id, icon, big, small, off) {
+  const k = icon + big + small + off; if (rmKey[id] === k) return; const first = !rmKey[id]; rmKey[id] = k;
+  const b = $(id); b.innerHTML = rmSvg(icon) + '<b></b>'; b.lastChild.textContent = big; b.setAttribute('aria-label', small + '：' + big); b.classList.toggle('off', !!off);
+  if (!first) { b.classList.remove('chg'); void b.offsetWidth; b.classList.add('chg'); }
 }
 function tickLobby() {
   const rows = $('lobbyList').children;
   for (let i = 0; i < rows.length; i++) {
-    const id = rows[i].dataset.id;
+    const id = rows[i].dataset.id; if (!id) continue;
     const talking = id === S.myId ? Voice.level() > 0.035 : !!((S.flags[id] || 0) & 2);
     rows[i].classList.toggle('spk', talking);
   }
-  const b = $('lobbyMic');
-  b.textContent = !Voice.hasMic() ? '無麥克風' : Voice.isMuted() ? '麥克風 關' : '麥克風 開';
-  b.classList.toggle('off', !Voice.hasMic() || Voice.isMuted());
-  const pv = $('pvpBtn');
-  pv.textContent = '互相傷害：' + (S.pvp ? '開' : '關') + (S.mode === 'host' ? '' : '（房主設定）');
-  pv.classList.toggle('off', !S.pvp);
-  $('baseBtn').textContent = '基地：' + W.BASE_STYLES[S.base | 0].n + (S.mode === 'host' ? '（點擊切換）' : '（房主設定）');
-  $('modeBtn').textContent = '模式：' + (S.gmode === 'race' ? '賽車（先到終點者勝）' : S.gmode === 'td' ? '死守（守住回收車）' : S.gmode === 'hunt' ? '清剿（用槍打怪物）' : S.gmode === 'br' ? '廢墟生存戰（互相對戰，活到最後）' : S.gmode === 'escape' ? '逃離出口（時限內一半以上的人逃出）' : S.gmode === 'relic' ? '奪寶（搶獎盃）' : '回收（撿廢料賣錢）') + (S.mode === 'host' ? '（點擊切換）' : '（房主設定）');
-  $('mapBtn').textContent = '地圖：' + (S.gmode !== 'race' && (S.mode === 'host' ? randMapOn() : S.randMap) ? '隨機（每局抽一張）' : W.MAPS[S.map || 0].name) + (S.mode === 'host' ? '（點擊切換）' : '（房主設定）');
+  const b = $('lobbyMic'), on = Voice.hasMic() && !Voice.isMuted(), mk = on ? 'mic' : 'micOff';
+  if (b.dataset.k !== mk) { b.dataset.k = mk; b.innerHTML = rmSvg(mk); b.setAttribute('aria-label', on ? '麥克風開著，點一下關閉' : '麥克風關著，點一下打開'); }
+  b.classList.toggle('off', !on);
+  $('scrLobby').classList.toggle('guest', S.mode !== 'host');
+  const gm = S.gmode || 'coop', rnd = gm !== 'race' && (S.mode === 'host' ? randMapOn() : S.randMap);
+  rmTile('modeBtn', RM_IC[gm] ? gm : 'coop', { coop: '回收', hunt: '清剿', td: '死守', br: '生存戰', escape: '逃離', relic: '奪寶', race: '賽車' }[gm] || '回收', '模式');
+  rmTile('mapBtn', rnd ? 'dice' : 'map', rnd ? '隨機' : W.MAPS[S.map || 0].name, '地圖');
+  rmTile('baseBtn', 'base', W.BASE_STYLES[S.base | 0].n.replace(/（.*?）/g, ''), '基地');
+  rmTile('pvpBtn', S.pvp ? 'pvp' : 'peace', S.pvp ? '會誤傷' : '不誤傷', '隊友互相傷害', !S.pvp);
 }
 // 新手教學：第一次開始遊戲時出現，之後可從「設定與說明」重看
 const TUT = [

@@ -2778,5 +2778,54 @@ body.playing:not(.solo):not(.race):not(.br) #mini { top: var(--plb, 112px); }
 #specSos.close { animation: sosNear .5s ease-in-out infinite alternate; }
 @keyframes sosNear { to { background: #2fa86a; } }
 @media (prefers-reduced-motion: reduce) { #specSos.close { animation: none; background: #2fa86a; } }
-body.downed.playing #compass, body.downed.playing #cross, body.downed.playing #xhair { visibility: hidden; }
-body.downed.playing #lvDot { visibility: hidden; }
+body.downed.playing #compass, body.downed.playing #aim { visibility: hidden; }
+
+/* ===== 房間：四個位置＋圖示設定 ===== */
+#scrLobby { background: linear-gradient(rgba(17,24,34,.35), rgba(17,24,34,.8)); }
+.panel.rm { max-width: 460px; padding: 12px; }
+.rm svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.rmTop { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.rmIc { width: 46px; height: 46px; display: grid; place-items: center; padding: 0; color: var(--ink); background: var(--kraft-l); border: 2px solid var(--ink); border-radius: 12px; cursor: pointer; }
+.rmIc.off { opacity: .55; }
+.rmIc:active, .rmCode:active, .rmSet > button:active, .seat.free:active { transform: translateY(2px) scale(.98); }
+.rmCode { flex: 1; min-width: 0; height: 46px; display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--ink); background: none; border: 2px dashed var(--ink); border-radius: 12px; cursor: pointer; }
+.rmCode h1 { margin: 0; font-size: 26px; letter-spacing: .16em; line-height: 1; }
+.rmCode svg { width: 20px; height: 20px; }
+#lobbyList { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.seat { position: relative; height: 128px; padding: 0; overflow: hidden; border: 3px solid var(--ink); border-radius: 14px; background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--c, #888) 62%, #fff), color-mix(in srgb, var(--c, #888) 70%, #14181c)); }
+.seat img { position: absolute; left: 50%; bottom: 22px; width: 142px; max-width: none; transform: translateX(-50%); }
+.seat img:not([src]) { visibility: hidden; }
+.seat span { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 8px 4px; font-size: 14px; font-weight: 800; color: #fff; background: rgba(17,20,23,.82); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seat.me span { background: var(--haz); color: var(--ink); }
+.seat .host { position: absolute; left: 6px; top: 5px; color: #ffd84a; filter: drop-shadow(0 1px 0 #111) drop-shadow(0 0 1px #111); }
+.seat .host svg { width: 26px; height: 26px; fill: currentColor; stroke: #1e1a16; stroke-width: 1.4; }
+.seat.spk { border-color: #7dffb0; box-shadow: 0 0 0 3px rgba(125,255,176,.45); }
+.seat.free { display: grid; place-items: center; color: var(--ink); background: repeating-linear-gradient(45deg, rgba(30,26,22,.06) 0 10px, transparent 10px 20px); border-style: dashed; cursor: pointer; opacity: .75; }
+.seat.free svg { width: 40px; height: 40px; }
+.seat.in { animation: seatIn .42s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes seatIn { from { transform: translateY(26px) scale(.7); opacity: 0; } }
+.rmSet { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.rmSet > button:not(.btn) { min-width: 0; height: 70px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; color: var(--ink); background: var(--kraft-l); border: 2px solid var(--ink); border-bottom-width: 5px; border-radius: 12px; cursor: pointer; }
+.rmSet > button b { max-width: 100%; font-size: 13px; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rmSet > button.chg svg { animation: tileChg .35s cubic-bezier(.2,1.8,.4,1); }
+@keyframes tileChg { from { transform: rotate(-40deg) scale(.4); } }
+.guest .rmSet > button:not(.btn) { border-bottom-width: 2px; border-style: dashed; pointer-events: none; }
+.rmSet #startBtn, .rmSet #waitHost { grid-column: 1 / -1; margin: 4px 0 0; }
+.rmSet #startBtn { min-height: 58px; font-size: 22px; }
+#waitHost i { display: inline-block; width: 6px; height: 6px; margin-left: 5px; border-radius: 50%; background: currentColor; animation: waitDot 1s infinite alternate; }
+#waitHost i:nth-child(2) { animation-delay: .25s; } #waitHost i:nth-child(3) { animation-delay: .5s; }
+@keyframes waitDot { from { opacity: .2; } }
+.rm #micNote:empty { display: none; }
+.rm #micNote { margin: 8px 0 0; }
+@media (orientation: landscape) and (max-height: 520px) {
+  #scrLobby { padding-bottom: 12px; padding-top: 12px; }
+  .panel.rm { max-width: 780px; }
+  .rmBody { display: grid; grid-template-columns: 1.35fr 1fr; gap: 12px; }
+  .rmSet { grid-template-columns: 1fr 1fr; margin-top: 0; align-content: space-between; }
+  .rmSet > button:not(.btn) { height: 66px; }
+  .rmTop { margin-bottom: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .seat.in, .rmSet > button.chg svg, #waitHost i { animation: none; } }
+#scrLobby #lobbyList { border: 0; background: none; padding: 0; margin: 0; box-shadow: none; }
+@media (max-width: 480px) and (orientation: portrait) { .rmTop { gap: 6px; } .rmIc { width: 42px; } .rmCode { gap: 6px; } .rmCode h1 { font-size: 21px; letter-spacing: .06em; } }
+.rm .rmCode #roomCode { font-size: 26px; letter-spacing: .12em; margin: 0 -.12em 0 0; } @media (max-width: 480px) and (orientation: portrait) { .rm .rmCode #roomCode { font-size: 21px; letter-spacing: .05em; } }

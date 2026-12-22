@@ -792,6 +792,13 @@ function applyShadows() {
   if (torch) torch.castShadow = on && !(baseLight && baseLight.open);
   if (sun) sun.castShadow = on && !!(baseLight && baseLight.open);
 }
+// 手機：大面積的地板、天花板、牆若只在頂點打光會出現菱形光斑，手電筒也沒有光圈。
+// 中、高畫質改用逐像素材質；掉到低畫質時換回省電的那份（applyQuality 會切換）
+let pixLit = [];
+function pixMat(mesh, o) {
+  if (!LITE) return mesh;
+  const lo = mesh.material, hi = new THREE.MeshPhongMaterial(o); pixLit.push([mesh, lo, hi]); mesh.material = quality === 'low' ? lo : hi; return mesh;
+}
 function litMat(o) {
   if (!LITE) return new THREE.MeshPhongMaterial(o);
   const m = new THREE.MeshLambertMaterial(), p = {};
@@ -1566,17 +1573,18 @@ function buildLevel() {
   const style = raceLvl ? 'race' : T.style || 'ruin', wallH = T.wallH || WH;
   const floorTex = style === 'space' ? makeSpaceFloorTex(T.floor) : (open || FLOOR_STYLES.indexOf(style) >= 0) && style !== 'city' ? makeFloorTex(style, T.floor) : makeTex(T.floor, '0,0,0', false); floorTex.repeat.set(COLS, ROWS);
   const Wd = COLS * CS, D = ROWS * CS;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(Wd, D, LITE ? COLS * 2 : 1, LITE ? ROWS * 2 : 1), litMat({ map: floorTex, shininess: style === 'space' ? 40 : 8 }));
+  pixLit.forEach(function (q) { q[1].dispose(); q[2].dispose(); }); pixLit = [];
+  const flO = { map: floorTex, shininess: style === 'space' ? 40 : 8, specular: 0x0c0c0c }, floor = pixMat(new THREE.Mesh(new THREE.PlaneGeometry(Wd, D, LITE ? COLS * 2 : 1, LITE ? ROWS * 2 : 1), litMat(flO)), flO);
   floor.rotation.x = -Math.PI / 2; floor.position.set(Wd / 2, 0, D / 2); level.add(floor);
   if (!open) {
     const ceilTex = makeTex(T.ceil, '0,0,0', false); ceilTex.repeat.set(COLS, ROWS);
-    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(Wd, D, LITE ? COLS : 1, LITE ? ROWS : 1), litMat({ map: ceilTex, shininess: 2 }));
+    const ceO = { map: ceilTex, shininess: 2, specular: 0x050505 }, ceil = pixMat(new THREE.Mesh(new THREE.PlaneGeometry(Wd, D, LITE ? COLS : 1, LITE ? ROWS : 1), litMat(ceO)), ceO);
     ceil.rotation.x = Math.PI / 2; ceil.position.set(Wd / 2, WH, D / 2); level.add(ceil);
   }
   const wallTex = raceLvl ? makeBarrierTex(sk[3]) : style === 'city' ? makeWinTex(T.wall, true) : style === 'space' ? makeWinTex(T.wall, false) : WALL_STYLES.indexOf(style) >= 0 ? makeWallTex(style, T.wall) : makeTex(T.wall, '20,20,20', style !== 'office');
   let n = 0;
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (MAP[r][c] === '#') n++;
-  const walls = new THREE.InstancedMesh(new THREE.BoxGeometry(CS, 1, CS), litMat({ map: wallTex, shininess: style === 'space' ? 50 : 4 }), n);
+  const waO = { map: wallTex, shininess: style === 'space' ? 50 : 4, specular: 0x0a0a0a }, walls = pixMat(new THREE.InstancedMesh(new THREE.BoxGeometry(CS, 1, CS), litMat(waO), n), waO);
   const m4 = new THREE.Matrix4(), v3 = new THREE.Vector3(), q4 = new THREE.Quaternion(), sc3 = new THREE.Vector3(); let i = 0;
   let hs = 99 + W.mapIndex; const hr = function () { hs = (hs * 16807) % 2147483647; return hs / 2147483647; };
   const tops = [], caps = [];
@@ -3256,6 +3264,7 @@ function applyQuality() {
   const target = quality === 'low' ? 480 : quality === 'mid' ? 720 : 1080;
   renderer.setPixelRatio(Math.max(0.75, Math.min(window.devicePixelRatio || 1, target / short)));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
+  pixLit.forEach(function (q) { q[0].material = quality === 'low' ? q[1] : q[2]; });
   applyShadows();
 }
 function fpsWatch(dt) {
@@ -4140,7 +4149,7 @@ RR.Game = {
     ambient = new THREE.AmbientLight(0x4a5568, 0.95); scene.add(ambient);
     hemi = new THREE.HemisphereLight(0xcfd8e6, 0x3a3f3a, 0.45); scene.add(hemi);
     sun = new THREE.DirectionalLight(0xfff2d8, 0); sun.position.set(30, 60, 20); scene.add(sun);
-    torch = new THREE.SpotLight(0xfff0cc, 2.2, 42, 0.62, 0.55, 1.2);
+    torch = new THREE.SpotLight(0xfff0cc, 2.2, 42, 0.78, 0.8, 1.15);
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     torch.shadow.mapSize.set(LITE ? 512 : 2048, LITE ? 512 : 2048); torch.shadow.camera.near = 0.3; torch.shadow.camera.far = 30; torch.shadow.bias = -0.0008;   // 高畫質：手電筒影子更清楚
     sun.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02;
@@ -4155,7 +4164,7 @@ RR.Game = {
       const G = [[new THREE.CircleGeometry(0.05, 22), M4(-0.42, -0.755, -1.02, -0.35), 0x5fe3ff], [new THREE.CircleGeometry(0.05, 22), M4(0.42, -0.755, -1.02, -0.35), 0xffd23a]];
       cartView.add(new THREE.Mesh(mergeGeos(P), litMat({ vertexColors: true, shininess: 50, emissive: 0x141414 })), new THREE.Mesh(mergeGeos(G), new THREE.MeshBasicMaterial({ vertexColors: true }))); }
     cartView.visible = false; camera.add(cartView);
-    torch.position.set(0.25, -0.2, 0); camera.add(torch); camera.add(torch.target); torch.target.position.set(0, -0.05, -1);
+    torch.position.set(0.25, -0.2, 0); camera.add(torch); camera.add(torch.target); torch.target.position.set(0, -0.6, -14);   // 照向準星遠處略低的地方；目標太近會讓光錐歪向一邊
     buildLevel();
     for (let i = 0; i < 6; i++) view.monsters.push(buildMonster(['fire', 'ice', 'poison', 'shadow'][i % 4], i + (view.day | 0) * 2));
     setViewWeapon(0);
