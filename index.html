@@ -574,7 +574,7 @@ section.alt{border:0}:root:not([data-theme="light"]) section.alt{background:none
 @media(max-width:560px){.case-in{padding:0 22px 26px}.cbar{margin:0 -22px;padding:14px 14px 10px 22px}.case .cbar h2{font-size:25px}}
 /* projects: big screens, no boxes; tap the picture for the story */
 #pgrid{grid-template-columns:1fr 1fr;gap:64px 32px}#pgrid .card{background:none;border:0;padding:0;border-radius:0;overflow:visible}#pgrid .card::before,#pgrid .card::after{display:none}
-#pgrid .thumb{margin:0 0 22px;height:auto;aspect-ratio:16/10;border:0;border-radius:26px;cursor:pointer;box-shadow:inset 0 0 0 1px var(--glass)}#pgrid .card h3{font-size:26px;margin-bottom:8px}#pgrid .card p{flex:0 1 auto;max-width:34em}#pgrid .acts{margin-top:0;padding-top:18px}#pgrid .acts .btn.text{padding-inline:16px}
+#pgrid .thumb{margin:0 0 22px;height:auto;aspect-ratio:16/9;border:0;border-radius:26px;cursor:pointer;box-shadow:inset 0 0 0 1px var(--glass)}#pgrid .card h3{font-size:26px;margin-bottom:8px}#pgrid .card p{flex:0 1 auto;max-width:34em}#pgrid .acts{margin-top:0;padding-top:18px}#pgrid .acts .btn.text{padding-inline:16px}
 @media(max-width:760px){#pgrid{grid-template-columns:1fr;gap:48px}#pgrid .thumb{border-radius:20px;margin-bottom:18px}#pgrid .card h3{font-size:23px}}
 /* phone menu: big plain words */
 @media(max-width:980px) and (min-height:501px){.links{padding-top:20px}nav .links a,[data-theme="light"] .links a{border:0!important;font-size:34px;font-weight:600;letter-spacing:-.02em;line-height:1.25;padding:13px 4px;color:var(--text)}nav .links a.active,[data-theme="light"] .links a.active,nav .links a:hover,[data-theme="light"] .links a:hover{background:none}.links .ntools{margin-top:26px;gap:10px!important}nav .ntools .kbtn,nav .ntools .theme,nav .ntools .lang{width:52px;height:52px}}
@@ -585,6 +585,8 @@ section.alt{border:0}:root:not([data-theme="light"]) section.alt{background:none
 /* journey rows with a story are tappable */
 .tl-item.go{position:relative}.tl-item h3 button{all:unset;cursor:pointer;font:inherit;color:inherit}.tl-item h3 button::after{content:"";position:absolute;inset:0 -16px;border-radius:16px;transition:background .2s}.tl-item.go:hover h3 button::after{background:var(--glass)}.tl-item h3 button:focus-visible::after{outline:2px solid var(--accent)}
 @media(min-width:761px){main section:not(#space),section.alt{padding-block:88px}}
+.about>*,.facts>*{min-width:0;overflow-wrap:anywhere}.facts{grid-template-columns:repeat(auto-fit,minmax(min(100%,7.5em),1fr))}
+.space-side .panel .legal{margin-top:16px}
 /* real screens on the cards, light follows the pointer along the edge */
 .thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 20%;transition:transform .6s cubic-bezier(.2,.8,.2,1)}.card:hover .thumb img{transform:scale(1.04)}
 .thumb{height:210px}.card:hover{transform:none}
@@ -686,19 +688,19 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
       <div class="acts"><a class="btn soft" href="https://black-tea666888.github.io/Gridsight-/" target="_blank" rel="noopener" data-i18n="visit">打開網站</a><button class="btn text" type="button" data-case="case-gs" data-i18n="case_btn">怎麼做的</button></div>
     </article>
     <article class="card reveal" data-cat="sat">
-      <div class="thumb" aria-hidden="true"><img src="media/work/ed.webp?v=2" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
+      <div class="thumb" aria-hidden="true"><img src="media/work/ed.webp?v=2" data-en="media/work/ed-en.webp" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
       <h3>Earth Diff</h3>
       <p data-i18n="p6_d">用衛星照片看台灣和香港哪裡變了：新蓋的房子、消失的樹林、颱風過後的農田。</p>
       <div class="acts"><a class="btn soft" href="https://black-tea666888.github.io/earth-diff/" target="_blank" rel="noopener" data-i18n="visit">打開網站</a><button class="btn text" type="button" data-case="case-ed" data-i18n="case_btn">怎麼做的</button></div>
     </article>
     <article class="card reveal" data-cat="finance web">
-      <div class="thumb" aria-hidden="true"><img src="media/work/tsl.webp?v=2" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
+      <div class="thumb" aria-hidden="true"><img src="media/work/tsl.webp?v=2" data-en="media/work/tsl-en.webp" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
       <h3>TW Strategy Lab</h3>
       <p data-i18n="p5_d">有個買賣股票的想法，先在這裡試試看。它會打分數，告訴你是方法真的好，還是剛好運氣好。目前用模擬資料。</p>
       <div class="acts"><a class="btn soft" href="https://black-tea666888.github.io/tw-strategy-lab/" target="_blank" rel="noopener" data-i18n="visit">打開網站</a><button class="btn text" type="button" data-case="case-tsl" data-i18n="case_btn">怎麼做的</button></div>
     </article>
     <article class="card reveal" data-cat="web">
-      <div class="thumb" aria-hidden="true"><img src="media/work/skyline.webp?v=2" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
+      <div class="thumb" aria-hidden="true"><img src="media/work/skyline.webp?v=2" data-en="media/work/skyline-en.webp" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
       <h3>Skyline Daily Boost</h3>
       <p data-i18n="p2_d">每天打開，認識一座城市、讀一句鼓勵，順便學點新東西。</p>
       <div class="acts"><a class="btn soft" href="https://black-tea666888.github.io/skyline-daily-boost/" target="_blank" rel="noopener" data-i18n="visit">打開網站</a><button class="btn text" type="button" data-case="case-skyline" data-i18n="case_btn">怎麼做的</button></div>
@@ -872,7 +874,7 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
   <div class="case-in">
     <div class="cbar"><h2 id="csTitle2">Skyline Daily Boost</h2><button class="x" type="button" aria-label="Close">×</button></div>
     <p class="sub" data-i18n="sk2_s">每天一座城市，一句鼓勵</p>
-    <button class="shot" type="button"><img src="media/work/skyline.webp?v=2" width="1280" height="720" loading="lazy" decoding="async" alt="Skyline Daily Boost 首頁" data-i18n-alt="shot_skyline"><span class="shot-z" aria-hidden="true">⤢</span></button>
+    <button class="shot" type="button"><img src="media/work/skyline.webp?v=2" data-en="media/work/skyline-en.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Skyline Daily Boost 首頁" data-i18n-alt="shot_skyline"><span class="shot-z" aria-hidden="true">⤢</span></button>
     <h3 data-i18n="cs_h1">為什麼做</h3>
     <p data-i18n="sk2_p1">我想做一個每天打開都會心情變好的網站，給全世界的人用。</p>
     <h3 data-i18n="cs_h2">怎麼運作</h3>
@@ -942,7 +944,7 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
   <div class="case-in">
     <div class="cbar"><h2 id="csTitle5">Earth Diff</h2><button class="x" type="button" aria-label="Close">×</button></div>
     <p class="sub" data-i18n="ed_s">從衛星看台灣和香港哪裡變了</p>
-    <button class="shot" type="button"><img src="media/work/ed.webp?v=2" width="1280" height="720" loading="lazy" decoding="async" alt="Earth Diff 首頁的 3D 地球" data-i18n-alt="shot_ed"><span class="shot-z" aria-hidden="true">⤢</span></button>
+    <button class="shot" type="button"><img src="media/work/ed.webp?v=2" data-en="media/work/ed-en.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Earth Diff 首頁的 3D 地球" data-i18n-alt="shot_ed"><span class="shot-z" aria-hidden="true">⤢</span></button>
     <h3 data-i18n="cs_h1">為什麼做</h3>
     <p data-i18n="ed_p1">一塊地這幾年變了什麼？選一個地方和兩個時間，地圖就會標出新房子、消失的樹林和崩塌的山坡。</p>
     <h3 data-i18n="cs_h2">怎麼運作</h3>
@@ -968,7 +970,7 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
   <div class="case-in">
     <div class="cbar"><h2 id="csTitle4">TW Strategy Lab</h2><button class="x" type="button" aria-label="Close">×</button></div>
     <p class="sub" data-i18n="tl_s">不用寫程式，也能測試投資策略</p>
-    <button class="shot" type="button"><img src="media/work/tsl.webp?v=2" width="1280" height="720" loading="lazy" decoding="async" alt="TW Strategy Lab 首頁與回測圖" data-i18n-alt="shot_tsl"><span class="shot-z" aria-hidden="true">⤢</span></button>
+    <button class="shot" type="button"><img src="media/work/tsl.webp?v=2" data-en="media/work/tsl-en.webp" width="1280" height="720" loading="lazy" decoding="async" alt="TW Strategy Lab 首頁與回測圖" data-i18n-alt="shot_tsl"><span class="shot-z" aria-hidden="true">⤢</span></button>
     <h3 data-i18n="cs_h1">為什麼做</h3>
     <p data-i18n="tl_p1">很多工具只告訴你一個策略賺多少，不告訴你是不是運氣。我想讓人在花真錢之前先知道答案。</p>
     <h3 data-i18n="cs_h2">怎麼運作</h3>
@@ -999,7 +1001,7 @@ const en={...window.__hero,fl5_0:"Put a strategy together",fl5_1:"Test it on sim
 const zh={st_a:"近看國際太空站",sp_moons:"環繞它的：",sp_near:"附近：",shot_gs:"GridSight 手機畫面：找到高雄港，再看新蓋了多少",shot_parking:"雲端載重智慧車位偵測的使用者網頁",shot_skyline:"Skyline Daily Boost 首頁",shot_race:"賽車模式的起跑線",shot_ruins:"廢墟回收隊遊玩畫面：第一人稱、手電筒和小地圖",shot_ed:"Earth Diff 首頁的 3D 地球",shot_tsl:"TW Strategy Lab 首頁與回測圖",fm_sending:"傳送中…",sp_tour:"太空導覽",sp_tour_stop:"停止導覽",ky_t:"鍵盤快捷鍵",ck_btn:"搜尋",ck_ph:"想找什麼？",ck_sec:"區塊",ck_proj:"作品",ck_space:"太空",ck_act:"功能",ck_none:"找不到結果",ck_theme:"切換深色／淺色",ck_lang:"Switch to English",ck_ask:"問問 Lixiang（AI）",ck_mail:"複製 Email",ck_top:"回到頂部",ck_case:"怎麼做的",ck_copied:"已複製！",cn_prev:"上一個",cn_next:"下一個",upd_l:"最後更新",fm_ph_name:"你的名字",fm_ph_msg:"想聊什麼都可以，專案、技術或只是打聲招呼…",fv_req:"這一欄還沒填喔",fv_mail:"Email 格式好像不太對",ask_ph:"輸入問題…",ask_off:"這裡暫時用不了 AI 助理，可以直接寄信到 lixiangsu6@gmail.com！",ask_busy:"現在問的人有點多，請一分鐘後再試。",ask_fail:"出了點問題，請再試一次。",photo_alt:"Lixiang Nick 的照片",iss_fail:"現在抓不到即時資料，這是平常的數字。",iss_t2:"國際太空站",ok:"謝謝！訊息已送出。",err:"送出失敗，請再試一次，或直接寄信到 lixiangsu6@gmail.com。",cpd:"已複製"};
 document.querySelectorAll("[data-i18n]").forEach(e=>zh[e.dataset.i18n]=e.dataset.zh||e.textContent);
 let cur="zh";const btn=document.getElementById("lang");
-function set(l){const d=l==="en"?en:zh;document.querySelectorAll("[data-i18n]").forEach(e=>{const v=d[e.dataset.i18n];if(v)e.textContent=v});document.querySelectorAll("[data-i18n-alt]").forEach(e=>{const v=d[e.dataset.i18nAlt];if(v)e.alt=v});document.querySelectorAll("[data-i18n-aria]").forEach(e=>{const v=d[e.dataset.i18nAria];if(v){e.setAttribute("aria-label",v);if(e.title)e.title=v}});document.querySelectorAll("[data-i18n-ph]").forEach(e=>{const v=d[e.dataset.i18nPh];if(v)e.placeholder=v});document.documentElement.lang=l==="en"?"en":"zh-Hant";btn.textContent=l==="en"?"中文":"EN";cur=l;try{localStorage.setItem("lang",l)}catch(e){}}
+function set(l){const d=l==="en"?en:zh;document.querySelectorAll("img[data-en]").forEach(e=>{e.dataset.zh=e.dataset.zh||e.getAttribute("src");const v=l==="en"?e.dataset.en:e.dataset.zh;if(e.getAttribute("src")!==v)e.src=v});document.querySelectorAll("[data-i18n]").forEach(e=>{const v=d[e.dataset.i18n];if(v)e.textContent=v});document.querySelectorAll("[data-i18n-alt]").forEach(e=>{const v=d[e.dataset.i18nAlt];if(v)e.alt=v});document.querySelectorAll("[data-i18n-aria]").forEach(e=>{const v=d[e.dataset.i18nAria];if(v){e.setAttribute("aria-label",v);if(e.title)e.title=v}});document.querySelectorAll("[data-i18n-ph]").forEach(e=>{const v=d[e.dataset.i18nPh];if(v)e.placeholder=v});document.documentElement.lang=l==="en"?"en":"zh-Hant";btn.textContent=l==="en"?"中文":"EN";cur=l;try{localStorage.setItem("lang",l)}catch(e){}}
 btn.onclick=()=>{set(cur==="zh"?"en":"zh");showUpd();showInfo(selP);roleEl.textContent=roles[cur][ri];showFact();if(!issOk)issFallback()};
 let saved=null;try{saved=localStorage.getItem("lang")}catch(e){}
 if(saved==="en"||(!saved&&!/^zh/i.test(navigator.language||"")))set("en");
