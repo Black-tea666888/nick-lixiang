@@ -1228,7 +1228,7 @@ Sim.prototype._stepTD = function (dt) {
   });
   if (T.core <= 0) { this._end(false, 'core'); return; }
   if (T.left <= 0 && this.monsters.every(function (m) { return m.idle; })) { this._end(true, 'quota'); return; }
-  if (this.time <= 0) this._end(false, 'time');
+  if (this.time <= 0) this._end(true, 'hold');   // 時間到、回收車還在＝守住了（大地圖後段怪物走不到，不該算輸）
 };
 Sim.prototype._monster = function (m, mi, dt, alive) {
   if (m.dead > 0) { m.dead -= dt; if (m.dead <= 0) this._respawn(m); return; }

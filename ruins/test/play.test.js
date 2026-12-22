@@ -49,7 +49,7 @@ function aim(S, p) {   // 朝最近、看得到的怪物開槍
 }
 function play(mode, map, bot, limit, day) {
   const S = new W.Sim(); S.mode = mode; S.map = map; S.addPlayer('a', 'a', {}); S.startDay(day || 1);
-  if (mode !== 'hunt') S.monsters = [];   // 只驗時限與路線；機器人不會躲怪，所以先移掉
+  if (mode === 'escape' || mode === 'relic') S.monsters = [];   // 只驗時限與路線；機器人不會躲怪，所以先移掉
   const p = S.player('a'); let t = 0;
   while (S.phase === 'play' && t < limit) { p.hp = 100; bot(S, p); S.step(DT); t += DT; S.events.length > 400 && (S.events.length = 0); }
   return { S: S, t: t };
@@ -79,4 +79,24 @@ let tight = 1;
   }
 });
 console.log('最緊的一關走完還剩', (tight * 100).toFixed(0) + '% 時間');
+// 4. 死守：會追著怪物打的人前幾關守得住；時間到而回收車還在也算守住
+MAPS.forEach(function (m) {
+  [1, 3].forEach(function (d) {
+    const r = play('td', m, function (S, p) {
+      let b = null, bd = 30; S.monsters.forEach(function (q) { if (q.dead > 0 || !(q.hp > 0)) return; const k = Math.hypot(q.x - W.VAN[0], q.z - W.VAN[1]); if (k < bd) { bd = k; b = q; } });
+      if (b) { S.shoot(p.id, Math.atan2(-(b.x - p.x), -(b.z - p.z))); if (Math.hypot(b.x - p.x, b.z - p.z) > 5) walk(p, b.x, b.z, WALK * DT); } else walk(p, W.VAN[0], W.VAN[1], WALK * DT);
+    }, 400, d);
+    assert.strictEqual(r.S.phase, 'won', '死守 地圖 ' + m + ' 第 ' + d + ' 關守不住（回收車 ' + r.S.td.core + '）');
+  });
+});
+{ const S = new W.Sim(); S.mode = 'td'; S.map = 0; S.addPlayer('a', 'a', {}); S.startDay(1); S.time = 0.01; S.step(DT); assert.strictEqual(S.phase, 'won', '死守 時間到、回收車還在要算守住'); }
+// 5. 回收：撿最近的廢料、滿了就回去賣，第 1 關賺得到目標
+MAPS.forEach(function (m) {
+  const r = play('coop', m, function (S, p) {
+    S.monsters.length = 0; let b = null, bd = Infinity;
+    if (p.bag.length < 3) S.items.forEach(function (i) { if (i.taken) return; const q = pathTo(p, i.x, i.z); if (q && q.length < bd) { bd = q.length; b = i; } });
+    if (b) walk(p, b.x, b.z, WALK * DT); else walk(p, W.VAN[0], W.VAN[1], WALK * DT);
+  }, 300);
+  assert.strictEqual(r.S.phase, 'won', '回收 地圖 ' + m + ' 第 1 天賺不到目標');
+});
 console.log('play ok');
