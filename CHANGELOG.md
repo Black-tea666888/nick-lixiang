@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-23
+- Stories have their own "Open site" button, and enlarged pictures can be flipped through with buttons or arrow keys.
 - Five project stories have a second real picture, in Chinese and English where the project supports it.
 - Sideways phones get the same menu style, and printing gives a clean white document.
 - New smart parking pictures in both languages (demo data). On phones and tablets the zoom buttons sit clear of the planet, and columns line up.
