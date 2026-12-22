@@ -2769,3 +2769,14 @@ body:not(.touch) .raceB::after { content: attr(data-key); position: absolute; le
 body.playing:not(.solo):not(.race):not(.br) #mini { top: var(--plb, 112px); }
 @media (max-height: 500px) { body.playing:not(.solo) #plist .prow { padding: 1px 7px; margin-bottom: 2px; font-size: 12px; } }
 #hud > #rescue[data-icon] svg { width: 30px; height: 30px; }
+
+/* 倒下後的觀戰：上方一條「離救援多遠・正在看誰・可切換」，其餘自己的指標收起來 */
+#spec { top: 58px; display: flex; align-items: center; gap: 10px; pointer-events: none; }
+#spec.hide { display: none; }
+#specSos { font-style: normal; color: #fff; background: #e23b2e; padding: 2px 9px; border-radius: 10px; }
+#specSos:empty { display: none; }
+#specSos.close { animation: sosNear .5s ease-in-out infinite alternate; }
+@keyframes sosNear { to { background: #2fa86a; } }
+@media (prefers-reduced-motion: reduce) { #specSos.close { animation: none; background: #2fa86a; } }
+body.downed.playing #compass, body.downed.playing #cross, body.downed.playing #xhair { visibility: hidden; }
+body.downed.playing #lvDot { visibility: hidden; }

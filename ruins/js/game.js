@@ -1407,8 +1407,8 @@ function drawMini(L) {
     g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.arc(view.zone[0] * k, view.zone[1] * k, Math.max(1, view.zr * k), 0, Math.PI * 2); g.stroke();
   }
   view.players.forEach(function (p) {          // 還活著的隊友（廢墟生存戰不顯示對手）
-    if (p.id === myId || (view.mode === 'br' && uavT <= 0)) return;
-    if (!p.alive) {   // 倒地：閃爍的紅十字
+    if ((p.id === myId && me.alive) || (view.mode === 'br' && uavT <= 0)) return;
+    if (!p.alive || p.id === myId) {   // 倒地：閃爍的紅十字
       if (!canRescue()) return;
       const a = MC * (0.62 + 0.12 * Math.sin(Date.now() / 160)), X = p.x * k, Y = p.z * k; g.fillStyle = '#fff'; g.beginPath(); g.arc(X, Y, a * 1.25, 0, 6.3); g.fill(); g.fillStyle = '#e23b2e'; g.fillRect(X - a * 0.28, Y - a * 0.9, a * 0.56, a * 1.8); g.fillRect(X - a * 0.9, Y - a * 0.28, a * 1.8, a * 0.56); return;
     }
@@ -3847,11 +3847,18 @@ function updateMe(dt) {
   }
 }
 
+let specD = 0.3;
 function spectate() {
   let t = specId ? view.players.get(specId) : null;
   if (!t || !t.alive) { nextSpec(); t = specId ? view.players.get(specId) : null; }
   if (!t) { $('spec').classList.add('hide'); return lastL; }
-  camera.position.set(t.x, 1.6, t.z); camera.rotation.set(0, t.yaw, 0);
+  // 跟在隊友身後看：往後退到 2.6 公尺，碰到牆就停在牆前
+  const bx = Math.sin(t.yaw), bz = Math.cos(t.yaw); let bd = 0.3; while (bd < 2.6 && !W.blocked(t.x + bx * (bd + 0.2), t.z + bz * (bd + 0.2), 0.25)) bd += 0.2;
+  specD += (bd - specD) * 0.2; if (specD > bd) specD = bd;
+  camera.position.set(t.x + bx * specD, 1.6 + specD * 0.22, t.z + bz * specD); camera.rotation.set(-0.05 * specD, t.yaw, 0);
+  // 可以被救的模式：最近的隊友離我多遠
+  let near = 1e9; if (canRescue()) view.players.forEach(function (q) { if (q.id !== myId && q.alive) near = Math.min(near, Math.hypot(q.x - me.x, q.z - me.z)); });
+  const sosTxt = near < 1e9 ? '✚ ' + Math.round(near) + ' m' : ''; if ($('specSos').textContent !== sosTxt) $('specSos').textContent = sosTxt; $('specSos').classList.toggle('close', near < 6);
   $('spec').classList.remove('hide');
   $('specName').textContent = t.name;
   return t;
@@ -3870,7 +3877,7 @@ function interpolate(dt, now) {
     p.x += (p.tx - p.x) * k; p.z += (p.tz - p.z) * k; p.yaw = lerpAngle(p.yaw, p.tyaw, k);
     if (p.avatar) {
       const dn = !p.alive && canRescue();
-      p.avatar.visible = (p.alive || dn) && view.phase !== 'lobby' && !(specId === p.id && !me.alive);
+      p.avatar.visible = (p.alive || dn) && view.phase !== 'lobby' && !(specId === p.id && !me.alive && specD < 1.1);
       p.downT = dn ? Math.min(1, (p.downT || 0) + dt / 0.45) : Math.max(0, (p.downT || 0) - dt / 0.5);   // 倒下 0.45 秒、被救起時站起來 0.5 秒
       const dk = p.downT * p.downT; p.avatar.rotation.order = 'YXZ'; p.avatar.rotation.x = -1.5 * dk;
       p.avatar.position.set(p.x - Math.sin(p.yaw) * 0.8 * dk, 0.16 * dk, p.z - Math.cos(p.yaw) * 0.8 * dk); p.avatar.rotation.y = p.yaw + Math.PI; downMark(p, dn, now);
