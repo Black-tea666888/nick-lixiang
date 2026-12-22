@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-22
+- **Simpler interface**: two button styles in one shape, plain wording, and short project descriptions. The hero shows three real project screens instead of a code window. Removed section numbers, tech tags, project filters, the tech strip, background effects, side dots, the scroll bar and the "Recent code" section; the menu is down to five links.
 - **Space**: close-ups get shader-generated craters, terrain and cloud detail; soft atmospheres; Saturn has a fixed axis tilt with ring and planet shadows; phones adapt 3D resolution to frame rate; a textured 2D globe replaces the 3D view when WebGL is unavailable; reduced motion is fully still.
 - **Space**: picking a planet lists the moons around it (Io, Europa, Ganymede, Callisto, Titan, Phobos, Deimos, Triton); they are in site search and have their own links (`#space/europa`); real axial tilts and Uranus rings.
 - **Fixed**: the 3D scene sometimes never loaded after jumping to the space section; the English phone hero no longer jumps when the role text rotates; the AI chat input was cut off on landscape phones; quick double taps sent the contact form twice.
