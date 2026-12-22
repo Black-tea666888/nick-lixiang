@@ -143,4 +143,11 @@ MAPS.forEach(function (m) {
   for (let t = 0; t < 230 && S.phase === 'play'; t += DT) { S.td.core = 100; S.step(DT); S.events.splice(0).forEach(function (e) { if (e.t === 'boss') boss++; }); S.monsters.forEach(function (m) { if (!m.idle) { if (m.type === 3) heavy++; m.idle = true; m.dead = 1e9; } }); }
   assert.strictEqual(boss, q[1], '死守第 ' + q[0] + ' 關魔王數量不對'); assert(q[0] < 4 ? heavy === 0 : heavy > 0, '死守第 ' + q[0] + ' 關重型數量不對');
 });
+// 10. 清剿：每 5 關一隻魔王，打倒抵 5 隻，重生後變回普通怪
+{
+  const mk = function (d) { const S = new W.Sim(); S.mode = 'hunt'; S.map = 0; S.addPlayer('a', 'a', {}); S.startDay(1); S.startDay(d); return S; };
+  assert(!mk(4).monsters.some(function (m) { return m.type === 4; }) && mk(5).monsters.filter(function (m) { return m.type === 4; }).length === 1, '清剿魔王數量不對');
+  const S = mk(5), m = S.monsters[0], p = S.players[0], hp = m.maxHp; m.hp = 1; m.sh = 0; m.x = p.x; m.z = p.z; S.monsters.slice(1).forEach(function (q) { q.x = 1e4; });
+  S.shoot('a', 0); assert.strictEqual(S.money, S._killGold() * 5, '魔王獎金不對'); S._respawn(m); assert(m.type === 0 && m.maxHp < hp / 4, '魔王重生後沒有變回普通怪');
+}
 console.log('play ok');

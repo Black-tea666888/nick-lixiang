@@ -608,6 +608,7 @@ Sim.prototype.startDay = function (day) {
     const type = day >= 3 && i % 4 === 3 ? 2 : day >= 2 && i % 4 === 1 ? 1 : day >= 4 && i % 4 === 2 ? 3 : 0, st = monStats(this.upg, day, this.adapt), fk = type === 1 ? 0.7 : type === 3 ? 2.2 : 1;   // 3 重型：血厚、走得慢、體型大
     this.monsters.push({ type: type, statue: type === 0 && day >= 4 && i % 2 === 1, x: p[0], z: p[1], rot: 0, state: 'wander', path: null, goal: null, lost: 0, repath: 0, cool: 0, target: null, hp: Math.round(st.hp * fk), maxHp: Math.round(st.hp * fk), sh: st.sh, shMax: st.sh, shT: 0, dead: 0, under: false, ut: 2 + this.rng() * 3 });
   }
+  if (this.mode === 'hunt' && day % 5 === 0 && this.monsters[0]) { const b = this.monsters[0]; b.type = 4; b.statue = false; b.maxHp = b.hp = b.maxHp * 6; b.shMax = b.sh = b.shMax * 3; this.events.push({ t: 'boss', x: r2(b.x), z: r2(b.z) }); }   // 清剿每 5 關一隻魔王
   if (hunt || br || this.mode === 'race') this.trophy = null;
   if (this.mode === 'race') this.boardPos = null;   // 賽道上不放圈圈叉叉桌（會擋路）
   this.chaseSpeed = Math.min(3.9 + 0.1 * (day - 1), 4.9);   // 跑步（9）一定甩得掉；走路（4.2）在後期甩不掉
@@ -800,7 +801,7 @@ Sim.prototype.shoot = function (id, yaw) {
       const m = this.monsters[hit]; hx = m.x; hz = m.z;
       if (hunt) {
         const s0 = m.sh || 0, h0 = m.hp; monHit(m, G.dmg * gem * fall); m.cool = 0.25; mdS = s0 - (m.sh || 0); mdH = h0 - m.hp;
-        if (m.hp <= 0) { kill = true; m.dead = td ? 1e9 : 3; m.idle = td; m.state = 'wander'; m.path = null; this.money += this._killGold(); p.earned += 50; p.mk = (p.mk || 0) + 1; }
+        if (m.hp <= 0) { kill = true; m.dead = td ? 1e9 : 3; m.idle = td; m.state = 'wander'; m.path = null; this.money += this._reward(m); p.earned += 50; p.mk = (p.mk || 0) + 1; }
         else if (!td) { m.state = 'chase'; m.target = p.id; m.goal = cellOf(p.x, p.z); m.lost = 0; m.repath = 0; }
       } else {
         m.cool = Math.max(m.cool || 0, G.stun + 0.2 * (p.gems ? p.gems[0] : 0));
@@ -812,7 +813,7 @@ Sim.prototype.shoot = function (id, yaw) {
       while (d < G.range && !isWall(Math.floor((p.x + fx * (d + 0.5)) / CS), Math.floor((p.z + fz * (d + 0.5)) / CS))) { d += 0.5; hx = p.x + fx * d; hz = p.z + fz * d; }
     }
     // 第一顆帶聲音與後座力；霰彈其餘顆 q=1 只畫彈道
-    this.events.push({ t: 'shot', id: id, g: p.gun | 0, q: k ? 1 : undefined, x: r2(p.x), z: r2(p.z), hx: r2(hx), hz: r2(hz), mi: hit, kill: kill && !hitP, pk: hitP ? hitP.id : undefined, ammo: p.ammo, md: hit >= 0 && (mdS || mdH) ? [Math.round(mdS), Math.round(mdH)] : undefined });
+    this.events.push({ t: 'shot', id: id, g: p.gun | 0, q: k ? 1 : undefined, x: r2(p.x), z: r2(p.z), hx: r2(hx), hz: r2(hz), mi: hit, kill: kill && !hitP, pk: hitP ? hitP.id : undefined, ammo: p.ammo, kg: kill && !hitP && hit >= 0 ? this._reward(this.monsters[hit]) : undefined, md: hit >= 0 && (mdS || mdH) ? [Math.round(mdS), Math.round(mdH)] : undefined });
   }
 };
 /* ---------- 廢墟生存戰 ---------- */
@@ -954,7 +955,10 @@ Sim.prototype._bot = function (p, dt, alive) {
   }
 };
 // 清剿行動：被擊倒的怪物在離玩家最遠的候選格重生
+// 擊倒獎金：魔王抵 5 隻
+Sim.prototype._reward = function (m) { return this._killGold() * (m.type === 4 ? 5 : 1); };
 Sim.prototype._respawn = function (m) {
+  if (m.type === 4) { m.type = 0; m.maxHp = Math.round(m.maxHp / 6); m.shMax = Math.round(m.shMax / 3); }   // 魔王只來一次，之後變回普通怪
   let best = null, bd = -1;
   for (let k = 0; k < 14; k++) {
     const fc = floorCells[Math.floor(this.rng() * floorCells.length)], c = center(fc[0], fc[1]);
@@ -995,7 +999,7 @@ Sim.prototype._meleeMon = function (a, wf) {
   const m = best, td = this.mode === 'td', hunt = this.mode === 'hunt' || td;
   monHit(m, 9999);   // 近戰一刀秒殺怪物（不論武器，護盾也擋不住）
   if (hunt) {
-    if (m.hp <= 0) { m.dead = td ? 1e9 : 3; m.idle = td; m.state = 'wander'; m.path = null; this.money += this._killGold(); a.earned += 50; a.mk = (a.mk || 0) + 1; }
+    if (m.hp <= 0) { m.dead = td ? 1e9 : 3; m.idle = td; m.state = 'wander'; m.path = null; this.money += this._reward(m); a.earned += 50; a.mk = (a.mk || 0) + 1; }
     else { m.cool = Math.max(m.cool || 0, 0.25); m.state = 'chase'; m.target = a.id; m.goal = cellOf(a.x, a.z); m.lost = 0; m.repath = 0; }
   } else {
     m.cool = Math.max(m.cool || 0, 1.5);
@@ -1233,7 +1237,7 @@ Sim.prototype._stepTD = function (dt) {
     if (best < 0) { t.cd = 0.2; return; }
     const m = self.monsters[best]; t.cd = 0.55; monHit(m, 25);
     let kill = false;
-    if (m.hp <= 0) { kill = true; m.idle = true; m.dead = 1e9; self.money += self._killGold(); }
+    if (m.hp <= 0) { kill = true; m.idle = true; m.dead = 1e9; self.money += self._reward(m); }
     self.events.push({ t: 'tshot', x: t.x, z: t.z, hx: r2(m.x), hz: r2(m.z), mi: best, kill: kill });
   });
   if (T.core <= 0) { this._end(false, 'core'); return; }
@@ -1290,7 +1294,7 @@ Sim.prototype._monster = function (m, mi, dt, alive) {
   }
   const ddx = tx - m.x, ddz = tz - m.z, dd = Math.hypot(ddx, ddz);
   // 紅色（火）怪物追逐時較快；藍色（冰）怪物的減速光環在客戶端計算
-  const sp = (m.state === 'chase' ? this.chaseSpeed * KIND_CHASE[mi % 4] : this.wanderSpeed * (mi % 4 === 2 ? 0.8 : 1)) * (m.type === 1 ? 1.25 : m.type === 3 ? 0.65 : 1) * (m.under ? 1.5 : 1);
+  const sp = (m.state === 'chase' ? this.chaseSpeed * KIND_CHASE[mi % 4] : this.wanderSpeed * (mi % 4 === 2 ? 0.8 : 1)) * (m.type === 1 ? 1.25 : m.type === 3 ? 0.65 : m.type === 4 ? 0.6 : 1) * (m.under ? 1.5 : 1);
   if (m.type === 1) direct = true;   // 飛行：直線飛過牆與障礙
   const near = best ? Math.hypot(best.x - m.x, best.z - m.z) : 99;
   if (near < 0.8) m.rot = Math.atan2(best.x - m.x, best.z - m.z);   // 停在人面前，不要疊進身體裡（會看不到也打不到）
