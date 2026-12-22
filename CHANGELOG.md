@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-22
+- Fresh pictures of Earth Diff, TW Strategy Lab and Skyline. Corrected descriptions: TW Strategy Lab runs on simulated data for now, Earth Diff also covers Hong Kong, Skyline is available in Chinese.
 - New in-game pictures for Ruins Salvage Crew, a larger photo and plain facts in About, and journey rows that open the matching story. Brand page follows the black-and-white palette.
 - Projects are large screens without boxes (tap the picture for the story), the story title stays in view while reading, the phone menu uses big plain words, and search can open project sites again.
 - One calm palette: white-on-black buttons (black-on-white in light), teal only as a hint, and no divider lines between sections.
