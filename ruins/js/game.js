@@ -2261,7 +2261,7 @@ function swapPress() {
 function shoot() {
   if (!canControl() || gunT > 0) return;
   if (me.riding) { toast('在推車上不能開槍'); return; }
-  gunT = (W.GUNS[settings.gun | 0] || W.GUNS[0]).cd;
+  gunT = (W.GUNS[settings.gun | 0] || W.GUNS[0]).cd / (myEq(3) ? 1.2 : 1);
   if (RR.Game.onShoot) RR.Game.onShoot(Math.round(me.yaw * 100) / 100);
 }
 let zoneMesh = null, outT = 0, poisonT = 0;
@@ -2746,7 +2746,7 @@ function fpsWatch(dt) {
   if (fastN >= 3 && autoLowered && quality !== 'high') { fastN = 0; quality = quality === 'low' ? 'mid' : 'high'; if (quality === 'high') autoLowered = false; applyQuality(); if (RR.Game.onQuality) RR.Game.onQuality(quality); }
   if (slowN >= 2 && quality !== 'low' && RR.Game.settings.autoQ !== false) {
     slowN = 0; fastN = 0; autoLowered = true; quality = quality === 'high' ? 'mid' : 'low'; applyQuality();
-    toast('畫面有點卡，已自動降低畫質（可在設定調回）'); if (RR.Game.onQuality) RR.Game.onQuality(quality);
+    if (RR.Game.onQuality) RR.Game.onQuality(quality);
   }
 }
 /* ---------- 手機按鈕：位置與大小可自訂（直式、橫式各存一份） ---------- */
@@ -3406,8 +3406,6 @@ function updateHud() {
   else if ((view.mode === 'escape' || view.mode === 'relic') && view.ec) { $('money').textContent = view.ec[0]; $('quota').textContent = view.ec[1] + (view.mode === 'escape' ? ' 人' : ' 座'); }
   else { $('money').textContent = '$' + view.money; $('quota').textContent = '$' + view.quota; }
   $('bag').textContent = me.bagN;
-  const bm = $('bombs'), bt = '∞'; if (bm.textContent !== bt) bm.textContent = bt;
-  const am = $('ammo'), at = '∞'; if (am.textContent !== at) am.textContent = at;
   const gb = $('gun'); setIcon('gun', wpnMode === 'melee' ? 'knife' : me.reloading ? 'reload' : 'gun'); gb.classList.toggle('cd', !!me.reloading || !(me.ammo > 0)); gb.classList.toggle('hide', !!me.riding);
   // 近戰模式下「槍」鍵已經是近戰攻擊，攻擊鍵隱藏避免兩顆一樣
   $('atk').classList.toggle('hide', wpnMode === 'melee');
@@ -3415,7 +3413,7 @@ function updateHud() {
   qf.style.width = pct + '%'; qf.classList.toggle('done', pct >= 100);
   const cap = myCap(), pp = $('pips'); while (pp.children.length < 16) pp.appendChild(document.createElement('i')); if ($('bagCap').textContent !== String(cap)) $('bagCap').textContent = cap;
   for (let i = 0; i < 16; i++) { pp.children[i].className = i < me.bagN ? 'on' : ''; pp.children[i].style.display = i < cap ? '' : 'none'; } pp.className = (me.bagN >= cap ? 'full' : '') + (cap > 6 ? ' many' : '');
-  $('day').textContent = view.day;
+  $('day').textContent = view.day; { const du = view.mode === 'coop' ? '天' : '關', de = $('dayUnit'); if (de.textContent !== du) de.textContent = du; }
   const s = Math.max(0, Math.ceil(view.time)), mm = Math.floor(s / 60), ss = s % 60;
   // 賽車沒有時間限制（內部用 99999 秒當作無限），不顯示倒數，避免看起來像有時限
   const noLimit = view.mode === 'race', tb = $('timer').parentElement;
@@ -3680,7 +3678,7 @@ RR.Game = {
       zoneMesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 30, 64, 1, true), new THREE.MeshBasicMaterial({ color: 0x8fd0ff, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false, fog: false }));
       zoneMesh.position.set(view.zone[0], 15, view.zone[1]); zoneMesh.scale.set(view.zr, 1, view.zr); scene.add(zoneMesh);
     }
-    $('moneyLbl').textContent = view.mode === 'td' ? '資金' : view.mode === 'hunt' ? '擊倒得分' : view.mode === 'br' ? '存活' : view.mode === 'escape' ? '逃出' : view.mode === 'relic' ? '奪寶' : '收入'; me.ammo = view.mode === 'coop' ? 6 : 12; me.reloading = false;
+    $('moneyLbl').textContent = view.mode === 'td' || view.mode === 'hunt' ? '' : view.mode === 'br' ? '存活' : view.mode === 'escape' ? '逃出' : view.mode === 'relic' ? '奪寶' : ''; me.ammo = view.mode === 'coop' ? 6 : 12; me.reloading = false;
     view.phase = 'play'; view.day = info.day; view.quota = info.quota; view.time = info.time; view.money = 0;
     view.players.forEach(function (p) {
       const s = info.spawns[p.id] || W.VAN;

@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v585', items: ['怪物貼到身上也打得到了，不再疊進身體裡', '強化改成圖示卡，每一項都真的有效', '強化疊滿就不再出現', '清剿的重型怪重生後不再變脆'] };
+const UPD = { v: 'v586', items: ['對局畫面少字、改用圖示', '配件「快速扳機」射速 +20%（取代沒作用的擴充彈匣）', '交易市場寶石可以買到自己的等級上限', '降低畫質時不再跳通知'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -597,11 +597,11 @@ function tradeHas(p, kind, it) {
   if (kind === 'acc') return p.acc.indexOf(it.i) >= 0;
   return p.gems[it.i] > 0;
 }
-/** 買家能不能收：已經有的造型、配件不能再買；寶石最多 5 級 */
+/** 買家能不能收：已經有的造型、配件不能再買；寶石最多到自己等級的上限 */
 function tradeCanGet(p, kind, it) {
   if (kind === 'skin') return TRADE_CATS.indexOf(it.cat) >= 0 && !tradeHas(p, kind, it);
   if (kind === 'acc') return it.i > 0 && it.i < W.ACCS.length && p.acc.indexOf(it.i) < 0;
-  return it.i >= 0 && it.i < 3 && p.gems[it.i] < 5;
+  return it.i >= 0 && it.i < 3 && p.gems[it.i] < gemCap(levelOf(p.xp));
 }
 function tradeTake(p, kind, it) {
   if (kind === 'skin') { const a = it.cat === 'hat' ? p.hats : p.own[it.cat]; a.splice(a.indexOf(it.i), 1); }

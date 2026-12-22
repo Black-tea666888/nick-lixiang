@@ -2603,3 +2603,7 @@ body.touch.playing.grab #rescue, body.solo.touch.playing.grab #rescue { display:
 #grabRing b { display: none; }
 @media (prefers-reduced-motion: reduce) { body.grab #rescue { animation: none !important; } }
 body.timed .bagrow { display: none; }
+
+/* HUD 用圖示代替字 */
+.hudIc { width: 1.15em; height: 1.15em; vertical-align: -.2em; margin-right: 5px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+body.hunt .bagrow, body.td .bagrow { display: none; }

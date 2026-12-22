@@ -130,4 +130,11 @@ MAPS.forEach(function (m) {
   for (let t = 0; t < 4; t += DT) { p.hp = 100; m.ut = 99; S.step(DT); min = Math.min(min, Math.hypot(m.x - p.x, m.z - p.z)); }
   assert(min > 0.6, '怪物疊進玩家身體裡（' + min.toFixed(2) + ' 公尺）');
 }
+// 8. 配件都真的有作用
+{
+  const mk = function (eq, mode) { const S = new W.Sim(); S.mode = mode || 'hunt'; S.map = 0; S.addPlayer('a', 'a', { eq: eq }); const p = S.players[0]; p.eq = eq; S.startDay(1); return S; };
+  const rate = function (eq) { const S = mk(eq), p = S.players[0]; let n = 0; S.monsters = []; for (let t = 0; t < 10; t += 0.01) { const g = p.gunCd; S.shoot('a', 0); if (p.gunCd > g) n++; p.gunCd -= 0.01; } return n; };
+  assert(rate([3]) > rate([]) * 1.1, '快速扳機沒有作用');
+  assert(mk([4]).players[0].hp === 130 && mk([]).players[0].hp === 100, '護甲沒有作用');
+}
 console.log('play ok');
