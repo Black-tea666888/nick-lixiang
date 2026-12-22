@@ -1,0 +1,69 @@
+// 實際遊玩測試：機器人走路、開槍、搶獎盃，五個主模式的第 1 關都要真的過得了；怪物數值不能是 NaN
+const fs = require('fs'), path = require('path'), assert = require('assert');
+const dir = path.join(__dirname, '..', 'js');
+for (const f of ['race_tracks.js', 'race_arenas.js']) eval.call(global, fs.readFileSync(path.join(dir, f), 'utf8').replace(/^const (RACE_\w+)/m, 'global.$1'));
+const W = require(path.join(dir, 'sim.js'));
+const CS = W.CS;
+
+// 1. 每個模式、難度、天數：怪物血量與護盾都是正常數字，難度設定不會被改掉
+['coop', 'hunt', 'td', 'escape', 'relic'].forEach(function (mode) {
+  ['easy', 'normal', 'hard'].forEach(function (df) {
+    const S = new W.Sim(); S.mode = mode; S.map = 0; S.diff = df; S.addPlayer('a', 'a', {});
+    for (let d = 1; d <= 6; d++) {
+      S.startDay(d);
+      assert.strictEqual(S.diff, df, mode + ' 第 ' + d + ' 關難度設定被改掉');
+      S.monsters.forEach(function (m) {
+        ['hp', 'maxHp', 'sh', 'shMax'].forEach(function (k) { assert.ok(Number.isFinite(m[k]), mode + ' ' + df + ' 第 ' + d + ' 關怪物 ' + k + ' = ' + m[k]); });
+        if (mode !== 'td') assert.ok(m.hp > 0, mode + ' 第 ' + d + ' 關怪物血量要大於 0');
+      });
+    }
+  });
+});
+
+// 2. 沿格子走最短路的機器人
+function pathTo(p, x, z) {
+  const open = new Set(W.floorCells.map(function (f) { return f[0] + ',' + f[1]; }));
+  const s = [Math.floor(p.x / CS), Math.floor(p.z / CS)], g = Math.floor(x / CS) + ',' + Math.floor(z / CS);
+  const prev = new Map([[s.join(), null]]), q = [s];
+  while (q.length) {
+    const c = q.shift(); if (c.join() === g) break;
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { const n = [c[0] + d[0], c[1] + d[1]], k = n.join(); if (open.has(k) && !prev.has(k)) { prev.set(k, c); q.push(n); } });
+  }
+  if (!prev.has(g)) return null;
+  const out = []; let c = g.split(',').map(Number);
+  while (c && c.join() !== s.join()) { out.unshift(c); c = prev.get(c.join()); }
+  return out;
+}
+function walk(p, x, z, dist) {   // 走 dist 公尺
+  const route = pathTo(p, x, z); assert.ok(route, '走不到目標');
+  const n = route.length > 1 ? [route[0][0] * CS + CS / 2, route[0][1] * CS + CS / 2] : [x, z];
+  const dx = n[0] - p.x, dz = n[1] - p.z, d = Math.hypot(dx, dz) || 1, k = Math.min(1, dist / d);
+  p.x += dx * k; p.z += dz * k;
+}
+const DT = 0.05, WALK = 4.2;
+function aim(S, p) {   // 朝最近、看得到的怪物開槍
+  let best = null, bd = 40;
+  S.monsters.forEach(function (m) { if (m.dead > 0 || m.under) return; const d = Math.hypot(m.x - p.x, m.z - p.z); if (d < bd) { bd = d; best = m; } });
+  if (best) S.shoot(p.id, Math.atan2(-(best.x - p.x), -(best.z - p.z)));
+  return best;
+}
+function play(mode, map, bot, limit) {
+  const S = new W.Sim(); S.mode = mode; S.map = map; S.addPlayer('a', 'a', {}); S.startDay(1);
+  const p = S.player('a'); let t = 0;
+  while (S.phase === 'play' && t < limit) { p.hp = 100; bot(S, p); S.step(DT); t += DT; S.events.length > 400 && (S.events.length = 0); }
+  return { S: S, t: t };
+}
+const MAPS = [0, 1, 5, 11, 17];
+MAPS.forEach(function (m) {
+  const r = play('hunt', m, function (S, p) { const q = aim(S, p); if (!q || Math.hypot(q.x - p.x, q.z - p.z) > 6) { const g = S.monsters.filter(function (x) { return !(x.dead > 0); })[0]; if (g) walk(p, g.x, g.z, WALK * DT); } }, 400);
+  assert.strictEqual(r.S.phase, 'won', '清剿 地圖 ' + m + ' 第 1 關打不過（' + r.S.phase + '，收入 ' + r.S.money + '/' + r.S.quota + '）');
+  console.log('hunt', W.MAPS[m].name, r.t.toFixed(0) + 's');
+});
+for (let m = 0; m < W.RUIN_N; m++) {
+  const r = play('escape', m, function (S, p) { walk(p, S.exit[0], S.exit[1], WALK * DT); }, 200);
+  assert.strictEqual(r.S.phase, 'won', '逃離出口 地圖 ' + m + ' 用走的來不及');
+  const q = play('relic', m, function (S, p) { const g = S.trophy; if (Math.hypot(g[0] - p.x, g[1] - p.z) > 0.8) { walk(p, g[0], g[1], WALK * DT); p.rs = false; } else p.rs = true; }, 200);
+  assert.strictEqual(q.S.phase, 'won', '奪寶 地圖 ' + m + ' 用走的來不及（' + q.S.relicN + '/3）');
+  console.log(W.MAPS[m].name, 'escape', r.t.toFixed(0) + 's', 'relic', q.t.toFixed(0) + 's');
+}
+console.log('play ok');
