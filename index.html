@@ -1053,7 +1053,7 @@ let ri=0;const roleEl=document.getElementById("role");roleEl.textContent=roles[c
 setInterval(()=>{if(reduce)return;ri=(ri+1)%roles[cur].length;roleEl.style.opacity=0;setTimeout(()=>{roleEl.textContent=roles[cur][ri];roleEl.style.opacity=1},250)},2600);
 roleEl.style.transition="opacity .25s";
 const nav=document.getElementById("nav"),burger=document.getElementById("burger");
-const onScroll=()=>{nav.classList.toggle("scrolled",scrollY>10);nav.classList.toggle("onhero",scrollY<document.getElementById("top").offsetHeight-68)};onScroll();addEventListener("scroll",onScroll,{passive:true});
+const onScroll=()=>{nav.classList.toggle("scrolled",scrollY>10);const sp=document.getElementById("space").getBoundingClientRect();nav.classList.toggle("onhero",scrollY<document.getElementById("top").offsetHeight-68||(sp.top<34&&sp.bottom>34))};onScroll();addEventListener("scroll",onScroll,{passive:true});
 burger.onclick=()=>{const o=nav.classList.toggle("open");burger.setAttribute("aria-expanded",o);document.body.classList.toggle("navopen",o)};
 document.querySelectorAll(".links a").forEach(a=>a.onclick=()=>{nav.classList.remove("open");burger.setAttribute("aria-expanded",false);document.body.classList.remove("navopen")});
 addEventListener("keydown",e=>{if(e.key!=="Tab"||!nav.classList.contains("open"))return;const f=[...nav.querySelectorAll("a,button")].filter(x=>x.offsetWidth&&getComputedStyle(x).visibility!=="hidden"),a=f[0],z=f[f.length-1];if(!nav.contains(document.activeElement)||(!e.shiftKey&&document.activeElement===z)){e.preventDefault();a.focus()}else if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}});
