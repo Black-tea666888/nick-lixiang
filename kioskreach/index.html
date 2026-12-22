@@ -720,7 +720,7 @@ dialog{border:2px solid var(--ink);border-radius:.8rem;background:var(--bg);colo
 <label for="photo" data-t="photo"></label><input id="photo" type="file" accept="image/*" aria-describedby="pv"><p id="pv" class="sm" data-t="privacy"></p><p class="sm mode"></p><button id="save" class="pri wide" data-t="save"></button></form></section>
 <section id="v_card" hidden><h2 data-t="card"></h2><p data-t="cardh"></p><label for="cl" data-t="cardl"></label><select id="cl"></select><div id="cards"></div><form id="ownf"><label for="own" data-t="own"></label><textarea id="own" rows="3" maxlength="200"></textarea><button class="pri wide" data-t="ownb"></button></form></section>
 <section id="v_more" hidden><h2 data-t="disp"></h2><label for="lang" data-t="lang"></label><select id="lang"></select><label for="size" data-t="size"></label><select id="size"><option value="0" data-t="z0"></option><option value="1" data-t="z1"></option><option value="2" data-t="z2"></option></select><label class="chk"><input type="checkbox" id="hc"><span data-t="hc"></span></label>
-<h2 data-t="data"></h2><p class="mode"></p><div class="row"><button type="button" id="upload" class="pri" hidden></button><button type="button" id="expj" data-t="expj"></button><button type="button" id="expc" data-t="expc"></button><button type="button" id="impb" data-t="imp"></button></div><input type="file" id="imp" accept=".json,application/json" hidden>
+<h2 data-t="data"></h2><p class="mode"></p><div class="row"><button type="button" id="upload" class="pri" hidden></button><button type="button" id="shareall" data-t="shareall"></button><button type="button" id="expj" data-t="expj"></button><button type="button" id="expc" data-t="expc"></button><button type="button" id="impb" data-t="imp"></button></div><input type="file" id="imp" accept=".json,application/json" hidden>
 <h2 data-t="about"></h2><p data-t="ab1"></p><p data-t="ab2"></p><p data-t="ab3"></p></section></main>
 <dialog id="dlg"><div id="dbody"></div><button type="button" class="wide" data-close data-t="close"></button></dialog>
 <dialog id="ldlg"><h2 data-t="letter"></h2><textarea id="ltxt" rows="10" data-a="letter"></textarea><div class="row"><button type="button" id="lcopy" class="pri" data-t="copy"></button><button type="button" data-close data-t="close"></button></div></dialog>
@@ -847,6 +847,11 @@ got|已加入別人分享的回報。|Shared report added.|共有された報告
 badlink|分享連結不完整。|The share link is incomplete.|共有リンクが不完全です。|공유 링크가 올바르지 않습니다.|El enlace está incompleto.
 own|自己打一句（用店員看得懂的語言）|Write your own (in a language staff can read)|自由に入力（店員が読める言語で）|직접 입력 (직원이 읽을 수 있는 언어로)|Escribe tu frase (en un idioma que lea el personal)
 ownb|放大顯示|Show it large|大きく表示|크게 보기|Mostrar en grande
+fav|收藏|Save place|保存|저장|Guardar
+unfav|取消收藏|Remove saved|保存を解除|저장 취소|Quitar guardado
+faved|已收藏|Saved|保存済み|저장됨|Guardado
+shareall|分享我的回報（最近 20 筆）|Share my reports (latest 20)|自分の報告を共有（最新20件）|내 제보 공유 (최근 20건)|Compartir mis informes (últimos 20)
+noown|你還沒有回報。|You have no reports yet.|まだ報告がありません。|아직 제보가 없습니다.|Aún no tienes informes.
 skip|跳到內容|Skip to content|本文へ|본문으로|Ir al contenido
 `;
 var LANGS=["zh","en","ja","ko","es"],LNAME={zh:"繁體中文",en:"English",ja:"日本語",ko:"한국어",es:"Español"},BCP={zh:"zh-TW",en:"en-US",ja:"ja-JP",ko:"ko-KR",es:"es-ES"};
@@ -917,6 +922,7 @@ if(LANGS.indexOf(pref.lang)<0){var nl=(navigator.language||"en").slice(0,2);pref
 pref.needs=(Array.isArray(pref.needs)?pref.needs:[]).filter(function(n){return NEEDS[n]});
 if(!/^[A-Za-z0-9]{8,}$/.test(pref.did||""))pref.did="d"+Array.from(crypto.getRandomValues(new Uint8Array(10)),function(b){return b.toString(36).padStart(2,"0")}).join("");
 function savePref(){try{localStorage.setItem(PREF,JSON.stringify(pref))}catch(e){}}
+pref.favs=(Array.isArray(pref.favs)?pref.favs:[]).filter(function(x){return PID.test(x)});
 savePref();
 var mine=[],saved=read(KEY);
 if(Array.isArray(saved))mine=saved.map(clean).filter(Boolean);
@@ -943,17 +949,18 @@ function initMap(){var v=read("kioskreach-view"),h=/^#at=(-?[\d.]+),(-?[\d.]+)$/
  map.on("click",function(e){var p=e.latlng.wrap();startReport({lat:p.lat,lng:p.lng})})}
 async function pull(){if(!cloud.on)return;var b=map.getBounds(),c=cellsIn(b.getSouth(),b.getWest(),b.getNorth(),b.getEast());if(!c)return say(t("zoom"));
  try{if(await cloudLoad(c))renderList()}catch(e){say(t("neterr"))}}
+function isFav(p){return pref.favs.indexOf(p)>=0?1:0}
 function renderList(){var b=map.getBounds(),ps=group(all()).filter(function(p){return b.contains([p.lat,p.lng])});
  ps.forEach(function(p){p.fit=fit(p,pref.needs)});var total=ps.length;
  if(here)ps.forEach(function(p){p.m=dist(here[0],here[1],p.lat,p.lng)});
  $("onlyw").hidden=!pref.needs.length;if(pref.only&&pref.needs.length)ps=ps.filter(function(p){return p.fit==="ok"||p.fit==="staff"});
- ps.sort(function(a,z){return RANK[a.fit]-RANK[z.fit]||(here?a.m-z.m:z.ts-a.ts)});
+ ps.sort(function(a,z){return isFav(z.pid)-isFav(a.pid)||RANK[a.fit]-RANK[z.fit]||(here?a.m-z.m:z.ts-a.ts)});
  var box=$("list");box.textContent="";layer.clearLayers();$("count").textContent=ps.length;
  if(!ps.length){var d=el("div",null,"empty");d.appendChild(el("p",t(total?"noneok":"empty")));d.appendChild(btn(t("addone"),function(){show("report")},"pri"));box.appendChild(d)}
  ps.slice(0,300).forEach(function(p){
   var li=el("li"),x=btn(null,function(){detail(p.pid)},"place");
   x.appendChild(el("span",ICON[p.fit],"badge "+p.fit)).setAttribute("aria-hidden","true");
-  var m=el("span",null,"pt");m.appendChild(el("strong",p.name));m.appendChild(el("span",t("f_"+p.fit),"st "+p.fit));
+  var m=el("span",null,"pt");m.appendChild(el("strong",p.name));if(isFav(p.pid))m.appendChild(el("span","★ "+t("faved"),"sm"));m.appendChild(el("span",t("f_"+p.fit),"st "+p.fit));
   m.appendChild(el("span",(here?far(p.m)+" · ":"")+t("reports",{n:p.n})+" · "+t("last",{d:day(p.ts)}),"sm"));x.appendChild(m);li.appendChild(x);box.appendChild(li);
   L.marker([p.lat,p.lng],{icon:L.divIcon({className:"pin "+p.fit,html:ICON[p.fit],iconSize:[34,34]}),title:p.name,alt:p.name+" "+t("f_"+p.fit)}).on("click",function(){detail(p.pid)}).addTo(layer)})}
 
@@ -1033,6 +1040,7 @@ function detail(pid){var p=group(all()).find(function(x){return x.pid===pid});if
  var ph=p.reports.find(function(r){return r.photo});if(ph){var im=el("img");im.src=ph.photo;im.alt=t("photo").replace(/[（(].*/,"")+" "+p.name;b.appendChild(im)}
  var a=el("div",null,"acts");a.appendChild(btn(t("update"),function(){d.close();startReport({pid:p.pid,name:p.name,lat:p.lat,lng:p.lng})},"pri"));
  var g=el("a",t("nav"),"btn");g.href="https://www.google.com/maps/dir/?api=1&destination="+p.lat+","+p.lng;g.target="_blank";g.rel="noopener";a.appendChild(g);
+ a.appendChild(btn(t(isFav(pid)?"unfav":"fav"),function(){var i=pref.favs.indexOf(pid);if(i<0)pref.favs.push(pid);else pref.favs.splice(i,1);savePref();this.textContent=t(i<0?"unfav":"fav");renderList()}));
  a.appendChild(btn(t("share"),function(){var base=location.href.split(/[?#]/)[0],url=location.protocol==="file:"?"":p.reports.every(function(r){return r.pub||cloud.data[r.id]})?base+"#at="+p.lat.toFixed(5)+","+p.lng.toFixed(5):base+"#s="+packShare(p.reports);
   give([p.name+" "+t("f_"+f)].concat(CHECKS.filter(function(k){return p.c[k]!=="unk"}).map(function(k){return t(k)+" "+t(p.c[k])})).join("\n")+(url?"\n"+url:""))}));
  var miss=CHECKS.filter(function(k){return p.c[k]==="no"});
@@ -1062,6 +1070,7 @@ $("cdlg").addEventListener("close",function(){if(window.speechSynthesis)speechSy
 function file(name,type,s){var a=el("a");a.href=URL.createObjectURL(new Blob([s],{type:type}));a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)}
 $("expj").onclick=function(){file("kioskreach.json","application/json",JSON.stringify(mine,null,1))};
 $("expc").onclick=function(){file("kioskreach.csv","text/csv",csv(group(mine)))};
+$("shareall").onclick=function(){var o=mine.filter(function(r){return r.id.indexOf(pref.did+"_")===0}).sort(function(a,b){return b.ts-a.ts});if(!o.length)return say(t("noown"));give(t("tag")+"\n"+location.href.split(/[?#]/)[0]+"#s="+packShare(o))};
 $("impb").onclick=function(){$("imp").click()};
 $("imp").onchange=async function(){var f=this.files[0];this.value="";if(!f)return;try{var j=JSON.parse(await f.text());if(!Array.isArray(j))throw 0;var g=j.map(clean).filter(Boolean);if(!g.length)throw 0;g.forEach(function(r){if(r.id.indexOf(pref.did+"_"))delete r.pub});if(store(merge(mine,g))){say(t("imped",{n:g.length}));renderList();paintMore()}}catch(e){say(t("impbad"))}};
 function unpub(){return mine.filter(function(r){return!r.pub&&r.id.indexOf(pref.did+"_")===0})}
