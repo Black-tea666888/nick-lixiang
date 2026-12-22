@@ -4329,9 +4329,13 @@ RR.Game = {
       who.forEach(function (c, i) { const g = buildChar(c, i, 0, 0, 0), gn = buildGunProp(G[i]); g.add(gn); g.userData.gun = gn; if (g.userData.mixer) g.userData.mixer.update(0.4 + i * 0.7); g.position.set(X[i], 0, Z[i]); g.rotation.y = -X[i] * 0.2; sc.add(g); holdGun(g, 0); });
       [[-1.45, 0], [1.5, 6]].forEach(function (q, i) { const m = mk(i ? 'poison' : 'fire', q[1]); m.position.set(q[0], 0, -3.2); m.scale.multiplyScalar(1.12); m.rotation.y = -q[0] * 0.12; sc.add(m); });
       cam.position.set(0, 1.55, 5.7); cam.lookAt(0, 1.12, 0);
+    } else if (kind === 'hero') {   // 結算用單人照：腰部以上、低角度
+      sc.add(new THREE.AmbientLight(0xcfdcff, 0.42)); L(0xffeccb, 1.05, 2, 2.5, 4); L(0x7fb0ff, 0.9, -3, 3, -3);
+      const g = buildChar(me0, 0, 0, 0, 0), gn = buildGunProp(1); g.add(gn); g.userData.gun = gn; if (g.userData.mixer) g.userData.mixer.update(0.6); g.rotation.y = -0.38; sc.add(g); holdGun(g, 0);
+      cam.position.set(0.1, 1.25, 3.5); cam.lookAt(0, 1.3, 0);
     }
     sc.traverse(function (o) { if (o.isSprite) o.visible = false; });
-    let u = null; try { r.render(sc, cam); u = r.domElement.toDataURL(kind === 'squad' ? 'image/png' : 'image/jpeg', 0.86); } catch (e) { u = null; }
+    let u = null; try { r.render(sc, cam); u = r.domElement.toDataURL('image/png'); } catch (e) { u = null; }
     r.dispose(); if (r.forceContextLoss) r.forceContextLoss(); return u;
   },
   setMe: function (id) { myId = id; },
