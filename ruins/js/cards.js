@@ -95,7 +95,7 @@
     if (k.v === 'd2' || k.v === 'w4') { const tgt = next(who), n = k.v === 'd2' ? 2 : 4; hitT = tgt; G.hands[tgt].push.apply(G.hands[tgt], draw(n)); msg += '，' + (tgt === 0 ? '你' : G.names[tgt]) + ' 抽 ' + n + ' 張'; skip = true; sortHand(tgt); }
     G.turn = next(who, skip ? 2 : 1);
     G.fx = { land: true, hit: hitT, wild: k.c === 4 };
-    say(msg); render(); if (isAI(G.turn)) aiSoon(); else if (!G.over) setTimeout(function () { if (G && G.turn === 0 && !G.over) say(G.log + '。輪到你'); }, 700);
+    say(msg); render(); if (isAI(G.turn)) aiSoon(); else if (!G.over) setTimeout(function () { if (G && G.turn === 0 && !G.over && G.log === msg) say(msg + '。輪到你'); }, 700);   // 只補在這次的訊息後面（連出兩張時不會變成「輪到你。輪到你」）
   }
   function pass(who) { G.drew = false; G.turn = next(who); render(); if (isAI(G.turn)) aiSoon(); }
   function end(winner) {
@@ -139,8 +139,9 @@
   }
 
   // ---------- 玩家 ----------
+  function picking() { return G && G.pickIdx != null; }   // 正在選王者牌的屬性：其他牌和按鈕先不動（鍵盤仍可能按到後面的牌）
   function tapCard(i) {
-    if (!G || G.over || G.turn !== 0 || G.busy) return;
+    if (!G || G.over || G.turn !== 0 || G.busy || picking()) return;
     const k = G.hands[0][i]; if (!canPlay(k)) { hooks.sfx('no'); say('這張不能出：要' + COL[G.color] + '屬性，或跟桌上同等級／同功能'); return; }
     if (G.drew && i !== G.drewIdx) { say('抽到的那張才可以出，或按「不出」'); return; }
     if (k.c === 4) { G.pickIdx = i; $('.cgPick').classList.remove('hide'); return; }
@@ -152,7 +153,7 @@
     play(0, i, wc);
   }
   function tapDraw() {
-    if (!G || G.over || G.turn !== 0 || G.busy || G.drew) return;
+    if (!G || G.over || G.turn !== 0 || G.busy || G.drew || picking()) return;
     if (NET && !NET.host) { G.busy = true; render(); netSend({ t: 'card_act', a: 'draw' }); return; }
     drawFor(0);
   }
@@ -252,7 +253,12 @@
     document.body.appendChild(root);
     root.addEventListener('click', function (e) {
       const a = e.target.closest('[data-a]'); const pk = e.target.closest('.cgPickB');
-      if (pk) { $('.cgPick').classList.add('hide'); if (G.pickIdx != null) { const i = G.pickIdx; G.pickIdx = null; doPlay(i, +pk.dataset.c); } return; }
+      if (pk) {
+        $('.cgPick').classList.add('hide'); if (!G || G.pickIdx == null) return;
+        const i = G.pickIdx, k = G.hands[0][i]; G.pickIdx = null;
+        if (!G.over && G.turn === 0 && !G.busy && k && k.c === 4) doPlay(i, +pk.dataset.c);   // 選色時局面已經變了（例如對方離開）：不出
+        return;
+      }
       if (!a) return;
       const act = a.dataset.a;
       if (act === 'back') { if (G && !G.over) { $('.cgAsk').classList.remove('hide'); return; } close(); }
@@ -265,7 +271,7 @@
       else if (act === 'helpNo') $('.cgHelp').classList.add('hide');
     });
     $('.cgDeck').addEventListener('click', tapDraw);
-    $('.cgPass').addEventListener('click', function () { if (G && G.turn === 0 && G.drew) { if (NET && !NET.host) { G.busy = true; render(); netSend({ t: 'card_act', a: 'pass' }); return; } say('你不出，換下一位'); pass(0); } });
+    $('.cgPass').addEventListener('click', function () { if (G && G.turn === 0 && G.drew && !picking()) { if (NET && !NET.host) { G.busy = true; render(); netSend({ t: 'card_act', a: 'pass' }); return; } say('你不出，換下一位'); pass(0); } });
   }
   function close() { if (G) { clearTimeout(G.t); G.over = true; } NET = null; if (root) root.classList.add('hide'); hooks.back(); }
 
