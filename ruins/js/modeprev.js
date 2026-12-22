@@ -266,9 +266,14 @@
     try { f(g, W, H, k, k * 4); } catch (e) { return false; }
     return true;
   }
+  const SHOT = { solo: 1, hunt: 1, escape: 1, relic: 1, td: 1, br: 1 };
   function stills() {
     document.querySelectorAll('#modeStrip .mcard[data-mode]').forEach(function (b) {
       if (!D[b.dataset.mode]) return;
+      if (SHOT[b.dataset.mode]) {   // 主玩法：遊戲實景劇照
+        if (!b.querySelector('.mpost')) { const im = new Image(); im.className = 'mpost shot'; im.alt = ''; im.decoding = 'async'; im.src = 'img/mode-' + b.dataset.mode + '.webp'; b.insertBefore(im, b.firstChild); }
+        return;
+      }
       let c = b.querySelector('.mpost'); if (!c) { c = document.createElement('canvas'); c.className = 'mpost'; c.setAttribute('aria-hidden', 'true'); b.insertBefore(c, b.firstChild); }
       still(b.dataset.mode, c);
     });
@@ -276,7 +281,7 @@
   let stT = 0; window.addEventListener('resize', function () { clearTimeout(stT); stT = setTimeout(stills, 200); });
   RR.ModePrev = {
     stills: stills,
-    has: function (m) { return !!D[m]; },
+    has: function (m) { return !!D[m]; }, shot: function (m) { return !!SHOT[m]; },
     show: function (m, list) {
       mode = D[m] ? m : null; cvs = (list || []).filter(Boolean);
       if (mode && !raf) { t0 = performance.now(); last = 0; frame(0); }
