@@ -215,6 +215,21 @@
       g.fillStyle = '#e03b3b'; g.fillRect(w * 0.3 - p * 1.5, y - p * 3, p * 3, p * 3); g.fillStyle = '#f2c9a0'; g.fillRect(w * 0.3 - p, y - p * 4.5, p * 2, p * 1.5);
       for (let i = 0; i < 4; i++) { const cxp = (i * 60 - scroll * 1.0) % (w + 60); if (cxp > w * 0.32) { g.fillStyle = '#e8b84a'; g.fillRect(cxp, h * 0.45, 8, 8); } }
     },
+    whack: function (g, w, h, k) {
+      g.fillStyle = '#7fb257'; g.fillRect(0, 0, w, h); g.fillStyle = '#6a9c46'; g.fillRect(0, h * 0.55, w, h * 0.45);
+      const u = Math.min(w / 6, h / 3.2);
+      [[0.2, 0.42], [0.5, 0.42], [0.8, 0.42], [0.35, 0.86], [0.65, 0.86]].forEach(function (p, i) {
+        const x = w * p[0], y = h * p[1], q = (k * 2 + i * 0.37) % 1, up = q < 0.5 ? Math.sin(q * 2 * Math.PI) : 0;
+        g.fillStyle = '#4a3524'; g.beginPath(); g.ellipse(x, y, u * 0.62, u * 0.24, 0, 0, TAU); g.fill();
+        if (up > 0.05) {
+          g.save(); g.beginPath(); g.rect(x - u, y - u * 2, u * 2, u * 2.02); g.clip(); const t = y - up * u * 0.95;
+          rr(g, x - u * 0.42, t, u * 0.84, u * 1.4, u * 0.4); g.fillStyle = '#9a6b43'; g.fill();
+          dot(g, x - u * 0.16, t + u * 0.34, u * 0.07, '#1b1b1b'); dot(g, x + u * 0.16, t + u * 0.34, u * 0.07, '#1b1b1b'); dot(g, x, t + u * 0.5, u * 0.1, '#f2a3a3'); g.restore();
+        }
+      });
+      const hit = Math.max(0, Math.sin(k * 4 * Math.PI)); g.save(); g.translate(w * 0.7, h * 0.3); g.rotate(-0.9 + hit * 0.9);
+      g.fillStyle = '#c98b4a'; g.fillRect(-u * 0.08, 0, u * 0.16, u * 1.1); rr(g, -u * 0.5, -u * 0.35, u, u * 0.5, u * 0.12); g.fillStyle = '#d64545'; g.fill(); g.restore();
+    },
     marble: function (g, w, h, k) {
       g.fillStyle = '#0b1026'; g.fillRect(0, 0, w, h); const bw = w / 6;
       for (let i = 0; i < 6; i++) if (!(k > 0.55 && i === 3)) { rr(g, i * bw + 2, h * 0.12, bw - 4, h * 0.18, 4); g.fillStyle = ['#5fe0b0', '#7ab8ff', '#ffd04a', '#ff8a5a', '#5fe0b0', '#7ab8ff'][i]; g.fill(); dot(g, i * bw + bw * 0.35, h * 0.2, 2, '#fff'); dot(g, i * bw + bw * 0.65, h * 0.2, 2, '#fff'); }
@@ -241,7 +256,26 @@
       try { f(g, W, H, k, T); } catch (e) { /* 單一動畫出錯不影響其他 */ }
     });
   }
+  // 每張卡片的靜態畫面：各挑一個最看得出玩法的瞬間，尺寸沒變就不重畫
+  const STILL = { solo: 0.4, hunt: 0.3, td: 0.45, escape: 0.55, relic: 0.5, br: 0.4, race: 0.3, marble: 0.35, plat: 0.5, pachi: 0.6, whack: 0.36, mine: 0.6, flight: 0.45 };
+  function still(m, c) {
+    const f = D[m], W = c.clientWidth, H = c.clientHeight; if (!f || !W || !H) return false;
+    const dpr = Math.min(2, window.devicePixelRatio || 1); if (c._w === W && c._h === H) return true;
+    c.width = W * dpr; c.height = H * dpr; c._w = W; c._h = H;
+    const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); const k = STILL[m] == null ? 0.5 : STILL[m];
+    try { f(g, W, H, k, k * 4); } catch (e) { return false; }
+    return true;
+  }
+  function stills() {
+    document.querySelectorAll('#modeStrip .mcard[data-mode]').forEach(function (b) {
+      if (!D[b.dataset.mode]) return;
+      let c = b.querySelector('.mpost'); if (!c) { c = document.createElement('canvas'); c.className = 'mpost'; c.setAttribute('aria-hidden', 'true'); b.insertBefore(c, b.firstChild); }
+      still(b.dataset.mode, c);
+    });
+  }
+  let stT = 0; window.addEventListener('resize', function () { clearTimeout(stT); stT = setTimeout(stills, 200); });
   RR.ModePrev = {
+    stills: stills,
     has: function (m) { return !!D[m]; },
     show: function (m, list) {
       mode = D[m] ? m : null; cvs = (list || []).filter(Boolean);
