@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-23
+- Smart parking now links to its public user site; the code link moved into its technical details.
 - Stories have their own "Open site" button, and enlarged pictures can be flipped through with buttons or arrow keys.
 - Five project stories have a second real picture, in Chinese and English where the project supports it.
 - Sideways phones get the same menu style, and printing gives a clean white document.
