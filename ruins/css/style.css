@@ -2658,3 +2658,4 @@ body.hunt .bagrow, body.td .bagrow { display: none; }
 #wx { width: 34px; height: 34px; padding: 0; display: grid; place-items: center; border-radius: 50%; right: 100px; }
 #wx.hide { display: none; }
 #wx svg { width: 22px; height: 22px; fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+body.td #compass em { display: none; }

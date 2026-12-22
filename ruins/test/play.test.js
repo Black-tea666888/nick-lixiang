@@ -137,4 +137,10 @@ MAPS.forEach(function (m) {
   assert(rate([3]) > rate([]) * 1.1, '快速扳機沒有作用');
   assert(mk([4]).players[0].hp === 130 && mk([]).players[0].hp === 100, '護甲沒有作用');
 }
+// 9. 死守：每 5 關最後一隻是魔王、只有一隻；重型在第 4 關後出現
+[[3, 0], [5, 1], [6, 0], [10, 1]].forEach(function (q) {
+  const S = new W.Sim(); S.mode = 'td'; S.map = 0; S.addPlayer('a', 'a', {}); S.startDay(1); S.startDay(q[0]); let boss = 0, heavy = 0;
+  for (let t = 0; t < 230 && S.phase === 'play'; t += DT) { S.td.core = 100; S.step(DT); S.events.splice(0).forEach(function (e) { if (e.t === 'boss') boss++; }); S.monsters.forEach(function (m) { if (!m.idle) { if (m.type === 3) heavy++; m.idle = true; m.dead = 1e9; } }); }
+  assert.strictEqual(boss, q[1], '死守第 ' + q[0] + ' 關魔王數量不對'); assert(q[0] < 4 ? heavy === 0 : heavy > 0, '死守第 ' + q[0] + ' 關重型數量不對');
+});
 console.log('play ok');
