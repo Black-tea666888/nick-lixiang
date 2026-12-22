@@ -572,7 +572,7 @@ Sim.prototype.startDay = function (day) {
   this.smokes = []; this.swapT = ITEM_SWAP;
   if (this.mode === 'race') { this.time = 99999; this.quota = 0; this._raceInit(); }   // 賽車：沒有時間限制、沒有怪
   if (this.mode === 'escape') this._escapeInit(n);   // 逃離出口：時限內帶到一半以上的人逃出出口
-  if (this.mode === 'relic') { this.time = 150; this.quota = 0; this.relicN = 0; this.relicNeed = 3; }   // 奪寶：150 秒內搶到 3 座獎盃（每搶一座，下一座會換地點出現）
+  if (this.mode === 'relic') this._relicInit();   // 奪寶：時限內搶到 3～5 座獎盃（每搶一座，下一座會換地點出現）
   this.players.forEach(function (p) { p.skCd = 0; p.smCd = 0; p.shieldT = 0; p.hideT = 0; p.stealthT = 0; p.rallyT = 0; });   // 每天開始技能冷卻歸零
   // 物品：隨機放在離起點有段距離的格子
   const cands = floorCells.filter(function (c) {
@@ -582,7 +582,8 @@ Sim.prototype.startDay = function (day) {
   for (let i = cands.length - 1; i > 0; i--) {
     const j = Math.floor(this.rng() * (i + 1)), t = cands[i]; cands[i] = cands[j]; cands[j] = t;
   }
-  const count = hunt || br || this.mode === 'race' ? 0 : Math.min(cands.length, Math.round(floorCells.length / 7) + 2 * n + 2 * day);   // 數量隨天數成長
+  const count = hunt || br || this.mode === 'race' || this.mode === 'escape' || this.mode === 'relic' ? 0 :   // 逃離出口、奪寶不放廢料：撿滿會冒出傳回基地的傳送陣，反而害人
+    Math.min(cands.length, Math.round(floorCells.length / 7) + 2 * n + 2 * day);   // 數量隨天數成長
   this.items = [];
   for (let i = 0; i < count; i++) {
     const p = center(cands[i][0], cands[i][1]);
@@ -652,18 +653,38 @@ Sim.prototype.startDay = function (day) {
   if (br) this._startBR();
   return self.dayInfo();
 };
-// 逃離出口：出口放在離出生點最遠的幾格之一；時限 150 秒；需要一半（至少 1 人）在時限內到達出口
+// 從出生點走到 (x, z) 的實際路程（公尺，沿走廊走，不是直線）
+Sim.prototype._walkLen = function (x, z) { const a = cellOf(VAN[0], VAN[1]), b = cellOf(x, z), r = bfs(a[0], a[1], b[0], b[1]); return (r ? r.length : 40) * CS; };
+// 限時模式的時間倍率：每過一關少 6%，最少剩 65%
+function dayTight(day) { return Math.max(0.65, 1 - 0.06 * (day - 1)); }
+// 奪寶的獎盃位置：用實際路程挑（離 (x, z) 走 20～60 公尺），不會直線很近卻要繞一大圈
+Sim.prototype._relicSpot = function (x, z) {
+  const a = cellOf(x, z), pool = []; let near = null, nd = Infinity;
+  floorCells.forEach(function (c) {
+    const q = center(c[0], c[1]); if (blocked(q[0], q[1], 0.5) || Math.hypot(q[0] - VAN[0], q[1] - VAN[1]) < 8) return;
+    const r = bfs(a[0], a[1], c[0], c[1]); if (!r) return; const d = r.length * CS;
+    if (d >= 20 && d <= 60) pool.push(q); else if (d > 60 && d < nd) { nd = d; near = q; }
+  });
+  return pool.length ? pool[Math.floor(this.rng() * pool.length)] : near;
+};
+// 奪寶：第 1、2 關 3 座，第 3、4 關 4 座，第 5 關起 5 座；時限依地圖大小
+Sim.prototype._relicInit = function () {
+  this.relicN = 0; this.relicNeed = Math.min(5, 3 + Math.floor((this.day - 1) / 2)); this.quota = 0;
+  this.trophy = this._relicSpot(VAN[0], VAN[1]);
+  this.time = this.timeMax = Math.round((15 + 25 * this.relicNeed) * Math.max(0.8, dayTight(this.day)));   // 每座約 25 秒
+};
+// 逃離出口：出口放在離出生點最遠的幾格之一；時限依走到出口的實際路程（走路時間的 1.9 倍＋20 秒）；需要一半（至少 1 人）到達
 Sim.prototype._escapeInit = function (n) {
   const far = floorCells.map(function (c) { const q = center(c[0], c[1]); return [q, Math.hypot(q[0] - VAN[0], q[1] - VAN[1])]; }).sort(function (a, b) { return b[1] - a[1]; });
   this.exit = far.length ? far[Math.floor(this.rng() * Math.min(10, far.length))][0] : null;
-  this.time = 150; this.quota = 0; this.escaped = 0; this.escNeed = Math.max(1, Math.ceil(n / 2));
+  this.time = this.timeMax = this.exit ? Math.round((20 + this._walkLen(this.exit[0], this.exit[1]) / 4.2 * 1.9) * dayTight(this.day)) : 90; this.quota = 0; this.escaped = 0; this.escNeed = Math.max(1, Math.ceil(n / 2));
   this.players.forEach(function (p) { p.out = false; });
 };
 Sim.prototype.dayInfo = function () {
   const spawns = {};
   const isRace = this.mode === 'race';
   this.players.forEach(function (p) { spawns[p.id] = isRace ? [p.x, p.z, p.yaw] : [p.x, p.z]; });
-  return { t: 'day', map: this.map, mode: this.mode, base: this.baseStyle, day: this.day, quota: this.quota, time: this.time, monsters: this.monsters.length, exit: this.exit || null,
+  return { t: 'day', map: this.map, mode: this.mode, base: this.baseStyle, day: this.day, quota: this.quota, time: this.time, monsters: this.monsters.length, exit: this.exit || null, need: this.mode === 'relic' ? this.relicNeed : undefined,
     items: this.items.map(function (i) { return [i.x, i.z, i.kind, i.value]; }), traps: this.traps || [], spawns: spawns, weather: this.weather || 0, zone: this.zone ? [this.zone.x, this.zone.z, this.zone.r0] : null };
 };
 Sim.prototype.toLobby = function () { this.phase = 'lobby'; this.day = 1; this.events = []; this.zone = null; this.players = this.players.filter(function (p) { return !p.ai; }); };
@@ -719,7 +740,7 @@ Sim.prototype._dropBag = function (p) {
 Sim.prototype._end = function (win, why) {
   if (this.phase !== 'play') return;
   this.phase = win ? 'won' : 'lost';
-  this.events.push({ t: 'end', win: win, why: why, rr: this.raceRes, core: this.td ? this.td.core : undefined, ec: this.mode === 'escape' ? [this.escaped | 0, this.escNeed | 0] : this.mode === 'relic' ? [this.relicN | 0, this.relicNeed | 0] : undefined, day: this.day, money: this.money, quota: this.quota, time: Math.max(0, Math.ceil(this.time)),
+  this.events.push({ t: 'end', win: win, why: why, rr: this.raceRes, core: this.td ? this.td.core : undefined, ec: this.mode === 'escape' ? [this.escaped | 0, this.escNeed | 0] : this.mode === 'relic' ? [this.relicN | 0, this.relicNeed | 0] : undefined, tm: this.timeMax || undefined, day: this.day, money: this.money, quota: this.quota, time: Math.max(0, Math.ceil(this.time)),
     stats: this.players.map(function (p) { return { id: p.id, name: p.name, slot: p.slot, earned: p.earned, kills: p.kills, mk: p.mk || 0, alive: p.alive, rank: p.rank || 0, ai: !!p.ai }; }) });
 };
 
@@ -1400,8 +1421,7 @@ Sim.prototype.step = function (dt) {
             this.relicN++;
             this.events.push({ t: 'trophy', id: p.id, n: this.relicN });
             if (this.relicN >= this.relicNeed) { this._end(true, 'relic'); return; }
-            const was = [p.x, p.z];   // 換一個地點出現下一座：離剛搶完的位置至少 8 公尺
-            for (let tries = 0; tries < 20; tries++) { this.trophy = this._spotAt(VAN[0], VAN[1], 12, 25); if (!this.trophy || Math.hypot(this.trophy[0] - was[0], this.trophy[1] - was[1]) >= 8) break; }
+            this.trophy = this._relicSpot(p.x, p.z);   // 換一個地點出現下一座
             break;
           }
           this.events.push({ t: 'trophy', id: p.id });
@@ -1460,7 +1480,7 @@ Sim.prototype.step = function (dt) {
   if (this.mode === 'escape' && this.exit) {   // 到出口的人逃出去（安全，怪物不再追）
     const ex = this.exit, sim = this;
     this.players.forEach(function (p) { if (p.alive && !p.out && Math.hypot(p.x - ex[0], p.z - ex[1]) < 2.5) { p.out = true; sim.escaped++; sim.events.push({ t: 'exitok', id: p.id, n: sim.escaped }); } });
-    if (this.escaped >= this.escNeed) { this._end(true, 'exit'); return; }
+    if (this.escaped >= this.escNeed) { this.money += 200 + 40 * (this.day - 1); this._end(true, 'exit'); return; }   // 逃出獎金
     if (!this.players.some(function (p) { return p.alive && !p.out; })) { this._end(false, 'exit'); return; }
   }
   for (let i = 0; i < this.monsters.length; i++) this._monster(this.monsters[i], i, dt, alive);

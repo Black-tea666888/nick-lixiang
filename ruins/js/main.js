@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v581', items: ['修正：第 1 關的怪物打不死，清剿第 1 關過不了', '修正：選的難度（簡單／困難）第 2 天起會失效'] };
+const UPD = { v: 'v582', items: ['修正：手機單人玩奪寶沒有按鍵可以搶獎盃，現在靠近就會出現「搶」鍵，按住時準星外圍有進度', '逃離出口、奪寶時限依路程計算，越後面越緊、獎盃越多座；不再有把你傳回起點的傳送陣', '隊友真的會雙手端槍、槍口朝前，開槍有後座，子彈從他的槍口射出'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3579,7 +3579,7 @@ const LOBBY_MODE = { relic: '奪寶', escape: '逃離出口', whack: '打地鼠'
 function selMode() { let m = ls('rr_mode') || 'solo'; if (m === 'coop') m = 'solo'; if (LOBBY_MODE[m]) return m; return hubCat && HUB_CATS[hubCat] ? HUB_CATS[hubCat][0] : 'solo'; }   // 組隊回收已移到「建立房間」，大廳預設單人   // 休閒分類下退回該分類第一個模式，不跳回組隊
 // 休閒模式的玩法說明（點大廳的「玩法說明」看）
 const CAS_HELP = {
-  relic: '150 秒內搶到 3 座獎盃（按住 E 3 秒，每搶一座下一座換地點）。怪物照常出沒，時間到就失敗。',
+  relic: '時限內搶到指定座數的獎盃（按住 E 3 秒，每搶一座下一座換地點）。越後面的關時間越少、要搶越多座。',
   whack: '地鼠會從洞裡冒出來，點到就得分，連續打中會有連擊加分。\n30 秒內得 15 分以上就算過關。',
   mine: '廢墟裡埋著未爆彈。點格子翻開，數字是周圍 8 格的雷數，0 會自動往外展開。\n長按或打開「插旗」再點可以插旗；把所有沒有雷的格子都翻開就贏，翻到雷就輸。第一下一定安全，有簡單、普通、困難三種大小，會記最快時間。',
   ar: '在迷宮裡找怪物，用 AR 相機抓住它。\n迷宮會隨機生成，找到出口或抓滿怪物即可過關。',
@@ -3778,7 +3778,7 @@ function tickLobby() {
   pv.textContent = '互相傷害：' + (S.pvp ? '開' : '關') + (S.mode === 'host' ? '' : '（房主設定）');
   pv.classList.toggle('off', !S.pvp);
   $('baseBtn').textContent = '基地：' + W.BASE_STYLES[S.base | 0].n + (S.mode === 'host' ? '（點擊切換）' : '（房主設定）');
-  $('modeBtn').textContent = '模式：' + (S.gmode === 'race' ? '賽車（先到終點者勝）' : S.gmode === 'td' ? '死守（守住回收車）' : S.gmode === 'hunt' ? '清剿（用槍打怪物）' : S.gmode === 'br' ? '廢墟生存戰（互相對戰，活到最後）' : S.gmode === 'escape' ? '逃離出口（時限內一半以上的人逃出）' : S.gmode === 'relic' ? '奪寶（搶到 3 座獎盃）' : '回收（撿廢料賣錢）') + (S.mode === 'host' ? '（點擊切換）' : '（房主設定）');
+  $('modeBtn').textContent = '模式：' + (S.gmode === 'race' ? '賽車（先到終點者勝）' : S.gmode === 'td' ? '死守（守住回收車）' : S.gmode === 'hunt' ? '清剿（用槍打怪物）' : S.gmode === 'br' ? '廢墟生存戰（互相對戰，活到最後）' : S.gmode === 'escape' ? '逃離出口（時限內一半以上的人逃出）' : S.gmode === 'relic' ? '奪寶（搶獎盃）' : '回收（撿廢料賣錢）') + (S.mode === 'host' ? '（點擊切換）' : '（房主設定）');
   $('mapBtn').textContent = '地圖：' + (S.gmode !== 'race' && (S.mode === 'host' ? randMapOn() : S.randMap) ? '隨機（每局抽一張）' : W.MAPS[S.map || 0].name) + (S.mode === 'host' ? '（點擊切換）' : '（房主設定）');
 }
 // 新手教學：第一次開始遊戲時出現，之後可從「設定與說明」重看
@@ -3791,7 +3791,7 @@ const TUT = [
 let tutI = 0;
 function tutShow(i) {
   tutI = i; $('tutN').textContent = (i + 1) + ' / ' + TUT.length; $('tutTitle').textContent = TUT[i][0];
-  const gm = S.sim ? S.sim.mode : S.gmode, goal = { escape: '跟著金色光柱找到出口，150 秒內讓一半以上的人逃出去。逃出去的人就安全了。', relic: '找到地圖上的獎盃，站在旁邊按住 E 3 秒搶走。150 秒內搶到 3 座就過關。', hunt: '用槍擊倒足夠數量的怪物就過關。', td: '守住回收車，開槍打怪、花錢蓋砲塔。' };
+  const gm = S.sim ? S.sim.mode : S.gmode, goal = { escape: '跟著金色光柱找到出口，時限內讓一半以上的人逃出去。逃出去的人就安全了。', relic: '找到地圖上的獎盃，站在旁邊按住 E 3 秒搶走。時限內搶到指定座數就過關。', hunt: '用槍擊倒足夠數量的怪物就過關。', td: '守住回收車，開槍打怪、花錢蓋砲塔。' };
   $('tutText').textContent = i === 0 && goal[gm] ? goal[gm] : TUT[i][1];   // 第一步依模式說明目標
   $('tutNext').textContent = i === TUT.length - 1 ? '開始' : '下一步'; $('tut').classList.remove('hide');
 }
@@ -4615,7 +4615,7 @@ function showResult(e) {
     const esc = S.gmode === 'escape', unit = esc ? ' 人' : ' 座';
     $('resTitle').textContent = e.win ? (esc ? '成功逃出！' : '奪寶成功！') : (esc ? '沒能逃出去' : '奪寶失敗');
     $('resText').textContent = (esc ? '逃出 ' : '搶到 ') + e.ec[0] + ' / ' + e.ec[1] + unit + (e.win ? '，還剩 ' + e.time + ' 秒。' : e.why === 'time' ? '，時間到了。' : '，全員被抓。');
-    const es = e.win ? 1 + (e.time >= 40 ? 1 : 0) + (e.time >= 80 ? 1 : 0) : 0, sb3 = $('resStars'); sb3.textContent = '';
+    const left = e.time / (e.tm || 150), es = e.win ? 1 + (left >= 0.25 ? 1 : 0) + (left >= 0.5 ? 1 : 0) : 0, sb3 = $('resStars'); sb3.textContent = '';
     for (let k = 0; k < 3; k++) { const x = document.createElement(k < es ? 'span' : 'i'); x.textContent = '★'; sb3.appendChild(x); }
   }
   if (td) {

@@ -47,8 +47,9 @@ function aim(S, p) {   // 朝最近、看得到的怪物開槍
   if (best) S.shoot(p.id, Math.atan2(-(best.x - p.x), -(best.z - p.z)));
   return best;
 }
-function play(mode, map, bot, limit) {
-  const S = new W.Sim(); S.mode = mode; S.map = map; S.addPlayer('a', 'a', {}); S.startDay(1);
+function play(mode, map, bot, limit, day) {
+  const S = new W.Sim(); S.mode = mode; S.map = map; S.addPlayer('a', 'a', {}); S.startDay(day || 1);
+  if (mode !== 'hunt') S.monsters = [];   // 只驗時限與路線；機器人不會躲怪，所以先移掉
   const p = S.player('a'); let t = 0;
   while (S.phase === 'play' && t < limit) { p.hp = 100; bot(S, p); S.step(DT); t += DT; S.events.length > 400 && (S.events.length = 0); }
   return { S: S, t: t };
@@ -64,6 +65,18 @@ for (let m = 0; m < W.RUIN_N; m++) {
   assert.strictEqual(r.S.phase, 'won', '逃離出口 地圖 ' + m + ' 用走的來不及');
   const q = play('relic', m, function (S, p) { const g = S.trophy; if (Math.hypot(g[0] - p.x, g[1] - p.z) > 0.8) { walk(p, g[0], g[1], WALK * DT); p.rs = false; } else p.rs = true; }, 200);
   assert.strictEqual(q.S.phase, 'won', '奪寶 地圖 ' + m + ' 用走的來不及（' + q.S.relicN + '/3）');
-  console.log(W.MAPS[m].name, 'escape', r.t.toFixed(0) + 's', 'relic', q.t.toFixed(0) + 's');
+  console.log(W.MAPS[m].name, 'escape', r.t.toFixed(0) + '/' + r.S.timeMax + 's', 'relic', q.t.toFixed(0) + '/' + q.S.timeMax + 's');
 }
+// 3. 越後面的關越緊，但用走的一定還來得及
+let tight = 1;
+[4, 8, 12].forEach(function (d) {
+  for (let m = 0; m < W.RUIN_N; m++) {
+    const r = play('escape', m, function (S, p) { walk(p, S.exit[0], S.exit[1], WALK * DT); }, 300, d);
+    assert.strictEqual(r.S.phase, 'won', '逃離出口 第 ' + d + ' 關 地圖 ' + m + ' 用走的來不及（' + JSON.stringify(r.S.events.filter(function (e) { return e.t === 'end' || e.id === 'a'; }).map(function (e) { return e.t + ':' + (e.why || ''); }).slice(-4)) + ' t=' + r.t.toFixed(0) + '/' + r.S.timeMax + ' hp=' + r.S.player('a').hp + '）');
+    const q = play('relic', m, function (S, p) { const g = S.trophy; if (Math.hypot(g[0] - p.x, g[1] - p.z) > 0.8) { walk(p, g[0], g[1], WALK * DT); p.rs = false; } else p.rs = true; }, 300, d);
+    assert.strictEqual(q.S.phase, 'won', '奪寶 第 ' + d + ' 關 地圖 ' + m + ' 用走的來不及（' + q.S.relicN + '/' + q.S.relicNeed + '，時限 ' + q.S.timeMax + '）');
+    tight = Math.min(tight, r.S.time / r.S.timeMax, q.S.time / q.S.timeMax);
+  }
+});
+console.log('最緊的一關走完還剩', (tight * 100).toFixed(0) + '% 時間');
 console.log('play ok');
