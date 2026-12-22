@@ -594,6 +594,11 @@ section.alt{border:0}:root:not([data-theme="light"]) section.alt{background:none
 @media(max-width:900px){.likes{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(8.5em,28%)),1fr))}}
 @media(min-width:700px) and (max-width:860px){.about{grid-template-columns:1fr 1fr;gap:36px}}
 .duo .reveal,.tl .reveal{transform:none}
+/* phone held sideways */
+@media(max-height:500px) and (max-width:980px){.hero h1 .grad{margin-left:.25em}nav .links a,[data-theme="light"] nav .links a{border:0!important;font-size:22px;font-weight:600;color:var(--text)}nav .links a.active,[data-theme="light"] nav .links a.active{background:none}}
+.ask-chips{padding-inline:14px;scroll-padding-inline:14px}
+.lb .x{border:0;border-radius:50%;background:rgba(20,23,32,.8);color:#fff}
+@media print{header{background:none!important;color:#000!important;min-height:0!important;padding:0 0 10px!important}header *{color:#000!important}.sky,.station,.btns,.acts,.anchor,form,.vthumb,.space-hero,.tl-item h3 button::after{display:none!important}.hero{text-align:left!important}.hero h1{font-size:30pt!important}section{break-inside:auto!important;padding:12px 0!important}.card,.tl-item,.duo li{break-inside:avoid;border-color:#ddd!important}#pgrid{gap:18px!important}#pgrid .thumb{border-radius:10px!important;margin-bottom:8px!important}#pgrid .card{border:0!important}p,time,span{color:#333!important}.duo li,.tl-item{padding:7px 0!important}}
 /* real screens on the cards, light follows the pointer along the edge */
 .thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 20%;transition:transform .6s cubic-bezier(.2,.8,.2,1)}.card:hover .thumb img{transform:scale(1.04)}
 .thumb{height:210px}.card:hover{transform:none}
