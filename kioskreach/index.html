@@ -712,13 +712,13 @@ dialog{border:2px solid var(--ink);border-radius:.8rem;background:var(--bg);colo
 <section id="v_map"><div class="tools"><form id="sf" role="search"><label class="vh" for="q" data-t="search"></label><input id="q" type="search" enterkeyhint="search" autocomplete="off"><button id="go" data-t="go"></button></form>
 <h2 class="lab" data-t="need"></h2><div id="needs" class="needs"></div></div>
 <div class="mapw"><div id="map"></div><div class="mb"><button type="button" id="me" data-t="me"></button><button type="button" id="load" data-t="load"></button></div></div>
-<div class="side"><h2><span data-t="places"></span> <span id="count"></span></h2><ul id="list"></ul></div></section>
+<div class="side"><h2><span data-t="places"></span> <span id="count"></span></h2><label class="chk" id="onlyw" hidden><input type="checkbox" id="only"><span data-t="only"></span></label><ul id="list"></ul></div></section>
 <section id="v_report" hidden><form id="form"><h2 data-t="s1"></h2><div class="row"><button type="button" id="nearme" class="pri" data-t="nearme"></button><button type="button" id="usemap" data-t="usemap"></button></div>
 <div id="near" hidden><label for="nearsel" data-t="pickstore"></label><select id="nearsel"></select></div>
 <label for="name" data-t="name"></label><input id="name" required maxlength="80" autocomplete="off"><p class="sm"><span data-t="pos"></span> <b id="pos"></b></p>
 <h2 data-t="s2"></h2><p class="sm" data-t="s2h"></p><label for="h" data-t="height"></label><input id="h" type="number" inputmode="numeric" min="30" max="250" aria-describedby="hmsg"><p id="hmsg" class="sm" role="status"></p><div id="checks"></div>
 <label for="photo" data-t="photo"></label><input id="photo" type="file" accept="image/*" aria-describedby="pv"><p id="pv" class="sm" data-t="privacy"></p><p class="sm mode"></p><button id="save" class="pri wide" data-t="save"></button></form></section>
-<section id="v_card" hidden><h2 data-t="card"></h2><p data-t="cardh"></p><label for="cl" data-t="cardl"></label><select id="cl"></select><div id="cards"></div></section>
+<section id="v_card" hidden><h2 data-t="card"></h2><p data-t="cardh"></p><label for="cl" data-t="cardl"></label><select id="cl"></select><div id="cards"></div><form id="ownf"><label for="own" data-t="own"></label><textarea id="own" rows="3" maxlength="200"></textarea><button class="pri wide" data-t="ownb"></button></form></section>
 <section id="v_more" hidden><h2 data-t="disp"></h2><label for="lang" data-t="lang"></label><select id="lang"></select><label for="size" data-t="size"></label><select id="size"><option value="0" data-t="z0"></option><option value="1" data-t="z1"></option><option value="2" data-t="z2"></option></select><label class="chk"><input type="checkbox" id="hc"><span data-t="hc"></span></label>
 <h2 data-t="data"></h2><p class="mode"></p><div class="row"><button type="button" id="upload" class="pri" hidden></button><button type="button" id="expj" data-t="expj"></button><button type="button" id="expc" data-t="expc"></button><button type="button" id="impb" data-t="imp"></button></div><input type="file" id="imp" accept=".json,application/json" hidden>
 <h2 data-t="about"></h2><p data-t="ab1"></p><p data-t="ab2"></p><p data-t="ab3"></p></section></main>
@@ -838,9 +838,15 @@ imped|已匯入 {n} 筆。|{n} imported.|{n}件を読み込みました。|{n}�
 impbad|檔案格式不對。|Not a valid file.|ファイル形式が違います。|잘못된 파일입니다.|Archivo no válido.
 about|關於|About|このサイトについて|소개|Acerca de
 ab1|資料由使用者回報，可能過時，出發前請再確認。|Reports come from users and may be out of date. Confirm before you go.|利用者の報告です。古い場合があるため事前にご確認ください。|이용자 제보라 오래되었을 수 있습니다. 방문 전 확인하세요.|Los informes son de usuarios y pueden estar desactualizados. Confirma antes de ir.
-ab2|按「我的位置」或搜尋時，地圖範圍或關鍵字會送到 OpenStreetMap 服務查詢。|Searches and nearby lookups send the search text or map area to OpenStreetMap services.|検索時、語句や地図範囲がOpenStreetMapのサービスに送られます。|검색 시 검색어나 지도 범위가 OpenStreetMap 서비스로 전송됩니다.|Las búsquedas envían el texto o la zona del mapa a servicios de OpenStreetMap.
+ab2|按「我的位置」、找店或搜尋時，地圖範圍或關鍵字會送到公共查詢服務（Overpass、Nominatim、Photon）。|Searches and nearby lookups send the search text or map area to public services (Overpass, Nominatim, Photon).|検索時、語句や地図範囲が公共サービス（Overpass、Nominatim、Photon）に送られます。|검색 시 검색어나 지도 범위가 공용 서비스(Overpass, Nominatim, Photon)로 전송됩니다.|Las búsquedas envían el texto o la zona del mapa a servicios públicos (Overpass, Nominatim, Photon).
 ab3|122 公分採用美國 ADA 無障礙標準的無阻礙伸手高度上限（48 英吋），各國規定可能不同。|122 cm is the unobstructed high-reach limit in the US ADA Standards (48 in). Local rules may differ.|122 cmは米国ADA基準の上限（48インチ）です。国により異なります。|122 cm는 미국 ADA 기준의 최대 높이(48인치)입니다. 국가마다 다를 수 있습니다.|122 cm es el límite de alcance de las normas ADA de EE. UU. (48 pulgadas). Puede variar según el país.
 door|店面輪椅通行（OpenStreetMap）|Store entrance, wheelchair (OpenStreetMap)|店の車いす対応（OpenStreetMap）|매장 휠체어 출입 (OpenStreetMap)|Entrada en silla de ruedas (OpenStreetMap)
+only|只看適合我的|Only show what works for me|使える店だけ表示|나에게 맞는 곳만 보기|Ver solo lo apto para mí
+noneok|這裡還沒有確定適合你的店。|No confirmed match for you here yet.|条件に合う店はまだありません。|아직 맞는 매장이 없습니다.|Aún no hay ninguna tienda apta confirmada aquí.
+got|已加入別人分享的回報。|Shared report added.|共有された報告を追加しました。|공유받은 제보를 추가했습니다.|Informe compartido añadido.
+badlink|分享連結不完整。|The share link is incomplete.|共有リンクが不完全です。|공유 링크가 올바르지 않습니다.|El enlace está incompleto.
+own|自己打一句（用店員看得懂的語言）|Write your own (in a language staff can read)|自由に入力（店員が読める言語で）|직접 입력 (직원이 읽을 수 있는 언어로)|Escribe tu frase (en un idioma que lea el personal)
+ownb|放大顯示|Show it large|大きく表示|크게 보기|Mostrar en grande
 skip|跳到內容|Skip to content|本文へ|본문으로|Ir al contenido
 `;
 var LANGS=["zh","en","ja","ko","es"],LNAME={zh:"繁體中文",en:"English",ja:"日本語",ko:"한국어",es:"Español"},BCP={zh:"zh-TW",en:"en-US",ja:"ja-JP",ko:"ko-KR",es:"es-ES"};
@@ -880,6 +886,12 @@ function fit(p,needs){var ks=[];(needs.length?needs:Object.keys(NEEDS)).forEach(
  if(ks.some(function(k){return p.c[k]==="no"}))return p.c.staff==="yes"?"staff":"bad";
  return p.c.staff==="yes"?"staff":"unk"}
 function samePlace(places,name,la,lo){var n=norm(name),hit=null;places.forEach(function(p){if(norm(p.name)===n&&dist(p.lat,p.lng,la,lo)<60)hit=p});return hit}
+// A share link carries the reports themselves, so it works without a shared database.
+function packShare(reports){var j=JSON.stringify(reports.slice(0,20).map(function(r){return[r.id.slice(0,r.id.indexOf("_")),r.pid,r.name,+r.lat.toFixed(5),+r.lng.toFixed(5),CHECKS.map(function(k){return r.c[k]==="yes"?"y":r.c[k]==="no"?"n":"u"}).join(""),r.h||0,r.ts]}));
+ return btoa(Array.from(new TextEncoder().encode(j),function(b){return String.fromCharCode(b)}).join("")).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function unpackShare(s){try{var b=atob(s.replace(/-/g,"+").replace(/_/g,"/")),a=JSON.parse(new TextDecoder().decode(Uint8Array.from(b,function(c){return c.charCodeAt(0)})));
+ return a.slice(0,20).map(function(x){var c={};CHECKS.forEach(function(k,i){c[k]={y:"yes",n:"no"}[String(x[5])[i]]||"unk"});return clean({id:x[0]+"_"+x[1],pid:x[1],name:x[2],lat:x[3],lng:x[4],c:c,h:x[6],ts:x[7]})}).filter(Boolean)}catch(e){return[]}}
+function far(m){return m<1000?Math.round(m/10)*10+" m":(m/1000).toFixed(m<1e4?1:0)+" km"}
 function csv(places){function q(v){v=String(v);if(/^[=+\-@\t\r]/.test(v)&&isNaN(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'}
  return"\ufeff"+[["name","lat","lng","reports","latest"].concat(CHECKS)].concat(places.map(function(p){return[p.name,p.lat,p.lng,p.n,new Date(p.ts).toISOString().slice(0,10)].concat(CHECKS.map(function(k){return p.c[k]}))})).map(function(r){return r.map(q).join(",")}).join("\r\n")}
 
@@ -900,7 +912,7 @@ async function cloudFlag(pid){var f=cloud.fs;await f.setDoc(f.doc(cloud.db,"flag
 
 var $=function(i){return document.getElementById(i)},KEY="kioskreach-v1",PREF="kioskreach-pref";
 function read(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
-var pref=Object.assign({lang:null,size:0,hc:false,needs:[],did:null},read(PREF)||{});
+var pref=Object.assign({lang:null,size:0,hc:!!(window.matchMedia&&matchMedia("(prefers-contrast: more)").matches),only:false,needs:[],did:null},read(PREF)||{});
 if(LANGS.indexOf(pref.lang)<0){var nl=(navigator.language||"en").slice(0,2);pref.lang=LANGS.indexOf(nl)<0?"en":nl}
 pref.needs=(Array.isArray(pref.needs)?pref.needs:[]).filter(function(n){return NEEDS[n]});
 if(!/^[A-Za-z0-9]{8,}$/.test(pref.did||""))pref.did="d"+Array.from(crypto.getRandomValues(new Uint8Array(10)),function(b){return b.toString(36).padStart(2,"0")}).join("");
@@ -920,7 +932,7 @@ function all(){var own={};mine.forEach(function(r){if(r.id.indexOf(pref.did+"_")
 var ICON={ok:"✓",part:"~",staff:"!",bad:"✕",unk:"?"},RANK={ok:0,part:1,staff:1,unk:2,bad:3};
 
 /* map */
-var map=null,layer,shops,shopData={},pickM=null,draft={lat:null,lng:null,pid:null};
+var here=null,map=null,layer,shops,shopData={},pickM=null,draft={lat:null,lng:null,pid:null};
 function initMap(){var v=read("kioskreach-view"),h=/^#at=(-?[\d.]+),(-?[\d.]+)$/.exec(location.hash),c=[24.1500,120.6850],z=14;
  if(h&&Math.abs(+h[1])<=90&&Math.abs(+h[2])<=180){c=[+h[1],+h[2]];z=17}
  else if(Array.isArray(v)&&v.length===3&&v.every(isFinite)){c=[v[0],v[1]];z=v[2]}
@@ -932,20 +944,28 @@ function initMap(){var v=read("kioskreach-view"),h=/^#at=(-?[\d.]+),(-?[\d.]+)$/
 async function pull(){if(!cloud.on)return;var b=map.getBounds(),c=cellsIn(b.getSouth(),b.getWest(),b.getNorth(),b.getEast());if(!c)return say(t("zoom"));
  try{if(await cloudLoad(c))renderList()}catch(e){say(t("neterr"))}}
 function renderList(){var b=map.getBounds(),ps=group(all()).filter(function(p){return b.contains([p.lat,p.lng])});
- ps.forEach(function(p){p.fit=fit(p,pref.needs)});ps.sort(function(a,z){return RANK[a.fit]-RANK[z.fit]||z.ts-a.ts});
+ ps.forEach(function(p){p.fit=fit(p,pref.needs)});var total=ps.length;
+ if(here)ps.forEach(function(p){p.m=dist(here[0],here[1],p.lat,p.lng)});
+ $("onlyw").hidden=!pref.needs.length;if(pref.only&&pref.needs.length)ps=ps.filter(function(p){return p.fit==="ok"||p.fit==="staff"});
+ ps.sort(function(a,z){return RANK[a.fit]-RANK[z.fit]||(here?a.m-z.m:z.ts-a.ts)});
  var box=$("list");box.textContent="";layer.clearLayers();$("count").textContent=ps.length;
- if(!ps.length){var d=el("div",null,"empty");d.appendChild(el("p",t("empty")));d.appendChild(btn(t("addone"),function(){show("report")},"pri"));box.appendChild(d)}
+ if(!ps.length){var d=el("div",null,"empty");d.appendChild(el("p",t(total?"noneok":"empty")));d.appendChild(btn(t("addone"),function(){show("report")},"pri"));box.appendChild(d)}
  ps.slice(0,300).forEach(function(p){
   var li=el("li"),x=btn(null,function(){detail(p.pid)},"place");
   x.appendChild(el("span",ICON[p.fit],"badge "+p.fit)).setAttribute("aria-hidden","true");
   var m=el("span",null,"pt");m.appendChild(el("strong",p.name));m.appendChild(el("span",t("f_"+p.fit),"st "+p.fit));
-  m.appendChild(el("span",t("reports",{n:p.n})+" · "+t("last",{d:day(p.ts)}),"sm"));x.appendChild(m);li.appendChild(x);box.appendChild(li);
+  m.appendChild(el("span",(here?far(p.m)+" · ":"")+t("reports",{n:p.n})+" · "+t("last",{d:day(p.ts)}),"sm"));x.appendChild(m);li.appendChild(x);box.appendChild(li);
   L.marker([p.lat,p.lng],{icon:L.divIcon({className:"pin "+p.fit,html:ICON[p.fit],iconSize:[34,34]}),title:p.name,alt:p.name+" "+t("f_"+p.fit)}).on("click",function(){detail(p.pid)}).addTo(layer)})}
 
 /* OpenStreetMap lookups */
-async function getJSON(u,o){var a=new AbortController(),k=setTimeout(function(){a.abort()},25000);try{var r=await fetch(u,Object.assign({signal:a.signal},o||{}));if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(k)}}
+async function getJSON(u,o){var a=new AbortController(),k=setTimeout(function(){a.abort()},15000);try{var r=await fetch(u,Object.assign({signal:a.signal},o||{}));if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(k)}}
+var near={};
+async function find(q){var b=map.getBounds();
+ try{var r=await getJSON("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language="+BCP[pref.lang]+"&viewbox="+[b.getWest(),b.getNorth(),b.getEast(),b.getSouth()].join()+"&q="+encodeURIComponent(q));return r.length?[+r[0].lat,+r[0].lon]:null}
+ catch(e){var c=map.getCenter(),p=await getJSON("https://photon.komoot.io/api/?limit=1&lat="+c.lat.toFixed(3)+"&lon="+c.lng.toFixed(3)+"&q="+encodeURIComponent(q)),f=p.features&&p.features[0];return f?[+f.geometry.coordinates[1],+f.geometry.coordinates[0]]:null}}
 async function nearby(area){var q='[out:json][timeout:20];nwr["amenity"~"^(fast_food|restaurant|cafe|food_court|cinema)$"]["name"]'+area+";out center 150;";
- var j=await getJSON("https://overpass-api.de/api/interpreter",{method:"POST",body:new URLSearchParams({data:q})});
+ var j=near[q];if(!j){var o=function(){return{method:"POST",body:new URLSearchParams({data:q})}};
+  try{j=await getJSON("https://overpass-api.de/api/interpreter",o())}catch(e){j=await getJSON("https://overpass.private.coffee/api/interpreter",o())}near[q]=j}
  return(j.elements||[]).map(function(e){var c=e.center||e,g=e.tags||{};if(typeof c.lat!=="number"||e.type==="relation")return null;
   return{pid:(e.type==="way"?"w":"n")+e.id,name:String(g["name:"+(pref.lang==="zh"?"zh-Hant":pref.lang)]||g.name).slice(0,80),lat:c.lat,lng:c.lon,door:g.wheelchair}}).filter(Boolean)}
 function drawShops(list){shops.clearLayers();var have={};all().forEach(function(r){have[r.pid]=1});
@@ -953,14 +973,13 @@ function drawShops(list){shops.clearLayers();var have={};all().forEach(function(
 async function busy(b,fn){if(b.disabled)return;var o=b.textContent;b.disabled=true;b.textContent=t("loading");try{await fn()}catch(e){say(e&&e.geo?t("geo"):t("neterr"))}b.disabled=false;b.textContent=t(b.dataset.t)||o}
 function where(){return new Promise(function(ok,no){if(!navigator.geolocation)return no({geo:1});navigator.geolocation.getCurrentPosition(function(p){ok(p.coords)},function(){no({geo:1})},{enableHighAccuracy:true,timeout:15000})})}
 $("load").onclick=function(){if(map.getZoom()<15)return say(t("zoom"));busy(this,async function(){var b=map.getBounds(),l=await nearby("("+[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(function(x){return x.toFixed(5)}).join()+")");drawShops(l);say(l.length?t("found",{n:l.length}):t("nofound"))})};
-$("me").onclick=function(){busy(this,async function(){var c=await where();map.setView([c.latitude,c.longitude],17)})};
+$("me").onclick=function(){busy(this,async function(){var c=await where();here=[c.latitude,c.longitude];map.setView(here,17);renderList()})};
 $("sf").onsubmit=function(e){e.preventDefault();var q=$("q").value.trim();if(!q)return;busy($("go"),async function(){
- var b=map.getBounds(),r=await getJSON("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language="+BCP[pref.lang]+"&viewbox="+[b.getWest(),b.getNorth(),b.getEast(),b.getSouth()].join()+"&q="+encodeURIComponent(q));
- if(!r.length)return say(t("nofound"));var a=+r[0].lat,o=+r[0].lon;if(isFinite(a)&&isFinite(o))map.setView([a,o],16)})};
+ var r=await find(q);if(!r)return say(t("nofound"));if(r.every(isFinite))map.setView(r,16)})};
 
 /* report form */
 CHECKS.forEach(function(k){var f=el("fieldset",null,"q"),g=el("legend");g.dataset.t=k;f.appendChild(g);var w=el("div",null,"seg");
- ["yes","no","unk"].forEach(function(v){var l=el("label"),i=el("input");i.type="radio";i.name="c_"+k;i.value=v;i.checked=v==="unk";var s=el("span");s.dataset.t=v;l.append(i,s);w.appendChild(l)});f.appendChild(w);$("checks").appendChild(f)});
+ ["yes","no","unk"].forEach(function(v){var l=el("label"),i=el("input");i.type="radio";i.name="c_"+k;i.value=v;i.defaultChecked=v==="unk";var s=el("span");s.dataset.t=v;l.append(i,s);w.appendChild(l)});f.appendChild(w);$("checks").appendChild(f)});
 function radio(k,v){document.querySelector('input[name="c_'+k+'"][value="'+v+'"]').checked=true}
 function setDraft(s){draft={lat:s.lat,lng:s.lng,pid:s.pid||null};if(s.name)$("name").value=s.name;showPos();
  if(pickM)pickM.remove();pickM=L.marker([s.lat,s.lng],{icon:L.divIcon({className:"pick",iconSize:[26,26]}),interactive:false}).addTo(map)}
@@ -1014,7 +1033,7 @@ function detail(pid){var p=group(all()).find(function(x){return x.pid===pid});if
  var ph=p.reports.find(function(r){return r.photo});if(ph){var im=el("img");im.src=ph.photo;im.alt=t("photo").replace(/[（(].*/,"")+" "+p.name;b.appendChild(im)}
  var a=el("div",null,"acts");a.appendChild(btn(t("update"),function(){d.close();startReport({pid:p.pid,name:p.name,lat:p.lat,lng:p.lng})},"pri"));
  var g=el("a",t("nav"),"btn");g.href="https://www.google.com/maps/dir/?api=1&destination="+p.lat+","+p.lng;g.target="_blank";g.rel="noopener";a.appendChild(g);
- a.appendChild(btn(t("share"),function(){var url=location.protocol==="file:"?"":location.href.split("#")[0]+"#at="+p.lat.toFixed(5)+","+p.lng.toFixed(5);
+ a.appendChild(btn(t("share"),function(){var base=location.href.split(/[?#]/)[0],url=location.protocol==="file:"?"":p.reports.every(function(r){return r.pub||cloud.data[r.id]})?base+"#at="+p.lat.toFixed(5)+","+p.lng.toFixed(5):base+"#s="+packShare(p.reports);
   give([p.name+" "+t("f_"+f)].concat(CHECKS.filter(function(k){return p.c[k]!=="unk"}).map(function(k){return t(k)+" "+t(p.c[k])})).join("\n")+(url?"\n"+url:""))}));
  var miss=CHECKS.filter(function(k){return p.c[k]==="no"});
  if(miss.length)a.appendChild(btn(t("letter"),function(){var x=$("ltxt");x.value=[t("l1",{s:p.name})].concat(miss.map(function(k){return"- "+t("lack")+t(k)}),t("l2")).join("\n");$("ldlg").showModal()}));
@@ -1029,12 +1048,14 @@ $("lcopy").onclick=function(){copy($("ltxt").value)};
 document.querySelectorAll("[data-close]").forEach(function(b){b.onclick=function(){b.closest("dialog").close()}});
 
 /* help card */
-var cardLang=pref.lang,cur="c1";
+var cardLang=pref.lang,cur="c1",ownText="";
 function paintCards(){var s=$("cl");s.textContent="";LANGS.forEach(function(l){s.appendChild(el("option",LNAME[l])).value=l});s.value=cardLang;
  var b=$("cards");b.textContent="";["c1","c2","c3","c4","c5"].forEach(function(k){var x=btn(null,function(){cur=k;$("big").textContent=t(k,null,cardLang);$("big").lang=BCP[cardLang];$("cdlg").showModal()},"say");x.appendChild(el("span",t(k)));if(cardLang!==pref.lang){var o=el("small",t(k,null,cardLang));o.lang=BCP[cardLang];x.appendChild(o)}b.appendChild(x)})}
 $("cl").onchange=function(){cardLang=this.value;paintCards()};
 $("speak").onclick=function(){var y=window.speechSynthesis;if(!y)return say(t("nospeak"));var pre=BCP[cardLang].slice(0,2),v=y.getVoices(),m=v.filter(function(x){return x.lang.slice(0,2)===pre});
- if(v.length&&!m.length)return say(t("nospeak"));y.cancel();var u=new SpeechSynthesisUtterance(t(cur,null,cardLang));u.lang=BCP[cardLang];u.rate=.9;var best=m.find(function(x){return x.lang.replace("_","-")===BCP[cardLang]})||m[0];if(best)u.voice=best;y.speak(u)};
+ if(v.length&&!m.length)return say(t("nospeak"));y.cancel();var u=new SpeechSynthesisUtterance(cur?t(cur,null,cardLang):ownText);u.lang=BCP[cardLang];u.rate=.9;var best=m.find(function(x){return x.lang.replace("_","-")===BCP[cardLang]})||m[0];if(best)u.voice=best;y.speak(u)};
+function big(s){cur=null;ownText=s;$("big").textContent=s;$("big").lang=BCP[cardLang];$("cdlg").showModal()}
+$("ownf").onsubmit=function(e){e.preventDefault();var s=$("own").value.trim();if(s)big(s)};
 $("cdlg").addEventListener("close",function(){if(window.speechSynthesis)speechSynthesis.cancel()});
 
 /* settings and data */
@@ -1054,8 +1075,14 @@ function show(v){document.querySelectorAll("main>section").forEach(function(s){s
 document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){show(b.dataset.v)}});
 function paintNeeds(){var b=$("needs");b.textContent="";Object.keys(NEEDS).forEach(function(n){var x=btn(t(n),function(){var i=pref.needs.indexOf(n);if(i<0)pref.needs.push(n);else pref.needs.splice(i,1);savePref();x.setAttribute("aria-pressed",i<0);renderList()});x.setAttribute("aria-pressed",pref.needs.indexOf(n)>=0);b.appendChild(x)})}
 function paint(){document.documentElement.lang=BCP[pref.lang];document.querySelectorAll("[data-t]").forEach(function(e){e.textContent=t(e.dataset.t)});document.querySelectorAll("[data-a]").forEach(function(e){e.setAttribute("aria-label",t(e.dataset.a))});
- $("q").placeholder=t("search");$("lang").value=pref.lang;$("size").value=pref.size;$("hc").checked=pref.hc;$("hmsg").textContent="";showPos();paintNeeds();paintCards();paintMore();renderList()}
-look();initMap();paint();show("map");loadDraft();
+ $("q").placeholder=t("search");$("lang").value=pref.lang;$("size").value=pref.size;$("hc").checked=pref.hc;$("only").checked=pref.only;$("hmsg").textContent="";showPos();paintNeeds();paintCards();paintMore();renderList()}
+$("only").onchange=function(){pref.only=this.checked;savePref();renderList()};
+function openShare(){var h=/^#s=([\w-]{20,8000})$/.exec(location.hash);if(!h)return;history.replaceState(null,"",location.pathname+location.search);
+ var rs=unpackShare(h[1]);if(!rs.length)return say(t("badlink"));
+ // Never let a link overwrite this person's own reports.
+ var add=rs.filter(function(r){return r.id.indexOf(pref.did+"_")!==0});if(add.length&&store(merge(mine,add)))say(t("got"));
+ show("map");map.setView([rs[0].lat,rs[0].lng],17);renderList();detail(rs[0].pid)}
+look();initMap();paint();show("map");loadDraft();openShare();addEventListener("hashchange",openShare);
 if(window.KIOSKREACH_FIREBASE)cloudStart(window.KIOSKREACH_FIREBASE).then(function(){paintMore();pull()}).catch(function(){say(t("cloudfail"))});
 if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});
 })();</script></body></html>
