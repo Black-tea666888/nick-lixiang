@@ -22,7 +22,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="廢墟回收隊">
 <style>html:not(.css) body{visibility:hidden}</style>
-<link rel="stylesheet" href="css/style.css?v=616" onload="document.documentElement.classList.add('css')">
+<link rel="stylesheet" href="css/style.css?v=617" onload="document.documentElement.classList.add('css')">
 <script>setTimeout(function(){document.documentElement.classList.add('css')},4000)</script>
 </head>
 <body>
@@ -942,24 +942,27 @@
 
 <!-- 大廳 -->
 <div class="screen hide" id="scrLobby">
-  <div class="panel">
-    <h1 id="roomCode">-----</h1>
-    <button class="link" id="copyBtn" type="button">複製邀請連結</button>
-    <button class="link" id="inviteBtn" type="button">邀請朋友</button>
-    <input id="shareLink" class="hide" type="text" readonly>
-    <div id="lobbyList"></div>
-    <p class="note" id="micNote"></p>
-    <div class="col">
-      <button class="btn" id="lobbyMic" type="button">麥克風 開</button>
-      <button class="btn" id="pvpBtn" type="button">互相傷害：開</button>
-      <button class="btn" id="mapBtn" type="button">地圖</button>
-      <button class="btn" id="lobbyLook" type="button">換造型・槍枝</button>
-      <button class="btn" id="modeBtn" type="button">模式</button>
-      <button class="btn" id="baseBtn" type="button">基地</button>
-      <button class="btn primary hide" id="startBtn" type="button">開始遊戲</button>
-      <p class="note hide" id="waitHost">等待房主開始…</p>
-      <button class="link" id="lobbyLeave" type="button">離開房間</button>
+  <div class="panel rm">
+    <div class="rmTop">
+      <button id="lobbyLeave" class="rmIc" type="button" aria-label="離開房間"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button id="copyBtn" class="rmCode" type="button" aria-label="複製邀請連結"><h1 id="roomCode">-----</h1><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V4h11v1"/></svg></button>
+      <button id="lobbyMic" class="rmIc" type="button"></button>
+      <button id="lobbyLook" class="rmIc" type="button" aria-label="換造型和槍枝"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a2.2 2.2 0 1 1 2.2-2.2M12 8v2L3.5 16.5c-1 .8-.5 2 .7 2h15.600c1.2 0 1.7-1.2.700-2L12 10"/></svg></button>
     </div>
+    <input id="shareLink" class="hide" type="text" readonly>
+    <div class="rmBody">
+      <div id="lobbyList"></div>
+      <div class="rmSet">
+        <button id="modeBtn" type="button"></button>
+        <button id="mapBtn" type="button"></button>
+        <button id="baseBtn" type="button"></button>
+        <button id="pvpBtn" type="button"></button>
+        <button class="btn primary hide" id="startBtn" type="button">開始</button>
+        <p class="note hide" id="waitHost">等房主開始<i></i><i></i><i></i></p>
+      </div>
+    </div>
+    <p class="note" id="micNote"></p>
+    <button id="inviteBtn" class="hide" type="button" tabindex="-1">邀請朋友</button>
   </div>
 </div>
 
@@ -1046,39 +1049,39 @@
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/firebase-app-compat.js"></script>
 <script src="vendor/firebase-auth-compat.js"></script>
-<script src="js/config.js?v=616"></script>
-<script src="js/race_tracks.js?v=616"></script>
-<script src="js/race_arenas.js?v=616"></script>
-<script src="js/sim.js?v=616"></script>
-<script src="js/audio.js?v=616"></script>
-<script src="js/auth.js?v=616"></script>
-<script src="js/cloud.js?v=616"></script>
-<script src="js/net.js?v=616"></script>
-<script src="js/game.js?v=616"></script>
-<script src="js/minigames.js?v=616"></script>
-<script src="js/ar.js?v=616"></script>
-<script src="js/padnav.js?v=616"></script>
-<script src="js/cards.js?v=616"></script>
-<script src="js/chess.js?v=616"></script>
-<script src="js/chess_art.js?v=616"></script>
-<script src="js/xiangqi.js?v=616"></script>
-<script src="js/rummi.js?v=616"></script>
-<script src="js/gomoku.js?v=616"></script>
-<script src="js/blackjack.js?v=616"></script>
-<script src="js/g2048.js?v=616"></script>
-<script src="js/orb.js?v=616"></script>
-<script src="js/minesweeper.js?v=616"></script>
-<script src="js/mahjong.js?v=616"></script>
-<script src="js/connect4.js?v=616"></script>
-<script src="js/flight.js?v=616"></script>
-<script src="js/pachinko.js?v=616"></script>
-<script src="js/carrom.js?v=616"></script>
-<script src="js/platform.js?v=616"></script>
-<script src="js/marble.js?v=616"></script>
-<script src="js/modeprev.js?v=616"></script>
-<script src="js/minibg.js?v=616"></script>
-<script src="js/fx.js?v=616"></script>
-<script src="js/main.js?v=616"></script>
+<script src="js/config.js?v=617"></script>
+<script src="js/race_tracks.js?v=617"></script>
+<script src="js/race_arenas.js?v=617"></script>
+<script src="js/sim.js?v=617"></script>
+<script src="js/audio.js?v=617"></script>
+<script src="js/auth.js?v=617"></script>
+<script src="js/cloud.js?v=617"></script>
+<script src="js/net.js?v=617"></script>
+<script src="js/game.js?v=617"></script>
+<script src="js/minigames.js?v=617"></script>
+<script src="js/ar.js?v=617"></script>
+<script src="js/padnav.js?v=617"></script>
+<script src="js/cards.js?v=617"></script>
+<script src="js/chess.js?v=617"></script>
+<script src="js/chess_art.js?v=617"></script>
+<script src="js/xiangqi.js?v=617"></script>
+<script src="js/rummi.js?v=617"></script>
+<script src="js/gomoku.js?v=617"></script>
+<script src="js/blackjack.js?v=617"></script>
+<script src="js/g2048.js?v=617"></script>
+<script src="js/orb.js?v=617"></script>
+<script src="js/minesweeper.js?v=617"></script>
+<script src="js/mahjong.js?v=617"></script>
+<script src="js/connect4.js?v=617"></script>
+<script src="js/flight.js?v=617"></script>
+<script src="js/pachinko.js?v=617"></script>
+<script src="js/carrom.js?v=617"></script>
+<script src="js/platform.js?v=617"></script>
+<script src="js/marble.js?v=617"></script>
+<script src="js/modeprev.js?v=617"></script>
+<script src="js/minibg.js?v=617"></script>
+<script src="js/fx.js?v=617"></script>
+<script src="js/main.js?v=617"></script>
 <div id="clearFx" class="hide" aria-live="polite"><b></b><span></span></div>
 </body>
 </html>
