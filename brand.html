@@ -63,7 +63,7 @@ html[lang="en"] [lang="zh-Hant"],html:not([lang="en"]) [lang="en"]:not(html){dis
 
 <section><div class="wrap">
   <h2><span lang="zh-Hant">色彩</span><span lang="en">Colours</span></h2>
-  <p class="sub"><span lang="zh-Hant">深色為底，青綠到靛藍的漸層是品牌的記憶點，只用在重點上。</span><span lang="en">Dark base. The mint-to-indigo gradient is the signature; use it only for emphasis.</span></p>
+  <p class="sub"><span lang="zh-Hant">黑白為主，青綠只當點綴。青綠到靛藍的漸層只留給 Logo。</span><span lang="en">Black and white first, mint only as a hint. The mint-to-indigo gradient belongs to the logo.</span></p>
   <div class="grid" id="colors"></div>
 </div></section>
 
@@ -89,7 +89,7 @@ html[lang="en"] [lang="zh-Hant"],html:not([lang="en"]) [lang="en"]:not(html){dis
 </main>
 <footer><div class="wrap">© <span id="yr"></span> Lixiang Nick Studio</div></footer>
 <script>
-const C=[["Ink","#05060A",["背景","Background"]],["Panel","#0D1018",["卡片","Card"]],["Line","#1C2130",["分隔線","Divider"]],["Paper","#E8EAF0",["主要文字","Main text"]],["Mist","#9AA1B2",["次要文字","Muted text"]],["Mint","#5EEAD4",["主色","Primary"]],["Indigo","#818CF8",["輔色","Secondary"]]];
+const C=[["Ink","#05060A",["背景","Background"]],["Panel","#0D1018",["卡片","Card"]],["Line","#1C2130",["分隔線","Divider"]],["Paper","#F3F6FB",["文字與按鈕","Text and buttons"]],["Mist","#9AA1B2",["次要文字","Muted text"]],["Mint","#5EEAD4",["點綴","Hint"]],["Indigo","#818CF8",["Logo 專用","Logo only"]]];
 const g=document.getElementById("colors");
 C.forEach(([n,h,u])=>{const d=document.createElement("div");d.className="tile";d.innerHTML=`<div class="sw" style="background:${h}"></div><div class="meta"><div><b>${n}</b> <span lang="zh-Hant">${u[0]}</span><span lang="en">${u[1]}</span><br><span>${h}</span></div><button class="copy"><span lang="zh-Hant">複製</span><span lang="en">Copy</span></button></div>`;d.querySelector("button").onclick=async e=>{const b=e.currentTarget;b._h=b._h||b.innerHTML;try{await navigator.clipboard.writeText(h);b.textContent=document.documentElement.lang==="en"?"Copied":"已複製"}catch(_){b.textContent=h}setTimeout(()=>b.innerHTML=b._h,1500)};g.appendChild(d)});
 const gd=document.createElement("div");gd.className="tile";gd.innerHTML='<div class="sw" style="background:linear-gradient(90deg,#5EEAD4,#818CF8)"></div><div class="meta"><div><b>Signature</b> <span lang="zh-Hant">品牌漸層</span><span lang="en">Brand gradient</span><br><span>#5EEAD4 → #818CF8</span></div></div>';g.appendChild(gd);
