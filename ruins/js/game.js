@@ -1771,6 +1771,7 @@ function buildLevel() {
   if (vw && !raceLvl) {
     const tg = buildTruck();
     tg.position.set(VAN[0] + vw[0] * (CS / 2 - 0.72), 0, VAN[1] + vw[1] * (CS / 2 - 0.72)); tg.rotation.y = vw[0] ? Math.PI / 2 : 0; level.add(tg);
+    for (let k = -1.45; k <= 1.46; k += 0.58) solids.push([tg.position.x + (vw[0] ? 0 : k), tg.position.z + (vw[0] ? k : 0), 0.52, 1.95]);   // 車體會擋人，不能走進車子裡
   }
   // 場景陰影：牆、道具會投影也會接影子；地板、天花板只接影子
   level.traverse(function (o) {
@@ -2609,7 +2610,7 @@ function buildAvatar(p) {
   label.scale.set(1.7, 0.42, 1); label.position.y = 2.3;
   const talk = part(new THREE.SphereGeometry(0.07, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), 0, 2.62, 0); talk.visible = false;
   g.add(label, talk);
-  g.userData.talk = talk; g.userData.weapon = wg;
+  g.userData.talk = talk; g.userData.weapon = wg; g.userData.label = label;
   scene.add(g);
   return g;
 }
@@ -3891,6 +3892,7 @@ function interpolate(dt, now) {
       const dk = p.downT * p.downT; p.avatar.rotation.order = 'YXZ'; p.avatar.rotation.x = -1.5 * dk;
       p.avatar.position.set(p.x - Math.sin(p.yaw) * 0.8 * dk, 0.16 * dk, p.z - Math.cos(p.yaw) * 0.8 * dk); p.avatar.rotation.y = p.yaw + Math.PI; downMark(p, dn, now);
       p.avatar.userData.talk.visible = !!(p.flags & 2);
+      { const lb = p.avatar.userData.label, d = Math.hypot(p.x - camera.position.x, p.z - camera.position.z), z = d < 4 ? Math.max(0.28, d / 4) : Math.min(2.2, d / 11 < 1 ? 1 : d / 11); if (lb) { lb.scale.set(1.7 * z, 0.42 * z, 1); lb.position.y = d < 4 ? 2.02 + 0.07 * d : 2.3; } }   // 名牌：太近縮小不擋畫面，太遠放大才看得到
       if (p.swingT > 0) p.swingT = Math.max(0, p.swingT - dt);
       p.avatar.userData.weapon.rotation.x = 0.5 + (p.swingT > 0 ? Math.sin((1 - p.swingT / 0.28) * Math.PI) * 1.5 : 0);
       const sp = Math.min(1, Math.hypot(p.tx - p.x, p.tz - p.z) * 2.2); p.walk = (p.walk || 0) + dt * (5 + sp * 9) * (sp > 0.05 ? 1 : 0);
@@ -4317,7 +4319,8 @@ RR.Game = {
       p.alive = true; p.bagN = 0; p.flags = 0; p.x = p.tx = s[0]; p.z = p.tz = s[1]; p.yaw = p.tyaw = s[2] != null ? s[2] : -Math.PI * 0.75;
     });
     view.monsters.forEach(function (m) { m.group.visible = false; m.fresh = true; m.chase = false; });
-    const sp = info.spawns[myId] || W.VAN;
+    let sp = info.spawns[myId] || W.VAN;
+    if (hitSolid(sp[0], sp[1], 0)) { let b = null, bd = 9; for (let a = 0; a < 6.28; a += 0.26) for (let d = 0.3; d < 3; d += 0.3) { const x = sp[0] + Math.sin(a) * d, z = sp[1] + Math.cos(a) * d; if (d < bd && !hitSolid(x, z, 0) && !W.blocked(x, z, 0.4)) { bd = d; b = [x, z, sp[2]]; } } if (b) sp = b; }   // 出生點剛好在車子裡：挪到旁邊
     me.x = sp[0]; me.z = sp[1]; me.yaw = sp[2] != null ? sp[2] : -Math.PI * 0.75; me.pitch = 0; me.stam = 1; me.tired = false; me.alive = true; me.bagN = 0; me.running = false; me.y = 0; me.vy = 0; dashT = 0; dashCd = 0; me.hp = 100; atkT = 0; swingT = 0; hurtFlash = 0;
     $('hpBar').style.width = '100%';
     specId = null; beatT = 0; lastL = me;
