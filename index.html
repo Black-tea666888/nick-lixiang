@@ -525,7 +525,8 @@ form{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
 .row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 label{display:grid;gap:6px;font-size:13px;color:var(--mute)}
 input,textarea,select{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:12px 14px;font:inherit;font-size:15px;transition:border-color .2s}
-input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent)}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent)}input:focus-visible,textarea:focus-visible,select:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 28%,transparent)}
+.orrery.gl .stage{visibility:hidden}
 textarea{min-height:130px;resize:vertical}
 .hp{display:none}
 .msg{font-size:14px;min-height:20px}
