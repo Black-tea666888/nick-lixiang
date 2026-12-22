@@ -2779,7 +2779,8 @@ function buildBoard() {
 // 死守：砲塔模型與射擊
 const towerMeshes = [];
 // 砲塔：三腳架底座、旋轉座、雙管機槍、彈藥箱、感測燈（砲口朝 +z）
-function buildTower() {
+function buildTower(lv) {
+  lv = lv | 0;
   const g = new THREE.Group(), PI = Math.PI, P = [], Q = [], G = [], D = 0x2b3138, M = 0x59646f, Y0 = 0xf2a71b, S0 = 0xa9b3bb;
   P.push([new THREE.CylinderGeometry(0.34, 0.4, 0.12, 8), M4(0, 0.1, 0), D], [new THREE.CylinderGeometry(0.13, 0.2, 0.66, 12), M4(0, 0.48, 0), M], [new THREE.CylinderGeometry(0.24, 0.24, 0.1, 18), M4(0, 0.83, 0), Y0], [new THREE.CylinderGeometry(0.25, 0.25, 0.03, 18), M4(0, 0.77, 0), D]);
   for (let k = 0; k < 4; k++) { const a = k * PI / 2 + PI / 4, c = Math.cos(a), s0 = Math.sin(a); P.push([new THREE.BoxGeometry(0.12, 0.1, 0.5), M4(c * 0.42, 0.12, s0 * 0.42, 0, PI / 2 - a, 0), M], [new THREE.CylinderGeometry(0.1, 0.13, 0.06, 10), M4(c * 0.66, 0.03, s0 * 0.66), D], [new THREE.CylinderGeometry(0.028, 0.028, 0.5, 8), M4(c * 0.3, 0.36, s0 * 0.3, s0 * 0.7, 0, -c * 0.7), S0]); }
@@ -2787,16 +2788,35 @@ function buildTower() {
   for (let k = 0; k < 5; k++) Q.push([new THREE.BoxGeometry(0.045, 0.46, 0.05), M4(-0.18 + k * 0.09, 0.02, 0.352, 0, 0, 0.5, 1, 0.45, 0.4), k % 2 ? D : Y0]);
   [-1, 1].forEach(function (q) { Q.push([new THREE.CylinderGeometry(0.045, 0.05, 0.8, 14), M4(q * 0.11, 0.03, 0.68, PI / 2), D], [new THREE.CylinderGeometry(0.065, 0.065, 0.18, 14), M4(q * 0.11, 0.03, 1.02, PI / 2), M], [new THREE.CylinderGeometry(0.075, 0.075, 0.1, 14), M4(q * 0.11, 0.03, 0.4, PI / 2), S0]); for (let k = 0; k < 3; k++) Q.push([new THREE.TorusGeometry(0.056, 0.012, 6, 14), M4(q * 0.11, 0.03, 0.56 + k * 0.12), S0]); });
   Q.push([new THREE.CylinderGeometry(0.012, 0.012, 0.3, 6), M4(0.16, 0.36, -0.28), S0]); G.push([new THREE.SphereGeometry(0.035, 10, 8), M4(0.16, 0.53, -0.28), 0xff4a3a], [new THREE.BoxGeometry(0.2, 0.05, 0.03), M4(0, 0.16, 0.24, -0.5), 0x5fe3ff]);
+  const BX = function (L, w, h, d, x, y, z, c, rx, ry, rz) { L.push([new THREE.BoxGeometry(w, h, d), M4(x, y, z, rx, ry, rz), c]); };
+  if (lv >= 1) {   // 2 級：前護盾板、加粗砲管、側邊彈鼓
+    [-1, 1].forEach(function (q) { BX(Q, 0.34, 0.62, 0.05, q * 0.36, 0.06, 0.4, 0x3f5f86, 0, q * 0.5, 0); BX(Q, 0.36, 0.05, 0.06, q * 0.36, 0.36, 0.4, Y0, 0, q * 0.5, 0); BX(Q, 0.07, 0.07, 0.02, q * 0.38, 0.16, 0.435, S0, 0, q * 0.5, 0); Q.push([new THREE.CylinderGeometry(0.075, 0.075, 0.34, 14), M4(q * 0.11, 0.03, 0.72, PI / 2), 0x3f5f86], [new THREE.CylinderGeometry(0.16, 0.16, 0.16, 16), M4(q * 0.44, 0.02, -0.12, 0, 0, PI / 2), 0x3f5f86]); });
+    for (let k = 0; k < 6; k++) { const a = k * PI / 3; BX(P, 0.24, 0.22, 0.05, Math.sin(a) * 0.4, 0.26, Math.cos(a) * 0.4, k % 2 ? 0x3f5f86 : 0x4a6c96, -0.25, a, 0); }
+  }
+  if (lv >= 2) {   // 3 級：頂上兩具飛彈莢艙、藍色能量環
+    [-1, 1].forEach(function (q) { BX(Q, 0.3, 0.26, 0.5, q * 0.3, 0.42, -0.08, 0x8a2f2a); BX(Q, 0.32, 0.05, 0.52, q * 0.3, 0.56, -0.08, D); for (let k = 0; k < 4; k++) { const x = q * 0.3 + (k % 2 ? 0.07 : -0.07), y = 0.36 + (k >> 1) * 0.12; Q.push([new THREE.CylinderGeometry(0.048, 0.048, 0.03, 12), M4(x, y, 0.18, PI / 2), D], [new THREE.ConeGeometry(0.036, 0.09, 10), M4(x, y, 0.21, PI / 2), 0xf4efe2]); } });
+    G.push([new THREE.TorusGeometry(0.3, 0.022, 8, 28), M4(0, -0.24, 0, PI / 2), 0x5fe3ff], [new THREE.TorusGeometry(0.062, 0.014, 7, 16), M4(0.11, 0.03, 1.1), 0x5fe3ff], [new THREE.TorusGeometry(0.062, 0.014, 7, 16), M4(-0.11, 0.03, 1.1), 0x5fe3ff]);
+  }
   const mat = litMat({ vertexColors: true, shininess: 60, emissive: 0x141414 }), head = new THREE.Group(); head.position.y = 1.08; head.add(new THREE.Mesh(mergeGeos(Q), mat), new THREE.Mesh(mergeGeos(G), new THREE.MeshBasicMaterial({ vertexColors: true })));
-  g.add(new THREE.Mesh(mergeGeos(P), mat), head); g.userData.head = head; castAll(g); addShadow(g, 0.75); return g;
+  g.add(new THREE.Mesh(mergeGeos(P), mat), head); g.userData.head = head; g.userData.lv = lv; if (lv) g.scale.setScalar(1 + lv * 0.08); castAll(g); addShadow(g, 0.75); return g;
 }
 function syncTowers(list) {
   list = list || [];
+  for (let i = 0; i < Math.min(towerMeshes.length, list.length); i++) if (towerMeshes[i].userData.lv !== (list[i][2] | 0)) {   // 升級：換模型，砲口方向保留
+    const o = towerMeshes[i], n = buildTower(list[i][2]); n.position.copy(o.position); n.userData.head.rotation.y = o.userData.head.rotation.y; scene.remove(o); scene.add(n); towerMeshes[i] = n;
+  }
   while (towerMeshes.length > list.length) scene.remove(towerMeshes.pop());
   for (let i = towerMeshes.length; i < list.length; i++) {
-    const g = buildTower();
+    const g = buildTower(list[i][2]);
     g.position.set(list[i][0], 0, list[i][1]); scene.add(g); towerMeshes.push(g);
   }
+}
+// 砲塔鍵：直接顯示價格；站在砲塔旁變成升級箭頭。買不起或滿級時變暗
+let towerKey = '';
+function towerBtn(money, list) {
+  const q = W.towerPlan((list || []).map(function (t) { return { x: t[0], z: t[1], lv: t[2] }; }), me.x, me.z), txt = q.why ? (q.why === 'top' ? '★★★' : '6/6') : (q.up >= 0 ? '▲' : '') + '$' + q.cost, off = !!q.why || money < q.cost, k = txt + off;
+  if (k === towerKey) return;
+  towerKey = k; const b = $('tower'); b.dataset.p = txt; b.classList.toggle('off', off); b.classList.toggle('up', !off && q.up >= 0);
 }
 function showTowerShot(e) {
   const tm = towerMeshes.find(function (t) { return Math.hypot(t.position.x - e.x, t.position.z - e.z) < 0.5; });
@@ -4275,7 +4295,7 @@ RR.Game = {
       }
       if (hud) { hud.classList.remove('hide'); const tt = Math.max(0, mineR[2] || s.race[0]); hud.textContent = (mineR[3] && mineR[4] > 1 ? '第 ' + mineR[3] + ' 名 / ' + mineR[4] + '　' : '') + '第 ' + Math.min(mineR[1] + 1, s.race[1]) + ' / ' + s.race[1] + ' 圈　' + tt.toFixed(1) + ' 秒' + (view.lapLast ? '　上圈 ' + view.lapLast.toFixed(1) : ''); }
     } else { const hud0 = document.getElementById('raceHud'); if (hud0) hud0.classList.add('hide'); }
-    if (view.mode === 'td') syncTowers(s.tw);
+    if (view.mode === 'td') { syncTowers(s.tw); towerBtn(s.money, s.tw); }
     if (s.veh) {
       const rid = s.veh[2]; me.riding = rid === myId && me.alive;
       const ps = s.veh[3] || []; me.passIdx = me.alive ? ps.indexOf(myId) : -1; me.passenger = me.passIdx >= 0;
@@ -4494,9 +4514,9 @@ RR.Game = {
     } else if (e.t === 'leak') {
       toast('怪物闖進回收車！核心剩 ' + e.core); shakeT = Math.max(shakeT, 0.35); Sfx.tone(140, 0.3, 'sawtooth', 0.16, 60);
     } else if (e.t === 'tower') {
-      Sfx.tone(520, 0.1, 'triangle', 0.1, 780); if (e.id === myId) toast('砲塔蓋好了（-$100）');
+      Sfx.tone(520, 0.1, 'triangle', 0.1, 780); deathFx(e.x, e.z); if (e.lv) { Sfx.tone(780, 0.18, 'triangle', 0.12, 1180); if (e.id === myId) buzz(18); }
     } else if (e.t === 'notower') {
-      if (e.id === myId) toast(e.why === 'money' ? '資金不足：砲塔要 $100' : e.why === 'max' ? '最多 6 座砲塔' : '離另一座砲塔太近');
+      if (e.id === myId) toast(e.why === 'money' ? '還差一點：$' + e.cost : e.why === 'max' ? '最多 6 座，站到砲塔旁可以升級' : '這座已經最高級');
     } else if (e.t === 'shot') {
       showShot(e);
       if (e.kill && e.id === myId) addKill();

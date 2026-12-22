@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path'), assert = require('assert');
 const dir = path.join(__dirname, '..', 'js');
 fs.readdirSync(dir).filter(function (f) { return /\.js$/.test(f) && !/\.min\./.test(f); }).forEach(function (f) {
   fs.readFileSync(path.join(dir, f), 'utf8').split('\n').forEach(function (l, i) {
-    const m = l.match(/;\s*\/\/[^'"`]*\s[A-Za-z_][\w.[\]]* = [^;]+;/);
+    const m = l.match(/(?:^|[^:])\/\/[^'"`]*\s[A-Za-z_][\w.[\]]* = [^;]+;/);
     assert(!m, f + ':' + (i + 1) + ' 註解後面還有程式：' + (m && m[0].slice(0, 120)));
   });
 });
