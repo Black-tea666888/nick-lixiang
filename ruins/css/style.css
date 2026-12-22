@@ -2934,3 +2934,11 @@ body.downed.playing #compass, body.downed.playing #aim { visibility: hidden; }
 @media (orientation: landscape) and (max-height: 520px) { #dw11List.pulls { grid-template-columns: repeat(6, 1fr); } #dw11List.pulls i { height: 80px; } #dw11List.pulls .itTh { height: 50px; } }
 @media (prefers-reduced-motion: reduce) { #dw11List.pulls i, .itTh { animation: none; } }
 @media (orientation: portrait) { #lobbyChar { height: 34vh; max-height: calc(100% - 20px); } .lbStage::before { content: ''; position: absolute; left: 50%; bottom: 22px; width: 190px; height: 34px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(ellipse, rgba(255,216,120,.5), rgba(255,216,120,0) 68%); } }
+
+/* 模式卡：遊戲實景劇照，選到的那張慢慢推近 */
+.mcard .mpost.shot { object-fit: cover; object-position: 50% 45%; } .mcard.on .mpost.shot { animation: shotZoom 6s ease-in-out infinite alternate; transform-origin: 50% 55%; } @keyframes shotZoom { from { transform: scale(1); } to { transform: scale(1.14); } }
+#scrHub .hubCard .hubArt img { object-position: 44% 50% !important; }
+@media (prefers-reduced-motion: reduce) { .mcard.on .mpost.shot { animation: none; } }
+
+svg.coinIc path, svg.coinIc ellipse { stroke: #1e1a16 !important; stroke-width: .9 !important; } svg.coinIc ellipse:nth-child(3), svg.coinIc path { stroke: none !important; }
+.lvsIc .itTh { height: 44px; margin-top: 2px; } .lvsIc svg.itFx { height: 38px; margin-top: 3px; }

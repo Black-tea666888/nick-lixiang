@@ -806,7 +806,7 @@ function litMat(o) {
   m.setValues(p); return m;
 }
 let specId = null, beatT = 0, toastT = 0, fullHintT = 0, loudT = 0, spk = false, hudT = 0, lastL = me, dragging = false;
-let itemGeos = null, skinGeos = null;
+let itemGeos = null;
 
 // 飄字（賣出金額、受傷）
 // 逃離出口的出口：地上金色圈＋淡金色光柱
@@ -3646,6 +3646,25 @@ function buildSupply(k) {
   }
   return new THREE.Mesh(supplyGeo[k], litMat({ vertexColors: true, shininess: 50, emissive: [0x0f3a20, 0x10284a, 0x451510][k] }));
 }
+// 回收品造型：糖果（包裝紙糖）、寶石（一叢水晶）。同色只做一次
+const skinG = {};
+function skinItemGeo(kind, col) {
+  const k = kind + ':' + col; if (skinG[k]) return skinG[k];
+  const P = [], PI = Math.PI, c = new THREE.Color(col), dk = c.clone().multiplyScalar(0.72).getHex(), lt = c.clone().lerp(new THREE.Color(0xffffff), 0.6).getHex();
+  if (kind === 1) {
+    P.push([new THREE.SphereGeometry(0.2, 20, 14), M4(0, 0, 0, 0, 0, 0, 1.12, 1, 1), col]);
+    for (let q = 0; q < 4; q++) P.push([new THREE.TorusGeometry(0.203, 0.018, 7, 26, PI * 1.02), M4(0, 0, 0, q * PI / 2 + 0.4, 0, 0, 1.12, 1, 1), 0xffffff]);
+    [-1, 1].forEach(function (d) { P.push([new THREE.TorusGeometry(0.05, 0.022, 7, 14), M4(d * 0.225, 0, 0, 0, PI / 2), dk]); for (let q = 0; q < 6; q++) P.push([new THREE.ConeGeometry(0.075, 0.2, 4), M4(d * 0.32, Math.sin(q * 1.047) * 0.055, Math.cos(q * 1.047) * 0.055, q * 1.047, 0, d * PI / 2, 1, 1, 0.35), q % 2 ? lt : col]); });
+  } else {
+    [[0, 0.06, 0, 0.12, 0.5, 0, 0], [0.13, -0.03, 0.03, 0.085, 0.34, 0, -0.42], [-0.13, -0.04, 0.02, 0.08, 0.3, 0.1, 0.48], [0.03, -0.05, 0.13, 0.07, 0.27, 0.5, -0.06], [-0.03, -0.05, -0.12, 0.075, 0.3, -0.5, 0.1]].forEach(function (q, i) {
+      const m = function (y) { return new THREE.Matrix4().multiplyMatrices(M4(q[0], q[1], q[2], q[5], 0, q[6]), M4(0, y, 0)); }, h = q[4];
+      P.push([new THREE.CylinderGeometry(q[3], q[3] * 0.86, h * 0.62, 6), m(0), i % 2 ? col : dk], [new THREE.CylinderGeometry(0.004, q[3], h * 0.32, 6), m(h * 0.47), lt]);
+    });
+    P.push([new THREE.CylinderGeometry(0.2, 0.24, 0.08, 9), M4(0, -0.23, 0), 0x4a4650]);
+  }
+  return (skinG[k] = mergeGeos(P));
+}
+function skinItemMat(kind) { return litMat({ vertexColors: true, shininess: kind === 2 ? 130 : 80, specular: 0xaaaaaa, emissive: kind === 2 ? 0x1c1c26 : 0x000000, flatShading: kind === 2 }); }
 function makeItem(a) {
   const isk = RR.Game.settings.itemSkin | 0;   // 回收品造型：0 預設、1 糖果（圓球粉彩）、2 寶石（八面體亮色）
   const icol = isk === 1 ? [0xffb3d1, 0xb3e5ff, 0xfff0a8, 0xd5b8ff, 0xb8ffd9][a[2] % 5] : isk === 2 ? [0xff4a6a, 0x4ac8ff, 0x6aff8a, 0xffd24a, 0xc86aff][a[2] % 5] : [0xffd166, 0x6ecbff, 0xff9f5a, 0xc9a0ff, 0xff7eb6, 0x9be564, 0xffe94a, 0xfff3b0, 0x5affc9, 0xffb86b, 0xbfc7d1][a[2] % 11];
@@ -3654,7 +3673,7 @@ function makeItem(a) {
     lm.position.set(a[0], 0.45, a[1]); scene.add(lm);
     return { x: a[0], z: a[1], kind: a[2], value: 0, taken: false, mesh: lm };
   }
-  const mesh = new THREE.Mesh(isk === 1 ? skinGeos[0] : isk === 2 ? skinGeos[1] : (function () { const vs = itemGeos[a[2] % itemGeos.length]; return vs[Math.abs(Math.floor(a[0] * 7 + a[1] * 13)) % vs.length]; })(), isk ? new THREE.MeshBasicMaterial({ color: icol }) : salvageMat());
+  const mesh = new THREE.Mesh(isk ? skinItemGeo(isk, icol) : (function () { const vs = itemGeos[a[2] % itemGeos.length]; return vs[Math.abs(Math.floor(a[0] * 7 + a[1] * 13)) % vs.length]; })(), isk ? skinItemMat(isk) : salvageMat());
   mesh.position.set(a[0], 0.75, a[1]); scene.add(mesh);
   return { x: a[0], z: a[1], kind: a[2], value: a[3], taken: false, mesh: mesh, fx: rarFx(a[0], a[1], a[2]) };
 }
@@ -4172,7 +4191,6 @@ RR.Game = {
     buildLevel();
     for (let i = 0; i < 6; i++) view.monsters.push(buildMonster(['fire', 'ice', 'poison', 'shadow'][i % 4], i + (view.day | 0) * 2));
     setViewWeapon(0);
-    skinGeos = [new THREE.SphereGeometry(0.28, 18, 14), new THREE.OctahedronGeometry(0.34, 0)];
     itemGeos = REAL_VARIANTS.map(function (n, k) { const out = []; for (let v = 0; v < n; v++) out.push(realGeo(k, v)); return out; });
     window.addEventListener('resize', resize); resize(); applyShadows();
     bindInput();
@@ -4236,6 +4254,7 @@ RR.Game = {
   fxColor: function (i) { const c = FX_COL[i | 0]; return c == null ? 0xffd98a : typeof c === 'number' ? c : c[0] != null ? c[0] : 0xffd98a; },
   /* kind 另有 'o'（服裝：me 角色穿第 i 套）、'gs'（槍枝造型：me 這把槍套第 i 種） */
   thumbs: function (kind, list, cb, me) {
+    if (kind === 'is' || kind === 'ms') list = list.filter(function (i) { return i > 0; });
     if (!ready || ((kind === 'char' || kind === 'o') && !SOLDIER)) return false;
     let r; try { const cv = document.createElement('canvas'); cv.width = 168; cv.height = 128; r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }); } catch (e) { return false; }
     r.outputEncoding = THREE.sRGBEncoding; r.setPixelRatio(1); r.setSize(168, 128, false);
@@ -4245,8 +4264,9 @@ RR.Game = {
       let g;
       if (kind === 'char') { g = buildChar(i, 0, 0, 0, 0); g.rotation.y = -0.42; g.position.x = -0.03; cam.position.set(0, 1.66, 1.55); cam.lookAt(0, 1.63, 0); }
       else if (kind === 'o') { g = buildChar(me | 0, 0, 0, i, 0); if (g.userData.mixer) g.userData.mixer.update(0.5); g.rotation.y = -0.35; cam.position.set(0, 1.35, 2.75); cam.lookAt(0, 1.2, 0); }
+      else if (kind === 'ms') { const was = settings.monSkin; settings.monSkin = i; const o = buildMonster('fire', 7); settings.monSkin = was; scene.remove(o.group); scene.remove(o.bar); o.group.visible = true; g = o.group; g.traverse(function (q) { if (q.isSprite) q.visible = false; }); g.rotation.y = -0.3; cam.position.set(0, 1.7, 4.4); cam.lookAt(0, 1.62, 0); }
       else {
-        const gp = kind === 'gun' ? gunParts(i)[0] : kind === 'gs' ? skinGun(me | 0, i) : null, flat = kind === 'pet' || kind === 'hat', m = gp ? new THREE.Mesh(mergeGeos(gp), litMat({ vertexColors: true, shininess: 70, emissive: kind === 'gs' && GUN_SKIN[i] && GUN_SKIN[i].glow ? GUN_SKIN[i].glow : 0x000000 })) : kind === 'pet' ? buildPet(i) : kind === 'hat' ? buildHat(i) : buildWeapon(i);
+        const gp = kind === 'gun' ? gunParts(i)[0] : kind === 'gs' ? skinGun(me | 0, i) : null, flat = kind === 'pet' || kind === 'hat' || kind === 'is', m = gp ? new THREE.Mesh(mergeGeos(gp), litMat({ vertexColors: true, shininess: 70, emissive: kind === 'gs' && GUN_SKIN[i] && GUN_SKIN[i].glow ? GUN_SKIN[i].glow : 0x000000 })) : kind === 'pet' ? buildPet(i) : kind === 'hat' ? buildHat(i) : kind === 'is' ? new THREE.Mesh(skinItemGeo(i, i === 1 ? 0xf0508c : 0x2aa8f0), skinItemMat(i)) : buildWeapon(i);
         if (!m) return; if (kind === 'pet') { m.children.slice(1).forEach(function (q) { m.remove(q); }); petAnim(m, 0.4, 0); }
         const o = new THREE.Group(); o.add(m); if (gp) o.rotation.y = Math.PI / 2; else if (flat) { o.rotation.y = -0.35; if (kind === 'hat') o.rotation.x = 0.35; } else o.rotation.z = -0.95; g = new THREE.Group(); g.add(o); g.updateMatrixWorld(true);
         const bx = new THREE.Box3().setFromObject(g), sz = bx.getSize(new THREE.Vector3()), ct = bx.getCenter(new THREE.Vector3()), k = Math.min(1.25 / Math.max(sz.x, 0.05), 0.9 / Math.max(sz.y, 0.05));
@@ -4257,7 +4277,7 @@ RR.Game = {
     r.dispose(); if (r.forceContextLoss) r.forceContextLoss();
     return true;
   },
-  /** 首頁主視覺：用遊戲裡的模型畫一次、存成圖片。'squad' 隊伍合照（me＝自己選的角色站中間）、'mon' 手電筒照到的怪物 */
+  /** 首頁主視覺：用遊戲裡的模型畫一次、存成圖片：'squad' 隊伍合照（me＝自己選的角色站中間） */
   poster: function (kind, me0, w, h) {
     if (!ready || !SOLDIER) return null;
     let r; try { const cv = document.createElement('canvas'); r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }); } catch (e) { return null; }
@@ -4270,11 +4290,6 @@ RR.Game = {
       who.forEach(function (c, i) { const g = buildChar(c, i, 0, 0, 0), gn = buildGunProp(G[i]); g.add(gn); g.userData.gun = gn; if (g.userData.mixer) g.userData.mixer.update(0.4 + i * 0.7); g.position.set(X[i], 0, Z[i]); g.rotation.y = -X[i] * 0.2; sc.add(g); holdGun(g, 0); });
       [[-1.45, 0], [1.5, 6]].forEach(function (q, i) { const m = mk(i ? 'poison' : 'fire', q[1]); m.position.set(q[0], 0, -3.2); m.scale.multiplyScalar(1.12); m.rotation.y = -q[0] * 0.12; sc.add(m); });
       cam.position.set(0, 1.55, 5.7); cam.lookAt(0, 1.12, 0);
-    } else {
-      sc.background = new THREE.Color(0x0b0f14); sc.fog = new THREE.FogExp2(0x0b0f14, 0.1); sc.add(new THREE.AmbientLight(0x8fa6c8, 0.22)); L(0x4a6cff, 0.35, -3, 3, -2);
-      const t = new THREE.SpotLight(0xffe2a8, 1.7, 20, 0.3, 0.8, 1); t.position.set(-1.8, 1.2, 4.8); t.target.position.set(0.35, 1.75, 0); sc.add(t, t.target);
-      const wl = new THREE.Mesh(new THREE.PlaneGeometry(14, 8), new THREE.MeshPhongMaterial({ color: 0x4c5049 })); wl.position.set(0, 3, -1.6); const fl = new THREE.Mesh(new THREE.PlaneGeometry(14, 10), new THREE.MeshPhongMaterial({ color: 0x4b4e4a })); fl.rotation.x = -Math.PI / 2; sc.add(wl, fl);
-      const m = mk('fire', 7); m.position.set(0.3, 0, 0); m.rotation.y = -0.3; sc.add(m); cam.position.set(-0.2, 1.3, 4.7); cam.lookAt(0.05, 1.78, 0);
     }
     sc.traverse(function (o) { if (o.isSprite) o.visible = false; });
     let u = null; try { r.render(sc, cam); u = r.domElement.toDataURL(kind === 'squad' ? 'image/png' : 'image/jpeg', 0.86); } catch (e) { u = null; }

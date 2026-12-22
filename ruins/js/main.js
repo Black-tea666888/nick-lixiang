@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v621', items: ['首頁換成遊戲裡真正的 3D 隊伍，你選的角色站中間', '市集、等級獎勵、11 連抽看得到商品真正的樣子', '主選單的角色放大，手上拿著你選的槍'] };
+const UPD = { v: 'v622', items: ['六個主玩法的卡片換成遊戲實景', '糖果、寶石造型變成真的糖果和水晶', '抽到怪物和回收品造型也看得到樣子', '首頁更快：隊伍合照預先畫好'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -67,17 +67,11 @@ function scrAnim(el) {
   el.classList.remove('scrIn'); void el.offsetWidth; el.classList.add('scrIn');
   clearTimeout(el._scrT); el._scrT = setTimeout(function () { el.classList.remove('scrIn'); }, 320);
 }
-// 首頁主視覺：遊戲模型載好後，趁空檔把自己的角色和隊伍畫成圖（換角色才重畫）；載不到就留著原本的插圖
-let hubPc = -1, hubPn = 0, hubPt = 0;
+// 首頁主視覺：預先畫好的隊伍合照，自己選的角色站中間（img/squad-角色.webp，由 Game.poster 產生）
+let hubPc = -1;
 function hubPoster() {
-  clearTimeout(hubPt);
-  const go = function () {
-    const c = myLook().c | 0, br = $('hubBrand'); if (!br || hubPc === c || $('scrHub').classList.contains('hide') || document.body.classList.contains('playing')) return;
-    const u = Game.poster && Game.poster('squad', c, 760, 400); if (!u) { if (hubPn++ < 25) hubPt = setTimeout(go, 600); return; }
-    hubPc = c; const o = br.querySelector('.hubSquad'), im = new Image(); im.className = 'hubSquad'; im.alt = ''; im.src = u; if (o) o.remove(); br.appendChild(im);
-    const art = document.querySelector('#hubMain .hubArt'); if (art && !art.querySelector('img')) hubPt = setTimeout(function () { const v = Game.poster('mon', 0, 480, 288); if (v) { const q = new Image(); q.alt = ''; q.src = v; art.appendChild(q); } }, 350);
-  };
-  hubPt = setTimeout(go, 250);
+  const c = (myLook().c | 0) % 8, br = $('hubBrand'); if (!br || hubPc === c) return; hubPc = c;
+  const im = new Image(); im.className = 'hubSquad'; im.alt = ''; im.onload = function () { if (hubPc !== c) return; const o = br.querySelector('.hubSquad'); if (o) o.remove(); br.appendChild(im); }; im.src = 'img/squad-' + c + '.webp';
 }
 function hubMe() {
   const br = $('hubBrand'), ka = document.querySelector('#scrLogin .keyArt');
@@ -271,7 +265,7 @@ const ICON = {
 const itTh = {}, itWait = {}; let itT = 0;
 function itemPic(el, kind, id) {
   if (kind === 'fx') { const c = '#' + ('000000' + (Game.fxColor ? Game.fxColor(id) : 0xffd98a).toString(16)).slice(-6), sv = el.querySelector('svg'); if (sv) { sv.outerHTML = '<svg class="itFx" viewBox="0 0 48 36" aria-hidden="true"><path d="M2 26L38 10" stroke="' + c + '" stroke-width="7" stroke-linecap="round" opacity=".35"/><path d="M8 23.5L38 10" stroke="' + c + '" stroke-width="3.5" stroke-linecap="round"/><path d="M39 1l2.2 6 6 2.2-6 2.2-2.2 6-2.2-6-6-2.2 6-2.2z" fill="' + c + '" stroke="#1e1a16" stroke-width="1"/></svg>'; } return; }
-  if (['o', 'pet', 'hat', 'gs'].indexOf(kind) < 0) return;
+  if (['o', 'pet', 'hat', 'gs', 'is', 'ms'].indexOf(kind) < 0) return;
   const lk = myLook(), me = kind === 'o' ? lk.c | 0 : kind === 'gs' ? lk.gun | 0 : 0, k = kind + me + ':' + id;
   const put = function (u) { const sv = el.querySelector('svg'), im = new Image(); im.className = 'itTh'; im.alt = ''; im.src = u; if (sv) sv.replaceWith(im); };
   if (itTh[k]) { put(itTh[k]); return; }
@@ -287,12 +281,13 @@ function itemPic(el, kind, id) {
 // 捲到看得見才畫縮圖（等級獎勵有近百張卡）
 let lazyOb = null;
 function lazyPic(card, el, kind, id) {
-  if (['o', 'pet', 'hat', 'gs', 'fx'].indexOf(kind) < 0) return;
+  if (['o', 'pet', 'hat', 'gs', 'fx', 'is', 'ms'].indexOf(kind) < 0) return;
   if (!window.IntersectionObserver) return;
   if (!lazyOb) lazyOb = new IntersectionObserver(function (l) { l.forEach(function (e) { if (e.isIntersecting) { lazyOb.unobserve(e.target); if (e.target._pic) e.target._pic(); } }); }, { rootMargin: '120px' });
   card._pic = function () { itemPic(el, kind, id); }; lazyOb.observe(card);
 }
-function iconSvg(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICON[k] || ICON.coin) + '</svg>'; }
+const COIN_SVG = '<svg class="coinIc" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="14" rx="9.5" ry="8.5" fill="#a86a08"/><ellipse cx="12" cy="12" rx="9.5" ry="8.5" fill="#ffc928"/><ellipse cx="12" cy="12" rx="6.8" ry="6" fill="#f0a81e"/><path d="M12 7.6l1.3 2.7 2.9.4-2.1 2 .5 2.9L12 14.2l-2.6 1.4.5-2.9-2.1-2 2.9-.4z" fill="#fff0a8"/></svg>';
+function iconSvg(k) { if (k === 'coin' || !ICON[k]) return COIN_SVG; return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICON[k] || ICON.coin) + '</svg>'; }
 function segLabel(sg) { return sg[0] === 'coin' ? '金幣 +' + sg[1] : sg.length > 1 ? catNames(sg[0])[sg[1]] : CAT_LABEL[sg[0]]; }
 function segKind(sg) { return sg[0] === 'coin' ? '金幣' : sg.length > 1 ? CAT_LABEL[sg[0]] : '隨機'; }
 function poolStatus(p, sg) {
@@ -3687,7 +3682,7 @@ function modePrevPlay(m) {
   if (!RR.ModePrev) return;
   document.querySelectorAll('#modeStrip .mprev').forEach(function (c) { if (c.parentNode.dataset.mode !== m) c.remove(); });
   const card = document.querySelector('#modeStrip .mcard[data-mode="' + m + '"]'), list = [];
-  if (card && RR.ModePrev.has(m)) { let c = card.querySelector('.mprev'); if (!c) { c = document.createElement('canvas'); c.className = 'mprev'; c.setAttribute('aria-hidden', 'true'); card.insertBefore(c, card.firstChild); } list.push(c); }
+  if (card && RR.ModePrev.has(m) && !RR.ModePrev.shot(m)) { let c = card.querySelector('.mprev'); if (!c) { c = document.createElement('canvas'); c.className = 'mprev'; c.setAttribute('aria-hidden', 'true'); card.insertBefore(c, card.firstChild); } list.push(c); }
   const pc = document.querySelector('#casPrev .mprevBig'); if (pc && hubCat === 'casual') list.push(pc);
   RR.ModePrev.show(m, list);
   requestAnimationFrame(RR.ModePrev.stills);
