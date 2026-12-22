@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v598', items: ['表情符號全部換成自製圖示', '戰隊徽章重新設計，12 款', '今日挑戰一眼看懂'] };
+const UPD = { v: 'v599', items: ['裝備和寶石改成圖示卡，一頁看完', '寶石直接顯示目前加成', '金幣不夠只會搖一下，不跳視窗'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -165,37 +165,47 @@ function pushEquip(eq) {
 // 寶石等級上限依玩家等級開放（像貓咪大戰爭的等級上限）：一開始 Lv.5，Lv.10／20／35／50／70 各開放 +1，最高 Lv.10
 const GEM_TOP = 10, GEM_OPEN = [10, 20, 35, 50, 70];
 function gemCap(plv) { return 5 + GEM_OPEN.filter(function (x) { return plv >= x; }).length; }
+// 配件圖示與一眼看懂的短效果（完整說明在 title）
+const ACC_ART = [null,
+  ['<path d="M3 17h18v-2c0-2-2-2.600-4-3.200L13 8 9.500 10.500 7 8H3z"/><path d="M3 14h8M11 11l1.500-1.200M13.500 12.500L15 11.300"/>', '速度 +6%'],
+  ['<path d="M6 9h12l1 12H5z"/><path d="M9 9V6a3 3 0 0 1 6 0v3M8.500 14h7v4h-7z"/>', '背包 +1 格'],
+  ['<path d="M3 8h15l2 2v2h-7l-1 2H9l-1 5H4l1.500-6H3z"/><path d="M10 14v2.500h2.500V14M20 5l1.500-1.500M21 7.500h2M18 4V2"/>', '射速 +20%'],
+  ['<path d="M8 4l4 2 4-2 4 3-2 4v9H6v-9L4 7z"/><path d="M12 6v14M8.500 12h7"/>', '血量 130'],
+  ['<path d="M3 17h13v-2c0-2-2-2.600-3.500-3L9.500 8.500 7 10.500 5 8.500H3z"/><path d="M18 9l4 6M22 9l-4 6"/>', '腳步更小聲'],
+  ['<path d="M14 4l6 6M17 7l-9 9-3 .8.8-3 9-9M4 20l2-2M11 8l5 5"/>', '掙脫 1 次']
+].map(function (a) { return a && [a[0].replace(/(\.\d)00/g, '$1'), a[1]]; });
 function renderGear() {
   const p = prog(), eq = myEquip(p);
   $('coinTag7').textContent = p.coins; $('eqCount').textContent = eq.length;   // 原本和商店共用 coinTag4，id 重複時只更新到商店那個，裝備頁一直顯示 0
-  const mk = function (cls, title, note, tag, fn) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'grow' + cls;
-    const t = document.createElement('span'); t.className = 'htxt'; const tb = document.createElement('b'); tb.textContent = title; const ts = document.createElement('small'); ts.textContent = note;
-    t.appendChild(tb); t.appendChild(ts); const e = document.createElement('em'); e.textContent = tag; b.appendChild(t); b.appendChild(e); b.addEventListener('click', fn); return b;
+  const card = function (cls, art, title, note, tag, pips, fn) {
+    const b = mk('button', 'eqCard ' + cls, ''); b.type = 'button';
+    const ic = mk('i', 'eqArt', ''); ic.innerHTML = art; b.appendChild(ic); b.appendChild(mk('b', null, title)); b.appendChild(mk('small', null, note));
+    if (pips) { const pp = mk('span', 'eqPips', ''); for (let k = 0; k < GEM_TOP; k++) pp.appendChild(mk('u', k < pips[0] ? 'on' : k < pips[1] ? '' : 'lock', '')); b.appendChild(pp); }
+    b.appendChild(mk('em', null, tag)); b.addEventListener('click', function () { if (fn() === false) { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); } }); return b;
   };
   const al = $('accList'); al.textContent = '';
   for (let i = 1; i < W.ACCS.length; i++) (function (i) {
-    const own = p.acc.indexOf(i) >= 0, on = eq.indexOf(i) >= 0;
-    al.appendChild(mk(on ? ' on' : '', W.ACCS[i], W.ACC_NOTE[i], on ? '已裝備' : own ? '裝備' : ACC_COST[i] + ' 金幣', function () {
+    const own = p.acc.indexOf(i) >= 0, on = eq.indexOf(i) >= 0, c0 = card((on ? 'on' : own ? 'own' : p.coins < ACC_COST[i] ? 'poor' : ''), '<svg viewBox="0 0 24 24" aria-hidden="true">' + ACC_ART[i][0] + '</svg>', W.ACCS[i], ACC_ART[i][1], on ? '使用中' : own ? '裝備' : '$' + ACC_COST[i], null, function () {
       const q = prog(); let e2 = myEquip(q);
       if (q.acc.indexOf(i) < 0) {
-        if (q.coins < ACC_COST[i]) { say('金幣不夠：「' + W.ACCS[i] + '」要 ' + ACC_COST[i] + ' 金幣，你有 ' + q.coins + '。'); return; }
+        if (q.coins < ACC_COST[i]) return false;   // 金幣不夠：卡片搖一下，不跳視窗
         q.coins -= ACC_COST[i]; q.acc.push(i); progSave(q);
         if (e2.length < 2) { e2.push(i); pushEquip(e2); }
       } else if (e2.indexOf(i) >= 0) { e2 = e2.filter(function (v) { return v !== i; }); pushEquip(e2); }
       else { if (e2.length >= 2) e2.shift(); e2.push(i); pushEquip(e2); }
       renderGear(); renderProg();
-    }));
+    });
+    c0.title = W.ACC_NOTE[i]; al.appendChild(c0);
   })(i);
   const gl = $('gemList'); gl.textContent = '';
   W.GEMS.forEach(function (g, i) {
-    const lv = p.gems[i], cost = 40 * (lv + 1), cap = gemCap(levelOf(p.xp)), next = GEM_OPEN[cap - 5];
-    gl.appendChild(mk(lv ? ' on' : '', g + '　Lv.' + lv + ' / ' + cap, W.GEM_NOTE[i], lv >= GEM_TOP ? '已滿級' : lv >= cap ? 'Lv.' + next + ' 解鎖' : '升級 ' + cost, function () {
-      const q = prog(); if (q.gems[i] >= gemCap(levelOf(q.xp))) return;
-      const c = 40 * (q.gems[i] + 1);
-      if (q.coins < c) { say('金幣不夠：升級要 ' + c + ' 金幣，你有 ' + q.coins + '。'); return; }
+    const lv = p.gems[i], cost = 40 * (lv + 1), cap = gemCap(levelOf(p.xp)), next = GEM_OPEN[cap - 5], per = [8, 5, 3][i];
+    const c1 = card('gem g' + i + (lv >= cap || p.coins < cost ? ' poor' : ''), '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M6.500 4h11L22 9.500 12 21 2 9.500z"/><path d="M2 9.500h20M6.500 4l3 5.500L12 21l2.500-11.500 3-5.500M9.500 9.500L12 4l2.500 5.500"/></svg>'.replace(/(\.5)00/g, '$1'), g + ' ' + lv, ['槍傷害 +', '跑步省力 ', '賣出金額 +'][i] + lv * per + '%', lv >= GEM_TOP ? '滿級' : lv >= cap ? 'Lv.' + next + ' 解鎖' : '$' + cost, [lv, cap], function () {
+      const q = prog(), c = 40 * (q.gems[i] + 1); if (q.gems[i] >= gemCap(levelOf(q.xp)) || q.coins < c) return false;
       q.coins -= c; q.gems[i]++; progSave(q); pushEquip(myEquip(q)); renderGear(); renderProg();
-    }));
+      const nb = $('gemList').children[i]; if (nb) nb.classList.add('up'); if (RR.Sfx) RR.Sfx.tone(780, 0.16, 'triangle', 0.09, 1560);
+    });
+    c1.title = W.GEM_NOTE[i]; gl.appendChild(c1);
   });
 }
 function myLook() {
