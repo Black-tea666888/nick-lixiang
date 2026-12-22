@@ -338,8 +338,8 @@ let WALL_CLOCK = 0;      // 牆的計時（每次 step 累加）
 let startCell = [1, 1], floorCells = [], VAN = [6, 6], MONSTER_CELLS = [];
 const BAG_MAX = 3, DAY_TIME = 240, MAX_PLAYERS = 4;
 // 配件（最多同時裝 2 個，對局中可換）與寶石（每顆 0～5 級）
-const ACCS = ['', '跑鞋', '大背包', '擴充彈匣', '護甲', '消音鞋', '急救針'];
-const ACC_NOTE = ['', '移動速度 +6%', '背包多 1 格（共 4 格）', '子彈 +50%', '生命上限 130', '怪物聽到跑步聲的距離 12 → 7 公尺', '被抓到時自動掙脫一次（每天一次）'];
+const ACCS = ['', '跑鞋', '大背包', '快速扳機', '護甲', '消音鞋', '急救針'];
+const ACC_NOTE = ['', '移動速度 +6%', '背包多 1 格', '射速 +20%', '生命上限 130', '怪物聽到跑步聲的距離 12 → 7 公尺', '被抓到時自動掙脫一次（每天一次）'];
 const GEMS = ['紅寶石', '藍寶石', '黃寶石'];
 const GEM_NOTE = ['每級：槍傷害 +8%、擊暈 +0.2 秒', '每級：跑步耗體力 −5%', '每級：賣出金額 +3%'];
 function cleanEq(a) { const out = []; (Array.isArray(a) ? a : []).forEach(function (v) { v = v | 0; if (v > 0 && v < ACCS.length && out.indexOf(v) < 0 && out.length < 2) out.push(v); }); return out; }
@@ -625,7 +625,7 @@ Sim.prototype.startDay = function (day) {
     if (self.mode === 'race' && self.race) { const g = raceGrid(self.race.route, p.slot | 0); if (g) { p.x = g[0]; p.z = g[1]; p.yaw = g[2]; } }   // 賽車：站在起跑線上、面向賽道
     p.bombs = 99;   // 炸藥不限量（顯示成 ∞）
     p.run = p.loud = false; p.hpUp = 20 * ((self.upg || {}).hp || 0); p.hp = maxHp(p); p.atkCd = 0; p.hurtT = 99; p.esc = false;
-    p.clip = Math.round(GUNS[p.gun | 0].clip[hunt || br ? 1 : 0] * (hasAcc(p, 3) ? 1.5 : 1)); p.ammo = p.clip; p.gunCd = 0; p.reload = 0;   // 回收任務每天 6 發（擊中讓怪物暈 2.5 秒）；清剿行動彈匣 12 發、自動裝填
+    p.clip = GUNS[p.gun | 0].clip[hunt || br ? 1 : 0]; p.ammo = p.clip; p.gunCd = 0; p.reload = 0;   // 回收任務每天 6 發（擊中讓怪物暈 2.5 秒）；清剿行動彈匣 12 發、自動裝填
     if (day === 1) { p.earned = 0; p.kills = 0; p.mk = 0; }
   });
   this.zone = null; this.pz = null;
@@ -763,7 +763,7 @@ Sim.prototype.shoot = function (id, yaw) {
   if (isFinite(+yaw)) p.yaw = +yaw;
   const G = GUNS[p.gun | 0], td = this.mode === 'td', hunt = this.mode === 'hunt' || td, br = this.mode === 'br';
   const gem = 1 + 0.08 * (p.gems ? p.gems[0] : 0);
-  p.gunCd = G.cd; p.ammo--;
+  p.gunCd = G.cd * (hasAcc(p, 3) ? 1 / 1.2 : 1); p.ammo--;
   if (p.ammo <= 0) p.ammo = p.clip || 12;   // 子彈不限量：打完立刻補滿，不用換彈
   for (let k = 0; k < G.n; k++) {
     const a = p.yaw + (G.spread ? (this.rng() - 0.5) * 2 * G.spread : 0), fx = -Math.sin(a), fz = -Math.cos(a);
@@ -1143,7 +1143,7 @@ Sim.prototype.switchGun = function (id) {
   if (p.gun1 == null) p.gun1 = p.gun | 0;
   const second = p.gun1 === 0 ? 2 : 0, next = (p.gun | 0) === p.gun1 ? second : p.gun1;
   const hunt = this.mode === 'hunt' || this.mode === 'td' || this.mode === 'br';
-  p.gun = next; p.clip = Math.round(GUNS[next].clip[hunt ? 1 : 0] * (hasAcc(p, 3) ? 1.5 : 1)); p.ammo = p.clip; p.reload = 0.7; p.gunCd = 0;
+  p.gun = next; p.clip = GUNS[next].clip[hunt ? 1 : 0]; p.ammo = p.clip; p.reload = 0.7; p.gunCd = 0;
   this.events.push({ t: 'gunsw', id: id, gun: next });
 };
 /** 炸藥：炸開面前 3.5 公尺內的第一格牆，地形就此改變（怪物與玩家都能走新開的路）；8 公尺內的怪物暈 2 秒 */
