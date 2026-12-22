@@ -1899,7 +1899,7 @@ function monRoll(seed, n) {
 }
 function buildMonster(kind, v) {
   const col = MON_COL[kind] || MON_COL.fire, sh = monShape(v = (v | 0) % 8);
-  const g = new THREE.Group();
+  const g = new THREE.Group(); g.rotation.order = 'YXZ';
   const skinM = RR.Game && RR.Game.settings ? RR.Game.settings.monSkin | 0 : 0;   // 怪物造型：0 預設（黑）、1 骸骨白、2 霓虹
   const deep = new THREE.Color(col[1]);
   const dark = litMat({ vertexColors: true, color: skinM === 1 ? 0xe8e2d0 : skinM === 2 ? 0x101018 : new THREE.Color(0x0b0b0e).lerp(deep, 0.025), shininess: 30, emissive: deep.clone().multiplyScalar(skinM === 2 ? 0.7 : skinM === 1 ? 0.02 : 0.06) });
@@ -3036,6 +3036,32 @@ function deathFx(x, z) {
     if (t > 0.9) { clearInterval(id); scene.remove(ring); ring.geometry.dispose(); ring.material.dispose(); motes.forEach(function (s) { scene.remove(s); s.material.dispose(); }); }
   }, 16);
 }
+// 怪物倒地：複製一份身體，往被打的反方向倒下（撞地彈一下），躺一會兒沉進地面。光點與血條不帶，眼睛熄掉
+let corpses = [], deadEye = null;
+function monFall(m) {
+  if (corpses.length >= 5) scene.remove(corpses.shift().o);   // 同時最多 5 具，手機才不會累積太多
+  if (!deadEye) deadEye = new THREE.MeshBasicMaterial({ color: 0x1c1a20 });
+  const o = new THREE.Group(), b = m.group.clone(true), R = b.userData.reach = Math.max(1, m.top * (m.sc || 1));
+  b.visible = true; b.position.set(0, 0, 0); b.rotation.set(0, m.rot, 0, 'YXZ');
+  b.traverse(function (q) { if (q.isSprite || (q.material && q.material.transparent)) q.visible = false; else if (q.isMesh && q.material.isMeshBasicMaterial && q.material.side !== THREE.BackSide) q.material = deadEye; });
+  o.add(b); o.position.set(m.x, m.group.position.y, m.z); scene.add(o);
+  let a = m.hitA != null ? m.hitA : Math.atan2(m.x - me.x, m.z - me.z);
+  for (let k = 0; k < 4; k++) {   // 那個方向有牆就換一邊，不要倒進牆裡
+    const w = a + [0, 1.57, -1.57, 3.14][k];
+    if (!W.isWall(Math.floor((m.x + Math.sin(w) * R * 0.8) / W.CS), Math.floor((m.z + Math.cos(w) * R * 0.8) / W.CS))) { a = w; break; }
+  }
+  corpses.push({ o: o, b: b, t: 0, y: m.group.position.y, ax: new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)), thud: false, low: m.top < 1.5 });
+}
+function corpseTick(dt) {
+  for (let i = corpses.length - 1; i >= 0; i--) {
+    const c = corpses[i]; c.t += dt;
+    const k = Math.min(1, c.t / 0.42), hop = c.t > 0.42 && c.t < 0.62 ? Math.sin((c.t - 0.42) / 0.2 * Math.PI) * 0.09 : 0, sink = Math.max(0, c.t - 1.15);
+    c.o.setRotationFromAxisAngle(c.ax, (c.low ? 2.5 : 1.5) * k * k - hop);
+    c.o.position.y = c.y * (1 - k * k) + (c.low ? 0.5 : 0.2) * k - sink * 1.3;
+    if (k >= 1 && !c.thud) { c.thud = true; const d = Math.hypot(c.o.position.x - me.x, c.o.position.z - me.z); if (d < 16) Sfx.noise(0.12, 0.16 * (1 - d / 16)); }
+    if (c.t > 1.9) { scene.remove(c.o); corpses.splice(i, 1); }
+  }
+}
 const GUN_SND = [[0.09, 0.22, 520, 140], [0.22, 0.32, 220, 60], [0.07, 0.2, 620, 180], [0.05, 0.15, 720, 220], [0.32, 0.36, 160, 40]];
 function showShot(e) {
   const mine = e.id === myId, sy = Math.sin(me.yaw), cy = Math.cos(me.yaw);
@@ -3073,7 +3099,7 @@ function showShot(e) {
     muzzleFlashLight(from, big); buzz(big ? 22 : 10);
     if (e.mi >= 0) hitMarker();
   }
-  if (e.mi >= 0 && view.monsters[e.mi]) view.monsters[e.mi].hitT = 0.18;
+  if (e.mi >= 0 && view.monsters[e.mi]) { view.monsters[e.mi].hitT = 0.18; view.monsters[e.mi].hitA = Math.atan2(e.hx - e.x, e.hz - e.z); }
 }
 // 手機震動（不支援的裝置會略過）
 function buzz(ms) { try { if (navigator.vibrate && isTouchDev()) navigator.vibrate(ms); } catch (e) {} }
@@ -3694,14 +3720,14 @@ function interpolate(dt, now) {
       const pt = p.avatar.userData.pet; if (pt) { pt.position.y = (pt.userData.fly ? Math.sin(now * 3) * 0.08 : 0) - p.airY; petAnim(pt, now, sp); }
     }
   });
-  ownPetTick(now, dt);
+  ownPetTick(now, dt); corpseTick(dt);
   for (let i = 0; i < view.monsters.length; i++) {
     const m = view.monsters[i];
     if (!m.group.visible) { m.bar.visible = false; continue; }
     drawMonBar(m);
     m.x += (m.tx - m.x) * k; m.z += (m.tz - m.z) * k; m.rot = lerpAngle(m.rot, m.trot, Math.min(1, dt * 8));
     m.group.position.set(m.x, m.fly ? 1.5 + Math.sin(now * 6 + i) * 0.12 : Math.sin(now * (m.chase ? 14 : 5) + i) * 0.05, m.z);
-    m.group.rotation.y = m.rot;
+    m.group.rotation.y = m.rot; m.group.rotation.x = m.hitT > 0 ? -m.hitT * 1.3 : 0;   // 中彈往後仰一下
     if (m.wings) { const fl = Math.sin(now * (m.chase ? 22 : 12) + i) * 0.5; m.wings.children[0].rotation.z = 0.25 + fl; m.wings.children[1].rotation.z = -0.25 - fl; }
     if (m.mound && m.mound.visible) m.mound.position.set(m.x, 0.03, m.z);
     { const sc = m.sc || 1; let hs = sc; if (m.hitT > 0) { m.hitT -= dt; hs = sc * (1 + Math.max(0, m.hitT) * 1.2); } m.group.scale.x = hs; m.group.scale.z = hs; }
@@ -4217,6 +4243,7 @@ RR.Game = {
       if (!a || s.ph === 'lobby') { m.group.visible = false; continue; }
       m.tx = a[0]; m.tz = a[1]; m.trot = a[2]; m.chase = !!a[3]; m.hpV = a[4]; m.shV = a[5] || 0; m.maxV = a[6] || 100; m.shMaxV = a[7] || 40;
       if (m.fresh) { m.x = m.tx; m.z = m.tz; m.rot = m.trot; m.fresh = false; }
+      if (a[4] === 0 && m.group.visible && !m.fresh) monFall(m);
       m.group.visible = a[4] !== 0;   // 清剿行動：被擊倒的怪物先消失，重生後再出現
       if (!m.group.visible) m.fresh = true;
       // 怪物種類：1 飛行（有翅膀、浮在空中）、2 鑽地（地下時只剩一堆土，看不到本體）
