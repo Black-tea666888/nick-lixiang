@@ -301,7 +301,7 @@ function init() {
     return () => {
       const p = m.getWorldPosition(new THREE.Vector3());
       const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      const fill = isNarrow() ? 0.62 : Math.max(0.28, Math.min(0.5, (lane.half - 44) / (box.clientHeight / 2 || 1)));               // planet diameter vs viewport height
+      const fill = isNarrow() ? 0.62 : Math.max(0.28, Math.min(0.5, (lane.half - 44) / 1.15 / (box.clientHeight / 2 || 1)));               // planet diameter vs viewport height
       const D = Math.max(r / (fill * halfH) * (sel === m ? zf : 1), id === 'iss' ? 0.04 : trueR(m) * (id === 'earth' ? 1.22 : 1.18));
       let side;
       if (id === 'sun') side = new THREE.Vector3(0.2, 0.15, 1).normalize();
