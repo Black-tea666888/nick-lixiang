@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v622', items: ['六個主玩法的卡片換成遊戲實景', '糖果、寶石造型變成真的糖果和水晶', '抽到怪物和回收品造型也看得到樣子', '首頁更快：隊伍合照預先畫好'] };
+const UPD = { v: 'v623', items: ['選地圖改看實景照', '加油站：雨棚、加油機、超商櫥窗、路邊招牌', '辦公室：隔間座位、百葉窗', '房間裡的地圖鈕也有照片'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3882,9 +3882,14 @@ function renderMapGrid() {
     const cv = document.createElement('canvas'); cv.className = 'mapPrev'; cv.width = mp.rows[0].length * 4; cv.height = mp.rows.length * 4;
     const x = cv.getContext('2d');
     mp.rows.forEach(function (row, r) { for (let c = 0; c < row.length; c++) { const ch = row[c]; x.fillStyle = ch === '#' ? T.wall : ch === 'S' ? '#5fd17a' : ch === 'M' ? '#e0503a' : T.floor; x.fillRect(c * 4, r * 4, 4, 4); } });
-    b.appendChild(cv);
-    const nm = document.createElement('b'), sp = document.createElement('span'); nm.textContent = mp.name; sp.textContent = (T.open ? '開放場景' : '室內') + (rot.indexOf(i) >= 0 ? ' · 本週輪換' : ''); b.appendChild(nm); b.appendChild(sp);
-    b.addEventListener('click', function () { lsSet('rr_map', String(i)); Game.showMap(i); renderMapGrid(); });
+    const im = new Image(400, 250); im.className = 'mapShot'; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.src = 'img/map-' + i + '.webp'; b.appendChild(im); b.appendChild(cv);
+    if (rot.indexOf(i) >= 0) { const wk = document.createElement('i'); wk.className = 'mapWk'; wk.textContent = '本週'; b.appendChild(wk); }
+    const nm = document.createElement('b'); nm.textContent = mp.name; b.appendChild(nm); b.setAttribute('aria-label', mp.name + (T.open ? '，開放場景' : '，室內') + (i === cur ? '，已選' : ''));
+    b.addEventListener('click', function () {
+      lsSet('rr_map', String(i)); Game.showMap(i);
+      g.querySelectorAll('.mapCard').forEach(function (q) { q.classList.toggle('on', q === b); });
+      b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+    });
     g.appendChild(b);
   });
 }
@@ -3952,6 +3957,7 @@ function tickLobby() {
   const gm = S.gmode || 'coop', rnd = gm !== 'race' && (S.mode === 'host' ? randMapOn() : S.randMap);
   rmTile('modeBtn', RM_IC[gm] ? gm : 'coop', { coop: '回收', hunt: '清剿', td: '死守', br: '生存戰', escape: '逃離', relic: '奪寶', race: '賽車' }[gm] || '回收', '模式');
   rmTile('mapBtn', rnd ? 'dice' : 'map', rnd ? '隨機' : W.MAPS[S.map || 0].name, '地圖');
+  const mb = $('mapBtn'), ms = rnd ? '' : 'url("' + new URL('img/map-' + (S.map || 0) + '.webp', document.baseURI).href + '")'; if (mb.dataset.s !== ms) { mb.dataset.s = ms; mb.style.setProperty('--ms', ms || 'none'); mb.classList.toggle('hasShot', !!ms); }
   rmTile('baseBtn', 'base', W.BASE_STYLES[S.base | 0].n.replace(/（.*?）/g, ''), '基地');
   rmTile('pvpBtn', S.pvp ? 'pvp' : 'peace', S.pvp ? '會誤傷' : '不誤傷', '隊友互相傷害', !S.pvp);
 }
