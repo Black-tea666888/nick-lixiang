@@ -116,7 +116,12 @@ void main(){ vec3 rd = normalize(vW - cameraPosition), oc = cameraPosition - vC;
       m.material.onBeforeCompile = (sh) => { pos(sh, '0.,1.,0.'); sh.fragmentShader = 'varying vec3 vWP, vWC, vAx; varying vec2 vRU;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', '{vec3 L=normalize(-vWP);float k=dot(L,vAx);if(abs(k)>1e-4){float t=dot(vWC-vWP,vAx)/k;if(t>0.){float q=length(vWP+L*t-vWC)/' + r.toFixed(4) + ';float s=smoothstep(1.1,1.22,q)*(1.-smoothstep(2.18,2.27,q));outgoingLight*=1.-.72*s;}}}\n#include <opaque_fragment>'); };
       m.material.customProgramCacheKey = () => 'saturn'; ring.material.customProgramCacheKey = () => 'saturn-ring';
     }
-    if (id === 'uranus') m.rotation.z = 1.7;
+    const TILT = { earth: 0.409, mars: 0.44, jupiter: 0.055, neptune: 0.494, uranus: 1.7 };   // real axial tilts; ZXY keeps the axis fixed while the body spins about it
+    if (TILT[id]) { m.rotation.order = 'ZXY'; m.rotation.z = TILT[id]; }
+    if (id === 'uranus') { // thin, dark rings with the bright outer epsilon ring
+      const N = 1024, c = document.createElement('canvas'); c.width = N; c.height = 1; const g = c.getContext('2d'); [[0.02, 1.5, 0.3], [0.05, 1.5, 0.3], [0.2, 2, 0.35], [0.33, 2, 0.4], [0.5, 2, 0.35], [0.58, 2, 0.4], [0.66, 2, 0.45], [0.95, 9, 0.8]].forEach(([x, w, a]) => { g.fillStyle = `rgba(200,215,222,${a})`; g.fillRect(x * N, 0, w, 1); });
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const rg = new THREE.RingGeometry(r * 1.6, r * 2.01, 160, 1), uv = rg.attributes.uv, po = rg.attributes.position; for (let k = 0; k < uv.count; k++) uv.setXY(k, (Math.hypot(po.getX(k), po.getY(k)) / r - 1.6) / 0.41, 0.5);
+      const ring = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ map: t, transparent: true, side: THREE.DoubleSide, depthWrite: false, opacity: 0.75 })); ring.rotation.x = -Math.PI / 2; m.add(ring); }
     const AC = { venus: 0xffd59a, earth: 0x5fa8ff, mars: 0xff8a50, uranus: 0x9fe8f0, neptune: 0x6f8cff };
     if (AC[id]) m.add(atmo(r, AC[id], id === 'earth' ? 1 : id === 'mars' ? 0.45 : 0.6, id === 'mars' ? 0.012 : id === 'earth' ? 0.018 : 0.022));
     const orbit = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 180 }, (_, k) => new THREE.Vector3(Math.cos(k / 180 * Math.PI * 2) * d, 0, Math.sin(k / 180 * Math.PI * 2) * d))), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.12 }));
@@ -315,7 +320,7 @@ void main(){ vec3 rd = normalize(vW - cameraPosition), oc = cameraPosition - vC;
   let zf = 1, zfT = 1; // zoom factor for the selected body (1 = framed, smaller = closer)
   const trueR = (m) => { const id = m.userData.id; return id === 'sun' ? 10 : (m.userData.rTrue != null ? m.userData.rTrue : (m.userData.r || 1)); };
   const closest = (id) => id === 'earth' ? 1.22 : (id === 'phobos' || id === 'deimos') ? 2 : 1.18;   // nearest camera distance in radii (lumpy moons stick out)
-  const minZ = (m) => { const id = m.userData.id, r = id === 'sun' ? 10 : m.userData.r * (id === 'saturn' ? 2.2 : (id === 'phobos' || id === 'deimos') ? 1.45 : 1); const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), D0 = r / ((isNarrow() ? 0.62 : 0.6) * halfH); return Math.max(0.02, (id === 'iss' ? 0.045 : trueR(m) * closest(id)) / D0); };
+  const minZ = (m) => { const id = m.userData.id, r = id === 'sun' ? 10 : m.userData.r * (id === 'saturn' ? 2.2 : id === 'uranus' ? 1.45 : (id === 'phobos' || id === 'deimos') ? 1.45 : 1); const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), D0 = r / ((isNarrow() ? 0.62 : 0.6) * halfH); return Math.max(0.02, (id === 'iss' ? 0.045 : trueR(m) * closest(id)) / D0); };
   // desktop: the free 'lane' between the text column and the zoom buttons, in px of the canvas box
   const lane = { cx: 0, half: 400, t: 0 };
   function measureLane() { const b = box.getBoundingClientRect(), w = b.width; let tr = w * 0.48; document.querySelectorAll('.space-ui .pinfo, .space-ui .psels, .space-ui .sp-why').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width) tr = Math.max(tr, r.right - b.left); }); const z = box.querySelector('.zctl'); const cl = z && z.getBoundingClientRect().width ? z.getBoundingClientRect().left - b.left : w - 80; lane.cx = (tr + cl) / 2; lane.half = Math.max(120, (cl - tr) / 2); }
@@ -325,7 +330,7 @@ void main(){ vec3 rd = normalize(vW - cameraPosition), oc = cameraPosition - vC;
     offCur += (want - offCur) * Math.min(1, dt * 4); if (Math.abs(want - offCur) < 0.3) offCur = want;
     if (Math.abs(offCur) > 0.5) camera.setViewOffset(w, h, -offCur, 0, w, h); else if (camera.view && camera.view.enabled) camera.clearViewOffset(); }
   function featureView(m) {
-    const id = m.userData.id, r = id === 'sun' ? 10 : m.userData.r * (id === 'saturn' ? 2.2 : (id === 'phobos' || id === 'deimos') ? 1.45 : 1);
+    const id = m.userData.id, r = id === 'sun' ? 10 : m.userData.r * (id === 'saturn' ? 2.2 : id === 'uranus' ? 1.45 : (id === 'phobos' || id === 'deimos') ? 1.45 : 1);
     return () => {
       const p = m.getWorldPosition(new THREE.Vector3());
       const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -334,7 +339,8 @@ void main(){ vec3 rd = normalize(vW - cameraPosition), oc = cameraPosition - vC;
       let side;
       if (id === 'sun') side = new THREE.Vector3(0.2, 0.15, 1).normalize();
       else if (id === 'ceres') { side = p.clone().setY(0).normalize().negate(); side.y = 0.45; side.normalize(); }
-      else if (m.userData.out) { const out = p.clone().sub(planets[m.userData.parent].mesh.getWorldPosition(new THREE.Vector3())).normalize(), toSun = p.clone().normalize().negate(); side = toSun.clone().multiplyScalar(0.85).add(out.clone().multiplyScalar(0.55)); side.y = 0.2; side.normalize(); if (side.dot(out) < 0.4) { side = out.clone().multiplyScalar(0.9).add(toSun.multiplyScalar(0.3)); side.y = 0.25; side.normalize(); } }
+      else if (m.userData.out) { const out = p.clone().sub(planets[m.userData.parent].mesh.getWorldPosition(new THREE.Vector3())).normalize(), toSun = p.clone().normalize().negate(); side = toSun.clone().multiplyScalar(0.85).add(out.clone().multiplyScalar(0.55)); side.y = 0.2; side.normalize(); if (side.dot(out) < 0.4) { // the planet is on the sunny side: look from the flank, so the lit half still shows and the planet stays out of the way
+          const flank = out.clone().addScaledVector(toSun, -out.dot(toSun)); flank.y = 0; if (flank.length() < 0.25) flank.crossVectors(new THREE.Vector3(0, 1, 0), toSun); flank.normalize(); side = toSun.clone().multiplyScalar(0.5).add(flank.multiplyScalar(0.85)); side.y = 0.22; side.normalize(); } }
       else { const out = p.clone().normalize(); side = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), out).normalize(); side.add(out.multiplyScalar(isNarrow() ? -0.12 : -0.55)).normalize(); side.y = 0.08; side.normalize(); }
       const zd = sel === m && id !== 'iss' ? Math.max(0, Math.min(1, (0.6 - zf) / Math.max(0.05, 0.6 - minZ(m)))) : 0;   // 0 = normal framing, 1 = low flyover
       if (zd > 0 && id !== 'sun') { const toSun = p.clone().normalize().negate(); side.lerp(toSun, zd * 0.6).normalize(); }
@@ -466,7 +472,7 @@ float sHeight(vec3 p,float w){return ${rock[1].toFixed(2)}*sfbm(p*22.,w*22.)*.01
       for (const mo of extras.moon ? [extras.moon, ...small] : small) { const pm = mo.userData.parent && planets[mo.userData.parent] && planets[mo.userData.parent].mesh; const mt = mo.material; let o = 1;
         if (sel && sel === pm && !isNarrow() && !fly) { const v = mo.getWorldPosition(_kc).project(camera); const sx = (v.x + 1) / 2 * bw; o = Math.max(0, Math.min(1, (sx - txt + 10) / 90)); }
         if (Math.abs((mt.opacity ?? 1) - o) > 0.004) { mt.opacity += (o - mt.opacity) * Math.min(1, dt * 6); if (Math.abs(mt.opacity - o) < 0.01) mt.opacity = o; const tr = mt.opacity < 0.999; if (tr !== mt.transparent) { mt.transparent = tr; mt.needsUpdate = true; } }
-        if (sel === pm) mo.visible = mt.opacity > 0.01; else if (!mo.visible && mt.opacity <= 0.01) { mt.opacity = 1; mt.transparent = false; mt.needsUpdate = true; mo.visible = true; } }
+        if (sel === pm) { const show = mt.opacity > 0.01; if (!show && mo.visible) { mo.visible = false; mo.userData.faded = true; } else if (show && mo.userData.faded) { mo.visible = true; mo.userData.faded = false; } } else if (mo.userData.faded) { mo.userData.faded = false; mo.visible = true; } }
     }
     laneOffset(dt);
     renderer.render(scene, camera); if (extras.iss) issLabels();

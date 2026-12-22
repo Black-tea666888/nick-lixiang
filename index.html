@@ -230,7 +230,8 @@ dialog.case::backdrop{background:rgba(5,7,12,.7);backdrop-filter:blur(4px)}
 .case-in{padding:32px;overflow:auto;max-height:85vh}
 .case h2{font-size:26px;margin-bottom:6px}
 .case .sub{margin-bottom:24px}
-.shot{display:block;width:100%;height:auto;aspect-ratio:16/9;margin:18px 0 4px;border-radius:14px;border:1px solid var(--line);background:var(--card)}
+.shot{position:relative;display:block;width:100%;padding:0;margin:18px 0 4px;border-radius:14px;border:1px solid var(--line);background:var(--card);overflow:hidden;cursor:zoom-in}.shot img{display:block;width:100%;height:auto;aspect-ratio:16/9;transition:transform .4s}.shot:hover img{transform:scale(1.02)}.shot-z{position:absolute;right:10px;bottom:10px;width:32px;height:32px;display:grid;place-items:center;border-radius:9px;background:rgba(5,7,12,.7);color:#fff;font-size:16px}
+dialog.lb{border:0;padding:0;margin:auto;background:transparent;width:min(1280px,calc(100% - 24px));max-width:none;max-height:none;overflow:visible}dialog.lb::backdrop{background:rgba(5,7,12,.9)}.lb-s{overflow:auto;max-height:86vh;border-radius:14px;overscroll-behavior:contain;cursor:zoom-out}.lb-s img{display:block;width:100%;height:auto}.lb .x{position:absolute;top:-52px;right:0;width:44px;height:44px;border-radius:11px;border:1px solid rgba(255,255,255,.25);background:rgba(20,24,33,.9);color:#fff;font-size:20px;cursor:pointer}.lb p{position:absolute;top:-44px;left:4px;right:60px;margin:0;color:#dfe3ec;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media(max-width:860px) and (orientation:portrait){.lb-s img{width:220vw;max-width:none}}@media(max-height:500px){.lb-s{max-height:calc(100vh - 16px)}.lb .x{top:8px;right:8px;z-index:1}.lb p{display:none}}
 .case h3{font-size:15px;color:var(--accent);margin:24px 0 8px;letter-spacing:.04em}
 .case p,.case li{color:var(--mute);font-size:15px}
 .case ul{padding-left:20px;display:grid;gap:6px}
@@ -879,6 +880,7 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
   <form class="ask-f" id="askForm"><input id="askIn" maxlength="800" autocomplete="off" data-i18n-ph="ask_ph" placeholder="輸入問題…" aria-label="Question"><button type="submit" aria-label="Send">➤</button></form>
 </div>
 
+<dialog class="lb" id="lb"><p id="lbT"></p><button class="x" type="button" aria-label="Close">×</button><div class="lb-s" tabindex="0"><img alt=""></div></dialog>
 <dialog class="vdlg" id="vdlg" aria-labelledby="vTitle"><h3 id="vTitle"></h3><button class="x" id="vClose" aria-label="Close">×</button><video id="vPlayer" controls playsinline preload="none"></video></dialog>
 
 <dialog class="case" id="case" aria-labelledby="caseTitle">
@@ -887,7 +889,7 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
     <div class="eyebrow nonum">Case study</div>
     <h2 id="caseTitle" data-i18n="cs_t">雲端載重智慧車位偵測</h2>
     <p class="sub" data-i18n="cs_s">專題 · 軟體端</p>
-    <img class="shot" src="media/work/parking.webp" width="960" height="540" loading="lazy" decoding="async" alt="雲端載重智慧車位偵測的使用者網頁" data-i18n-alt="shot_parking">
+    <button class="shot" type="button"><img src="media/work/parking.webp" width="1280" height="720" loading="lazy" decoding="async" alt="雲端載重智慧車位偵測的使用者網頁" data-i18n-alt="shot_parking"><span class="shot-z" aria-hidden="true">⤢</span></button>
     <h3 data-i18n="cs_h1">要解決的問題</h3>
     <p data-i18n="cs_p1">找車位很花時間。目標是讓每個車位的狀態即時上雲，駕駛、管理員和業主都能用手機或電腦看到。</p>
     <h3 data-i18n="cs_h2">系統架構</h3>
@@ -910,7 +912,7 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
     <div class="eyebrow nonum">Case study</div>
     <h2 id="csTitle2">Skyline Daily Boost</h2>
     <p class="sub" data-i18n="sk2_s">個人專案 · 從設計到部署</p>
-    <img class="shot" src="media/work/skyline.webp" width="960" height="540" loading="lazy" decoding="async" alt="Skyline Daily Boost 首頁" data-i18n-alt="shot_skyline">
+    <button class="shot" type="button"><img src="media/work/skyline.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Skyline Daily Boost 首頁" data-i18n-alt="shot_skyline"><span class="shot-z" aria-hidden="true">⤢</span></button>
     <h3 data-i18n="cs_h1">要解決的問題</h3>
     <p data-i18n="sk2_p1">做一個每天打開就能得到一點鼓勵、順便學點東西的網站：城市景色、每日鼓勵、科技公司資訊和讀書工具，給全世界的人用。</p>
     <h3 data-i18n="cs_h2">系統架構</h3>
@@ -932,7 +934,7 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
     <div class="eyebrow nonum">Case study</div>
     <h2 id="csTitle3" data-i18n="p4_t">廢墟回收隊</h2>
     <p class="sub" data-i18n="ru_s">個人專案 · 1–4 人 3D 合作恐怖網頁遊戲</p>
-    <img class="shot" src="media/work/ruins.webp" width="960" height="540" loading="lazy" decoding="async" alt="廢墟回收隊遊玩畫面：第一人稱、手電筒和小地圖" data-i18n-alt="shot_ruins">
+    <button class="shot" type="button"><img src="media/work/ruins.webp" width="1280" height="720" loading="lazy" decoding="async" alt="廢墟回收隊遊玩畫面：第一人稱、手電筒和小地圖" data-i18n-alt="shot_ruins"><span class="shot-z" aria-hidden="true">⤢</span></button>
     <h3 data-i18n="cs_h1">要解決的問題</h3>
     <p data-i18n="ru_p1">做一款打開網頁就能跟朋友一起玩、不用下載安裝的 3D 多人遊戲，而且有機會紅起來。</p>
     <h3 data-i18n="cs_h2">系統架構</h3>
@@ -981,7 +983,7 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
     <div class="eyebrow nonum">Case study</div>
     <h2 id="csTitle5">Earth Diff</h2>
     <p class="sub" data-i18n="ed_s">個人專案 · 用衛星影像偵測台灣地表變化</p>
-    <img class="shot" src="media/work/ed.webp" width="960" height="540" loading="lazy" decoding="async" alt="Earth Diff 首頁的 3D 地球" data-i18n-alt="shot_ed">
+    <button class="shot" type="button"><img src="media/work/ed.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Earth Diff 首頁的 3D 地球" data-i18n-alt="shot_ed"><span class="shot-z" aria-hidden="true">⤢</span></button>
     <h3 data-i18n="cs_h1">要解決的問題</h3>
     <p data-i18n="ed_p1">一塊地這幾年到底變了什麼？選一個地方和兩個時間點，就能用 Sentinel-2 衛星影像標出新開發、植被增減、崩塌和水體變化，打開網頁就能用。</p>
     <h3 data-i18n="cs_h2">系統架構</h3>
@@ -1008,7 +1010,7 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
     <div class="eyebrow nonum">Case study</div>
     <h2 id="csTitle4">TW Strategy Lab</h2>
     <p class="sub" data-i18n="tl_s">個人專案 · 量化交易策略研究與模擬交易平台</p>
-    <img class="shot" src="media/work/tsl.webp" width="960" height="540" loading="lazy" decoding="async" alt="TW Strategy Lab 首頁與回測圖" data-i18n-alt="shot_tsl">
+    <button class="shot" type="button"><img src="media/work/tsl.webp" width="1280" height="720" loading="lazy" decoding="async" alt="TW Strategy Lab 首頁與回測圖" data-i18n-alt="shot_tsl"><span class="shot-z" aria-hidden="true">⤢</span></button>
     <h3 data-i18n="cs_h1">要解決的問題</h3>
     <p data-i18n="tl_p1">很多回測工具只告訴你一個策略「賺多少」，卻不告訴你結果是不是運氣。我想做一個不用寫程式、打開網頁就能用的平台，讓人在投入真錢之前，先知道一個策略可不可信。</p>
     <h3 data-i18n="cs_h2">系統架構</h3>
@@ -1203,6 +1205,7 @@ function issFallback(){const d=cur==="en"?en_:zh,$=id=>document.getElementById(i
 const en_=en;
 const spaceIO=new IntersectionObserver(es=>{if(es[0].isIntersecting){iss();if(!window._issT)window._issT=setInterval(()=>{issTick++;if(!document.hidden&&(issFails<3||issTick%12===0))iss()},5000)}else{clearInterval(window._issT);window._issT=null}});
 spaceIO.observe(document.getElementById("space"));
+{const lb=document.getElementById("lb"),im=lb.querySelector("img"),sc=lb.querySelector(".lb-s");document.querySelectorAll(".shot").forEach(b=>b.onclick=()=>{const i=b.querySelector("img");im.src=i.src;im.alt=i.alt;document.getElementById("lbT").textContent=i.alt;lb.showModal();sc.scrollTop=0;sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)/2});lb.querySelector(".x").onclick=()=>lb.close();sc.onclick=()=>lb.close();lb.addEventListener("click",e=>{if(e.target===lb)lb.close()});lb.addEventListener("keydown",e=>{if(e.key.startsWith("Arrow"))e.stopPropagation()})}
 const vd=document.getElementById("vdlg"),vp=document.getElementById("vPlayer");
 document.querySelectorAll(".vthumb").forEach(b=>b.onclick=()=>{const d=cur==="en"?en:zh;document.getElementById("vTitle").textContent=d[b.dataset.title]||"";vp.src=b.dataset.video;vp.poster=b.querySelector("img").src;vd.showModal?vd.showModal():vd.setAttribute("open","");vp.play().catch(()=>{})});
 const vclose=()=>{vp.pause();vp.removeAttribute("src");vp.load();vd.close?vd.close():vd.removeAttribute("open")};
