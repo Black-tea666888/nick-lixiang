@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-22
+- **Projects**: the Ruins Salvage Crew case study adds how the game is tested: rules tests (chess and Chinese chess perft, blackjack, minesweeper) on every update, plus a tool that opens every screen at landscape phone sizes.
+
 ## 2026-12-21
 - **SEO**: structured data marks Ruins Salvage Crew as a free browser VideoGame (1–4 players, co-op/multiplayer) and adds WebRTC to skills; sitemap dates updated.
 - **Ask Lixiang**: the AI assistant knows the game's 20+ modes and social features, and that the game is the current main focus (it used to list only four casual games and say the focus was the smart parking project).
