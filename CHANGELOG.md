@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-22
+- Planet facts read in plain words ("150 million km", "11× Earth"), the planet picker is one swipeable row on phones, and project stories are shorter.
 - Stories shrink back into their card when closed. On phones the floating buttons step aside while you read down. GridSight shows its real screen, and project subtitles are in plain words.
 - Search, the space station readout, space facts and the contact form lose their boxes, symbols and key hints. Unused code from removed sections is gone.
 - "Beyond the code" is two large films and five short lines; the about table, space intro, contact text and footer are shorter.
