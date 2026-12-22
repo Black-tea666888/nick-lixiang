@@ -584,6 +584,7 @@ section.alt{border:0}:root:not([data-theme="light"]) section.alt{background:none
 @media(max-width:860px){.about{grid-template-columns:1fr;gap:36px}.about p{font-size:17px}.photo{border-radius:20px}}
 /* journey rows with a story are tappable */
 .tl-item.go{position:relative}.tl-item h3 button{all:unset;cursor:pointer;font:inherit;color:inherit}.tl-item h3 button::after{content:"";position:absolute;inset:0 -16px;border-radius:16px;transition:background .2s}.tl-item.go:hover h3 button::after{background:var(--glass)}.tl-item h3 button:focus-visible::after{outline:2px solid var(--accent)}
+@media(min-width:761px){main section:not(#space),section.alt{padding-block:88px}}
 /* real screens on the cards, light follows the pointer along the edge */
 .thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 20%;transition:transform .6s cubic-bezier(.2,.8,.2,1)}.card:hover .thumb img{transform:scale(1.04)}
 .thumb{height:210px}.card:hover{transform:none}
@@ -672,29 +673,17 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
   <h2 class="reveal" data-i18n="proj_t">我的作品</h2>
   <p class="sub reveal" data-i18n="proj_s">我做過、也還在持續改進的專案。</p>
   <div class="grid" id="pgrid">
-    <article class="card reveal" data-cat="app hw">
-      <div class="thumb" aria-hidden="true"><img src="media/work/parking.webp" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
-      <h3 data-i18n="p1_t">雲端載重智慧車位偵測</h3>
-      <p data-i18n="p1_d">手機打開就知道停車場還剩哪幾格。有車停進來，畫面馬上跟著變。</p>
-      <div class="acts"><button class="btn soft" type="button" data-case="case" data-i18n="case_btn">怎麼做的</button><a class="btn text" href="https://github.com/Black-tea666888/smart-parking-web" target="_blank" rel="noopener" data-i18n="code">看程式碼</a></div>
-    </article>
-    <article class="card reveal" data-cat="web">
-      <div class="thumb" aria-hidden="true"><img src="media/work/skyline.webp?v=2" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
-      <h3>Skyline Daily Boost</h3>
-      <p data-i18n="p2_d">每天打開，認識一座城市、讀一句鼓勵，順便學點新東西。</p>
-      <div class="acts"><a class="btn soft" href="https://black-tea666888.github.io/skyline-daily-boost/" target="_blank" rel="noopener" data-i18n="visit">打開網站</a><button class="btn text" type="button" data-case="case-skyline" data-i18n="case_btn">怎麼做的</button></div>
-    </article>
     <article class="card reveal" data-cat="game">
       <div class="thumb" aria-hidden="true"><img src="media/work/ruins.webp?v=2" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
       <h3 data-i18n="p4_t">廢墟回收隊</h3>
       <p data-i18n="p4_d">打開網頁就能跟朋友一起玩的 3D 恐怖遊戲，1 到 4 人闖廢墟撿廢料。還有賽車、象棋、麻將等二十多種玩法。</p>
       <div class="acts"><a class="btn soft" href="https://black-tea666888.github.io/nick-lixiang/ruins/" target="_blank" rel="noopener" data-i18n="play">開始玩</a><button class="btn text" type="button" data-case="case-ruins" data-i18n="case_btn">怎麼做的</button></div>
     </article>
-    <article class="card reveal" data-cat="finance web">
-      <div class="thumb" aria-hidden="true"><img src="media/work/tsl.webp?v=2" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
-      <h3>TW Strategy Lab</h3>
-      <p data-i18n="p5_d">有個買賣股票的想法，先在這裡試試看。它會打分數，告訴你是方法真的好，還是剛好運氣好。目前用模擬資料。</p>
-      <div class="acts"><a class="btn soft" href="https://black-tea666888.github.io/tw-strategy-lab/" target="_blank" rel="noopener" data-i18n="visit">打開網站</a><button class="btn text" type="button" data-case="case-tsl" data-i18n="case_btn">怎麼做的</button></div>
+    <article class="card reveal" data-cat="sat">
+      <div class="thumb" aria-hidden="true"><img src="media/work/gridsight.webp?v=2" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
+      <h3>GridSight</h3>
+      <p data-i18n="p7_d">選地球上任何一個地方，比較兩張衛星照片，馬上知道那裡新蓋了多少。</p>
+      <div class="acts"><a class="btn soft" href="https://black-tea666888.github.io/Gridsight-/" target="_blank" rel="noopener" data-i18n="visit">打開網站</a><button class="btn text" type="button" data-case="case-gs" data-i18n="case_btn">怎麼做的</button></div>
     </article>
     <article class="card reveal" data-cat="sat">
       <div class="thumb" aria-hidden="true"><img src="media/work/ed.webp?v=2" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
@@ -702,11 +691,23 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
       <p data-i18n="p6_d">用衛星照片看台灣和香港哪裡變了：新蓋的房子、消失的樹林、颱風過後的農田。</p>
       <div class="acts"><a class="btn soft" href="https://black-tea666888.github.io/earth-diff/" target="_blank" rel="noopener" data-i18n="visit">打開網站</a><button class="btn text" type="button" data-case="case-ed" data-i18n="case_btn">怎麼做的</button></div>
     </article>
-    <article class="card reveal" data-cat="sat">
-      <div class="thumb" aria-hidden="true"><img src="media/work/gridsight.webp?v=2" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
-      <h3>GridSight</h3>
-      <p data-i18n="p7_d">選地球上任何一個地方，比較兩張衛星照片，馬上知道那裡新蓋了多少。</p>
-      <div class="acts"><a class="btn soft" href="https://black-tea666888.github.io/Gridsight-/" target="_blank" rel="noopener" data-i18n="visit">打開網站</a><button class="btn text" type="button" data-case="case-gs" data-i18n="case_btn">怎麼做的</button></div>
+    <article class="card reveal" data-cat="finance web">
+      <div class="thumb" aria-hidden="true"><img src="media/work/tsl.webp?v=2" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
+      <h3>TW Strategy Lab</h3>
+      <p data-i18n="p5_d">有個買賣股票的想法，先在這裡試試看。它會打分數，告訴你是方法真的好，還是剛好運氣好。目前用模擬資料。</p>
+      <div class="acts"><a class="btn soft" href="https://black-tea666888.github.io/tw-strategy-lab/" target="_blank" rel="noopener" data-i18n="visit">打開網站</a><button class="btn text" type="button" data-case="case-tsl" data-i18n="case_btn">怎麼做的</button></div>
+    </article>
+    <article class="card reveal" data-cat="web">
+      <div class="thumb" aria-hidden="true"><img src="media/work/skyline.webp?v=2" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
+      <h3>Skyline Daily Boost</h3>
+      <p data-i18n="p2_d">每天打開，認識一座城市、讀一句鼓勵，順便學點新東西。</p>
+      <div class="acts"><a class="btn soft" href="https://black-tea666888.github.io/skyline-daily-boost/" target="_blank" rel="noopener" data-i18n="visit">打開網站</a><button class="btn text" type="button" data-case="case-skyline" data-i18n="case_btn">怎麼做的</button></div>
+    </article>
+    <article class="card reveal" data-cat="app hw">
+      <div class="thumb" aria-hidden="true"><img src="media/work/parking.webp" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
+      <h3 data-i18n="p1_t">雲端載重智慧車位偵測</h3>
+      <p data-i18n="p1_d">手機打開就知道停車場還剩哪幾格。有車停進來，畫面馬上跟著變。</p>
+      <div class="acts"><button class="btn soft" type="button" data-case="case" data-i18n="case_btn">怎麼做的</button><a class="btn text" href="https://github.com/Black-tea666888/smart-parking-web" target="_blank" rel="noopener" data-i18n="code">看程式碼</a></div>
     </article>
   </div>
 </div></section>
@@ -734,7 +735,6 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
       <li class="reveal"><h4 data-i18n="b3_t">網站</h4><p data-i18n="b3_d">手機電腦都好用，也做過 3D 畫面和多人連線。</p></li>
       <li class="reveal"><h4 data-i18n="b2_t">雲端資料</h4><p data-i18n="b2_d">用 Firebase 讓 App、網頁和裝置隨時同步。</p></li>
       <li class="reveal"><h4 data-i18n="b4_t">感測裝置</h4><p data-i18n="b4_d">用 ESP32 把量到的東西傳上雲端。</p></li>
-      <li class="reveal"><h4 data-i18n="b5_t">解題</h4><p data-i18n="b5_d">用 Python 練演算法。</p></li>
     </ul></div>
     <div id="now"><h3 class="reveal" data-i18n="nw_t">最近在忙的</h3><ul>
       <li class="reveal"><h4 data-i18n="n5_t">廢墟回收隊</h4><p data-i18n="n5_d">幾乎每天更新：新玩法、手機更順、連線更穩。</p></li>
@@ -989,7 +989,7 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
 
 <footer><div class="wrap">
   <div class="fline"><a href="#top" class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5eead4"/><stop offset="1" stop-color="#818cf8"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lg2)"/><path d="M11 8v16h11" fill="none" stroke="#0b0d12" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Lixiang Nick<span class="lt"> Studio</span></span></a><div class="flinks"><a href="mailto:lixiangsu6@gmail.com">Email</a><a href="https://github.com/Black-tea666888" target="_blank" rel="noopener">GitHub</a><a href="brand.html" data-i18n="f_brand">品牌資源</a><a href="privacy.html" data-i18n="lg2">隱私權政策</a></div></div>
-  <div class="fbar"><span>© <span id="yr"></span> Lixiang Nick Studio<span id="upd" class="upd"></span></span><a href="#top" data-i18n="top">回到頂部</a></div>
+  <div class="fbar"><span>© <span id="yr"></span> Lixiang Nick Studio<span id="upd" class="upd"></span></span></div>
 </div></footer>
 
 <script>

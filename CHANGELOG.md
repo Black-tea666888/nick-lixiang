@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-23
+- Strongest projects come first, tighter spacing between sections, duplicate entries removed.
+
 ## 2026-12-22
 - GridSight now shows real satellite results from Kaohsiung and Taichung.
 - Fresh pictures of Earth Diff, TW Strategy Lab and Skyline. Corrected descriptions: TW Strategy Lab runs on simulated data for now, Earth Diff also covers Hong Kong, Skyline is available in Chinese.
