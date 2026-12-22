@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v600', items: ['第 600 版：首頁掛上 600 金獎章', '首頁兩張大卡換成大圖'] };
+const UPD = { v: 'v601', items: ['八個角色有專屬 3D 造型，不再只是換顏色', '選角色、武器、槍都看得到 3D 縮圖', '修好槍管和槍身斷開的槍', '「聊天」不再跳到交易所'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -5194,6 +5194,17 @@ function bind() {
     gCatEls.forEach(function (o, ci) { o.el.classList.toggle('has', ci === cur); o.em.textContent = ci === cur ? '使用中：' + W.GUNS[look.gun | 0].name : o.n + ' 把'; });
     if (!gCatEls.some(function (o) { return o.el.open; })) gCatEls[cur].el.open = true;
   };
+  // 卡片上的 3D 縮圖：打開選角色頁時才畫，一種只畫一次
+  const thDone = {}, thumbs = function (kind, btns) {
+    if (thDone[kind] || !Game.thumbs) return;
+    thDone[kind] = Game.thumbs(kind, btns.map(function (b, i) { return i; }), function (i, u) { const im = new Image(); im.className = 'cardTh'; im.alt = ''; im.src = u; btns[i].insertBefore(im, btns[i].firstChild); });
+  };
+  const thumbAll = function () {
+    if ($('scrPick').classList.contains('hide')) return;
+    [['char', cBtns], ['wep', wBtns], ['gun', gBtns]].forEach(function (d, k) { setTimeout(function () { thumbs(d[0], d[1]); }, 60 + k * 140); });
+    if (!thDone.char) setTimeout(thumbAll, 900);   // 角色模型還在下載：晚點再試
+  };
+  new MutationObserver(thumbAll).observe($('scrPick'), { attributes: true, attributeFilter: ['class'] });
   const hBtns = cards($('hGrid'), W.HATS.slice(0, LIMITED_HAT), function (i) { return ''; }, function (i) {
     const p = prog();
     if (p.hats.indexOf(i) < 0) {
@@ -5267,7 +5278,7 @@ function bind() {
   $('spCancel').addEventListener('click', function () { $('spModal').classList.add('hide'); });
   $('spOk').addEventListener('click', shopBuy);
   setInterval(function () { if (!$('scrShop').classList.contains('hide')) shopDraw(); }, 30000);
-  $('marketOpen').addEventListener('click', marketOpen);
+  $('marketOpen').addEventListener('click', function () { mkFrom = null; mkTab = 'chat'; marketOpen(); });
   $('exOpen').addEventListener('click', function () { mkFrom = null; mkTab = 'shop'; marketOpen(); });
   $('mkDone').addEventListener('click', function () { marketClose(); });
   /* 滑鼠可以橫向滑動大廳的模式／功能列：滾輪轉成橫向、按住拖曳（不用捲軸，避免跳格） */
