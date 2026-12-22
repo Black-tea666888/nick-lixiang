@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v602', items: ['怪物全部重做：獵犬、蜘蛛、巨漢、瘦長人、幽魂、獨眼、螳螂、角魔', '每一關出現不同的怪物', '怪物的手腳會走路、追人時會撲過來'] };
+const UPD = { v: 'v603', items: ['寵物會跟在你身邊跑', '四隻寵物重做，新增小貓、企鵝、小飛龍、小幽靈', '新寵物從寵物機抽，各有不同加成', '頭飾和寵物也有 3D 縮圖'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -224,7 +224,7 @@ const GEN_FX0 = SKIN_NAMES.fx.length, GEN_GS0 = SKIN_NAMES.gs.length;   // 生�
 for (let k = 0; k < W.GEN_N; k++) { SKIN_NAMES.fx.push(W.genName((k * 3 + 7) % W.GEN_N) + '彈道'); SKIN_NAMES.gs.push(W.genName(k)); }   // 同一格位的彈道與槍枝名稱不同
 // 第二輪才會抽到的造型：不進商店（只能靠轉蛋機）
 const WHEEL2_ONLY = { fx: 4, gs: 7 };
-const PET_NOTE = ['', '速度 +5%', '偵測 +8m', '賣出 +10%', '體力 +20%'];
+const PET_NOTE = ['', '速度 +5%', '偵測 +8m', '賣出 +10%', '體力 +20%', '跑步更省力', '不怕冰凍減速', '射速 +8%', '血量 +15'];
 function catNames(cat) { return cat === 'o' ? W.COSTUMES : cat === 'pet' ? W.PETS : cat === 'hat' ? W.HATS : SKIN_NAMES[cat]; }
 const CAT_LABEL = { o: '服裝', pet: '寵物', hat: '頭飾', is: '回收品造型', ms: '怪物造型', fx: '彈道特效', gs: '槍枝造型' };
 function owns(p, cat, i) { return cat === 'hat' ? p.hats.indexOf(i) >= 0 : p.own[cat].indexOf(i) >= 0; }
@@ -233,7 +233,8 @@ const WHEELS = [
   { n: '綜合', cost: 50, seg: [['o'], ['pet'], ['hat'], ['is'], ['coin', 30], ['ms'], ['fx'], ['gs']],
     seg2: [['fx'], ['gs'], ['fx', 4], ['fx', 5], ['fx', 6], ['fx', 7], ['gs', 7], ['gs', 8], ['gs', 9], ['gs', 10], ['gs', 11], ['coin', 50], ['coin', 80], ['coin', 100]] },
   { n: '服裝', cost: 80, seg: [['o', 1], ['o', 2], ['o', 3], ['o', 4], ['o', 5], ['coin', 30], ['coin', 60], ['coin', 100]] },
-  { n: '寵物', cost: 80, seg: [['pet', 1], ['coin', 20], ['pet', 2], ['coin', 40], ['pet', 3], ['coin', 60], ['pet', 4], ['coin', 100]] },
+  { n: '寵物', cost: 80, seg: [['pet', 1], ['coin', 20], ['pet', 2], ['coin', 40], ['pet', 3], ['coin', 60], ['pet', 4], ['coin', 100]],
+    seg2: [['pet', 5], ['coin', 30], ['pet', 6], ['coin', 50], ['pet', 7], ['coin', 80], ['pet', 8], ['coin', 100]] },
   { n: '造型特效', cost: 60, seg: [['is', 1], ['is', 2], ['ms', 1], ['ms', 2], ['fx', 1], ['fx', 2], ['fx', 3], ['coin', 50]],
     seg2: [['fx', 4], ['fx', 5], ['fx', 6], ['fx', 7], ['coin', 50], ['coin', 60], ['coin', 80], ['coin', 100]] },
   { n: '槍枝造型', cost: 60, seg: [['gs', 1], ['gs', 2], ['gs', 3], ['gs', 4], ['gs', 5], ['gs', 6], ['coin', 30], ['coin', 60]],
@@ -5195,13 +5196,13 @@ function bind() {
     if (!gCatEls.some(function (o) { return o.el.open; })) gCatEls[cur].el.open = true;
   };
   // 卡片上的 3D 縮圖：打開選角色頁時才畫，一種只畫一次
-  const thDone = {}, thumbs = function (kind, btns) {
+  const thMore = [], thDone = {}, thumbs = function (kind, btns) {
     if (thDone[kind] || !Game.thumbs) return;
     thDone[kind] = Game.thumbs(kind, btns.map(function (b, i) { return i; }), function (i, u) { const im = new Image(); im.className = 'cardTh'; im.alt = ''; im.src = u; btns[i].insertBefore(im, btns[i].firstChild); });
   };
   const thumbAll = function () {
     if ($('scrPick').classList.contains('hide')) return;
-    [['char', cBtns], ['wep', wBtns], ['gun', gBtns]].forEach(function (d, k) { setTimeout(function () { thumbs(d[0], d[1]); }, 60 + k * 140); });
+    [['char', cBtns], ['wep', wBtns], ['gun', gBtns]].concat(thMore).forEach(function (d, k) { setTimeout(function () { thumbs(d[0], d[1]); }, 60 + k * 140); });
     if (!thDone.char) setTimeout(thumbAll, 900);   // 角色模型還在下載：晚點再試
   };
   new MutationObserver(thumbAll).observe($('scrPick'), { attributes: true, attributeFilter: ['class'] });
@@ -5221,6 +5222,7 @@ function bind() {
     });
     return { cat: cat, key: d[2], btns: btns };
   });
+  [['hat', hBtns], ['pet', wardrobe[1].btns]].forEach(function (d) { thMore.push(d); });
   const showLook = function () {
     look.c = ((look.c % W.CHARS.length) + W.CHARS.length) % W.CHARS.length;
     look.w = ((look.w % W.WEAPONS.length) + W.WEAPONS.length) % W.WEAPONS.length;

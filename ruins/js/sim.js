@@ -353,7 +353,7 @@ function bagCap(p) { return BAG_MAX + (p.bt | 0) + (hasAcc(p, 2) ? 1 : 0) + (p.v
 // 天氣：0 晴朗、1 下雨（開放場景；雨聲蓋過腳步，怪物聽力 ×0.7）、2 濃霧（怪物視線變短）、3 停電（室內；很暗，怪物視線變短）、4 沙塵暴／太陽風暴（開放場景；能見度低、小地圖不顯示怪物）
 const WEATHERS = ['晴朗', '下雨', '濃霧', '停電', '風暴'];
 const WX_SIGHT = [1, 1.15, 2.1, 1.6, 1.9], WX_HEAR = [1, 0.7, 1, 1, 0.85];
-function maxHp(p) { return (hasAcc(p, 4) ? 130 : 100) + (p.hpUp || 0); }   // hpUp：血量強化，每層 +20
+function maxHp(p) { return (hasAcc(p, 4) ? 130 : 100) + (p.hpUp || 0) + (p.pet === 8 ? 15 : 0); }   // hpUp：血量強化，每層 +20
 const KINDS = [
   // rar＝稀有度（0 普通、1 優良、2 稀有、3 傳說）：越值錢越稀有，地圖上會用不同顏色的光圈標出來；誰都撿得起來
   { n: '齒輪', lo: 25, hi: 45, rar: 0 }, { n: '電池', lo: 40, hi: 70, rar: 1 }, { n: '銅線圈', lo: 60, hi: 95, rar: 2 },
@@ -364,7 +364,7 @@ const KINDS = [
 
 const CHARS = ['回收員', '機器人', '太空人', '貓貓', '南瓜頭', '紙箱人', '恐龍', '外星人'];
 const COSTUMES = ['隊伍色', '迷彩', '霓虹', '黃金', '忍者', '雪白'];        // 服裝（純外觀）
-const PETS = ['無', '小狗', '貓頭鷹', '小機器人', '史萊姆'];   // 寵物：小狗 速度+5%、貓頭鷹 怪物偵測距離+8 公尺、小機器人 賣出+10%、史萊姆 體力回復+20%
+const PETS = ['無', '小狗', '貓頭鷹', '小機器人', '史萊姆', '小貓', '企鵝', '小飛龍', '小幽靈'];   // 後四隻：跑步耗體力−12%、不怕冰怪減速、射速+8%、血量+15； 寵物：小狗 速度+5%、貓頭鷹 怪物偵測距離+8 公尺、小機器人 賣出+10%、史萊姆 體力回復+20%
 const WEAPONS = ['鐵管', '扳手', '球棒', '平底鍋', '雨傘', '鹹魚'];
 // 槍械：dmg＝對怪物（清剿／死守）每顆傷害、pvp＝廢墟生存戰對人傷害、cd＝射擊間隔、clip＝[回收任務每天子彈, 其他模式彈匣]、
 // range＝射程、w＝命中寬度、n＝一次幾顆、spread＝散布（弧度）、stun＝回收任務暈眩秒數、reload＝換彈秒數、auto＝按住連發（槍全部免費，造型才要抽）
@@ -764,7 +764,7 @@ Sim.prototype.shoot = function (id, yaw) {
   if (isFinite(+yaw)) p.yaw = +yaw;
   const G = GUNS[p.gun | 0], td = this.mode === 'td', hunt = this.mode === 'hunt' || td, br = this.mode === 'br';
   const gem = 1 + 0.08 * (p.gems ? p.gems[0] : 0);
-  p.gunCd = G.cd * (hasAcc(p, 3) ? 1 / 1.2 : 1); p.ammo--;
+  p.gunCd = G.cd * (hasAcc(p, 3) ? 1 / 1.2 : 1) * (p.pet === 7 ? 1 / 1.08 : 1); p.ammo--;
   if (p.ammo <= 0) p.ammo = p.clip || 12;   // 子彈不限量：打完立刻補滿，不用換彈
   for (let k = 0; k < G.n; k++) {
     const a = p.yaw + (G.spread ? (this.rng() - 0.5) * 2 * G.spread : 0), fx = -Math.sin(a), fz = -Math.cos(a);
