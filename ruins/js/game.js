@@ -819,17 +819,33 @@ function makeExitGate() {
     g.add(new THREE.Mesh(mergeGeos(P), litMat({ vertexColors: true, shininess: 40, emissive: 0x1a1a1a })), new THREE.Mesh(mergeGeos(G), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }))); }
   return g;
 }
+// 倒地的隊友：身上一個隔著牆也看得到的紅色急救標誌，近了縮小；小地圖另外畫紅十字
+let sosTex = null;
+function canRescue() { return view.mode !== 'br' && view.mode !== 'race' && view.phase === 'play'; }
+function downMark(p, on, now) {
+  if (!on) { if (p.sos) p.sos.visible = false; return; }
+  if (!sosTex) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 96; const g = cv.getContext('2d');
+    g.fillStyle = '#e23b2e'; g.beginPath(); g.arc(48, 42, 38, 0, 6.3); g.fill(); g.beginPath(); g.moveTo(34, 74); g.lineTo(62, 74); g.lineTo(48, 95); g.fill(); g.lineWidth = 5; g.strokeStyle = '#fff'; g.beginPath(); g.arc(48, 42, 35, 0, 6.3); g.stroke();
+    g.fillStyle = '#fff'; g.fillRect(41, 22, 14, 40); g.fillRect(28, 35, 40, 14); sosTex = new THREE.CanvasTexture(cv);
+  }
+  if (!p.sos) { p.sos = new THREE.Sprite(new THREE.SpriteMaterial({ map: sosTex, transparent: true, depthTest: false, depthWrite: false, fog: false })); p.sos.renderOrder = 12; scene.add(p.sos); }
+  const d = Math.hypot(p.x - camera.position.x, p.z - camera.position.z), z = Math.max(0.42, d * 0.062) * (1 + Math.sin(now * 5) * 0.08);
+  p.sos.visible = true; p.sos.scale.set(z, z, 1); p.sos.position.set(p.x, 1.15 + Math.min(1, d * 0.03), p.z);
+}
+function downNear() { let b = null, bd = 2; if (me.alive && canRescue()) view.players.forEach(function (p) { if (p.id === myId || p.alive) return; const d = Math.hypot(p.x - me.x, p.z - me.z); if (d < bd) { bd = d; b = p; } }); return b; }
 // 靠近獎盃：手機的「救」鍵變成「搶」並亮起（單人模式平常沒有這顆鍵，這時會出現）；按住時準星外圍跑一圈進度（3 秒）
 let grabP = 0, grabNear = false;
 function grabUi(dt, playing) {
-  const near = !!(playing && trophyMesh && me.alive && Math.hypot(me.x - trophyMesh.position.x, me.z - trophyMesh.position.z) < 2.2);
-  if (near !== grabNear) { grabNear = near; document.body.classList.toggle('grab', near); $('rescue').textContent = near ? '搶' : '救'; if (!near) keys.KeyE = keys.KeyE && !isTouchDev(); }
-  grabP = near && (keys.KeyE || keys.PadRescue) ? Math.min(1, grabP + dt / 3) : 0;
+  const mate = playing ? downNear() : null, near = !!mate || !!(playing && trophyMesh && me.alive && Math.hypot(me.x - trophyMesh.position.x, me.z - trophyMesh.position.z) < 2.2);
+  setIcon('rescue', near && !mate ? 'grab' : 'rescue');
+  if (near !== grabNear) { grabNear = near; grabP = 0; document.body.classList.toggle('grab', near); if (!near) keys.KeyE = keys.KeyE && !isTouchDev(); }
+  grabP = near && (keys.KeyE || keys.PadRescue) ? Math.min(1, grabP + dt / (mate ? 2 : 3)) : 0;
   let el = $('grabRing');
   if (!near) { if (el) el.style.display = 'none'; return; }
   if (!el) { el = document.createElement('div'); el.id = 'grabRing'; el.appendChild(document.createElement('b')); document.body.appendChild(el); }
   el.style.display = 'block'; el.style.setProperty('--p', (grabP * 360).toFixed(0) + 'deg');
-  const tx = isTouchDev() ? '搶' : 'E'; if (el.firstChild.textContent !== tx) el.firstChild.textContent = tx;
+  const tx = isTouchDev() ? (mate ? '✚' : '★') : 'E'; if (el.firstChild.textContent !== tx) el.firstChild.textContent = tx;
 }
 // 好事發生時（賣出、搶到獎盃、逃出）畫面四周亮一圈淡金光，0.6 秒淡出
 function goodGlow() {
@@ -1391,7 +1407,11 @@ function drawMini(L) {
     g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.arc(view.zone[0] * k, view.zone[1] * k, Math.max(1, view.zr * k), 0, Math.PI * 2); g.stroke();
   }
   view.players.forEach(function (p) {          // 還活著的隊友（廢墟生存戰不顯示對手）
-    if (p.id === myId || !p.alive || (view.mode === 'br' && uavT <= 0)) return;
+    if (p.id === myId || (view.mode === 'br' && uavT <= 0)) return;
+    if (!p.alive) {   // 倒地：閃爍的紅十字
+      if (!canRescue()) return;
+      const a = MC * (0.62 + 0.12 * Math.sin(Date.now() / 160)), X = p.x * k, Y = p.z * k; g.fillStyle = '#fff'; g.beginPath(); g.arc(X, Y, a * 1.25, 0, 6.3); g.fill(); g.fillStyle = '#e23b2e'; g.fillRect(X - a * 0.28, Y - a * 0.9, a * 0.56, a * 1.8); g.fillRect(X - a * 0.9, Y - a * 0.28, a * 1.8, a * 0.56); return;
+    }
     g.fillStyle = CSSCOL[p.slot % 4];
     g.beginPath(); g.arc(p.x * k, p.z * k, MC * 0.38, 0, Math.PI * 2); g.fill();
   });
@@ -3371,6 +3391,7 @@ const ICONS = {
   jump: '<path d="M6 13l6-6 6 6"/><path d="M6 19l6-6 6 6"/>',
   dash: '<path d="M5 6l6 6-6 6"/><path d="M12 6l6 6-6 6"/>',
   rescue: '<path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z"/>',
+  grab: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/><path d="M12 14v3M8 20h8M9.5 17h5"/>',
   locker: '<rect x="6" y="3" width="12" height="18" rx="1"/><path d="M12 3v18"/><path d="M8.5 6.5h2M13.5 6.5h2M8.5 8.5h2M13.5 8.5h2"/><path d="M10.5 13v2M13.5 13v2"/>',
   smoke: '<path d="M7 18a4 4 0 0 1-.5-8A5.5 5.5 0 0 1 17 8.5a4.5 4.5 0 0 1 0 9.5z"/>',
   scope: '<circle cx="12" cy="12" r="7.5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/><circle cx="12" cy="12" r="1"/>',
@@ -3653,23 +3674,36 @@ function buildTraps() {
     g.position.set(t[0], 0, t[1]); g.rotation.y = t[2] ? i * 1.7 : 0; scene.add(g); trapMeshes.push(g);
   });
 }
-// 看不到的就不畫。室內的牆到天花板，從玩家往四周射線，只畫照得到的格子（外加一格邊界，轉彎時才不會突然冒出來）；
-// 戶外看得到牆的上方，不能這樣做，只有低、中畫質少畫遠處的小擺設
+// 看不到的就不畫。從玩家往四周射線，記下每一格「要多高才看得到」：室內牆到天花板，牆後一律看不到；
+// 戶外連牆高一起算，只有比視線矮的擺設才不畫（棕櫚樹、路燈露出牆頭的照畫）。外加一格邊界，轉彎時才不會突然冒出來
 let cullN = 0;
 function farCull(x, z) {
-  if (--cullN > 0 || !level) return; cullN = 6;
-  const open = !!(baseLight && baseLight.open), fd = scene.fog && scene.fog.density ? scene.fog.density : 0;
-  const R = !open && fd > 0.02 ? Math.min(80, 3 / fd) : quality === 'low' ? 38 : quality === 'mid' ? 64 : 1e4;
+  if (--cullN > 0 || !level) return; cullN = 7;
+  const open = !!(baseLight && baseLight.open), fd = scene.fog && scene.fog.density ? scene.fog.density : 0, ey = camera.position.y;
+  const R = fd > 0.02 ? Math.min(open ? 150 : 80, 3 / fd) : quality === 'low' ? 38 : quality === 'mid' ? 64 : 150;
   let cell = null, ch = null;
-  if (!open && camera.position.y < WH && !W.isWall(Math.floor(x / CS), Math.floor(z / CS))) {
+  if (!raceLvlNow() && (open || (ey < WH && !W.isWall(Math.floor(x / CS), Math.floor(z / CS))))) {
     cell = {}; ch = {};
-    const mark = function (c, r) { const k = c + ',' + r; if (cell[k] === 2) return; cell[k] = 2; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const q = (c + a) + ',' + (r + b); if (!cell[q]) cell[q] = 1; ch[Math.floor((c + a) * CS / 16) + ',' + Math.floor((r + b) * CS / 16)] = 1; } };
-    for (let k = 0; k < 240; k++) { const dx = Math.sin(k * Math.PI / 120), dz = Math.cos(k * Math.PI / 120); let lc = -1, lr = -1; for (let d = 0; d < R; d += 0.8) { const c = Math.floor((x + dx * d) / CS), r = Math.floor((z + dz * d) / CS); if (c === lc && r === lr) continue; if (W.isWall(c, r)) break; lc = c; lr = r; mark(c, r); } }
+    const mark = function (c, r, h) {
+      const k = c + ',' + r; if (cell[k] && cell[k][1] <= h) return; if (cell[k]) cell[k][1] = h; else cell[k] = [h, h];
+      for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const q = (c + a) + ',' + (r + b), e = cell[q]; if (!e) cell[q] = [h, 1e9]; else if (h < e[0]) e[0] = h; const g = Math.floor((c + a) * CS / 16) + ',' + Math.floor((r + b) * CS / 16); if (ch[g] == null || h < ch[g]) ch[g] = h; }
+    };
+    const N = 240, st = 1, far = Math.min(R, 130);
+    for (let k = 0; k < N; k++) {
+      const dx = Math.sin(k * Math.PI * 2 / N), dz = Math.cos(k * Math.PI * 2 / N); let lc = -1, lr = -1, sl = -1e3;   // sl＝目前被擋住的最高仰角（斜率）
+      for (let d = 0; d < far; d += st) {
+        const c = Math.floor((x + dx * d) / CS), r = Math.floor((z + dz * d) / CS); if (c === lc && r === lr) continue; lc = c; lr = r;
+        if (c < 0 || r < 0 || c >= W.COLS || r >= W.ROWS) break;
+        if (W.isWall(c, r)) { if (!open) break; if (d > 0) sl = Math.max(sl, (topAt(x + dx * d, z + dz * d) - ey) / (d + CS * 1.42)); continue; }
+        mark(c, r, sl < -900 ? -1e3 : ey + sl * d);
+      }
+    }
   }
-  const see = function (px, pz) { return Math.hypot(px - x, pz - z) < R && (!cell || !!cell[Math.floor(px / CS) + ',' + Math.floor(pz / CS)]); };
-  level.children.forEach(function (c) { const f = c.userData.far; if (!f) return; const b = c.geometry.boundingSphere || (c.geometry.computeBoundingSphere(), c.geometry.boundingSphere); c.visible = Math.hypot(b.center.x - x, b.center.z - z) - b.radius < R && (!ch || !!ch[f]); });
-  view.items.forEach(function (it) { if (!it.taken) itemVis(it, see(it.x, it.z)); }); trapMeshes.forEach(function (m) { m.visible = see(m.position.x, m.position.z); });
+  const see = function (px, pz, h) { if (Math.hypot(px - x, pz - z) >= R) return false; if (!cell) return true; const e = cell[Math.floor(px / CS) + ',' + Math.floor(pz / CS)]; return !!e && Math.min(e[0], e[1]) < h; };
+  level.children.forEach(function (c) { const f = c.userData.far; if (!f) return; const g = c.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingSphere; c.visible = Math.hypot(b.center.x - x, b.center.z - z) - b.radius < R && (!ch || (ch[f] != null && ch[f] < g.boundingBox.max.y)); });
+  view.items.forEach(function (it) { if (!it.taken) itemVis(it, see(it.x, it.z, 2.7)); }); trapMeshes.forEach(function (m) { m.visible = see(m.position.x, m.position.z, 0.5); });
 }
+function raceLvlNow() { return view.mode === 'race'; }
 /** 站在陷阱上的速度倍率：彈簧衝刺 1.2 秒（冷卻 1.5 秒），大坑減速。 */
 function trapMul(dt) {
   if (!view.traps || !view.traps.length || me.riding || me.passenger || !me.alive) return 1;
@@ -3835,20 +3869,23 @@ function interpolate(dt, now) {
     if (p.id === myId) { p.x = me.x; p.z = me.z; p.yaw = me.yaw; return; }
     p.x += (p.tx - p.x) * k; p.z += (p.tz - p.z) * k; p.yaw = lerpAngle(p.yaw, p.tyaw, k);
     if (p.avatar) {
-      p.avatar.visible = p.alive && view.phase !== 'lobby' && !(specId === p.id && !me.alive);
-      p.avatar.position.set(p.x, 0, p.z); p.avatar.rotation.y = p.yaw + Math.PI;
+      const dn = !p.alive && canRescue();
+      p.avatar.visible = (p.alive || dn) && view.phase !== 'lobby' && !(specId === p.id && !me.alive);
+      p.downT = dn ? Math.min(1, (p.downT || 0) + dt / 0.45) : Math.max(0, (p.downT || 0) - dt / 0.5);   // 倒下 0.45 秒、被救起時站起來 0.5 秒
+      const dk = p.downT * p.downT; p.avatar.rotation.order = 'YXZ'; p.avatar.rotation.x = -1.5 * dk;
+      p.avatar.position.set(p.x - Math.sin(p.yaw) * 0.8 * dk, 0.16 * dk, p.z - Math.cos(p.yaw) * 0.8 * dk); p.avatar.rotation.y = p.yaw + Math.PI; downMark(p, dn, now);
       p.avatar.userData.talk.visible = !!(p.flags & 2);
       if (p.swingT > 0) p.swingT = Math.max(0, p.swingT - dt);
       p.avatar.userData.weapon.rotation.x = 0.5 + (p.swingT > 0 ? Math.sin((1 - p.swingT / 0.28) * Math.PI) * 1.5 : 0);
       const sp = Math.min(1, Math.hypot(p.tx - p.x, p.tz - p.z) * 2.2); p.walk = (p.walk || 0) + dt * (5 + sp * 9) * (sp > 0.05 ? 1 : 0);
       const L = p.avatar.userData.limbs, sw = Math.sin(p.walk) * sp;
       if (p.avatar.userData.mixer) { soldierAnim(p.avatar, sp > 0.6 ? 'Run' : sp > 0.05 ? 'Walk' : 'Idle'); p.avatar.userData.mixer.update(dt); }
-      const melee = p.swingT > 0; p.avatar.userData.weapon.visible = melee; p.avatar.userData.gun.visible = !melee;
+      const melee = p.swingT > 0; p.avatar.userData.weapon.visible = melee; p.avatar.userData.gun.visible = !melee && !(p.downT > 0);
       p.kickT = Math.max(0, (p.kickT || 0) - dt * 7);
-      if (melee) { if (p.avatar.userData.mixer) followHand(p.avatar); } else if (p.avatar.visible) holdGun(p.avatar, p.kickT);
+      if (melee) { if (p.avatar.userData.mixer) followHand(p.avatar); } else if (p.avatar.visible && !(p.downT > 0)) holdGun(p.avatar, p.kickT);
       if (L) { L[0].rotation.x = sw * 0.9; L[1].rotation.x = -0.45 - sw * 0.25 - (p.swingT > 0 ? Math.sin((1 - p.swingT / 0.28) * Math.PI) * 1.1 : 0); L[2].rotation.x = -sw * 0.7; L[3].rotation.x = sw * 0.7; }
       p.airY = (p.airY || 0) + (((p.flags & 8) ? 0.75 : 0) - (p.airY || 0)) * Math.min(1, dt * 10);
-      p.avatar.position.y = Math.abs(Math.sin(p.walk)) * 0.04 * sp + p.airY;
+      p.avatar.position.y = Math.abs(Math.sin(p.walk)) * 0.04 * sp + p.airY + 0.16 * dk;
       p.avatar.scale.y = 1 + Math.sin(now * 2.1 + (p.walk || 0)) * 0.012 * (1 - sp);   // 站著時微微呼吸
       const pt = p.avatar.userData.pet; if (pt) { pt.position.y = (pt.userData.fly ? Math.sin(now * 3) * 0.08 : 0) - p.airY; petAnim(pt, now, sp); }
     }
@@ -3979,8 +4016,11 @@ function buildPlist() {
     const nm = document.createElement('span'); nm.textContent = p.name + (p.id === myId ? '（你）' : '');
     row.appendChild(dot); row.appendChild(nm); el.appendChild(row); p.row = row;
   });
+  plDirty = 3;
 }
+let plDirty = 0;   // 名單變動後，把小地圖排到名單下面（多人時才不會蓋住隊友的名字）
 function tickHud() {
+  if (plDirty > 0) { const r = $('plist').getBoundingClientRect(); if (r.height) { document.body.style.setProperty('--plb', Math.round(r.bottom + 4) + 'px'); plDirty--; } }
   view.players.forEach(function (p) {
     if (!p.row) return;
     const talking = p.id === myId ? spk : !!(p.flags & 2);
@@ -4205,7 +4245,7 @@ RR.Game = {
       releaseTouch(); Sfx.drone(false);
       try { if (document.exitPointerLock) document.exitPointerLock(); } catch (e) {}
       $('vig').style.opacity = 0; $('flash').style.opacity = 0; $('spec').classList.add('hide');
-      view.monsters.forEach(function (m) { m.group.visible = false; });
+      view.monsters.forEach(function (m) { m.group.visible = false; }); view.players.forEach(function (p) { if (p.sos) p.sos.visible = false; p.downT = 0; });
       view.items.forEach(function (it) { itemVis(it, false); });
       view.players.forEach(function (p) { if (p.avatar) p.avatar.visible = false; });
       view.phase = 'lobby';
@@ -4226,7 +4266,7 @@ RR.Game = {
       p.eq = r.eq || []; p.gems = r.gems || [0, 0, 0];   // 配件可在對局中更換
     });
     Array.from(view.players.keys()).forEach(function (id) {
-      if (!seen[id]) { const p = view.players.get(id); if (p.avatar) scene.remove(p.avatar); view.players.delete(id); }
+      if (!seen[id]) { const p = view.players.get(id); if (p.avatar) scene.remove(p.avatar); if (p.sos) scene.remove(p.sos); view.players.delete(id); }
     });
     buildPlist();
   },
