@@ -551,7 +551,7 @@ Sim.prototype._rollWeather = function (day, openMap) {
 Sim.prototype.startDay = function (day) {
   // 依玩家表現調整怪物強度：上一天大家掉血很少（太簡單）就加強，掉血很多（太難）就減弱；目標是大約掉 50% 血
   if (day > 1) {
-    const n = Math.max(1, this.players.filter(function (p) { return !p.ai; }).length), ratio = (this.dayHurt || 0) / (100 * n);
+    const n = Math.max(1, this.players.filter(function (p) { return !p.ai; }).length), ratio = this.mode === 'td' && this.td ? (100 - this.td.core) / 100 : (this.dayHurt || 0) / (100 * n);   // 死守看回收車掉多少血
     this.adapt = Math.max(0.75, Math.min(1.35, (this.adapt || 1) + (ratio < 0.25 ? 0.08 : ratio > 0.9 ? -0.08 : 0)));
   } else this.adapt = 1;   // 自動調整的倍率；和玩家選的難度 this.diff（easy／normal／hard 字串）是兩回事
   this.dayHurt = 0;
@@ -632,10 +632,10 @@ Sim.prototype.startDay = function (day) {
   // 死守：怪物一波一波走向回收車（核心），玩家開槍、花錢蓋砲塔守住它
   this.td = null; this.towers = [];
   if (td) {
-    const total = 10 + 4 * (day - 1) + 3 * (n - 1);
-    this.td = { core: 100, total: total, left: total, spawnT: 3, gap: Math.max(1.3, 3.2 - 0.2 * day), hp: Math.round((55 + 15 * day) * Math.max(0.4, 1 - 0.15 * (U.hpdown || 0))), speed: Math.min(2.4 + 0.15 * day, 4) * slowK };
+    const total = Math.min(60, 10 + 4 * (day - 1)) + 3 * (n - 1);
+    this.td = { core: 100, total: total, left: total, spawnT: 3, gap: Math.max(0.8, 3.2 - 0.24 * day), boss: day % 5 === 0, hp: Math.round((55 + 15 * day + 1.2 * day * day) * this.adapt * Math.max(0.4, 1 - 0.15 * (U.hpdown || 0))), speed: Math.min(2.4 + 0.15 * day, 4) * slowK };
     this.money = 100; this.quota = 0;   // 開局 $100，剛好蓋一座砲塔；每擊倒一隻 +$50
-    for (let i = 0; i < 6; i++) this.monsters.push({ x: VAN[0], z: VAN[1], rot: 0, state: 'wander', path: null, goal: null, lost: 0, repath: 0, cool: 0, target: null, hp: 0, maxHp: 100, sh: U.noarmor ? 0 : MON_SH, shMax: U.noarmor ? 0 : MON_SH, shT: 0, dead: 1e9, idle: true });
+    for (let i = 0; i < Math.min(12, 6 + Math.floor(day / 2)); i++) this.monsters.push({ x: VAN[0], z: VAN[1], rot: 0, state: 'wander', path: null, goal: null, lost: 0, repath: 0, cool: 0, target: null, hp: 0, maxHp: 100, sh: U.noarmor ? 0 : MON_SH, shMax: U.noarmor ? 0 : MON_SH, shT: 0, dead: 1e9, idle: true });
   }
   // 天氣與天然災害（第 1 天固定晴朗、沒有災害；廢墟生存戰不啟用）
   const openMap = !!MAPS[this.map].theme.open;
@@ -773,7 +773,7 @@ Sim.prototype.shoot = function (id, yaw) {
       if (m.dead > 0 || m.under) continue;
       const dx = m.x - p.x, dz = m.z - p.z, along = dx * fx + dz * fz;
       if (dx * dx + dz * dz < 0.49) { hit = i; hd = 0.01; continue; }   // 貼身（0.7 公尺內）一定打得到
-      if (along <= 0 || along > hd || Math.abs(dx * fz - dz * fx) > G.w) continue;
+      if (along <= 0 || along > hd || Math.abs(dx * fz - dz * fx) > G.w + (m.type === 4 ? 0.6 : 0)) continue;
       if (!los(p.x, p.z, m.x, m.z)) continue;
       hit = i; hd = along;
     }
@@ -1189,7 +1189,11 @@ Sim.prototype._stepTD = function (dt) {
         const fc = floorCells[Math.floor(this.rng() * floorCells.length)], c = center(fc[0], fc[1]), d = Math.hypot(c[0] - VAN[0], c[1] - VAN[1]) + this.rng() * 6;
         if (d > bd) { bd = d; best = c; }
       }
-      slot.x = best[0]; slot.z = best[1]; slot.hp = T.hp; slot.maxHp = T.hp; slot.sh = slot.shMax; slot.shT = 0; slot.dead = 0; slot.idle = false; slot.path = null; slot.repath = 0; slot.cool = 0; slot.state = 'chase';
+      // 第 4 關起每 4 隻混一隻重型；每 5 關最後一隻是魔王（血 7 倍、很慢，撞到回收車扣一半）
+      const ty = T.boss && T.left === 1 ? 4 : this.day >= 4 && T.left % 4 === 0 ? 3 : 0, hk = ty === 4 ? 7 : ty === 3 ? 1.8 : 1, sb = (this.upg || {}).noarmor ? 0 : MON_SH;
+      slot.type = ty; slot.shMax = Math.round(sb * (ty === 4 ? 4 : ty === 3 ? 1.5 : 1));
+      if (ty === 4) this.events.push({ t: 'boss', x: r2(best[0]), z: r2(best[1]) });
+      slot.x = best[0]; slot.z = best[1]; slot.hp = Math.round(T.hp * hk); slot.maxHp = slot.hp; slot.sh = slot.shMax; slot.shT = 0; slot.dead = 0; slot.idle = false; slot.path = null; slot.repath = 0; slot.cool = 0; slot.state = 'chase';
       T.left--; T.spawnT = T.gap;
     } else T.spawnT = 0.3;
   }
@@ -1206,10 +1210,10 @@ Sim.prototype._stepTD = function (dt) {
     const pth = m.path;
     if (pth) { while (pth.length > 1 && pth[1][0] === mc[0] && pth[1][1] === mc[1]) pth.shift(); }
     const next = pth ? (pth[1] || pth[0]) : startCell, cp = pth && pth.length > 1 ? center(next[0], next[1]) : VAN;
-    const dx = cp[0] - m.x, dz = cp[1] - m.z, dd = Math.hypot(dx, dz), sp = T.speed * KIND_CHASE[i % 4];
+    const dx = cp[0] - m.x, dz = cp[1] - m.z, dd = Math.hypot(dx, dz), sp = T.speed * KIND_CHASE[i % 4] * (m.type === 4 ? 0.5 : m.type === 3 ? 0.7 : 1);
     if (dd > 0.05) { const st = Math.min(dd, sp * dt); m.x += dx / dd * st; m.z += dz / dd * st; m.rot = Math.atan2(dx, dz); }
     if (Math.hypot(m.x - VAN[0], m.z - VAN[1]) < 1.6) {
-      m.idle = true; m.dead = 1e9; T.core = Math.max(0, T.core - 15);
+      m.idle = true; m.dead = 1e9; T.core = Math.max(0, T.core - (m.type === 4 ? 50 : 15));
       this.events.push({ t: 'leak', core: T.core });
     }
   }

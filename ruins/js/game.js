@@ -3345,7 +3345,7 @@ function interpolate(dt, now) {
     m.group.rotation.y = m.rot;
     if (m.wings) { const fl = Math.sin(now * (m.chase ? 22 : 12) + i) * 0.5; m.wings.children[0].rotation.z = 0.25 + fl; m.wings.children[1].rotation.z = -0.25 - fl; }
     if (m.mound && m.mound.visible) m.mound.position.set(m.x, 0.03, m.z);
-    if (m.hitT > 0) { m.hitT -= dt; const hs = 1 + Math.max(0, m.hitT) * 1.2; m.group.scale.x = hs; m.group.scale.z = hs; } else if (m.group.scale.x !== 1) { m.group.scale.x = 1; m.group.scale.z = 1; }
+    { const sc = m.sc || 1; let hs = sc; if (m.hitT > 0) { m.hitT -= dt; hs = sc * (1 + Math.max(0, m.hitT) * 1.2); } m.group.scale.x = hs; m.group.scale.z = hs; }
     if (m.arms) { const sw = Math.sin(now * (m.chase ? 11 : 3.5) + i); m.arms[0].rotation.x = m.chase ? -1.25 + sw * 0.25 : sw * 0.35; m.arms[1].rotation.x = m.chase ? -1.25 - sw * 0.25 : -sw * 0.35; }
   }
   for (let i = 0; i < view.items.length; i++) {
@@ -3432,7 +3432,7 @@ function voiceSpatial(playing, L) {
 
 function updateHud() {
   if (view.mode === 'br') { let al = 0; view.players.forEach(function (p) { if (p.id === myId ? me.alive : p.alive) al++; }); $('money').textContent = al; $('quota').textContent = view.players.size + ' 人'; }
-  else if (view.mode === 'td' && view.td) { $('money').textContent = '$' + view.money; $('quota').textContent = '核心 ' + view.td[0] + '｜剩 ' + view.td[1] + ' 隻'; }
+  else if (view.mode === 'td' && view.td) { $('money').textContent = '$' + view.money; $('quota').textContent = '車 ' + view.td[0] + '　剩 ' + view.td[1]; }
   else if ((view.mode === 'escape' || view.mode === 'relic') && view.ec) { $('money').textContent = view.ec[0]; $('quota').textContent = view.ec[1] + (view.mode === 'escape' ? ' 人' : ' 座'); }
   else { $('money').textContent = '$' + view.money; $('quota').textContent = '$' + view.quota; }
   $('bag').textContent = me.bagN;
@@ -3691,7 +3691,7 @@ RR.Game = {
     view.items.forEach(function (it) { scene.remove(it.mesh); if (it.fx) scene.remove(it.fx); });
     view.items = info.items.map(makeItem);
     view.traps = info.traps || []; buildTraps();
-    view.hpUp = info.hpUp || 0; view.kg = info.kg || 50; view.mode = info.mode || 'coop'; document.body.classList.toggle('td', view.mode === 'td'); syncTowers([]); view.td = null;
+    view.hpUp = info.hpUp || 0; view.kg = info.kg || 50; for (let i = view.monsters.length; i < Math.min(12, info.monsters | 0); i++) view.monsters.push(buildMonster(['fire', 'ice', 'poison', 'shadow'][i % 4], i + (info.day | 0) * 2)); view.mode = info.mode || 'coop'; document.body.classList.toggle('td', view.mode === 'td'); syncTowers([]); view.td = null;
     buildRaceTrack(view.mode === 'race' ? (info.map || 0) : -1);
     if (view.mode === 'race') { me.spd = 0; me.boostT = 0; me.charge = 0; me.slideAng = 0; me.drifting = false; me.item = null; me.ckX = null; me.hp = 100; me.nitro = 0; me.nitroT = 0; me.pauseT = 0; me.hitCd = 0; }
     document.body.classList.toggle('timed', view.mode === 'escape' || view.mode === 'relic');   // 限時模式沒有廢料，不顯示背包
@@ -3835,16 +3835,24 @@ RR.Game = {
       const ty = a[8] | 0, un = !!a[9];
       if (ty === 1 && !m.wings) { m.wings = makeWings(); m.group.add(m.wings); }
       if (ty === 2 && !m.mound) { m.mound = makeMound(); scene.add(m.mound); }
-      if (ty === 3 && !m.big) {   // 重型：體型放大＋肩甲與胸甲（深色鐵片＋鉚釘），一眼看得出不一樣
-        m.big = true; m.group.scale.multiplyScalar(1.45);
+      m.sc = ty === 4 ? 2.1 : ty === 3 ? 1.45 : 1; m.group.scale.y = m.sc > 1 && !(baseLight && baseLight.open) ? 1.12 : m.sc;   // 室內天花板矮，只加寬不加高
+      if (ty >= 3 && !m.armor) {   // 重型：體型放大＋肩甲與胸甲（深色鐵片＋鉚釘），一眼看得出不一樣
         const iron = litMat({ color: 0x3a3f46, shininess: 60, specular: 0x888888 }), rivet = litMat({ color: 0xc9a14a, shininess: 90 }), arm = new THREE.Group();
         const chest = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.46, 0.12), iron); chest.position.set(0, 1.72, 0.3); arm.add(chest);
         [-1, 1].forEach(function (sd) {
           const sh = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.1, 0.34), iron); sh.position.set(sd * 0.32, 2.08, 0); sh.rotation.z = sd * -0.35; arm.add(sh);
           const rv = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4), rivet); rv.position.set(sd * 0.2, 1.86, 0.37); arm.add(rv);
         });
-        m.group.add(arm);
+        m.armor = arm; m.group.add(arm);
       }
+      if (ty === 4 && !m.crown) {   // 魔王：金色尖冠＋腳下紅圈
+        const gold = litMat({ color: 0xf2b632, shininess: 110, specular: 0xffffff }), cr = new THREE.Group();
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.25, 0.1, 14, 1, true), gold); gold.side = THREE.DoubleSide; band.position.y = 2.78; cr.add(band);
+        for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, sp = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.2, 5), gold); sp.position.set(Math.cos(a) * 0.26, 2.92, Math.sin(a) * 0.26); cr.add(sp); }
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.74, 32), new THREE.MeshBasicMaterial({ color: 0xff3b2a, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; cr.add(ring);
+        m.crown = cr; m.group.add(cr);
+      }
+      if (m.armor) m.armor.visible = ty >= 3; if (m.crown) m.crown.visible = ty === 4;
       m.fly = ty === 1; m.under = un && ty === 2;
       if (m.under) m.group.visible = false;
       if (m.mound) m.mound.visible = m.under && a[4] !== 0;
@@ -3977,6 +3985,8 @@ RR.Game = {
       if (e.id === myId) toast('炸藥沒有炸開東西');
     } else if (e.t === 'tshot') {
       showTowerShot(e); if (e.kill) { floatText('+$' + (view.kg || 50)); deathFx(e.hx, e.hz); }
+    } else if (e.t === 'boss') {
+      shakeT = Math.max(shakeT, 0.8); hurtFlash = Math.max(hurtFlash, 0.35); Sfx.tone(70, 1.4, 'sawtooth', 0.24, 38); Sfx.noise(0.9, 0.2); setTimeout(function () { Sfx.tone(58, 1, 'sawtooth', 0.2, 30); }, 500);
     } else if (e.t === 'leak') {
       toast('怪物闖進回收車！核心剩 ' + e.core); shakeT = Math.max(shakeT, 0.35); Sfx.tone(140, 0.3, 'sawtooth', 0.16, 60);
     } else if (e.t === 'tower') {
@@ -4042,7 +4052,7 @@ RR.Game = {
     RR.Game.settings.monSkin = v | 0;
     if (!ready) return;
     view.monsters.forEach(function (m) { scene.remove(m.group); });
-    view.monsters = []; for (let i = 0; i < 6; i++) view.monsters.push(buildMonster(['fire', 'ice', 'poison', 'shadow'][i % 4], i + (view.day | 0) * 2));
+    const mn = Math.max(6, view.monsters.length); view.monsters = []; for (let i = 0; i < mn; i++) view.monsters.push(buildMonster(['fire', 'ice', 'poison', 'shadow'][i % 4], i + (view.day | 0) * 2));
   },
   setQuality: function (q) { quality = q === 'low' || q === 'mid' ? q : 'high'; applyQuality(); },
   setBtnScale: function (v) { btnScale = Math.max(0.7, Math.min(1.5, +v || 1)); layoutButtons(); },
