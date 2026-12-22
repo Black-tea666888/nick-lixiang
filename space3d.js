@@ -23,7 +23,7 @@ function fallback2d() {
   document.querySelectorAll('.psel').forEach((b) => { b.onclick = () => pick(b.dataset.p); });
   document.getElementById('overview').onclick = home;
   box.addEventListener('click', (e) => { const b = e.target.closest('.stage [data-p]'); if (b) { e.stopPropagation(); e.preventDefault(); pick(b.dataset.p); } }, true);
-  window.__space3d = { focus: pick, zoom() {}, zf: () => 1 };
+  window.__space3d = { focus: pick, home, zoom() {}, zf: () => 1 };
 }
 
 function init() {
@@ -364,10 +364,8 @@ void main(){ vec3 rd = normalize(vW - cameraPosition), oc = cameraPosition - vC;
     selP = m.userData.id; hero.classList.toggle('scrim', !!m.userData.parent && m.userData.id !== 'iss'); showInfo(selP); isolate(m === sun ? sun : m); go(featureView(m));
   }
   function home() { hero.classList.remove('scrim'); sel = null; selP = null; zf = zfT = 1; setDeep(false); box.classList.remove('zoom'); showInfo(null); isolate(null); go(overView()); controls.enabled = !matchMedia('(pointer:coarse)').matches; }
-  document.getElementById('back').onclick = (e) => { e.stopPropagation(); home(); };
   document.getElementById('overview').onclick = () => home();
   document.querySelectorAll('.psel').forEach((b) => b.onclick = () => focus(byId(b.dataset.p)));
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && sel) home(); });
   function byId(id) { return id === 'sun' ? sun : (T[id] || extras[id] || planets[id].mesh); }
 
   // ---- zoom in on the selected body: buttons, double-click, pinch, ctrl/trackpad wheel
