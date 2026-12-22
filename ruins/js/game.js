@@ -1696,19 +1696,13 @@ function buildLevel() {
   if (!raceLvl) buildProps(style, hr);
   if (!raceLvl) buildBase();
   // 櫃子（躲藏點）
-  const lockM = new THREE.MeshLambertMaterial({ color: 0x2a4a60, emissive: 0x0b1c28 }), lineM = new THREE.MeshBasicMaterial({ color: 0x0a141a }), tagM = new THREE.MeshBasicMaterial({ color: 0x7dffb0 });
+  const lkMat = litMat({ vertexColors: true, shininess: 50, emissive: 0x0b1318 }), lkGeo = (W.lockers || []).length ? lockerGeo() : null;
   (W.lockers || []).forEach(function (k) {
-    const lg = new THREE.Group();
-    lg.add(part(new THREE.BoxGeometry(1.0, 2.1, 0.6), lockM, 0, 1.05, 0), part(new THREE.BoxGeometry(0.02, 1.9, 0.02), lineM, 0, 1.05, 0.31),
-      part(new THREE.BoxGeometry(0.3, 0.03, 0.02), lineM, -0.25, 1.75, 0.31), part(new THREE.BoxGeometry(0.3, 0.03, 0.02), lineM, 0.25, 1.75, 0.31),
-      part(new THREE.BoxGeometry(0.04, 0.14, 0.04), lineM, -0.08, 1.05, 0.32), part(new THREE.BoxGeometry(0.04, 0.14, 0.04), lineM, 0.08, 1.05, 0.32),
-      part(new THREE.BoxGeometry(0.22, 0.08, 0.02), tagM, 0, 2.22, 0.2));
-    lg.position.set(k[0], 0, k[1]); lg.rotation.y = k[2]; level.add(lg); lockerMeshes.push(lg); solids.push([k[0], k[1], 0.3, 2.1]);
+    const lg = new THREE.Mesh(lkGeo, lkMat); lg.position.set(k[0], 0, k[1]); lg.rotation.y = k[2]; level.add(lg); lockerMeshes.push(lg); solids.push([k[0], k[1], 0.3, 2.1]);
   });
   // 擺設：木箱、鐵桶貼牆放；天花板燈條（固定種子，每張地圖每次都一樣）
   let seed = 1234 + W.mapIndex * 77; const rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const crateM = litMat({ map: makeTex('#7a5a3a', '30,20,10', true), shininess: 4 }), barrelM = litMat({ color: 0x556b5a, emissive: 0x0c140e, shininess: 40 });
-  const lampM = new THREE.MeshBasicMaterial({ color: 0xdfeee6 }), bandM = new THREE.MeshBasicMaterial({ color: 0xc9a227 });
+  const junk = [], lampL = [];   // 全部收集起來，最後分區塊合併
   let lamps = 0; const shafts = [];
   W.floorCells.forEach(function (fc) {
     if (raceLvl) return;   // 賽車場地不放擺設
@@ -1721,19 +1715,21 @@ function buildLevel() {
       const d = walls4[Math.floor(rnd() * walls4.length)], off = CS / 2 - 0.42, side = (rnd() - 0.5) * 1.6;
       const px = cx + d[0] * off + (d[0] ? 0 : side), pz = cz + d[1] * off + (d[1] ? 0 : side);
       if (roll < 0.12) {
-        const sz = 0.55 + rnd() * 0.25, cr = part(new THREE.BoxGeometry(sz, sz, sz), crateM, px, sz / 2, pz), sol = [px, pz, sz * 0.55, sz]; solids.push(sol); cr.rotation.y = rnd() * 0.5; level.add(cr);
-        if (rnd() < 0.4) { const s2 = sz * 0.7, c2 = part(new THREE.BoxGeometry(s2, s2, s2), crateM, px, sz + s2 / 2, pz); c2.rotation.y = rnd(); level.add(c2); sol[3] = sz + s2; }
+        const sz = 0.55 + rnd() * 0.25, sol = [px, pz, sz * 0.55, sz]; solids.push(sol); crateParts(junk, px, 0, pz, sz, rnd() * 0.5, W.mapIndex);
+        if (rnd() < 0.4) { const s2 = sz * 0.7; crateParts(junk, px, sz, pz, s2, rnd(), W.mapIndex + 1); sol[3] = sz + s2; }
       } else {
         solids.push([px, pz, 0.32, 0.92]);
-        level.add(part(new THREE.CylinderGeometry(0.3, 0.3, 0.9, 12), barrelM, px, 0.45, pz), part(new THREE.CylinderGeometry(0.31, 0.31, 0.06, 12), bandM, px, 0.62, pz));
+        barrelParts(junk, px, pz, W.mapIndex + c + r);
       }
     }
     if (!open && (c + r * 2) % (/office|hospital/.test(style) ? 3 : 5) === 0 && lamps < 70) {   // 燈條：發光但不投光（省效能）
       lamps++;
-      const lp = part(new THREE.BoxGeometry(1.3, 0.05, 0.22), lampM, cx, WH - 0.04, cz); if (c % 2) lp.rotation.y = Math.PI / 2; level.add(lp);
+      const la = c % 2 ? Math.PI / 2 : 0, ls = Math.sin(la), lc = Math.cos(la);
+      junk.push([new THREE.BoxGeometry(1.44, 0.05, 0.3), M4(cx, WH - 0.025, cz, 0, la, 0), 0x5b646a]); [-1, 1].forEach(function (q) { junk.push([new THREE.BoxGeometry(0.06, 0.09, 0.3), M4(cx + lc * q * 0.7, WH - 0.07, cz - ls * q * 0.7, 0, la, 0), 0x3c4449]); lampL.push([new THREE.CylinderGeometry(0.03, 0.03, 1.32, 8), M4(cx + ls * q * 0.07, WH - 0.085, cz + lc * q * 0.07, 0, la, Math.PI / 2), 0xf2fbf6]); });
       shafts.push([cx, cz]);
     }
   });
+  addChunks(junk, litMat({ vertexColors: true, shininess: 25, emissive: 0x0c0e0f })); addChunks(lampL, new THREE.MeshBasicMaterial({ vertexColors: true }));
   // 燈下的光柱：上亮下淡的半透明圓錐（加色混合，不算光照，很省）
   if (shafts.length) {
     const hh = WH - 0.06, sg = mergeGeos(shafts.map(function (s) { return [new THREE.CylinderGeometry(0.5, 1.6, hh, 18, 1, true), M4(s[0], hh / 2, s[1]), 0xe6efe8]; }));
@@ -3036,6 +3032,34 @@ function deathFx(x, z) {
     if (t > 0.9) { clearInterval(id); scene.remove(ring); ring.geometry.dispose(); ring.material.dispose(); motes.forEach(function (s) { scene.remove(s); s.material.dispose(); }); }
   }, 16);
 }
+// 地圖小物件：木箱、鐵桶、置物櫃。都是「零件清單」，由 addChunks 依 16 公尺一塊合併（看不到的區塊不畫）
+function addChunks(list, mat) {
+  const by = {}; list.forEach(function (q) { const e = q[1].elements, k = Math.floor(e[12] / 16) + ',' + Math.floor(e[14] / 16); (by[k] = by[k] || []).push(q); });
+  for (const k in by) level.add(new THREE.Mesh(mergeGeos(by[k]), mat));
+}
+function crateParts(L, x, y, z, s, a, n) {
+  const C = [[0x8a6238, 0x6a4826], [0x9a7a4a, 0x7a5c32], [0x5f6b52, 0x454f3b], [0x77583a, 0x573e27]][Math.abs(n | 0) % 4], h = s / 2, t = s * 0.1, sn = Math.sin(a), cs = Math.cos(a);
+  const B = function (w, hh, d, u, v, q, c, rx, rz) { L.push([new THREE.BoxGeometry(w, hh, d), new THREE.Matrix4().multiplyMatrices(M4(x, y + h, z, 0, a, 0), M4(u, v, q, rx || 0, 0, rz || 0)), c]); };
+  for (let k = 0; k < 4; k++) B(s * 0.94, s * 0.215, s * 0.94, 0, (k - 1.5) * s * 0.235, 0, k % 2 ? C[0] : new THREE.Color(C[0]).multiplyScalar(0.9).getHex()); B(s * 0.9, s * 0.9, s * 0.9, 0, 0, 0, 0x1a120a);   // 四層木板，縫隙是暗的
+  [-1, 1].forEach(function (p) { [-1, 1].forEach(function (q) { B(t, s, t, p * (h - t / 2), 0, q * (h - t / 2), C[1]); B(s, t, t, 0, p * (h - t / 2), q * (h - t / 2), C[1]); B(t, t, s, p * (h - t / 2), q * (h - t / 2), 0, C[1]); }); B(s * 1.12, t * 0.9, t * 0.5, 0, 0, p * (h - t * 0.35), C[1], 0, p * 0.785); B(t * 0.5, t * 0.9, s * 1.12, p * (h - t * 0.35), 0, 0, C[1], p * 0.785); });
+  if (n % 3 === 0) B(s * 0.34, s * 0.22, 0.01, s * 0.12, s * 0.2, h - t * 0.1, 0xe8e0cc);   // 貨運標籤
+}
+function barrelParts(L, x, z, n) {
+  const c = [0x3f6a8a, 0x5a6b45, 0x9a4a2c, 0xb8902a, 0x4a5258][Math.abs(n | 0) % 5], dk = new THREE.Color(c).multiplyScalar(0.62).getHex(), Y = function (r1, r2, h, y, q) { L.push([new THREE.CylinderGeometry(r1, r2, h, 16), M4(x, y, z), q]); };
+  Y(0.285, 0.285, 0.88, 0.45, c); [0.03, 0.31, 0.6, 0.885].forEach(function (y) { Y(0.305, 0.305, 0.045, y, dk); }); Y(0.27, 0.27, 0.01, 0.9, dk);
+  L.push([new THREE.CylinderGeometry(0.045, 0.045, 0.03, 10), M4(x + 0.14, 0.915, z + 0.05), 0xaab2b8]); if (n % 2 === 0) Y(0.288, 0.288, 0.13, 0.455, 0xe6d9a8);
+}
+// 置物櫃（躲藏點）：雙門、門縫、上下百葉、門把、鎖頭、腳座，綠色燈表示可以躲
+function lockerGeo() {
+  const P = [], M = 0x35596f, D = 0x274355, K = 0x0b151b, B = function (w, h, d, x, y, z, c, rx) { P.push([new THREE.BoxGeometry(w, h, d), M4(x, y, z, rx || 0, 0, 0), c]); };
+  B(1.0, 2.0, 0.56, 0, 1.08, -0.02, D); B(1.06, 0.06, 0.64, 0, 2.1, 0, 0x4d7288); B(0.94, 0.08, 0.5, 0, 0.04, -0.02, K);
+  [-1, 1].forEach(function (s) {
+    B(0.47, 1.86, 0.04, s * 0.247, 1.08, 0.275, M); B(0.4, 1.0, 0.012, s * 0.247, 0.98, 0.298, 0x3e667e); for (let k = 0; k < 5; k++) { B(0.28, 0.022, 0.03, s * 0.247, 1.62 + k * 0.055, 0.29, K); B(0.28, 0.012, 0.03, s * 0.247, 1.6 + k * 0.055, 0.302, 0x5a849b, 0.5); } for (let k = 0; k < 3; k++) B(0.28, 0.02, 0.03, s * 0.247, 0.26 + k * 0.055, 0.285, K);
+    B(0.035, 0.2, 0.04, s * 0.07, 1.1, 0.315, 0xb8c2c8); B(0.05, 0.05, 0.02, s * 0.07, 0.92, 0.3, 0x8a949a); [0.35, 1.08, 1.8].forEach(function (y) { B(0.03, 0.1, 0.03, s * 0.487, y, 0.29, 0x8a949a); }); B(0.14, 0.07, 0.01, s * 0.247, 1.5, 0.3, 0xe8e2cf);
+  });
+  B(0.012, 1.86, 0.05, 0, 1.08, 0.275, K); B(0.2, 0.05, 0.03, 0, 2.16, 0.26, 0x7dffb0); B(0.24, 0.07, 0.02, 0, 2.16, 0.245, K);
+  return mergeGeos(P);
+}
 // 怪物倒地：複製一份身體，往被打的反方向倒下（撞地彈一下），躺一會兒沉進地面。光點與血條不帶，眼睛熄掉
 let corpses = [], deadEye = null;
 function monFall(m) {
@@ -3962,7 +3986,7 @@ RR.Game = {
     sun = new THREE.DirectionalLight(0xfff2d8, 0); sun.position.set(30, 60, 20); scene.add(sun);
     torch = new THREE.SpotLight(0xfff0cc, 2.2, 42, 0.62, 0.55, 1.2);
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    torch.shadow.mapSize.set(LITE ? 512 : 2048, LITE ? 512 : 2048);   // 高畫質：手電筒影子更清楚 torch.shadow.camera.near = 0.3; torch.shadow.camera.far = 30; torch.shadow.bias = -0.0008;
+    torch.shadow.mapSize.set(LITE ? 512 : 2048, LITE ? 512 : 2048); torch.shadow.camera.near = 0.3; torch.shadow.camera.far = 30; torch.shadow.bias = -0.0008;   // 高畫質：手電筒影子更清楚
     sun.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02;
     { const sc = sun.shadow.camera; sc.left = -30; sc.right = 30; sc.top = 30; sc.bottom = -30; sc.near = 1; sc.far = 120; }
     sunTgt = new THREE.Object3D(); scene.add(sunTgt); sun.target = sunTgt;
