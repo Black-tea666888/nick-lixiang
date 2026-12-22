@@ -687,7 +687,7 @@ Sim.prototype.dayInfo = function () {
   const spawns = {};
   const isRace = this.mode === 'race';
   this.players.forEach(function (p) { spawns[p.id] = isRace ? [p.x, p.z, p.yaw] : [p.x, p.z]; });
-  return { t: 'day', map: this.map, mode: this.mode, base: this.baseStyle, day: this.day, quota: this.quota, time: this.time, monsters: this.monsters.length, exit: this.exit || null, hpUp: 20 * ((this.upg || {}).hp || 0), need: this.mode === 'relic' ? this.relicNeed : undefined,
+  return { t: 'day', map: this.map, mode: this.mode, base: this.baseStyle, day: this.day, quota: this.quota, time: this.time, monsters: this.monsters.length, exit: this.exit || null, hpUp: 20 * ((this.upg || {}).hp || 0), kg: this._killGold(), need: this.mode === 'relic' ? this.relicNeed : undefined,
     items: this.items.map(function (i) { return [i.x, i.z, i.kind, i.value]; }), traps: this.traps || [], spawns: spawns, weather: this.weather || 0, zone: this.zone ? [this.zone.x, this.zone.z, this.zone.r0] : null };
 };
 Sim.prototype.toLobby = function () { this.phase = 'lobby'; this.day = 1; this.events = []; this.zone = null; this.players = this.players.filter(function (p) { return !p.ai; }); };

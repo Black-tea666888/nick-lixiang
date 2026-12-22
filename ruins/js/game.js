@@ -89,7 +89,7 @@ function showCloud(x, z) {
 function trySmoke() {
   if (!canControl()) return;
   const left = Math.ceil((smEnd - Date.now()) / 1000);
-  if (left > 0) { toast('煙霧彈冷卻中，還要 ' + left + ' 秒'); return; }
+  if (left > 0) { nudge('smoke'); return; }
   smQ = true;
 }
 // 小遊戲獨立頁面：先選小遊戲，再進圈圈叉叉棋盤
@@ -121,7 +121,7 @@ function initMini() {
 function trySkill() {
   if (!canControl()) return;
   const left = Math.ceil((skEnd - Date.now()) / 1000);
-  if (left > 0) { toast('技能冷卻中，還要 ' + left + ' 秒'); return; }
+  if (left > 0) { nudge('skill'); return; }
   skQ = true;
 }
 /** 冷卻中：圖示變淡，上面疊倒數秒數 */
@@ -836,6 +836,24 @@ me.y = 0; me.vy = 0;
 // 提示訊息條：深色底板＋左側色條（warn 紅、good 綠、info 黃），時間依字數調整
 const WARN_RE = /用完|不夠|冷卻|不能|沒子彈|滿了|扣血|被抓|殺了|你被|危險|小心|闖進|發現你|地震|失敗|中斷/;
 const GOOD_RE = /獲得|撿到|加血|救起|成功|蓋好|命中|已傳回|掙脫|護盾|隱身|開啟了|完成/;
+// 效果小圖示：外圈跟著剩餘時間縮短，時間到就消失（取代文字通知）
+const FX_IC = {
+  shield: ['<path d="M12 3l7 2.5v6c0 4.5-3 7.5-7 9.5-4-2-7-5-7-9.5v-6z"/>', '護盾', '#5bb7f0'],
+  stealth: ['<path d="M5 9l2-5 3 3h4l3-3 2 5v5a7 7 0 0 1-14 0z"/><path d="M9 12h.01M15 12h.01"/>', '潛行', '#a58bf0'],
+  hide: ['<path d="M4 8l8-4 8 4v9l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v9"/>', '隱身', '#c99a5b'],
+  rally: ['<path d="M6 17l6-6 6 6M6 11l6-6 6 6"/>', '加速', '#f2c230'],
+  uav: ['<circle cx="12" cy="12" r="2.5"/><path d="M12 9.5V4M5 19l5-5M19 19l-5-5M8 4h8"/>', '偵察', '#5fd08a'],
+  smoke: ['<path d="M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.5-1.5A4.8 4.8 0 0 1 17 18z"/>', '煙霧', '#b9c2c9']
+};
+function fxChip(k, sec) {
+  const L = FX_IC[k], box = $('fxRow'); if (!L || !box) return;
+  let c = box.querySelector('[data-k="' + k + '"]'); if (c) { clearTimeout(c._t); c.remove(); }
+  c = document.createElement('i'); c.dataset.k = k; c.setAttribute('role', 'img'); c.setAttribute('aria-label', L[1]); c.style.setProperty('--c', L[2]);
+  c.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle class="ring" cx="12" cy="12" r="11" pathLength="100" style="animation-duration:' + sec + 's"/><g transform="translate(4.8 4.8) scale(.6)">' + L[0] + '</g></svg>';
+  c._t = setTimeout(function () { c.remove(); }, sec * 1000); box.appendChild(c);
+}
+// 還不能用：按鈕搖一下
+function nudge(id) { const b = $(id); if (!b) return; b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); Sfx.tone(170, 0.08, 'square', 0.05, 120); }
 function toast(msg, kind) {
   const el = $('toast');
   kind = kind || (WARN_RE.test(msg) ? 'warn' : GOOD_RE.test(msg) ? 'good' : 'info');
@@ -2246,7 +2264,7 @@ function addKill() {
   if (ksN === 3) toast('連殺 3！「偵」無人機可用（看全圖敵人）');
   if (ksN === 6) toast('連殺 6！「空」空中掃射可用');
 }
-function useUav() { if (ksN >= 3 && uavT <= 0 && canControl()) { uavT = 15; toast('無人機偵察中（15 秒）'); } }
+function useUav() { if (ksN >= 3 && uavT <= 0 && canControl()) { uavT = 15; fxChip('uav', 15); } }
 function useAir() {
   if (ksN < 6 || airCdT > 0 || !canControl() || !me.alive) return;
   const fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw);
@@ -2256,7 +2274,7 @@ function useAir() {
 function reloadPress() { if (canControl() && RR.Game.onReload) RR.Game.onReload(); }
 function weaponPress() { if (canControl() && RR.Game.onGunSwitch) { if (wpnMode === 'melee') swapPress(); RR.Game.onGunSwitch(); } }
 function swapPress() {
-  wpnMode = wpnMode === 'gun' ? 'melee' : 'gun'; toast(wpnMode === 'gun' ? '切回槍' : '切換到近戰');
+  wpnMode = wpnMode === 'gun' ? 'melee' : 'gun';
 }
 function shoot() {
   if (!canControl() || gunT > 0) return;
@@ -3178,7 +3196,7 @@ function updateMe(dt) {
   if (dashQ) { dashQ = false; if (dashCd <= 0 && !me.tired && me.stam >= 0.25) {
     const df = moving ? f / mag : 1, ds = moving ? s / mag : 0;
     dashDir = [-sy * df + cy * ds, -cy * df - sy * ds]; dashT = 0.18; dashCd = 2.5; me.stam -= 0.25; Sfx.noise(0.14, 0.12); Sfx.tone(520, 0.14, 'sawtooth', 0.05, 180);
-  } else if (dashCd > 0) toast('衝刺冷卻中'); }
+  } else nudge('dash'); }
   let dx = (-sy * f + cy * s) * speed * dt, dz = (-cy * f - sy * s) * speed * dt;
   if (raceMove) { const hh = me.yaw + (me.slideAng || 0); dx = -Math.sin(hh) * me.spd * dt; dz = -Math.cos(hh) * me.spd * dt; }
   if (dashT > 0) { dashT -= dt; dx += dashDir[0] * 22 * dt; dz += dashDir[1] * 22 * dt; }
@@ -3661,7 +3679,7 @@ RR.Game = {
     view.items.forEach(function (it) { scene.remove(it.mesh); if (it.fx) scene.remove(it.fx); });
     view.items = info.items.map(makeItem);
     view.traps = info.traps || []; buildTraps();
-    view.hpUp = info.hpUp || 0; view.mode = info.mode || 'coop'; document.body.classList.toggle('td', view.mode === 'td'); syncTowers([]); view.td = null;
+    view.hpUp = info.hpUp || 0; view.kg = info.kg || 50; view.mode = info.mode || 'coop'; document.body.classList.toggle('td', view.mode === 'td'); syncTowers([]); view.td = null;
     buildRaceTrack(view.mode === 'race' ? (info.map || 0) : -1);
     if (view.mode === 'race') { me.spd = 0; me.boostT = 0; me.charge = 0; me.slideAng = 0; me.drifting = false; me.item = null; me.ckX = null; me.hp = 100; me.nitro = 0; me.nitroT = 0; me.pauseT = 0; me.hitCd = 0; }
     document.body.classList.toggle('timed', view.mode === 'escape' || view.mode === 'relic');   // 限時模式沒有廢料，不顯示背包
@@ -3873,26 +3891,26 @@ RR.Game = {
     } else if (e.t === 'ttdraw') {
       toast('圈圈叉叉平手，下一局開始');
     } else if (e.t === 'rally') {
-      if (e.ids.indexOf(myId) >= 0 && e.id !== myId) { me.rallyT = 5; toast(nameOf(e.id) + ' 的鼓舞：移動加速'); }
-      else if (e.id === myId) { me.rallyT = 5; skEnd = Date.now() + 25000; toast('鼓舞！附近隊友加速'); }
+      if (e.ids.indexOf(myId) >= 0 && e.id !== myId) { me.rallyT = 5; fxChip('rally', 5); }
+      else if (e.id === myId) { me.rallyT = 5; skEnd = Date.now() + 25000; fxChip('rally', 5); }
       Sfx.tone(600, 0.2, 'triangle', 0.12, 900);
     } else if (e.t === 'shield') {
       if (e.id === myId) skEnd = Date.now() + 30000;
-      if (e.id === myId) toast('護盾開啟，4 秒內不會被抓'); Sfx.tone(700, 0.3, 'sine', 0.1, 1000);
+      if (e.id === myId) fxChip('shield', 4); Sfx.tone(700, 0.3, 'sine', 0.1, 1000);
     } else if (e.t === 'stealth') {
       if (e.id === myId) skEnd = Date.now() + 25000;
-      if (e.id === myId) toast('潛行中，怪物較難發現你'); Sfx.tone(300, 0.3, 'sine', 0.08, 220);
+      if (e.id === myId) fxChip('stealth', 6); Sfx.tone(300, 0.3, 'sine', 0.08, 220);
     } else if (e.t === 'heal' && e.c != null) {
       // 炸開的牆長回來（和加血技能同名，用有沒有 c 分辨；原本這個分支寫在後面，永遠輪不到，牆在畫面上一直是缺口）
       healWall(e.c, e.r);
     } else if (e.t === 'heal') {
       if (e.id === myId) skEnd = Date.now() + 25000;
-      if (e.id === myId) { me.hp = e.hp; $('hpBar').style.width = hpPct(); toast('加血 +35'); } Sfx.tone(660, 0.2, 'sine', 0.1, 880);
+      if (e.id === myId) { me.hp = e.hp; $('hpBar').style.width = hpPct(); floatText('+35'); goodGlow(); } Sfx.tone(660, 0.2, 'sine', 0.1, 880);
     } else if (e.t === 'hide') {
       if (e.id === myId) skEnd = Date.now() + 30000;
-      if (e.id === myId) toast('隱身 4 秒，怪物看不到你'); Sfx.tone(180, 0.4, 'sine', 0.08, 120);
+      if (e.id === myId) fxChip('hide', 4); Sfx.tone(180, 0.4, 'sine', 0.08, 120);
     } else if (e.t === 'moon') {
-      if (e.id === myId) { skEnd = Date.now() + 25000; toast('月光波！附近怪物暫停 3 秒'); }
+      if (e.id === myId) { skEnd = Date.now() + 25000; }
       showMoon(e.x, e.z);
     } else if (e.t === 'quake') {
       quakeT = e.dur || 4; toast('地震！所有人變慢，怪物也站不穩'); Sfx.tone(50, 1.2, 'sawtooth', 0.2, 30);
@@ -3932,22 +3950,22 @@ RR.Game = {
       if (e.id === myId) { toast('急救針發動！掙脫了，快跑'); shakeT = 0.4; hurtFlash = 0.6; } else toast(nameOf(e.id) + ' 用急救針掙脫了');
       Sfx.tone(700, 0.2, 'triangle', 0.14, 1200);
     } else if (e.t === 'roar') {
-      if (e.id === myId) { skEnd = Date.now() + 22000; toast('咆哮！附近怪物嚇呆 2.5 秒'); }
+      if (e.id === myId) { skEnd = Date.now() + 22000; }
       Sfx.tone(140, 0.6, 'sawtooth', 0.22, 70); Sfx.noise(0.4, 0.15); if (Math.hypot(e.x - me.x, e.z - me.z) < 8) shakeT = Math.max(shakeT, 0.35);
     } else if (e.t === 'blink') {
       if (e.id === myId) {
         skEnd = Date.now() + 18000;
         const sy = Math.sin(me.yaw), cy = Math.cos(me.yaw); let d = 0;
         while (d < 6 && !W.blocked(me.x - sy * (d + 0.5), me.z - cy * (d + 0.5), 0.42) && !hitSolid(me.x - sy * (d + 0.5), me.z - cy * (d + 0.5))) d += 0.5;
-        me.x -= sy * d; me.z -= cy * d; toast('瞬移！');
+        me.x -= sy * d; me.z -= cy * d;
       }
       Sfx.tone(900, 0.25, 'sine', 0.12, 1800);
     } else if (e.t === 'break') {
-      showBreak(e.c, e.r); if (e.id === myId) { toast('炸開了！'); }
+      showBreak(e.c, e.r); if (e.id === myId) { }
     } else if (e.t === 'nobomb') {
       if (e.id === myId) toast('炸藥沒有炸開東西');
     } else if (e.t === 'tshot') {
-      showTowerShot(e); if (e.kill) { floatText('+$50'); deathFx(e.hx, e.hz); }
+      showTowerShot(e); if (e.kill) { floatText('+$' + (view.kg || 50)); deathFx(e.hx, e.hz); }
     } else if (e.t === 'leak') {
       toast('怪物闖進回收車！核心剩 ' + e.core); shakeT = Math.max(shakeT, 0.35); Sfx.tone(140, 0.3, 'sawtooth', 0.16, 60);
     } else if (e.t === 'tower') {
@@ -3963,8 +3981,8 @@ RR.Game = {
         if (e.md[1] > 0) floatText('血 -' + e.md[1], true);
         hitMarker();
       }
-      if (e.kill) { Sfx.tone(180, 0.35, 'sawtooth', 0.14, 60); floatText(e.id === myId ? '擊倒 +$50' : '擊倒', false, 'kill'); if (e.id === myId) killStreak(); else toast(nameOf(e.id) + ' 擊倒'); }
-      else if (e.mi >= 0 && e.id === myId && view.mode !== 'hunt' && !e.md) toast('命中！怪物暈 2.5 秒');
+      if (e.kill) { Sfx.tone(180, 0.35, 'sawtooth', 0.14, 60); floatText(e.id === myId ? '擊倒 +$' + (view.kg || 50) : '擊倒', false, 'kill'); if (e.id === myId) killStreak(); }
+      else if (e.mi >= 0 && e.id === myId && view.mode !== 'hunt' && !e.md) hitMarker();
     } else if (e.t === 'air') {
       Sfx.noise(0.5, 0.5); shakeT = Math.max(shakeT, 0.6);
       if (e.id === myId) { for (let k = 0; k < (e.kills | 0); k++) addKill(); toast(e.kills ? '空中掃射擊倒 ' + e.kills + ' 隻！' : '空中掃射沒有命中'); }
@@ -3973,7 +3991,7 @@ RR.Game = {
       if (e.id === myId) { toast('沒子彈了'); Sfx.tone(900, 0.04, 'square', 0.06); }
     } else if (e.t === 'smoke') {
       showCloud(e.x, e.z);
-      if (e.id === myId) { smEnd = Date.now() + 20000; toast('煙霧彈！煙裡的人怪物看不到'); }
+      if (e.id === myId) { smEnd = Date.now() + 20000; fxChip('smoke', 6); }
       else if (me.alive && Math.hypot(e.x - me.x, e.z - me.z) < 6) showSmoke();
     } else if (e.t === 'revive') {
       const p = view.players.get(e.id); if (p) p.alive = true;
