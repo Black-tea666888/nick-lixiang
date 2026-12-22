@@ -9,7 +9,7 @@
   const RR = window.RR = window.RR || {};
   const KINDS = ['fire', 'ice', 'poison', 'shadow'];
   const KIND_NAMES = ['火焰', '寒冰', '劇毒', '暗影'];
-  const VAR_NAMES = ['基本', '長顎', '背刺', '駝背', '肋骨', '三眼', '枯瘦', '巨獸'];
+  const VAR_NAMES = ['獵犬', '蜘蛛', '巨漢', '瘦長人', '幽魂', '獨眼', '螳螂', '角魔'];
   // 稀有度：[名稱, 出現權重, 基本捕捉率, 顏色, 體型倍率]
   const RARITY = [['普通', 70, 0.6, '#f4efe2', 1], ['稀有', 25, 0.4, '#6ecbff', 1.1], ['傳說', 5, 0.25, '#f0c040', 1.25]];
   const AIM_DEG = 11, SPAWN_DIST = 5, RING_T = 1.8, MAX_ESCAPE = 3;

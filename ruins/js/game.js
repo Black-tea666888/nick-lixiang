@@ -1733,82 +1733,125 @@ function makeMound() {
   const m = part(new THREE.SphereGeometry(0.45, 14, 10), litMat({ color: 0x4a3a28, shininess: 2 }), 0, 0, 0);
   m.scale.set(1, 0.3, 1); m.visible = false; return m;
 }
+/* 怪物外形：v 決定物種（0 獵犬、1 蜘蛛、2 巨漢、3 瘦長人、4 幽魂、5 獨眼觸手、6 螳螂、7 角魔），kind 決定顏色與身上的火焰／冰晶／膿包／尖刺。
+ * 每隻合併成「身體」「發光」兩個網格＋會動的手腳；形狀只算一次，同款共用。 */
+const MON_SHAPE = {};
+function monShape(v) {
+  if (MON_SHAPE[v]) return MON_SHAPE[v];
+  const PI = Math.PI, body = [], glow = [], limbs = [], N = 0xffffff, D = 0x8a8a8a, W0 = 0xe9dfc8;
+  const S = function (r, a, b) { return new THREE.SphereGeometry(r, a || 18, b || 13); }, K = function (r, h, n) { return new THREE.ConeGeometry(r, h, n || 7); }, B = function (w, h, d) { return new THREE.BoxGeometry(w, h, d); };
+  // 兩點之間的一節肢體（頭粗尾細）
+  const seg = function (arr, x1, y1, z1, x2, y2, z2, r1, r2, col) {
+    const d = new THREE.Vector3(x2 - x1, y2 - y1, z2 - z1), l = d.length(), m = new THREE.Matrix4();
+    m.compose(new THREE.Vector3((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1));
+    arr.push([new THREE.CylinderGeometry(r2, r1, l, 9), m, col == null ? N : col]); arr.push([S(r2 * 1.05, 9, 7), M4(x2, y2, z2), col == null ? N : col]);
+  };
+  const b = function (g, m, c) { body.push([g, m, c == null ? N : c]); }, gl = function (g, m) { glow.push([g, m, N]); };
+  const eye = function (x, y, z, r) { gl(S(r, 12, 9), M4(x, y, z)); eyes.push([x, y, z + r * 0.4, r]); }, eyes = [];
+  const limb = function (x, y, z, ph, amp, up, fn) { const L = [], G = []; fn(L, G); limbs.push({ p: [x, y, z], ph: ph, amp: amp, up: up, body: mergeGeos(L), glow: G.length ? mergeGeos(G) : null }); };
+  let top = 2.6, spots = [];
+  if (v === 0) {                    // 獵犬：四腳著地、巨大下顎、背脊尖刺
+    b(S(0.42), M4(0, 1.12, 0.32, 0, 0, 0, 1, 1.05, 1.15)); b(S(0.34), M4(0, 1.08, -0.42, 0, 0, 0, 0.9, 0.95, 1.4)); seg(body, 0, 1.3, 0.55, 0, 1.6, 0.95, 0.24, 0.2);
+    b(S(0.27), M4(0, 1.66, 1.02, 0, 0, 0, 0.95, 0.9, 1.1)); b(B(0.26, 0.15, 0.5), M4(0, 1.62, 1.36, 0.1)); b(B(0.22, 0.08, 0.46), M4(0, 1.4, 1.3, 0.38), D);
+    [-1, 1].forEach(function (q) { b(K(0.09, 0.34, 5), M4(q * 0.17, 1.95, 0.9, -0.5, 0, -q * 0.3)); eye(q * 0.14, 1.76, 1.22, 0.05); for (let k = 0; k < 4; k++) { b(K(0.022, 0.1, 5), M4(q * 0.105, 1.51, 1.2 + k * 0.11, PI), W0); b(K(0.018, 0.08, 5), M4(q * 0.085, 1.45 - k * 0.035, 1.18 + k * 0.1), W0); } });
+    for (let k = 0; k < 6; k++) b(K(0.06, 0.3 - Math.abs(k - 2) * 0.03, 5), M4(0, 1.58 - k * 0.045, 0.42 - k * 0.2, -0.55), D); seg(body, 0, 1.15, -0.85, 0, 1.45, -1.3, 0.09, 0.05); seg(body, 0, 1.45, -1.3, 0, 1.85, -1.5, 0.05, 0.015);
+    [[-1, 1, 0], [1, 1, PI], [-1, -1, PI], [1, -1, 0]].forEach(function (q) { limb(q[0] * 0.3, 1.0, q[1] > 0 ? 0.42 : -0.62, q[2], 0.5, 0, function (L, G) { seg(L, 0, 0, 0, q[0] * 0.05, -0.45, q[1] > 0 ? 0.08 : -0.16, 0.14, 0.08); seg(L, q[0] * 0.05, -0.45, q[1] > 0 ? 0.08 : -0.16, q[0] * 0.05, -0.93, q[1] > 0 ? 0.02 : 0.04, 0.075, 0.055); for (let k = -1; k < 2; k++) G.push([K(0.025, 0.15, 5), M4(q[0] * 0.05 + k * 0.05, -0.95, 0.12, PI / 2), N]); }); });
+    top = 2.15; spots = [[0, 1.6, 0.1, 0.2], [-0.25, 1.4, -0.3, 0.16], [0.26, 1.42, -0.1, 0.16], [0, 1.45, -0.6, 0.15]];
+  } else if (v === 1) {             // 蜘蛛：大肚子、八隻彎腳、一堆眼睛
+    b(S(0.56, 22, 16), M4(0, 1.12, -0.62, -0.25, 0, 0, 1, 0.88, 1.2)); b(S(0.34), M4(0, 0.95, 0.12, 0, 0, 0, 1.1, 0.8, 1.05)); b(S(0.25), M4(0, 1.0, 0.44)); for (let k = 0; k < 3; k++) b(new THREE.TorusGeometry(0.5 - k * 0.09, 0.025, 6, 20), M4(0, 1.2, -0.62 - k * 0.2, 0.1), D);
+    [-1, 1].forEach(function (q) { eye(q * 0.09, 1.07, 0.65, 0.055); eye(q * 0.18, 1.14, 0.56, 0.035); eye(q * 0.055, 1.19, 0.6, 0.03); seg(body, q * 0.1, 0.88, 0.62, q * 0.12, 0.74, 0.76, 0.05, 0.04, D); b(K(0.035, 0.2, 6), M4(q * 0.1, 0.62, 0.78, PI), W0); });
+    for (let k = 0; k < 4; k++) [-1, 1].forEach(function (q) { const a = (k - 1.5) * 0.48, c = Math.cos(a) * q, d = Math.sin(a) * -1; limb(q * 0.28, 0.98, 0.18 - k * 0.12, (k + (q > 0 ? 1 : 0)) * PI, 0.22, 0, function (L, G) { seg(L, 0, 0, 0, c * 0.62, 0.62, d * 0.6, 0.075, 0.055); seg(L, c * 0.62, 0.62, d * 0.6, c * 1.18, -0.98, d * 1.15, 0.05, 0.018); G.push([S(0.045, 8, 6), M4(c * 0.62, 0.66, d * 0.6), N]); }); });
+    top = 1.8; spots = [[0, 1.6, -0.6, 0.24], [-0.32, 1.4, -0.75, 0.18], [0.32, 1.4, -0.55, 0.18], [0, 1.35, -1.1, 0.18]];
+  } else if (v === 2) {             // 巨漢：超寬肩膀、小頭、拖地的大拳頭
+    b(S(0.62, 22, 16), M4(0, 1.72, 0.04, 0, 0, 0, 1.12, 0.82, 0.78)); b(S(0.42), M4(0, 1.16, 0, 0, 0, 0, 1, 1, 0.85)); b(S(0.2), M4(0, 2.32, 0.34, 0, 0, 0, 1, 1.05, 1)); b(B(0.3, 0.12, 0.16), M4(0, 2.2, 0.48), D); [-1, 1].forEach(function (q) { b(S(0.3), M4(q * 0.62, 1.98, 0)); b(K(0.05, 0.16, 5), M4(q * 0.1, 2.31, 0.56), W0); eye(q * 0.085, 2.39, 0.51, 0.042);  for (let k = 0; k < 3; k++) b(B(0.26 - k * 0.03, 0.15, 0.1), M4(q * (0.16 - k * 0.012), 1.72 - k * 0.2, 0.44 - k * 0.05, 0.12 + k * 0.1, q * 0.3, q * -0.12), D); });
+    [-1, 1].forEach(function (q, i) { limb(q * 0.72, 1.96, 0.02, i * PI, 0.35, 1, function (L, G) { seg(L, 0, 0, 0, q * 0.16, -0.72, 0.06, 0.2, 0.15); seg(L, q * 0.16, -0.72, 0.06, q * 0.06, -1.42, 0.2, 0.17, 0.16); L.push([S(0.23), M4(q * 0.06, -1.52, 0.22), N]); for (let k = -1; k < 2; k++) G.push([K(0.045, 0.2, 5), M4(q * 0.06 + k * 0.1, -1.62, 0.4, 1.9), N]); }); });
+    [-1, 1].forEach(function (q, i) { limb(q * 0.24, 0.92, 0, (1 - i) * PI, 0.4, 0, function (L) { seg(L, 0, 0, 0, q * 0.06, -0.45, 0.08, 0.2, 0.15); seg(L, q * 0.06, -0.45, 0.08, q * 0.06, -0.86, 0, 0.14, 0.13); L.push([B(0.26, 0.12, 0.4), M4(q * 0.06, -0.86, 0.08), N]); }); });
+    top = 2.6; spots = [[-0.5, 2.2, -0.12, 0.2], [0.5, 2.2, -0.12, 0.2], [0, 2.05, -0.35, 0.22], [0, 1.5, -0.4, 0.18]];
+  } else if (v === 3) {             // 瘦長人：細長四肢、沒有五官的臉只有一道直裂的嘴
+    seg(body, 0, 1.3, 0, 0, 2.02, 0.05, 0.11, 0.17); b(S(0.19), M4(0, 1.95, 0.02, 0, 0, 0, 1.35, 0.8, 0.8)); for (let k = 0; k < 5; k++) b(new THREE.TorusGeometry(0.17 - k * 0.012, 0.018, 6, 18), M4(0, 1.88 - k * 0.11, 0.03, PI / 2), D); b(S(0.13), M4(0, 1.28, 0, 0, 0, 0, 1.2, 0.8, 0.9)); seg(body, 0, 2.08, 0.04, 0, 2.26, 0.12, 0.06, 0.055);
+    b(S(0.18, 20, 16), M4(0, 2.45, 0.14, 0.15, 0, 0, 0.92, 1.4, 0.98)); gl(B(0.035, 0.27, 0.03), M4(0, 2.4, 0.325, 0.12)); eyes.push([0, 2.42, 0.34, 0.06]); for (let k = 0; k < 4; k++) [-1, 1].forEach(function (q) { b(K(0.013, 0.05, 4), M4(q * 0.03, 2.31 + k * 0.06, 0.335, 0, 0, q * PI / 2), W0); });
+    [-1, 1].forEach(function (q, i) { limb(q * 0.26, 2.0, 0.03, i * PI, 0.35, 1, function (L, G) { seg(L, 0, 0, 0, q * 0.12, -0.78, -0.04, 0.05, 0.04); seg(L, q * 0.12, -0.78, -0.04, q * 0.07, -1.5, 0.1, 0.04, 0.03); for (let k = -1; k < 3; k++) { seg(L, q * 0.07, -1.5, 0.1, q * 0.07 + (k - 0.5) * 0.06, -1.68, 0.14, 0.018, 0.013); G.push([K(0.016, 0.18, 5), M4(q * 0.07 + (k - 0.5) * 0.07, -1.76, 0.155, PI), N]); } }); });
+    [-1, 1].forEach(function (q, i) { limb(q * 0.1, 1.25, 0, (1 - i) * PI, 0.45, 0, function (L) { seg(L, 0, 0, 0, q * 0.05, -0.6, 0.06, 0.07, 0.045); seg(L, q * 0.05, -0.6, 0.06, q * 0.05, -1.2, -0.02, 0.045, 0.035); L.push([B(0.09, 0.05, 0.3), M4(q * 0.05, -1.22, 0.07), N]); }); });
+    top = 2.85; spots = [[-0.24, 2.1, -0.05, 0.13], [0.24, 2.1, -0.05, 0.13], [0, 1.8, -0.18, 0.14], [0, 2.75, 0.05, 0.13]];
+  } else if (v === 4) {             // 幽魂：飄著的破斗篷、兜帽裡只有兩點光、骨手
+    b(new THREE.ConeGeometry(0.52, 1.7, 11, 1, false), M4(0, 1.32, 0)); b(S(0.32), M4(0, 2.0, 0, 0, 0, 0, 1.1, 0.75, 0.85)); b(S(0.3, 18, 14), M4(0, 2.32, 0.02, 0, 0, 0, 1, 1.15, 1.05)); b(K(0.24, 0.5, 9), M4(0, 2.66, -0.14, -0.6)); b(S(0.225, 16, 12), M4(0, 2.29, 0.13, 0, 0, 0, 0.92, 1.1, 0.9), 0x101010);
+    for (let k = 0; k < 9; k++) { const a = k / 9 * PI * 2; b(K(0.14, 0.45 + (k % 3) * 0.16, 4), M4(Math.sin(a) * 0.42, 0.42 - (k % 3) * 0.06, Math.cos(a) * 0.42, PI, a, 0), k % 2 ? D : N); } [-1, 1].forEach(function (q) { eye(q * 0.09, 2.34, 0.335, 0.045); }); gl(new THREE.TorusGeometry(0.1, 0.014, 6, 14, PI), M4(0, 2.14, 0.33));
+    [-1, 1].forEach(function (q, i) { limb(q * 0.34, 2.0, 0.05, i * PI, 0.25, 1, function (L, G) { L.push([new THREE.ConeGeometry(0.2, 0.95, 8), M4(q * 0.1, -0.42, 0.08, 0.1, 0, q * 0.12), N]); seg(L, q * 0.12, -0.8, 0.1, q * 0.12, -1.0, 0.14, 0.035, 0.03, W0); for (let k = -1; k < 3; k++) { seg(L, q * 0.12, -1.0, 0.14, q * 0.12 + (k - 0.5) * 0.07, -1.22, 0.2, 0.016, 0.012, W0); G.push([K(0.015, 0.12, 4), M4(q * 0.12 + (k - 0.5) * 0.08, -1.28, 0.215, PI), N]); } }); });
+    top = 2.95; spots = [[-0.36, 2.1, -0.05, 0.16], [0.36, 2.1, -0.05, 0.16], [0, 1.7, -0.35, 0.16], [0, 1.2, -0.42, 0.15]];
+  } else if (v === 5) {             // 獨眼觸手：一顆大眼球，底下一圈擺動的觸手
+    b(S(0.6, 26, 20), M4(0, 1.75, 0)); b(S(0.42, 22, 16), M4(0, 1.75, 0.29), W0); gl(S(0.24, 20, 14), M4(0, 1.75, 0.52, 0, 0, 0, 1, 1, 0.8)); b(S(0.11, 14, 10), M4(0, 1.75, 0.68, 0, 0, 0, 0.55, 1.35, 0.6), 0x080808); eyes.push([0, 1.75, 0.6, 0.2]);
+    b(new THREE.TorusGeometry(0.42, 0.085, 9, 26), M4(0, 1.75, 0.36), D); for (let k = 0; k < 8; k++) { const a = k / 8 * PI * 2; b(K(0.05, 0.2, 5), M4(Math.cos(a) * 0.5, 1.75 + Math.sin(a) * 0.5, 0.32, 0, 0, a - PI / 2), W0); }
+    [-0.9, -0.3, 0.3, 0.9].forEach(function (a) { seg(body, Math.sin(a) * 0.4, 2.2, -0.05, Math.sin(a) * 0.62, 2.55, -0.12, 0.045, 0.03); eye(Math.sin(a) * 0.62, 2.6, -0.1, 0.05); });
+    for (let k = 0; k < 6; k++) { const a = k / 6 * PI * 2 + 0.3, c = Math.cos(a), d = Math.sin(a); limb(c * 0.3, 1.3, d * 0.3, k * 1.1, 0.28, 0, function (L, G) { seg(L, 0, 0.1, 0, c * 0.2, -0.4, d * 0.2, 0.11, 0.08); seg(L, c * 0.2, -0.4, d * 0.2, c * 0.1, -0.85, d * 0.1, 0.08, 0.05); seg(L, c * 0.1, -0.85, d * 0.1, c * 0.36, -1.22, d * 0.36, 0.05, 0.02); for (let j = 0; j < 3; j++) G.push([S(0.03, 7, 5), M4(c * (0.26 - j * 0.03), -0.25 - j * 0.24, d * (0.26 - j * 0.03)), N]); }); }
+    top = 2.8; spots = [[-0.42, 2.12, -0.2, 0.18], [0.42, 2.12, -0.2, 0.18], [0, 2.1, -0.45, 0.2], [0, 1.6, -0.6, 0.18]];
+  } else if (v === 6) {             // 螳螂：三角頭、鐮刀手、細腰、四隻腳
+    seg(body, 0, 1.15, -0.1, 0, 2.05, 0.22, 0.12, 0.15); b(S(0.2), M4(0, 2.0, 0.2, 0.3, 0, 0, 1.15, 0.9, 0.8)); b(S(0.3, 18, 12), M4(0, 1.05, -0.72, -0.18, 0, 0, 0.8, 0.65, 1.9)); for (let k = 0; k < 4; k++) b(new THREE.TorusGeometry(0.2 - k * 0.03, 0.02, 6, 16), M4(0, 1.03, -0.55 - k * 0.2), D); [-1, 1].forEach(function (q) { b(B(0.2, 0.02, 1.0), M4(q * 0.13, 1.28, -0.75, -0.12, q * 0.12, q * 0.35), D); });
+    b(K(0.24, 0.4, 3), M4(0, 2.32, 0.36, PI + 0.35, 0, 0, 1.15, 1, 0.75)); [-1, 1].forEach(function (q) { gl(S(0.1, 14, 10), M4(q * 0.2, 2.44, 0.36, 0, 0, q * 0.4, 0.75, 1.15, 0.9)); eyes.push([q * 0.2, 2.44, 0.42, 0.08]); seg(body, q * 0.07, 2.5, 0.38, q * 0.24, 2.9, 0.62, 0.014, 0.006); b(K(0.022, 0.12, 5), M4(q * 0.045, 2.1, 0.46, PI), W0); });
+    [-1, 1].forEach(function (q, i) { limb(q * 0.24, 2.0, 0.26, i * PI, 0.3, 1, function (L, G) { seg(L, 0, 0, 0, q * 0.14, -0.62, 0.12, 0.07, 0.055); seg(L, q * 0.14, -0.62, 0.12, q * 0.12, -0.22, 0.6, 0.055, 0.045); G.push([K(0.07, 1.0, 4), M4(q * 0.12, -0.66, 0.74, PI - 0.18, 0, 0, 0.45, 1, 1.3), N]); for (let k = 0; k < 3; k++) L.push([K(0.022, 0.1, 4), M4(q * 0.13, -0.46 + k * 0.1, 0.36 + k * 0.1, 2.3), W0]); }); });
+    [[-1, 1, 0], [1, 1, PI], [-1, -1, PI], [1, -1, 0]].forEach(function (q) { limb(q[0] * 0.1, 1.15, q[1] > 0 ? 0 : -0.3, q[2], 0.3, 0, function (L) { seg(L, 0, 0, 0, q[0] * 0.48, 0.12, q[1] * 0.2, 0.05, 0.04); seg(L, q[0] * 0.48, 0.12, q[1] * 0.2, q[0] * 0.72, -1.13, q[1] * 0.42, 0.038, 0.015); }); });
+    top = 2.75; spots = [[0, 1.3, -0.5, 0.16], [0, 1.28, -0.85, 0.16], [0, 1.22, -1.15, 0.14], [0, 2.1, -0.02, 0.14]];
+  } else {                          // 角魔：彎角、厚胸、胸口裂紋、粗尾巴
+    b(S(0.48, 20, 15), M4(0, 1.72, 0, 0, 0, 0, 1.05, 0.9, 0.78)); b(S(0.34), M4(0, 1.2, 0, 0, 0, 0, 1, 1.05, 0.85)); b(S(0.24, 18, 14), M4(0, 2.28, 0.14, 0, 0, 0, 0.95, 1.1, 1)); b(B(0.22, 0.13, 0.22), M4(0, 2.17, 0.32), D);
+    [-1, 1].forEach(function (q) { seg(body, q * 0.16, 2.42, 0.1, q * 0.46, 2.52, 0.02, 0.085, 0.065, W0); seg(body, q * 0.46, 2.52, 0.02, q * 0.56, 2.82, 0.16, 0.065, 0.012, W0); eye(q * 0.09, 2.33, 0.345, 0.045); b(K(0.024, 0.12, 5), M4(q * 0.075, 2.15, 0.44), W0); b(S(0.21), M4(q * 0.48, 1.98, 0)); b(K(0.07, 0.3, 5), M4(q * 0.56, 2.2, 0, 0, 0, -q * 0.5), W0); });
+    for (let k = 0; k < 5; k++) gl(B(0.03, 0.26, 0.03), M4((k - 2) * 0.1, 1.68 + (k % 2) * 0.13, 0.355 - Math.abs(k - 2) * 0.022, 0.05, 0, k % 2 ? 0.55 : -0.55)); seg(body, 0, 1.0, -0.2, 0, 0.55, -0.75, 0.17, 0.12); seg(body, 0, 0.55, -0.75, 0, 0.35, -1.25, 0.12, 0.05); gl(K(0.1, 0.3, 4), M4(0, 0.36, -1.42, -PI / 2));
+    [-1, 1].forEach(function (q, i) { limb(q * 0.52, 1.95, 0.02, i * PI, 0.35, 1, function (L, G) { seg(L, 0, 0, 0, q * 0.12, -0.58, 0, 0.14, 0.1); seg(L, q * 0.12, -0.58, 0, q * 0.06, -1.12, 0.14, 0.11, 0.09); L.push([S(0.12), M4(q * 0.06, -1.2, 0.16), N]); for (let k = -1; k < 2; k++) G.push([K(0.032, 0.26, 5), M4(q * 0.06 + k * 0.065, -1.38, 0.2, PI - 0.2), N]); }); });
+    [-1, 1].forEach(function (q, i) { limb(q * 0.2, 1.0, 0, (1 - i) * PI, 0.42, 0, function (L) { seg(L, 0, 0, 0, q * 0.06, -0.42, 0.16, 0.17, 0.11); seg(L, q * 0.06, -0.42, 0.16, q * 0.06, -0.75, -0.1, 0.1, 0.07); seg(L, q * 0.06, -0.75, -0.1, q * 0.06, -0.94, 0.02, 0.07, 0.07); L.push([B(0.18, 0.1, 0.24), M4(q * 0.06, -0.95, 0.07), D]); }); });
+    top = 2.9; spots = [[-0.3, 2.05, -0.3, 0.2], [0.3, 2.05, -0.3, 0.2], [0, 1.8, -0.4, 0.22], [0, 1.4, -0.36, 0.17]];
+  }
+  return (MON_SHAPE[v] = { body: mergeGeos(body), glow: mergeGeos(glow), limbs: limbs, eyes: eyes, top: top, spots: spots });
+}
+// 屬性特徵：火焰、冰晶、膿包、暗影尖刺，長在每種怪物背上的固定位置
+const MON_MARK = {};
+function monMark(kind, v) {
+  const key = kind + v; if (MON_MARK[key]) return MON_MARK[key];
+  const out = [];
+  monShape(v).spots.forEach(function (q, k) {
+    const r = q[3];
+    if (kind === 'fire') { out.push([new THREE.ConeGeometry(r * 0.5, r * 2.2, 5), M4(q[0], q[1] + r * 0.7, q[2], -0.35, k, 0), 0xffffff], [new THREE.ConeGeometry(r * 0.32, r * 1.4, 5), M4(q[0] + r * 0.5, q[1] + r * 0.4, q[2], -0.3, k, -0.35), 0xffffff]); }
+    else if (kind === 'ice') { out.push([new THREE.OctahedronGeometry(r * 0.75), M4(q[0], q[1] + r * 0.5, q[2], -0.4, k, 0.15 * (k % 2 ? 1 : -1), 0.6, 1.9, 0.6), 0xffffff], [new THREE.OctahedronGeometry(r * 0.5), M4(q[0] + r * 0.55, q[1] + r * 0.2, q[2], -0.3, 0, -0.5, 0.6, 1.7, 0.6), 0xffffff]); }
+    else if (kind === 'poison') { out.push([new THREE.SphereGeometry(r * 0.8, 12, 9), M4(q[0], q[1], q[2]), 0xffffff], [new THREE.SphereGeometry(r * 0.45, 10, 7), M4(q[0] + r * 0.75, q[1] - r * 0.4, q[2] + r * 0.2), 0xffffff]); }
+    else out.push([new THREE.ConeGeometry(r * 0.28, r * 3, 4), M4(q[0], q[1] + r * 0.7, q[2] - r * 0.6, -0.9, 0, (k % 2 ? 0.25 : -0.25)), 0xffffff]);
+  });
+  return (MON_MARK[key] = mergeGeos(out));
+}
+// 沿著法線往外長一點點的外殼：畫反面當描邊
+const hullCache = new WeakMap();
+function hullGeo(geo, d) {
+  if (hullCache.has(geo)) return hullCache.get(geo);
+  const g = geo.clone(), p = g.attributes.position.array, n = g.attributes.normal.array;
+  for (let i = 0; i < p.length; i++) p[i] += n[i] * d; g.deleteAttribute('color'); hullCache.set(geo, g); return g;
+}
+// 每一關換一批怪物種類：seed 變了才重建（形狀有快取，很快）
+let monSeed = null;
+function monRoll(seed, n) {
+  if (monSeed === seed && view.monsters.length >= n) return;
+  monSeed = seed;
+  view.monsters.forEach(function (m) { scene.remove(m.group); if (m.mound) scene.remove(m.mound); m.barTex.dispose(); m.group.traverse(function (o) { if (o.material) o.material.dispose(); }); });
+  view.monsters = []; for (let i = 0; i < n; i++) view.monsters.push(buildMonster(['fire', 'ice', 'poison', 'shadow'][i % 4], (seed + i * 3) % 8));
+}
 function buildMonster(kind, v) {
-  const col = MON_COL[kind] || MON_COL.fire;
-  v = (v | 0) % 8;   // 怪物外觀變化：每隻怪固定一種輪廓，全部都是黑色系（玩家不能自訂）
+  const col = MON_COL[kind] || MON_COL.fire, sh = monShape(v = (v | 0) % 8);
   const g = new THREE.Group();
   const skinM = RR.Game && RR.Game.settings ? RR.Game.settings.monSkin | 0 : 0;   // 怪物造型：0 預設（黑）、1 骸骨白、2 霓虹
-  const dark = litMat({ color: skinM === 1 ? 0xe8e2d0 : skinM === 2 ? 0x101018 : 0x0c0c0e, shininess: 30, emissive: new THREE.Color(col[1]).multiplyScalar(skinM === 2 ? 0.75 : skinM === 1 ? 0.02 : 0.07) });
-  const tint = litMat({ color: col[1], emissive: new THREE.Color(col[1]).multiplyScalar(0.5), shininess: 40 });
-  const eyeM = new THREE.MeshBasicMaterial({ color: col[0] });
-  const tall = kind === 'shadow' ? 1.12 : kind === 'poison' ? 0.9 : 1;
-  const body = part(new THREE.CylinderGeometry(kind === 'poison' ? 0.3 : 0.2, kind === 'poison' ? 0.46 : 0.34, 2.2, 20), dark, 0, 1.1, 0);
-  const head = part(new THREE.SphereGeometry(0.34, 28, 24), dark, 0, 2.5, 0); head.scale.y = 1.25;
-  const e1 = part(new THREE.SphereGeometry(0.065, 20, 16), eyeM, -0.13, 2.56, 0.3), e2 = part(new THREE.SphereGeometry(0.065, 20, 16), eyeM, 0.13, 2.56, 0.3);
-  const mouth = part(new THREE.BoxGeometry(0.26, 0.05, 0.04), eyeM, 0, 2.34, 0.31);
-  const armG = new THREE.CylinderGeometry(0.05, 0.035, 1.9, 16), clawG = new THREE.ConeGeometry(0.035, 0.22, 5);
-  const mkArm = function (x) {
-    const pv = new THREE.Group(); pv.position.set(x, 2.15, 0.05);
-    pv.add(part(armG, dark, 0, -0.9, 0));
-    for (let k = -1; k <= 1; k++) { const cl = part(clawG, tint, k * 0.05, -1.92, 0.02); cl.rotation.x = Math.PI; pv.add(cl); }
-    pv.rotation.z = x < 0 ? -0.16 : 0.16; return pv;
+  const deep = new THREE.Color(col[1]);
+  const dark = litMat({ vertexColors: true, color: skinM === 1 ? 0xe8e2d0 : skinM === 2 ? 0x101018 : new THREE.Color(0x0b0b0e).lerp(deep, 0.025), shininess: 30, emissive: deep.clone().multiplyScalar(skinM === 2 ? 0.7 : skinM === 1 ? 0.02 : 0.06) });
+  const hot = new THREE.MeshBasicMaterial({ color: col[0] }), tint = litMat({ color: col[1], emissive: deep.clone().multiplyScalar(0.5), shininess: 60 }), edge = new THREE.MeshBasicMaterial({ color: deep.clone().multiplyScalar(0.75), side: THREE.BackSide });
+  const put = function (to, body, glow) {
+    to.add(new THREE.Mesh(body, dark), new THREE.Mesh(hullGeo(body, 0.014), edge)); if (glow) to.add(new THREE.Mesh(glow, hot));
   };
-  const a1 = mkArm(-0.42), a2 = mkArm(0.42);
-  g.add(body, head, e1, e2, mouth, a1, a2);
-  if (v === 1) {                    // 長顎：拉長的頭、一排尖牙
-    head.scale.z = 1.5; head.position.z = 0.12;
-    for (let k = -2; k <= 2; k++) { const t = part(new THREE.ConeGeometry(0.03, 0.13, 4), dark, k * 0.06, 2.3, 0.5); t.rotation.x = Math.PI / 2; g.add(t); }
-  } else if (v === 2) {             // 背刺：背上一排黑色骨刺
-    for (let k = 0; k < 5; k++) { const sp = part(new THREE.ConeGeometry(0.08, 0.3, 5), dark, 0, 1.0 + k * 0.32, -0.24); sp.rotation.x = -Math.PI / 2; g.add(sp); }
-  } else if (v === 3) {             // 駝背長臂：身體前傾、手臂更長
-    body.rotation.x = 0.28; head.position.set(0, 2.35, 0.3); e1.position.set(-0.13, 2.41, 0.6); e2.position.set(0.13, 2.41, 0.6); mouth.position.set(0, 2.19, 0.62);
-    a1.scale.y = a2.scale.y = 1.3;
-  } else if (v === 4) {             // 肋骨：身體外露的環狀肋骨
-    for (let k = 0; k < 4; k++) { const rib = part(new THREE.TorusGeometry(0.27, 0.03, 8, 18), dark, 0, 0.85 + k * 0.3, 0); rib.rotation.x = Math.PI / 2; g.add(rib); }
-  } else if (v === 5) {             // 三眼：額頭多一顆發光眼
-    g.add(part(new THREE.SphereGeometry(0.06, 20, 16), eyeM, 0, 2.72, 0.3));
-  } else if (v === 6) {             // 枯瘦長臂：細到見骨的身體、垂到地上的手臂、拉長的頭、直裂的嘴
-    body.scale.set(0.6, 1, 0.6); head.scale.set(0.8, 1.6, 0.9); head.position.y = 2.6;
-    a1.scale.y = a2.scale.y = 1.5; a1.rotation.z = -0.06; a2.rotation.z = 0.06;
-    mouth.scale.set(0.25, 4, 1); mouth.position.y = 2.36;
-    for (let k = 0; k < 5; k++) { const rib = part(new THREE.TorusGeometry(0.15, 0.018, 6, 14), dark, 0, 1.25 + k * 0.17, 0); rib.rotation.x = Math.PI / 2; g.add(rib); }
-  } else if (v === 7) {             // 巨獸：體型大一倍半、頭頂角冠、粗尾巴、胸口發光裂紋
-    const hornG = new THREE.ConeGeometry(0.08, 0.5, 6);
-    [-0.22, 0, 0.22].forEach(function (x, k) { const h = part(hornG, dark, x, 3.0 + (k === 1 ? 0.1 : 0), -0.05); h.rotation.x = -0.4; h.rotation.z = -x * 1.2; g.add(h); });
-    const tail = part(new THREE.ConeGeometry(0.3, 2.2, 10), dark, 0, 0.45, -1.1); tail.rotation.x = -Math.PI / 2 + 0.25; g.add(tail);
-    for (let k = 0; k < 4; k++) { const ck = part(new THREE.BoxGeometry(0.03, 0.34, 0.02), tint, (k - 1.5) * 0.09, 1.5 + (k % 2) * 0.22, 0.33); ck.rotation.z = (k % 2 ? 0.5 : -0.5); g.add(ck); }
-    body.scale.set(1.35, 1, 1.35);
-  }
-  if (kind === 'fire') {            // 火：兩支角、背後火焰
-    const hornG = new THREE.ConeGeometry(0.07, 0.42, 6);
-    const h1 = part(hornG, tint, -0.2, 2.98, 0), h2 = part(hornG, tint, 0.2, 2.98, 0); h1.rotation.z = 0.35; h2.rotation.z = -0.35;
-    g.add(h1, h2);
-    for (let k = 0; k < 4; k++) g.add(part(new THREE.ConeGeometry(0.09, 0.5 + k % 2 * 0.2, 5), tint, (k - 1.5) * 0.14, 1.5 + k % 2 * 0.25, -0.3));
-  } else if (kind === 'ice') {      // 冰：肩膀與頭頂的冰晶
-    const cr = new THREE.OctahedronGeometry(0.2);
-    [[-0.36, 2.05, 0], [0.36, 2.05, 0], [0, 3.0, 0], [-0.2, 1.3, -0.25], [0.22, 0.9, -0.22]].forEach(function (q, k) { const m = part(cr, tint, q[0], q[1], q[2]); m.scale.set(0.8, 1.5 - k * 0.1, 0.8); g.add(m); });
-  } else if (kind === 'poison') {   // 毒：身上的膿包、駝背
-    [[-0.3, 1.5, 0.15, 0.2], [0.34, 1.0, 0.1, 0.24], [0.1, 1.8, -0.28, 0.18], [-0.2, 0.6, -0.2, 0.22], [0.28, 2.0, 0.05, 0.13]].forEach(function (q) { g.add(part(new THREE.SphereGeometry(q[3], 20, 16), tint, q[0], q[1], q[2])); });
-    head.position.set(0, 2.3, 0.18); e1.position.set(-0.13, 2.36, 0.48); e2.position.set(0.13, 2.36, 0.48); mouth.position.set(0, 2.14, 0.49);
-  } else {                          // 暗影：破斗篷、尖帽
-    const cloak = part(new THREE.ConeGeometry(0.62, 2.3, 9, 1, true), litMat({ color: 0x140a22, emissive: 0x1a0a30, side: THREE.DoubleSide, shininess: 5 }), 0, 1.25, -0.05);
-    const hood = part(new THREE.ConeGeometry(0.4, 0.7, 9), litMat({ color: 0x140a22, emissive: 0x1a0a30 }), 0, 3.05, -0.05);
-    g.add(cloak, hood);
-  }
+  put(g, sh.body, sh.glow); g.add(new THREE.Mesh(monMark(kind, v), tint));
+  const limbs = sh.limbs.map(function (q) { const pv = new THREE.Group(); pv.position.set(q.p[0], q.p[1], q.p[2]); put(pv, q.body, q.glow); g.add(pv); return { g: pv, ph: q.ph, amp: q.amp, up: q.up }; });
   // 不再每隻怪掛一盞點光源：光源數一變，所有材質都要重新編譯（手機會頓一下），怪多時每個像素也要多算一盞光
-  castAll(g);
-  addOutline(g, col[1], 1.06); addShadow(g, 0.6);
-  // 眼睛的光暈：黑暗中遠遠就看得到兩點紅光
-  [e1, e2].forEach(function (e) { const gs = glowSprite(col[0], 0.42); gs.position.copy(e.position); gs.position.z += 0.02; g.add(gs); });
-  g.scale.set(1, tall, 1);
+  castAll(g); addShadow(g, v === 1 || v === 0 ? 0.85 : 0.6);
+  // 眼睛的光暈：黑暗中遠遠就看得到
+  sh.eyes.slice(0, 3).forEach(function (e) { const gs = glowSprite(col[0], Math.max(0.3, e[3] * 5)); gs.position.set(e[0], e[1], e[2] + 0.04); g.add(gs); });
   g.visible = false; scene.add(g);
   // 血量條＋護盾條：畫在同一張小畫布上，數值變了才重畫
   const barCv = document.createElement('canvas'); barCv.width = 128; barCv.height = 24;
   const barTex = new THREE.CanvasTexture(barCv);
   const bar = new THREE.Sprite(new THREE.SpriteMaterial({ map: barTex, transparent: true, depthTest: false, fog: false }));
-  bar.scale.set(1.3, 0.24, 1); bar.position.set(0, 3.05, 0); bar.visible = false; bar.renderOrder = 10; g.add(bar);
-  if (v === 7) g.scale.setScalar(1.5);
-  return { group: g, arms: [a1, a2], x: 0, z: 0, rot: 0, tx: 0, tz: 0, trot: 0, chase: false, fresh: true, bar: bar, barCv: barCv, barTex: barTex, barKey: '' };
+  bar.scale.set(1.3, 0.24, 1); bar.position.set(0, sh.top + 0.3, 0); bar.visible = false; bar.renderOrder = 10; g.add(bar);
+  return { group: g, limbs: limbs, top: sh.top, x: 0, z: 0, rot: 0, tx: 0, tz: 0, trot: 0, chase: false, fresh: true, bar: bar, barCv: barCv, barTex: barTex, barKey: '' };
 }
 
 // 描邊（反面放大的外殼）讓造型輪廓清楚；腳下加一塊圓形陰影
@@ -3423,7 +3466,8 @@ function interpolate(dt, now) {
     if (m.wings) { const fl = Math.sin(now * (m.chase ? 22 : 12) + i) * 0.5; m.wings.children[0].rotation.z = 0.25 + fl; m.wings.children[1].rotation.z = -0.25 - fl; }
     if (m.mound && m.mound.visible) m.mound.position.set(m.x, 0.03, m.z);
     { const sc = m.sc || 1; let hs = sc; if (m.hitT > 0) { m.hitT -= dt; hs = sc * (1 + Math.max(0, m.hitT) * 1.2); } m.group.scale.x = hs; m.group.scale.z = hs; }
-    if (m.arms) { const sw = Math.sin(now * (m.chase ? 11 : 3.5) + i); m.arms[0].rotation.x = m.chase ? -1.25 + sw * 0.25 : sw * 0.35; m.arms[1].rotation.x = m.chase ? -1.25 - sw * 0.25 : -sw * 0.35; }
+    // 手腳：走路時前後擺，追人時擺得更快；會攻擊的手往前舉
+    for (let q = 0; q < m.limbs.length; q++) { const L = m.limbs[q], sw = Math.sin(now * (m.chase ? 12 : 4) + i + L.ph); L.g.rotation.x = L.up && m.chase ? -1.15 + sw * 0.25 : sw * L.amp * (m.chase ? 1.25 : 0.7); }
   }
   for (let i = 0; i < view.items.length; i++) {
     const it = view.items[i];
@@ -3790,7 +3834,7 @@ RR.Game = {
     view.items.forEach(function (it) { scene.remove(it.mesh); if (it.fx) scene.remove(it.fx); });
     view.items = info.items.map(makeItem);
     view.traps = info.traps || []; buildTraps();
-    view.hpUp = info.hpUp || 0; view.kg = info.kg || 50; for (let i = view.monsters.length; i < Math.min(12, info.monsters | 0); i++) view.monsters.push(buildMonster(['fire', 'ice', 'poison', 'shadow'][i % 4], i + (info.day | 0) * 2)); view.mode = info.mode || 'coop'; document.body.classList.toggle('td', view.mode === 'td'); syncTowers([]); view.td = null;
+    view.hpUp = info.hpUp || 0; view.kg = info.kg || 50; monRoll((info.day | 0) * 3 + (info.map | 0), Math.max(view.monsters.length, Math.min(12, info.monsters | 0))); view.mode = info.mode || 'coop'; document.body.classList.toggle('td', view.mode === 'td'); syncTowers([]); view.td = null;
     buildRaceTrack(view.mode === 'race' ? (info.map || 0) : -1);
     if (view.mode === 'race') { me.spd = 0; me.boostT = 0; me.charge = 0; me.slideAng = 0; me.drifting = false; me.item = null; me.ckX = null; me.hp = 100; me.nitro = 0; me.nitroT = 0; me.pauseT = 0; me.hitCd = 0; }
     document.body.classList.toggle('timed', view.mode === 'escape' || view.mode === 'relic');   // 限時模式沒有廢料，不顯示背包
@@ -3932,7 +3976,7 @@ RR.Game = {
       if (!m.group.visible) m.fresh = true;
       // 怪物種類：1 飛行（有翅膀、浮在空中）、2 鑽地（地下時只剩一堆土，看不到本體）
       const ty = a[8] | 0, un = !!a[9];
-      if (ty === 1 && !m.wings) { m.wings = makeWings(); m.group.add(m.wings); }
+      if (ty === 1 && !m.wings) { m.wings = makeWings(); m.wings.position.y = m.top * 0.72 - 2.1; m.group.add(m.wings); }
       if (ty === 2 && !m.mound) { m.mound = makeMound(); scene.add(m.mound); }
       m.sc = ty === 4 ? 2.1 : ty === 3 ? 1.45 : 1; m.group.scale.y = m.sc > 1 && !(baseLight && baseLight.open) ? 1.12 : m.sc;   // 室內天花板矮，只加寬不加高
       if (ty >= 3 && !m.armor) {   // 重型：體型放大＋肩甲與胸甲（深色鐵片＋鉚釘），一眼看得出不一樣
@@ -3942,13 +3986,13 @@ RR.Game = {
           const sh = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.1, 0.34), iron); sh.position.set(sd * 0.32, 2.08, 0); sh.rotation.z = sd * -0.35; arm.add(sh);
           const rv = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4), rivet); rv.position.set(sd * 0.2, 1.86, 0.37); arm.add(rv);
         });
-        m.armor = arm; m.group.add(arm);
+        arm.position.set(0, m.top - 2.6, m.top < 2.3 ? 0.35 : 0.12); m.armor = arm; m.group.add(arm);
       }
       if (ty === 4 && !m.crown) {   // 魔王：金色尖冠＋腳下紅圈
         const gold = litMat({ color: 0xf2b632, shininess: 110, specular: 0xffffff }), cr = new THREE.Group();
         const band = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.25, 0.1, 14, 1, true), gold); gold.side = THREE.DoubleSide; band.position.y = 2.78; cr.add(band);
         for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, sp = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.2, 5), gold); sp.position.set(Math.cos(a) * 0.26, 2.92, Math.sin(a) * 0.26); cr.add(sp); }
-        const ring = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.74, 32), new THREE.MeshBasicMaterial({ color: 0xff3b2a, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; cr.add(ring);
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.74, 32), new THREE.MeshBasicMaterial({ color: 0xff3b2a, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05 - (m.top - 2.75); cr.add(ring); cr.position.y = m.top - 2.75;
         m.crown = cr; m.group.add(cr);
       }
       if (m.armor) m.armor.visible = ty >= 3; if (m.crown) m.crown.visible = ty === 4;
@@ -4152,7 +4196,7 @@ RR.Game = {
     RR.Game.settings.monSkin = v | 0;
     if (!ready) return;
     view.monsters.forEach(function (m) { scene.remove(m.group); });
-    const mn = Math.max(6, view.monsters.length); view.monsters = []; for (let i = 0; i < mn; i++) view.monsters.push(buildMonster(['fire', 'ice', 'poison', 'shadow'][i % 4], i + (view.day | 0) * 2));
+    const sd = monSeed | 0; monSeed = null; monRoll(sd, Math.max(6, view.monsters.length));
   },
   setQuality: function (q) { quality = q === 'low' || q === 'mid' ? q : 'high'; applyQuality(); },
   setBtnScale: function (v) { btnScale = Math.max(0.7, Math.min(1.5, +v || 1)); layoutButtons(); },
