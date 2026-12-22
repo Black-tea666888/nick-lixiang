@@ -587,6 +587,13 @@ section.alt{border:0}:root:not([data-theme="light"]) section.alt{background:none
 @media(min-width:761px){main section:not(#space),section.alt{padding-block:88px}}
 .about>*,.facts>*{min-width:0;overflow-wrap:anywhere}.facts{grid-template-columns:repeat(auto-fit,minmax(min(100%,7.5em),1fr))}
 .space-side .panel .legal{margin-top:16px}
+/* tablets and phones: controls clear of the planet, tidy columns */
+@media(max-width:1200px) and (min-width:861px){.zctl{right:22px}}
+@media(max-width:860px){.orrery .zctl{top:12px;right:14px;flex-direction:row;transform:none}}
+.facts{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(7.5em,40%)),1fr))}
+@media(max-width:900px){.likes{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(8.5em,28%)),1fr))}}
+@media(min-width:700px) and (max-width:860px){.about{grid-template-columns:1fr 1fr;gap:36px}}
+.duo .reveal,.tl .reveal{transform:none}
 /* real screens on the cards, light follows the pointer along the edge */
 .thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 20%;transition:transform .6s cubic-bezier(.2,.8,.2,1)}.card:hover .thumb img{transform:scale(1.04)}
 .thumb{height:210px}.card:hover{transform:none}
@@ -706,7 +713,7 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
       <div class="acts"><a class="btn soft" href="https://black-tea666888.github.io/skyline-daily-boost/" target="_blank" rel="noopener" data-i18n="visit">打開網站</a><button class="btn text" type="button" data-case="case-skyline" data-i18n="case_btn">怎麼做的</button></div>
     </article>
     <article class="card reveal" data-cat="app hw">
-      <div class="thumb" aria-hidden="true"><img src="media/work/parking.webp" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
+      <div class="thumb" aria-hidden="true"><img src="media/work/parking.webp?v=2" data-en="media/work/parking-en.webp" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
       <h3 data-i18n="p1_t">雲端載重智慧車位偵測</h3>
       <p data-i18n="p1_d">手機打開就知道停車場還剩哪幾格。有車停進來，畫面馬上跟著變。</p>
       <div class="acts"><button class="btn soft" type="button" data-case="case" data-i18n="case_btn">怎麼做的</button><a class="btn text" href="https://github.com/Black-tea666888/smart-parking-web" target="_blank" rel="noopener" data-i18n="code">看程式碼</a></div>
@@ -852,7 +859,7 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
   <div class="case-in">
     <div class="cbar"><h2 id="caseTitle" data-i18n="cs_t">雲端載重智慧車位偵測</h2><button class="x" type="button" aria-label="Close">×</button></div>
     <p class="sub" data-i18n="cs_s">學校專題，我負責軟體</p>
-    <button class="shot" type="button"><img src="media/work/parking.webp" width="1280" height="720" loading="lazy" decoding="async" alt="雲端載重智慧車位偵測的使用者網頁" data-i18n-alt="shot_parking"><span class="shot-z" aria-hidden="true">⤢</span></button>
+    <button class="shot" type="button"><img src="media/work/parking.webp?v=2" data-en="media/work/parking-en.webp" width="1280" height="720" loading="lazy" decoding="async" alt="雲端載重智慧車位偵測的使用者網頁" data-i18n-alt="shot_parking"><span class="shot-z" aria-hidden="true">⤢</span></button>
     <h3 data-i18n="cs_h1">為什麼做</h3>
     <p data-i18n="cs_p1">找車位很花時間，所以我們讓每一格車位自己說「有沒有車」，打開手機就看得到。</p>
     <h3 data-i18n="cs_h2">怎麼運作</h3>

@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-23
+- New smart parking pictures in both languages (demo data). On phones and tablets the zoom buttons sit clear of the planet, and columns line up.
 - English visitors see English screens of Earth Diff, TW Strategy Lab and Skyline, and project pictures are no longer cropped. About fits the screen at 200% text size.
 - Strongest projects come first, tighter spacing between sections, duplicate entries removed.
 
