@@ -2716,3 +2716,15 @@ body:not(.touch) .raceB::after { content: attr(data-key); position: absolute; le
 .miniTools .btn.icT, .miniTools .netFoldBtn { display: flex !important; align-items: center; justify-content: center; gap: 6px; width: auto !important; max-width: none !important; min-width: 0; min-height: 38px; height: 38px; margin: 0; padding: 0 8px; font-size: 14px; white-space: nowrap; justify-self: stretch; align-self: stretch; }
 .miniTools .netFoldBtn[aria-expanded=true] { background: var(--haz); }
 .casTip { cursor: pointer; } .casTip.fold { width: 40px; height: 40px; margin: 6px auto; padding: 0; font-size: 0; display: grid; place-items: center; border-radius: 50%; flex: none; } .casTip.fold::before { content: "?"; font-size: 20px; font-weight: 900; }
+/* 橫式：打地鼠三排都在畫面內；跳關左手移動、右手衝和跳 */
+@media (orientation: landscape) and (max-height: 520px) {
+  #scrWhack .cc { max-width: none; width: 100%; height: 100%; display: grid; grid-template-columns: 200px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 6px 14px; align-items: start; }
+  #scrWhack .dwTop { grid-area: 1 / 1; } #scrWhack .chessStatus { grid-area: 2 / 1; }
+  #scrWhack .whackGrid { grid-area: 1 / 2 / 3 / 3; width: auto; max-width: none; height: calc(100dvh - 24px); aspect-ratio: 1.35; margin: 0 auto; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 6px 12px; }
+  #scrWhack .whHole { width: 100%; height: 100%; aspect-ratio: auto; }
+  #scrPlat .platHost { justify-content: center; }
+  #scrPlat .platPad { display: contents; }
+  #scrPlat .platPad button { position: fixed; z-index: 6; bottom: calc(16px + env(safe-area-inset-bottom)); width: 68px; height: 68px; min-height: 0; border-radius: 50%; opacity: .82; }
+  #scrPlat .platPad [data-k="left"] { left: calc(12px + env(safe-area-inset-left)); } #scrPlat .platPad [data-k="right"] { left: calc(90px + env(safe-area-inset-left)); }
+  #scrPlat .platPad [data-k="jump"] { right: calc(12px + env(safe-area-inset-right)); } #scrPlat .platPad [data-k="dash"] { right: calc(90px + env(safe-area-inset-right)); }
+}
