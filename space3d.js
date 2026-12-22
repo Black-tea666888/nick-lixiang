@@ -12,6 +12,18 @@ if (renderer && box) {
   const lazy = new IntersectionObserver((es) => { if (es[0].isIntersecting) start(); }, { rootMargin: '1500px' }); lazy.observe(box);
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
   addEventListener('load', () => idle(start, { timeout: 4000 }), { once: true });
+} else if (box) fallback2d();
+
+// No WebGL on this device: a textured CSS globe, with the same buttons, facts and tour
+function fallback2d() {
+  const TEX = { sun: 'sun', mercury: 'mercury', venus: 'venus', earth: 'earth', mars: 'mars', jupiter: 'jupiter', saturn: 'saturn', uranus: 'uranus', neptune: 'neptune', moon: 'moon' };
+  const g = document.createElement('div'); g.className = 'nog'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = '<i class="nog-ball"></i><i class="nog-ring"></i><i class="nog-ring f"></i>'; box.appendChild(g); box.classList.add('nogl');
+  const pick = (id) => { selP = id; showInfo(id); const t = TEX[id]; box.classList.toggle('globe', !!t); g.classList.toggle('ringed', id === 'saturn'); g.classList.toggle('glow', id === 'sun'); if (t) g.firstChild.style.backgroundImage = `url(tex/${t}.jpg)`; };
+  const home = () => { selP = null; showInfo(null); box.classList.remove('globe'); };
+  document.querySelectorAll('.psel').forEach((b) => { b.onclick = () => pick(b.dataset.p); });
+  document.getElementById('overview').onclick = home;
+  box.addEventListener('click', (e) => { const b = e.target.closest('.stage [data-p]'); if (b) { e.stopPropagation(); e.preventDefault(); pick(b.dataset.p); } }, true);
+  window.__space3d = { focus: pick, zoom() {}, zf: () => 1 };
 }
 
 function init() {
@@ -401,13 +413,14 @@ function init() {
     { const cl = planets.earth.mesh.userData.clouds; if (cl) cl.material.opacity = sel === planets.earth.mesh ? 0.35 + 0.65 * Math.max(0, Math.min(1, (zf - 0.3) / 0.5)) : 1; }
     if (sel) { setDeep(zf < 0.9); if (zf < 0.8) upgrade(sel); const dS = camera.position.distanceTo(sel.getWorldPosition(new THREE.Vector3())) - (sel === extras.iss ? 0.12 : trueR(sel)); const nr = Math.max(0.0015, Math.min(0.1, dS * 0.25)); if (Math.abs(nr - camera.near) / camera.near > 0.15) { camera.near = nr; camera.updateProjectionMatrix(); } }
     else if (camera.near !== 0.1) { camera.near = 0.1; camera.updateProjectionMatrix(); }
-    const speed = reduce ? 0.05 : (sel ? 0.25 : (hoverObj ? 0 : (hovering ? 0.35 : 1)));
+    const speed = reduce ? 0 : (sel ? 0.25 : (hoverObj ? 0 : (hovering ? 0.35 : 1)));
+    const rt = reduce ? 0 : dt; // reduced motion: nothing moves by itself
     simT += dt * speed;
-    for (const id in planets) { const p = planets[id]; p.pivot.rotation.y += dt * speed * (0.3 / Math.sqrt(p.period)); p.mesh.rotation.y += dt * 0.25 * (sel === p.mesh ? zf * zf : 1); if (p.mesh.userData.clouds) p.mesh.userData.clouds.rotation.y += dt * 0.05; if (p.mesh.userData.moon) p.mesh.userData.moon.rotation.y += dt * speed * 1.2; }
-    sun.rotation.y += dt * 0.03;
-    for (const [o, sp] of spin) o.rotation.y += dt * sp * (sel ? 0.4 * (zf < 0.9 ? zf * zf : 1) : 1);
+    for (const id in planets) { const p = planets[id]; p.pivot.rotation.y += dt * speed * (0.3 / Math.sqrt(p.period)); p.mesh.rotation.y += rt * 0.25 * (sel === p.mesh ? zf * zf : 1); if (p.mesh.userData.clouds) p.mesh.userData.clouds.rotation.y += rt * 0.05; if (p.mesh.userData.moon) p.mesh.userData.moon.rotation.y += dt * speed * 1.2; }
+    sun.rotation.y += rt * 0.03;
+    for (const [o, sp] of spin) o.rotation.y += rt * sp * (sel ? 0.4 * (zf < 0.9 ? zf * zf : 1) : 1);
     if (extras.iss) { const u = extras.iss.userData; extras.iss.lookAt(camera.position); extras.iss.rotateY(0.55 + u.ry); extras.iss.rotateX(-0.25 + u.rx); }
-    if (extras.satTick) extras.satTick(simT); if (extras.cometTick) extras.cometTick(simT); if (extras.fieldTick) extras.fieldTick(now / 1000, dt); if (extras.ceresTick) extras.ceresTick(now / 1000);
+    if (extras.satTick) extras.satTick(simT); if (extras.cometTick) extras.cometTick(simT); if (extras.fieldTick) extras.fieldTick(reduce ? 0 : now / 1000, rt); if (extras.ceresTick) extras.ceresTick(reduce ? 0 : now / 1000);
     if (fly) { const t = Math.min(1, (now - fly.t0) / fly.dur), k = ease(t); const [p1, t1] = fly.v(); if (fly.arc) { const a = fly.arc, c = a.hub.getWorldPosition(new THREE.Vector3()), r1v = p1.clone().sub(c), r0 = a.rel0.length(), r1 = r1v.length(); const dir = a.rel0.clone().normalize().lerp(r1v.normalize(), k); if (dir.lengthSq() < 1e-6) dir.set(0, 1, 0); dir.normalize(); camera.position.copy(c).add(dir.multiplyScalar(r0 + (r1 - r0) * k + Math.sin(Math.PI * k) * a.R * 0.55)); } else camera.position.lerpVectors(fly.p0, p1, k); if (t < 1) keepOut(); controls.target.lerpVectors(fly.q0, t1, k); camera.lookAt(controls.target); if (t >= 1) fly = null; }
     else if (sel && view) { const [p1, t1] = view(); camera.position.copy(p1); controls.target.copy(t1); camera.lookAt(t1); }
     else controls.update();
