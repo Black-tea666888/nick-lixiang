@@ -133,7 +133,6 @@ function cdNum(id, left) {
 /** 技能提示：自動跳出技能名稱與效果，技能鍵閃一下 */
 function skillHint(head) {
   const t = RR.Game.skillText ? RR.Game.skillText() : ''; if (!t) return;
-  toast(t.split('：')[0] + (isTouchDev() ? '　⚡' : '　R'));   // 只顯示技能名稱與按鍵，細節在技能鍵上
   const b = $('skill'); if (b) { b.classList.remove('ready'); void b.offsetWidth; b.classList.add('ready'); setTimeout(function () { b.classList.remove('ready'); }, 2100); }
 }
 /* 陀螺儀瞄準：轉動手機時把轉速加到視角（依直式／橫式換軸） */
@@ -2302,8 +2301,9 @@ function lkExitSpot() {
 }
 /* ---------- 天氣、災害、載具 ---------- */
 let exitMesh = null;
-let baseLight = null, rain = null, quakeT = 0, vhQ = false, cartMesh = null, cartView = null, cartOne = null, cartTwo = null, cartHop = 0;
+let baseTip = false, baseLight = null, rain = null, quakeT = 0, vhQ = false, cartMesh = null, cartView = null, cartOne = null, cartTwo = null, cartHop = 0;
 const rings = [];   // 落石警示圈
+const WX_IC = ['', '<path d="M7 14a4 4 0 0 1 0-8 5 5 0 0 1 9.5-1.5A4.75 4.75 0 0 1 17 14zM8 17l-1 3M12 17l-1 3M16 17l-1 3"/>', '<path d="M4 7h16M6 11h14M3 15h15M7 19h12"/>', '<path d="M13 2L5 13h6l-1 9 8-12h-6z"/><path d="M3 21L21 3"/>', '<path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7a2 2 0 1 1-2 2"/>'];
 function applyWeather(w) {
   view.weather = w | 0;
   const b = baseLight; if (!b) return;
@@ -2317,13 +2317,21 @@ function applyWeather(w) {
   torchBase = view.weather === 3 ? Math.max(b.torch, 2.4) : b.torch;
   if (rain) { camera.remove(rain); rain.geometry.dispose(); rain.material.dispose(); rain = null; }
   if (view.weather === 1 || view.weather === 4) {
-    const n = 500, pos = new Float32Array(n * 3);
+    const wet = view.weather === 1;
+    if (wet) {   // 雨絲：每一滴是一條短斜線
+      const n2 = 420, q = new Float32Array(n2 * 6);
+      for (let i = 0; i < n2; i++) { const x = (Math.random() - 0.5) * 16, y = (Math.random() - 0.5) * 9, z = -0.8 - Math.random() * 13; q.set([x, y, z, x + 0.03, y + 0.34, z], i * 6); }
+      const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.BufferAttribute(q, 3));
+      rain = new THREE.LineSegments(g2, new THREE.LineBasicMaterial({ color: 0xcfe2f4, transparent: true, opacity: 0.38, fog: false }));
+      camera.add(rain);
+    }
+    const n = wet ? 0 : 500, pos = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * 16; pos[i * 3 + 1] = (Math.random() - 0.5) * 9; pos[i * 3 + 2] = -Math.random() * 14; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    rain = new THREE.Points(g, new THREE.PointsMaterial({ color: view.weather === 1 ? 0xbfd8f0 : 0xd9b98a, size: view.weather === 1 ? 0.05 : 0.07, transparent: true, opacity: 0.75, fog: false }));
-    camera.add(rain);
+    if (!wet) rain = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xd9b98a, size: 0.07, transparent: true, opacity: 0.75, fog: false }));
+    if (!wet) camera.add(rain);
   }
-  const chip = $('wx'); chip.textContent = view.weather ? W.WEATHERS[view.weather] : ''; chip.classList.toggle('hide', !view.weather);
+  const chip = $('wx'); chip.innerHTML = view.weather ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + WX_IC[view.weather] + '</svg>' : ''; chip.setAttribute('aria-label', W.WEATHERS[view.weather] || ''); chip.classList.toggle('hide', !view.weather);
 }
 /** 傳送陣：大圓環 + 柔和的光柱（上亮下淡）+ 一圈光點由上往下慢慢飄落，不再是幾條硬線。 */
 function makePadFx() {
@@ -2352,10 +2360,12 @@ function tickPad(dt) {
 function tickWeather(dt) {
   if (rain) {
     const a = rain.geometry.attributes.position, storm = view.weather === 4;
-    for (let i = 0; i < a.count; i++) {
-      let y = a.getY(i) - (storm ? 2 : 13) * dt, x = a.getX(i) + (storm ? 9 : 0.6) * dt;
-      if (y < -4.5) y += 9; if (x > 8) x -= 16;
+    const st = storm ? 1 : 2, vy = storm ? 2 : 15, vx = storm ? 9 : -1.3;   // 雨絲兩個端點要一起搬，否則會拉成長線
+    for (let i = 0; i < a.count; i += st) {
+      let y = a.getY(i) - vy * dt, x = a.getX(i) + vx * dt;
+      if (y < -4.9) y += 9.5; if (x > 8) x -= 16; else if (x < -8) x += 16;
       a.setY(i, y); a.setX(i, x);
+      if (st === 2) { a.setY(i + 1, y + 0.34); a.setX(i + 1, x + 0.03); }
     }
     a.needsUpdate = true;
     if (Math.random() < dt * 5) Sfx.noise(0.25, storm ? 0.035 : 0.022);
@@ -2773,7 +2783,7 @@ const BTN = { reload: [154, 392, 46], wsw: [334, 62, 46], locker: [334, 140, 52]
 const BTN_L = { run: [62, 56, 76], atk: [142, 56, 64], gun: [222, 56, 58], swap: [302, 56, 52], uav: [382, 56, 52],
   jump: [62, 136, 58], dash: [142, 136, 58], rescue: [222, 136, 58], scope: [302, 136, 58], air: [382, 136, 52],
   skill: [62, 216, 58], smoke: [142, 216, 58], bomb: [222, 216, 58], tower: [302, 216, 58], veh: [382, 216, 46],
-  reload: [462, 56, 46], wsw: [462, 136, 46], locker: [462, 216, 52] };   // 橫式：三排、每排五顆（與螢幕右下角的道具列一樣排成一橫列）
+  reload: [462, 136, 46], wsw: [462, 56, 46], locker: [462, 216, 52] };   // 橫式：三排、每排五顆（與螢幕右下角的道具列一樣排成一橫列）
 function btnMap() { return window.innerWidth > window.innerHeight ? BTN_L : BTN; }
 // 按鍵區太高、畫面放不下時自動縮小（上方留 84px 給資訊列）
 function fitScale(map) {
@@ -3242,7 +3252,7 @@ function updateMe(dt) {
   // 回收車光圈＝安全區：走進去提示一次，光圈變綠、會呼吸發亮
   if (vanRing && view.phase === 'play') {
     const inB = view.mode !== 'br' && me.alive && Math.hypot(me.x - W.VAN[0], me.z - W.VAN[1]) < (W.BASE_R || 2.6);
-    if (inB && !inBaseNow && view.mode !== 'race') toast('回到光圈：怪物打不到你，會慢慢回血', 'good');
+    if (inB && !inBaseNow && view.mode !== 'race' && !baseTip) { baseTip = true; toast('光圈裡怪物打不到你，還會回血', 'good'); }
     inBaseNow = inB;
     const t = performance.now() / 1000; vanRing.material.color.setHex(inB ? 0x5fd37a : baseCol); vanRing.scale.setScalar(inB ? 1 + Math.sin(t * 4) * 0.03 : 1);
   }
@@ -3401,6 +3411,8 @@ function atmosphere(L, dt) {
   const rel = Math.atan2(-(tx - L.x), -(tz - L.z)) - L.yaw;
   $('arrow').style.transform = 'rotate(' + (-rel).toFixed(3) + 'rad)';
   const cl = document.querySelector('#compass em'); if (cl && cl.textContent !== lbl) cl.textContent = lbl;
+  // 清剿不用回車上賣東西：只有缺血要回去補時才指路，平常不擋視線
+  $('compass').classList.toggle('hide', view.mode === 'hunt' && parseFloat(hpPct()) > 60);
 }
 
 function voiceSpatial(playing, L) {
@@ -3686,7 +3698,6 @@ RR.Game = {
     document.body.classList.toggle('hunt', view.mode === 'hunt'); document.body.classList.toggle('br', view.mode === 'br'); document.body.classList.toggle('race', view.mode === 'race');
     applyWeather(info.weather || 0); quakeT = 0; me.riding = false; rings.forEach(function (r) { scene.remove(r.mesh); }); rings.length = 0;
     setTimeout(function () { if (canControl() && view.mode !== 'br' && view.mode !== 'race') skillHint('你的技能'); }, info.weather ? 7000 : 3500);
-    if (info.weather) setTimeout(function () { toast(W.WEATHERS[info.weather]); }, 2600);
     view.zone = info.zone || null; view.zr = info.zone ? info.zone[2] : 0; outT = 0;
     if (exitMesh) { scene.remove(exitMesh); exitMesh = null; }
     if (info.exit) { exitMesh = makeExitGate(); exitMesh.position.set(info.exit[0], 0, info.exit[1]); scene.add(exitMesh); }   // 出口：金色光柱＋地上的圈
@@ -3859,7 +3870,7 @@ RR.Game = {
       Sfx.tone(523, 0.12, 'triangle', 0.14); setTimeout(function () { Sfx.tone(784, 0.2, 'triangle', 0.14); }, 110);
       toast((e.id === myId ? '賣出' : nameOf(e.id) + ' 賣出') + ' +$' + e.sum); floatText('+$' + e.sum); if (e.id === myId) goodGlow();
     } else if (e.t === 'weather') {
-      applyWeather(e.w); toast('天氣變了：' + (e.w ? W.WEATHERS[e.w] : '晴朗'));
+      applyWeather(e.w);
     } else if (e.t === 'swap') {
       const old = view.items[e.i];
       if (old) { scene.remove(old.mesh); if (old.fx) scene.remove(old.fx); view.items[e.i] = makeItem([e.x, e.z, e.kind, e.value]); }

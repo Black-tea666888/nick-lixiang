@@ -44,3 +44,5 @@ jobs:
         run: node ruins/test/rules.test.js
       - name: 實際遊玩測試（機器人開槍、走到出口、搶獎盃，第 1 關都要過得了）
         run: node ruins/test/play.test.js
+      - name: 房主穩定度
+        run: node ruins/test/fuzz.test.js
