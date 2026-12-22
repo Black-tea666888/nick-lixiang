@@ -2728,3 +2728,8 @@ body:not(.touch) .raceB::after { content: attr(data-key); position: absolute; le
   #scrPlat .platPad [data-k="left"] { left: calc(12px + env(safe-area-inset-left)); } #scrPlat .platPad [data-k="right"] { left: calc(90px + env(safe-area-inset-left)); }
   #scrPlat .platPad [data-k="jump"] { right: calc(12px + env(safe-area-inset-right)); } #scrPlat .platPad [data-k="dash"] { right: calc(90px + env(safe-area-inset-right)); }
 }
+
+/* 戰隊徽章與今日挑戰：自製圖案，不用 emoji */
+.clanBadge { --cb: #3f7fb8; display: inline-grid !important; place-items: center; width: 1.9em; height: 1.9em; padding: 0; border: 2px solid var(--ink); border-radius: 50%; background: var(--cb); vertical-align: middle; flex: none; }
+.clanBadge svg { width: 94%; height: 94%; fill: #fff4d6; stroke: none; } .clanBadge .k { stroke: var(--cb); stroke-width: 2.6; stroke-linecap: round; fill: none; } .clanBadge .k2 { fill: none; stroke: #fff4d6; stroke-width: 2.6; }
+.dailyChip { display: inline-flex; align-items: center; gap: 6px; }

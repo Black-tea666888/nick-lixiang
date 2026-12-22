@@ -3234,7 +3234,7 @@ function updateMe(dt) {
   // 人在牆上（怪物打不到）超過 5 秒就跳警告，離開牆頂就重算
   const inS = hitSolid(me.x, me.z, me.y);   // 萬一已經卡在擺設裡就放行，讓玩家走得出來
   const onTop = me.y >= topAt(me.x, me.z) - 0.25 && (W.isWall(Math.floor(me.x / CS), Math.floor(me.z / CS)) || W.blocked(me.x, me.z, 1.1));   // 在牆頂（或牆邊起跳上牆）才可以走過牆；空中飄在空地上不行
-  if (onTop && me.alive) { me.wallT = (me.wallT || 0) + dt; if (me.wallT > 5 && !me.wallWarned) { me.wallWarned = true; toast('‼️ 你在牆上太久了！快下來，不然會被發現', 'bad'); Sfx.tone(180, 0.25, 'square', 0.1); } }
+  if (onTop && me.alive) { me.wallT = (me.wallT || 0) + dt; if (me.wallT > 5 && !me.wallWarned) { me.wallWarned = true; toast('在牆上太久會被發現，快下來', 'bad'); Sfx.tone(180, 0.25, 'square', 0.1); } }
   else { me.wallT = 0; me.wallWarned = false; }
   const inW = W.blocked(me.x, me.z, R);   // 萬一掉進牆體裡（例如從牆頂墜落），放行讓玩家走出來
   if ((onTop || inW || !W.blocked(me.x + dx, me.z, R)) && (inS || !hitSolid(me.x + dx, me.z, me.y))) me.x += dx;
