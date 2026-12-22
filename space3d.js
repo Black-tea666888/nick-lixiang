@@ -108,7 +108,13 @@ void main(){ vec3 rd = normalize(vW - cameraPosition), oc = cameraPosition - vC;
     }
     if (id === 'saturn') {
       const ring = new THREE.Mesh(new THREE.PlaneGeometry(r * 4.6, r * 4.6), new THREE.MeshStandardMaterial({ map: tex('saturn_ring.webp'), transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: 1 }));
-      ring.rotation.x = -Math.PI / 2 + 0.47; m.add(ring);
+      m.rotation.order = 'ZXY'; m.rotation.z = 0.42; m.rotation.x = -0.15; ring.rotation.x = -Math.PI / 2; m.add(ring);   // tilt the axis itself, so rings and bands stay aligned while it spins
+      const pos = (sh, ax) => { sh.vertexShader = 'varying vec3 vWP, vWC, vAx; varying vec2 vRU;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vWP=(modelMatrix*vec4(position,1.)).xyz; vWC=(modelMatrix*vec4(0.,0.,0.,1.)).xyz; vAx=normalize((modelMatrix*vec4(${ax},0.)).xyz); vRU=uv-.5;`); };
+      // planet's shadow on the rings, plus fine ringlets that appear up close
+      ring.material.onBeforeCompile = (sh) => { pos(sh, '0.,0.,1.'); sh.fragmentShader = 'varying vec3 vWP, vWC, vAx; varying vec2 vRU;\nfloat rh(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(fract(sin(i*127.1)*43758.5),fract(sin((i+1.)*127.1)*43758.5),f);}\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n {float q=length(vRU),w=fwidth(q);float n=(rh(q*420.)-.5)*smoothstep(1.,.3,w*420.)+(rh(q*1300.+9.)-.5)*.8*smoothstep(1.,.3,w*1300.);diffuseColor.rgb*=1.+n*.45;diffuseColor.a*=clamp(1.+n*.7,0.,1.2);}').replace('#include <opaque_fragment>', '{vec3 L=normalize(-vWP),d=vWC-vWP;float lit=dot(L,vAx)*dot(cameraPosition-vWP,vAx);outgoingLight=diffuseColor.rgb*mix(.4,1.05,step(0.,lit));float t=dot(d,L);float b=length(d-L*t)/' + r.toFixed(4) + ';if(t>0.)outgoingLight*=mix(.04,1.,smoothstep(.97,1.03,b));}\n#include <opaque_fragment>'); };
+      // rings' shadow across the planet
+      m.material.onBeforeCompile = (sh) => { pos(sh, '0.,1.,0.'); sh.fragmentShader = 'varying vec3 vWP, vWC, vAx; varying vec2 vRU;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', '{vec3 L=normalize(-vWP);float k=dot(L,vAx);if(abs(k)>1e-4){float t=dot(vWC-vWP,vAx)/k;if(t>0.){float q=length(vWP+L*t-vWC)/' + r.toFixed(4) + ';float s=smoothstep(1.1,1.22,q)*(1.-smoothstep(2.18,2.27,q));outgoingLight*=1.-.72*s;}}}\n#include <opaque_fragment>'); };
+      m.material.customProgramCacheKey = () => 'saturn'; ring.material.customProgramCacheKey = () => 'saturn-ring';
     }
     if (id === 'uranus') m.rotation.z = 1.7;
     const AC = { venus: 0xffd59a, earth: 0x5fa8ff, mars: 0xff8a50, uranus: 0x9fe8f0, neptune: 0x6f8cff };
@@ -410,7 +416,7 @@ float sHeight(vec3 p,float w){return ${rock[1].toFixed(2)}*sfbm(p*22.,w*22.)*.01
       const flip = x + 8 + w > right; let x0 = flip ? x - 8 - w : x + 8; if (x0 < 4) hide = true; const box2 = [x0, y - 12, x0 + w, y + 12];
       if (!hide && placed.some((b) => b[0] < box2[2] && box2[0] < b[2] && b[1] < box2[3] && box2[1] < b[3])) hide = true; if (!hide) placed.push(box2);
       el.classList.toggle('l', flip); el.style.opacity = hide ? 0 : 1; el.style.transform = `translate(${x}px,${y}px)`; }); };
-  window.__space3d = { cam: () => camera.position.toArray(), lane: () => [lane.cx, lane.half, offCur, box.clientWidth], focus: (id) => focus(byId(id)), home, zoom: (k) => { if (sel) zfT = Math.max(minZ(sel), Math.min(1, k)); }, zf: () => zf, screen: (id) => { const v = byId(id).getWorldPosition(new THREE.Vector3()).project(camera); const r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; } };
+  window.__space3d = { pr: () => pr, cam: () => camera.position.toArray(), lane: () => [lane.cx, lane.half, offCur, box.clientWidth], focus: (id) => focus(byId(id)), home, zoom: (k) => { if (sel) zfT = Math.max(minZ(sel), Math.min(1, k)); }, zf: () => zf, screen: (id) => { const v = byId(id).getWorldPosition(new THREE.Vector3()).project(camera); const r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; } };
   // start featured on Earth, already framed
   scene.updateMatrixWorld(true);
   { const v = featureView(planets.earth.mesh); sel = planets.earth.mesh; selP = 'earth'; box.classList.add('zoom'); controls.enabled = false; view = v; isolate(planets.earth.mesh); const [p0, t0] = v(); camera.position.copy(p0); controls.target.copy(t0); showInfo('earth'); }
@@ -434,6 +440,9 @@ float sHeight(vec3 p,float w){return ${rock[1].toFixed(2)}*sfbm(p*22.,w*22.)*.01
   function loop(now) {
     if (!visible) { running = false; return; }
     if (now - lastDraw < 15 || ((LOW || slow.cap) && (scrolling || now - lastDraw < 32))) { requestAnimationFrame(loop); return; } lastDraw = now;
+    if (LOW && !scrolling && !fly) { // phones: sharper when there is headroom, softer when frames take too long
+      slow.n++; slow.t += Math.min(200, now - last); if (slow.n === 45) { const av = slow.t / 45, max = Math.min(devicePixelRatio, 2, slow.top || 2); slow.n = slow.t = 0;
+        if (av > 44 && pr > 0.75) { slow.top = Math.max(0.75, pr - 0.25); pr = slow.top; renderer.setPixelRatio(pr); resize(); } else if (av < 36.5 && pr < max) { pr = Math.min(max, pr + 0.25); renderer.setPixelRatio(pr); resize(); } } }
     if (!LOW && !slow.cap) { slow.n++; slow.t += now - last; if (slow.n === 90) { if (slow.t / 90 > 22) { if (pr > 1) { pr = Math.max(1, pr - 0.25); renderer.setPixelRatio(pr); resize(); } else slow.cap = true; } slow.n = slow.t = 0; } }
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     { const em = planets.earth.mesh, su = em.material.userData.sunV; if (su && em.visible) { const ep = em.getWorldPosition(new THREE.Vector3()); su.value.copy(ep).negate().normalize().transformDirection(camera.matrixWorldInverse); } }
