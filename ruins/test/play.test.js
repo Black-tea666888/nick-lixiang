@@ -150,4 +150,10 @@ MAPS.forEach(function (m) {
   const S = mk(5), m = S.monsters[0], p = S.players[0], hp = m.maxHp; m.hp = 1; m.sh = 0; m.x = p.x; m.z = p.z; S.monsters.slice(1).forEach(function (q) { q.x = 1e4; });
   S.shoot('a', 0); assert.strictEqual(S.money, S._killGold() * 5, '魔王獎金不對'); S._respawn(m); assert(m.type === 0 && m.maxHp < hp / 4, '魔王重生後沒有變回普通怪');
 }
+// 9. 寵物加成有作用
+{
+  const mk = function (pet) { const S = new W.Sim(); S.mode = 'hunt'; S.map = 0; S.addPlayer('a', 'a', { pet: pet }); S.startDay(1); return S; };
+  assert.strictEqual(mk(8).players[0].hp, 115, '小幽靈血量沒有作用');
+  const a = mk(0), b = mk(7); a.shoot('a', 0); b.shoot('a', 0); assert(b.players[0].gunCd < a.players[0].gunCd, '小飛龍射速沒有作用');
+}
 console.log('play ok');

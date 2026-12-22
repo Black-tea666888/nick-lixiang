@@ -32,7 +32,7 @@ function myGem(i) { const pm = view.players.get(myId); return pm && pm.gems ? pm
     last = v;
   }).observe(bar, { attributes: true, attributeFilter: ['style'] });
 })();
-function hpPct() { return Math.max(0, Math.min(100, me.hp / ((myEq(4) ? 130 : 100) + (view.hpUp || 0)) * 100)) + '%'; }
+function hpPct() { return Math.max(0, Math.min(100, me.hp / ((myEq(4) ? 130 : 100) + (view.hpUp || 0) + (myPet() === 8 ? 15 : 0)) * 100)) + '%'; }
 function myPet() { const pm = view.players.get(myId); return pm && pm.pet ? pm.pet : 0; }
 // 背包容量：基礎 3 格 + 背包等級（每 10 等 +1，最多 +10）+ 大背包配件 + 推車
 function myBt() { const pm = view.players.get(myId); return pm && pm.bt ? pm.bt | 0 : 0; }
@@ -2203,36 +2203,82 @@ function buildCharCode(c, slot, h, o, pet) {
   const pm = buildPet(pet || 0); if (pm) { pm.position.set(-0.75, 0, -0.25); g.add(pm); g.userData.pet = pm; }
   return g;
 }
-/** 寵物：1 小狗、2 貓頭鷹（會飄）、3 小機器人、4 史萊姆 */
+/* 寵物：1 小狗、2 貓頭鷹、3 小機器人、4 史萊姆、5 小貓、6 企鵝、7 小飛龍、8 小幽靈
+ * 身體、發光各合成一個網格，腳、翅膀、尾巴是會動的零件；形狀只算一次。 */
+const PET_SHAPE = {};
+function petShape(k) {
+  if (PET_SHAPE[k]) return PET_SHAPE[k];
+  const PI = Math.PI, bd = [], gw = [], mv = [], K0 = 0x15181a, WH = 0xffffff;
+  const S = function (r, a, b) { return new THREE.SphereGeometry(r, a || 18, b || 13); }, K = function (r, h, n) { return new THREE.ConeGeometry(r, h, n || 8); }, B = function (w, h, d) { return new THREE.BoxGeometry(w, h, d); }, Y = function (a, b, h, n) { return new THREE.CylinderGeometry(a, b, h, n || 12); };
+  const b = function (g, m, c) { bd.push([g, m, c]); }, gl = function (g, m, c) { gw.push([g, m, c]); };
+  // 會動的零件：kind＝leg 腳、wing 翅膀、tail 尾巴
+  const mov = function (kind, x, y, z, ph, list) { mv.push({ kind: kind, p: [x, y, z], ph: ph, side: x < 0 ? -1 : 1, geo: mergeGeos(list) }); };
+  const eyes = function (x, y, z, r) { [-1, 1].forEach(function (q) { b(S(r, 12, 9), M4(q * x, y, z), K0); gl(S(r * 0.35, 7, 5), M4(q * x + r * 0.3, y + r * 0.35, z + r * 0.8), WH); }); };
+  const four = function (x, y, z1, z2, r, h, c, paw) { [[-1, z1, 0], [1, z1, PI], [-1, z2, PI], [1, z2, 0]].forEach(function (q) { mov('leg', q[0] * x, y, q[1], q[2], [[Y(r, r * 0.85, h), M4(0, -h / 2, 0), c], [S(r * 1.2, 10, 8), M4(0, -h, 0.02, 0, 0, 0, 1, 0.65, 1.3), paw]]); }); };
+  let fly = 0, squash = 0;
+  if (k === 1) {          // 小狗：柴犬色、白肚子、捲尾巴、紅項圈
+    const F = 0xd98f3e, C = 0xfff0d8; b(S(0.17), M4(0, 0.33, 0.02, 0, 0, 0, 1, 0.95, 1.45), F); b(S(0.14), M4(0, 0.29, 0.08, 0, 0, 0, 0.9, 0.85, 1.35), C); b(S(0.17, 20, 15), M4(0, 0.56, 0.26, 0, 0, 0, 1.05, 0.98, 0.98), F); b(S(0.095), M4(0, 0.51, 0.39, 0, 0, 0, 1.15, 0.85, 0.95), C); b(S(0.028, 10, 8), M4(0, 0.54, 0.48), K0); [-1, 1].forEach(function (q) { b(K(0.065, 0.13, 4), M4(q * 0.105, 0.73, 0.23, -0.1, PI / 4, -q * 0.22), F); b(K(0.035, 0.08, 4), M4(q * 0.103, 0.72, 0.252, -0.1, PI / 4, -q * 0.22), 0xf2b8a0); b(S(0.025, 8, 6), M4(q * 0.065, 0.645, 0.4), C); });
+    eyes(0.072, 0.585, 0.405, 0.024); b(new THREE.TorusGeometry(0.115, 0.022, 8, 20), M4(0, 0.44, 0.2, PI / 2 - 0.5), 0xd8332a); gl(S(0.026, 10, 8), M4(0, 0.4, 0.31), 0xffd23a); four(0.085, 0.22, 0.17, -0.13, 0.042, 0.18, F, C); mov('tail', 0, 0.42, -0.2, 0, [[new THREE.TorusGeometry(0.075, 0.038, 8, 14, PI * 1.4), M4(0, 0.06, -0.02, 0, PI / 2, 0), F], [S(0.04, 8, 6), M4(0, 0.1, 0.045), C]]);
+  } else if (k === 2) {   // 貓頭鷹：大眼睛、拍翅膀
+    const F = 0x8a5f3c, L = 0xd9b88a; fly = 1.25; b(S(0.2, 20, 15), M4(0, 0, 0, 0, 0, 0, 1, 1.2, 0.95), F); b(S(0.16), M4(0, -0.05, 0.075, 0, 0, 0, 0.9, 1.1, 0.8), L); for (let r = 0; r < 3; r++) for (let q = -1; q < 2; q++) b(K(0.022, 0.05, 4), M4(q * 0.05, -0.02 - r * 0.06, 0.2 - r * 0.012, PI), F);
+    [-1, 1].forEach(function (q) { b(S(0.092, 16, 12), M4(q * 0.082, 0.12, 0.125, 0, q * 0.3, 0, 1, 1, 0.5), L); gl(S(0.062, 14, 10), M4(q * 0.082, 0.12, 0.158, 0, 0, 0, 1, 1, 0.5), 0xffc62e); b(S(0.034, 10, 8), M4(q * 0.08, 0.12, 0.186, 0, 0, 0, 1, 1, 0.5), K0); b(K(0.045, 0.13, 4), M4(q * 0.12, 0.27, 0.03, 0, 0, -q * 0.35), F); b(S(0.03, 8, 6), M4(q * 0.06, -0.25, 0.04, 0, 0, 0, 1, 0.6, 1.4), 0xf0a030); mov('wing', q * 0.17, 0.05, 0, 0, [[S(0.13, 12, 9), M4(q * 0.13, -0.02, -0.02, 0, 0, q * -0.25, 1.4, 0.28, 0.85), F], [S(0.09, 10, 8), M4(q * 0.26, -0.05, -0.05, 0, 0, q * -0.4, 1.3, 0.24, 0.8), 0x6d4729]]); }); b(K(0.03, 0.07, 6), M4(0, 0.075, 0.2, PI * 0.62), 0xf0a030);
+  } else if (k === 3) {   // 小機器人：圓頭、螢幕臉、履帶
+    const M = 0xe8edf1, D = 0x39424a; b(B(0.3, 0.22, 0.24), M4(0, 0.3, 0), M); b(B(0.31, 0.04, 0.25), M4(0, 0.25, 0), 0xf5a623); b(S(0.18, 20, 14), M4(0, 0.53, 0, 0, 0, 0, 1.1, 0.8, 0.9), M); b(B(0.27, 0.13, 0.06), M4(0, 0.53, 0.142), K0); [-1, 1].forEach(function (q) { gl(B(0.05, 0.06, 0.02), M4(q * 0.065, 0.54, 0.176), 0x5fe3ff); b(Y(0.045, 0.045, 0.04), M4(q * 0.2, 0.53, 0, 0, 0, PI / 2), 0xf5a623); b(B(0.09, 0.13, 0.32), M4(q * 0.17, 0.09, 0), D); for (let j = -1; j < 2; j++) b(Y(0.045, 0.045, 0.1), M4(q * 0.17, 0.08, j * 0.1, 0, 0, PI / 2), 0x8c98a2); mov('leg', q * 0.18, 0.34, 0.02, q > 0 ? 0 : PI, [[Y(0.025, 0.025, 0.14), M4(q * 0.03, -0.06, 0.03, -0.4), D], [S(0.04, 9, 7), M4(q * 0.03, -0.13, 0.06), 0xf5a623]]); }); gl(B(0.09, 0.012, 0.02), M4(0, 0.49, 0.176), 0x5fe3ff); b(Y(0.008, 0.008, 0.12, 6), M4(0, 0.72, 0), D); gl(S(0.03, 10, 8), M4(0, 0.79, 0), 0xff5a4a);
+  } else if (k === 4) {   // 史萊姆：半透明果凍、一彈一彈
+    squash = 1; b(S(0.26, 26, 18), M4(0, 0.2, 0, 0, 0, 0, 1, 0.82, 1), 0x4fc8f0); b(S(0.1, 12, 9), M4(0, 0.4, 0, 0, 0, 0, 0.7, 0.9, 0.7), 0x4fc8f0); [-1, 1].forEach(function (q) { b(S(0.03, 10, 8), M4(q * 0.14, 0.17, 0.215), 0xf7a0b4); }); gl(S(0.045, 10, 8), M4(-0.1, 0.33, 0.13, 0, 0, 0.5, 1.3, 0.8, 0.6), WH); eyes(0.075, 0.23, 0.232, 0.03); b(new THREE.TorusGeometry(0.028, 0.008, 6, 12, PI), M4(0, 0.195, 0.255, 0, 0, PI), K0);
+  } else if (k === 5) {   // 小貓：橘白貓、豎尾巴
+    const F = 0xf2a24a, C = 0xffffff, T = 0xc9772a; b(S(0.145), M4(0, 0.3, 0, 0, 0, 0, 0.95, 0.95, 1.5), F); b(S(0.12), M4(0, 0.27, 0.07, 0, 0, 0, 0.9, 0.85, 1.4), C); for (let j = 0; j < 3; j++) b(new THREE.TorusGeometry(0.137, 0.012, 6, 16, PI), M4(0, 0.305, -0.1 + j * 0.09), T); b(S(0.16, 20, 15), M4(0, 0.52, 0.24, 0, 0, 0, 1.12, 0.95, 0.95), F); b(S(0.07), M4(0, 0.475, 0.36, 0, 0, 0, 1.3, 0.8, 0.8), C); b(S(0.016, 8, 6), M4(0, 0.5, 0.42), 0xf08a9a);
+    [-1, 1].forEach(function (q) { b(K(0.065, 0.13, 4), M4(q * 0.105, 0.68, 0.22, 0, PI / 4, -q * 0.2), F); b(K(0.036, 0.08, 4), M4(q * 0.103, 0.672, 0.245, 0, PI / 4, -q * 0.2), 0xf7b0b8); gl(S(0.034, 12, 9), M4(q * 0.075, 0.55, 0.365, 0, 0, 0, 1, 1.1, 0.6), 0x8fe05a); b(B(0.01, 0.045, 0.01), M4(q * 0.075, 0.55, 0.39), K0); for (let j = 0; j < 2; j++) b(B(0.11, 0.005, 0.005), M4(q * 0.13, 0.485 - j * 0.025, 0.38, 0, q * 0.3, q * (0.1 - j * 0.2)), C); }); four(0.075, 0.2, 0.15, -0.14, 0.034, 0.17, F, C); mov('tail', 0, 0.36, -0.2, 0, [[Y(0.026, 0.034, 0.3), M4(0, 0.13, -0.03, -0.25), F], [S(0.036, 9, 7), M4(0, 0.28, -0.07), C]]);
+  } else if (k === 6) {   // 企鵝：圍巾、搖搖擺擺
+    const F = 0x26323f, C = 0xffffff, O = 0xffa62b; b(S(0.2, 20, 15), M4(0, 0.3, 0, 0, 0, 0, 1, 1.25, 0.92), F); b(S(0.17), M4(0, 0.27, 0.06, 0, 0, 0, 0.88, 1.2, 0.85), C); b(S(0.165, 20, 15), M4(0, 0.6, 0.01), F); [-1, 1].forEach(function (q) { b(S(0.075), M4(q * 0.06, 0.6, 0.105, 0, 0, 0, 1, 1.15, 0.65), C); mov('wing', q * 0.18, 0.42, 0, 0, [[S(0.11, 12, 9), M4(q * 0.05, -0.13, 0, 0, 0, q * 0.3, 0.32, 1.25, 0.75), F]]); mov('leg', q * 0.085, 0.08, 0.05, q > 0 ? 0 : PI, [[S(0.065, 10, 8), M4(0, -0.05, 0.04, 0, 0, 0, 1, 0.4, 1.4), O]]); }); eyes(0.062, 0.63, 0.142, 0.024); b(K(0.036, 0.1, 6), M4(0, 0.565, 0.2, PI / 2), O); b(new THREE.TorusGeometry(0.145, 0.034, 8, 22), M4(0, 0.47, 0.01, PI / 2), 0xe03a3a); b(B(0.07, 0.17, 0.03), M4(0.09, 0.37, 0.18, -0.12, 0.2, 0.12), 0xe03a3a);
+  } else if (k === 7) {   // 小飛龍：紅色圓肚小龍
+    const F = 0xd8453a, C = 0xffd9a0, H = 0xfff0cf; fly = 1.15; b(S(0.18, 20, 15), M4(0, 0, 0, 0, 0, 0, 1, 1.12, 1), F); b(S(0.15), M4(0, -0.03, 0.065, 0, 0, 0, 0.85, 1.05, 0.85), C); b(S(0.16, 20, 15), M4(0, 0.25, 0.07, 0, 0, 0, 1.05, 0.92, 1), F); b(S(0.1), M4(0, 0.2, 0.19, 0, 0, 0, 1.1, 0.75, 0.95), F); [-1, 1].forEach(function (q) { b(S(0.012, 6, 5), M4(q * 0.035, 0.23, 0.28), K0); b(K(0.032, 0.13, 7), M4(q * 0.085, 0.42, 0.02, -0.45, 0, -q * 0.2), H); b(S(0.05, 9, 7), M4(q * 0.09, -0.2, 0.06, 0, 0, 0, 1, 0.8, 1.3), F); mov('wing', q * 0.12, 0.08, -0.12, 0, [[K(0.2, 0.36, 3), M4(q * 0.2, 0.04, -0.02, 0, 0, q * -PI / 2, 1, 1, 0.12), 0xf08a3a], [Y(0.012, 0.018, 0.34, 6), M4(q * 0.18, 0.09, 0, 0, 0, q * -1.35), F]]); }); eyes(0.078, 0.3, 0.2, 0.032); for (let j = 0; j < 4; j++) b(K(0.03, 0.08, 4), M4(0, 0.36 - j * 0.11, -0.1 - (j === 1 ? 0.06 : j === 2 ? 0.09 : j === 3 ? 0.06 : 0), -0.9), H);
+    mov('tail', 0, -0.1, -0.14, 0, [[K(0.07, 0.3, 8), M4(0, -0.03, -0.14, -PI / 2 - 0.25), F], [K(0.05, 0.1, 4), M4(0, 0.01, -0.31, -PI / 2), 0xf08a3a]]);
+  } else {                // 小幽靈：白色、腮紅、下襬飄動
+    fly = 1.2; b(S(0.2, 22, 16), M4(0, 0.06, 0, 0, 0, 0, 1, 1.05, 0.95), 0xf2f6ff); b(Y(0.2, 0.225, 0.2, 20), M4(0, -0.06, 0, 0, 0, 0, 1, 1, 0.95), 0xf2f6ff); for (let j = 0; j < 8; j++) { const a = j / 8 * PI * 2; b(S(0.075, 9, 7), M4(Math.sin(a) * 0.155, -0.17 - (j % 2) * 0.03, Math.cos(a) * 0.145, 0, 0, 0, 1, 1.1, 1), 0xe2eaff); } [-1, 1].forEach(function (q) { b(S(0.034, 12, 9), M4(q * 0.07, 0.1, 0.17, 0, 0, 0, 0.85, 1.35, 0.6), 0x20243a); gl(S(0.012, 6, 5), M4(q * 0.07 + 0.01, 0.125, 0.192), WH); b(S(0.028, 9, 7), M4(q * 0.115, 0.045, 0.155, 0, 0, 0, 1.2, 0.7, 0.5), 0xffb0c4); mov('wing', q * 0.19, 0.0, 0.04, 0, [[S(0.055, 10, 8), M4(q * 0.04, 0, 0.02, 0, 0, 0, 1.4, 0.9, 0.9), 0xf2f6ff]]); }); b(S(0.026, 9, 7), M4(0, 0.03, 0.188, 0, 0, 0, 1, 1.2, 0.5), 0x20243a);
+  }
+  return (PET_SHAPE[k] = { body: mergeGeos(bd), glow: gw.length ? mergeGeos(gw) : null, mv: mv, fly: fly, squash: squash });
+}
+let petMat = null, petGlow = null, slimeMat = null;
 function buildPet(k) {
   if (!k) return null;
-  const g = new THREE.Group(), dark = new THREE.MeshBasicMaterial({ color: 0x0a0f0c });
-  if (k === 1) {
-    const fur = pmat(0xc98a4a, 0.2), ear = pmat(0x7a4a22, 0.15);
-    const tail = part(new THREE.CylinderGeometry(0.025, 0.02, 0.2, 8), fur, 0, 0.36, -0.26); tail.rotation.x = -0.7;
-    g.add(part(new THREE.BoxGeometry(0.22, 0.2, 0.4), fur, 0, 0.24, 0), part(new THREE.SphereGeometry(0.14, 20, 16), fur, 0, 0.42, 0.22), part(new THREE.BoxGeometry(0.1, 0.08, 0.1), fur, 0, 0.38, 0.34),
-      part(new THREE.BoxGeometry(0.05, 0.12, 0.04), ear, -0.11, 0.48, 0.2), part(new THREE.BoxGeometry(0.05, 0.12, 0.04), ear, 0.11, 0.48, 0.2), tail,
-      part(new THREE.SphereGeometry(0.02, 10, 8), dark, -0.05, 0.45, 0.34), part(new THREE.SphereGeometry(0.02, 10, 8), dark, 0.05, 0.45, 0.34), part(new THREE.SphereGeometry(0.025, 10, 8), dark, 0, 0.4, 0.4));
-    [[-0.08, 0.14], [0.08, 0.14], [-0.08, -0.14], [0.08, -0.14]].forEach(function (q) { g.add(part(new THREE.CylinderGeometry(0.035, 0.035, 0.16, 8), fur, q[0], 0.08, q[1])); });
-  } else if (k === 2) {
-    const fe = pmat(0x8a6a4a, 0.2), eye = new THREE.MeshBasicMaterial({ color: 0xffe07a });
-    const b = part(new THREE.SphereGeometry(0.17, 24, 18), fe, 0, 1.25, 0); b.scale.y = 1.25;
-    const w1 = part(new THREE.BoxGeometry(0.05, 0.24, 0.16), fe, -0.19, 1.25, 0), w2 = part(new THREE.BoxGeometry(0.05, 0.24, 0.16), fe, 0.19, 1.25, 0);
-    g.add(b, w1, w2, part(new THREE.SphereGeometry(0.055, 16, 12), eye, -0.07, 1.32, 0.14), part(new THREE.SphereGeometry(0.055, 16, 12), eye, 0.07, 1.32, 0.14),
-      part(new THREE.SphereGeometry(0.022, 10, 8), dark, -0.07, 1.32, 0.19), part(new THREE.SphereGeometry(0.022, 10, 8), dark, 0.07, 1.32, 0.19), part(new THREE.ConeGeometry(0.03, 0.07, 6), pmat(0xffa53a, 0.4), 0, 1.25, 0.18));
-    g.children[7].rotation.x = Math.PI / 2; g.userData.fly = true;
-  } else if (k === 3) {
-    const met = pmat(0xaab4bd, 0.15);
-    g.add(part(new THREE.BoxGeometry(0.28, 0.26, 0.24), met, 0, 0.32, 0), part(new THREE.BoxGeometry(0.2, 0.08, 0.02), new THREE.MeshBasicMaterial({ color: 0x6ad8ff }), 0, 0.35, 0.125),
-      part(new THREE.CylinderGeometry(0.01, 0.01, 0.14, 6), met, 0, 0.52, 0), part(new THREE.SphereGeometry(0.03, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff5a5a }), 0, 0.6, 0),
-      part(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 14), pmat(0x22262b, 0.05), -0.16, 0.1, 0), part(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 14), pmat(0x22262b, 0.05), 0.16, 0.1, 0));
-    g.children[4].rotation.z = Math.PI / 2; g.children[5].rotation.z = Math.PI / 2;
-  } else {
-    const b = part(new THREE.SphereGeometry(0.22, 24, 18), litMat({ color: 0x6ad8ff, emissive: 0x1a4a7a, shininess: 90, transparent: true, opacity: 0.85 }), 0, 0.17, 0); b.scale.y = 0.75;
-    g.add(b, part(new THREE.SphereGeometry(0.03, 10, 8), dark, -0.07, 0.22, 0.18), part(new THREE.SphereGeometry(0.03, 10, 8), dark, 0.07, 0.22, 0.18));
-  }
-  addShadow(g, k === 2 ? 0.16 : 0.2);
+  const sh = petShape(k), g = new THREE.Group(), rig = new THREE.Group();
+  if (!petMat) { petMat = litMat({ vertexColors: true, shininess: 30, emissive: 0x1c1c1c }); petGlow = new THREE.MeshBasicMaterial({ vertexColors: true }); slimeMat = litMat({ vertexColors: true, shininess: 110, specular: 0xffffff, emissive: 0x0e3a55, transparent: true, opacity: 0.88 }); }
+  const m = k === 4 ? slimeMat : petMat; rig.position.y = sh.fly || 0; rig.add(new THREE.Mesh(sh.body, m)); if (sh.glow) rig.add(new THREE.Mesh(sh.glow, petGlow));
+  g.userData.mv = sh.mv.map(function (q) { const pv = new THREE.Group(); pv.position.set(q.p[0], q.p[1], q.p[2]); pv.add(new THREE.Mesh(q.geo, m)); rig.add(pv); return { g: pv, k: q.kind, ph: q.ph, sd: q.side }; });
+  g.userData.rig = rig; g.userData.fly = !!sh.fly; g.userData.squash = sh.squash; g.userData.kind = k;
+  g.add(rig); addShadow(g, sh.fly ? 0.18 : 0.26);
   return g;
+}
+/** 寵物動畫：sp＝移動速度 0～1 */
+function petAnim(g, now, sp) {
+  const u = g.userData; if (!u.mv) return;
+  for (let i = 0; i < u.mv.length; i++) {
+    const q = u.mv[i];
+    if (q.k === 'leg') q.g.rotation.x = Math.sin(now * 13 + q.ph) * 0.75 * sp;
+    else if (q.k === 'tail') q.g.rotation.y = Math.sin(now * (6 + sp * 8)) * 0.45;
+    else q.g.rotation.z = q.sd * (u.fly && u.kind !== 8 ? Math.sin(now * 14) * 0.6 : (0.15 + Math.sin(now * (4 + sp * 9)) * 0.22));
+  }
+  if (u.squash) { const w = Math.sin(now * (4 + sp * 7)), y = 1 + w * (0.06 + sp * 0.14); u.rig.scale.set(1 / Math.sqrt(y), y, 1 / Math.sqrt(y)); u.rig.position.y = Math.max(0, w) * 0.16 * sp; }
+  else if (u.kind === 6) u.rig.rotation.z = Math.sin(now * 9) * 0.16 * sp;
+}
+// 自己的寵物：跟在身邊跑（只有自己看得到這一隻；隊友看到的是跟著角色的那隻）
+let ownPet = null, ownPetK = 0;
+function ownPetTick(now, dt) {
+  const k = active && me.alive && view.mode !== 'race' && !me.riding && view.phase !== 'lobby' ? myPet() : 0;
+  if (k !== ownPetK) { if (ownPet) scene.remove(ownPet); ownPet = k ? buildPet(k) : null; ownPetK = k; if (ownPet) { ownPet.scale.setScalar(1.05); ownPet.userData.x = null; scene.add(ownPet); } }
+  if (!ownPet) return;
+  const u = ownPet.userData, sy = Math.sin(me.yaw), cy = Math.cos(me.yaw); let tx = me.x, tz = me.z;
+  // 站的位置：左前方，會卡牆就換右前方、左邊、身後
+  const sp0 = [u.fly ? [-1.35, 2.9] : [-1.45, 3.9], [-1.1, 2.3], [1.2, 2.3], [-0.9, 0.9], [0.9, 0.9], [0, -1]];
+  for (let i = 0; i < sp0.length; i++) { const a = sp0[i][0], b = sp0[i][1], x = me.x + cy * a - sy * b, z = me.z - sy * a - cy * b; if (!W.blocked(x, z, 0.25) && !hitSolid(x, z, 0)) { tx = x; tz = z; break; } }
+  if (u.x == null || Math.hypot(u.x - me.x, u.z - me.z) > 9) { u.x = tx; u.z = tz; u.sp = 0; u.r = me.yaw + Math.PI; }
+  const dx = tx - u.x, dz = tz - u.z, d = Math.hypot(dx, dz), go = d > (u.sp > 0.1 ? 0.15 : 0.6), v = go ? Math.min(d * 3.2, 11) : 0;
+  if (v) { u.x += dx / d * v * dt; u.z += dz / d * v * dt; }
+  u.sp = (u.sp || 0) + (Math.min(1, v / 3) - (u.sp || 0)) * Math.min(1, dt * 10);
+  u.r = lerpAngle(u.r, go && d > 0.3 ? Math.atan2(dx, dz) : Math.atan2(me.x - u.x, me.z - u.z), Math.min(1, dt * 7));
+  ownPet.position.set(u.x, u.fly ? Math.sin(now * 3) * 0.07 : u.squash ? 0 : Math.abs(Math.sin(now * 13)) * 0.05 * u.sp, u.z); ownPet.rotation.y = u.r;
+  petAnim(ownPet, now, u.sp);
 }
 /** 頭飾（純外觀）：1 安全帽、2 頭燈、3 天線、4 光環、5 皇冠 */
 function buildHat(h) {
@@ -2254,7 +2300,7 @@ function buildHat(h) {
     g.children[0].rotation.x = Math.PI / 2;
     for (let k = 0; k < 5; k++) g.add(part(new THREE.SphereGeometry(0.035, 10, 8), red, Math.cos(k * 1.2566 + 1.57) * 0.22, 0.02, Math.sin(k * 1.2566 + 1.57) * 0.22));
   } else {
-    const gold = pmat(0xffd24a, 0.45);
+    const gold = pmat(0xffd24a, 0.45); gold.side = THREE.DoubleSide;
     g.add(part(new THREE.CylinderGeometry(0.2, 0.18, 0.1, 24, 1, true), gold, 0, 0.0, 0));
     for (let k = 0; k < 6; k++) g.add(part(new THREE.ConeGeometry(0.045, 0.13, 4), gold, Math.cos(k * 1.047) * 0.19, 0.1, Math.sin(k * 1.047) * 0.19));
   }
@@ -2385,7 +2431,7 @@ function swapPress() {
 function shoot() {
   if (!canControl() || gunT > 0) return;
   if (me.riding) { toast('在推車上不能開槍'); return; }
-  gunT = (W.GUNS[settings.gun | 0] || W.GUNS[0]).cd / (myEq(3) ? 1.2 : 1);
+  gunT = (W.GUNS[settings.gun | 0] || W.GUNS[0]).cd / (myEq(3) ? 1.2 : 1) / (myPet() === 7 ? 1.08 : 1);
   if (RR.Game.onShoot) RR.Game.onShoot(Math.round(me.yaw * 100) / 100);
 }
 let zoneMesh = null, outT = 0, poisonT = 0;
@@ -3310,10 +3356,10 @@ function updateMe(dt) {
   if (view.mode === 'race') { const steer = Math.max(-1, Math.min(1, s)), dk = keys.ShiftLeft || keys.ShiftRight || touch.run || pad.run; raceDrive(Math.max(-0.4, Math.min(1, f)), steer, dt, dk); s = 0; f = Math.max(-0.4, Math.min(1, f)); mag = Math.abs(f); raceMove = true; }
   const moving = mag > 0.15;
   const wantRun = (keys.ShiftLeft || keys.ShiftRight || touch.run || touch.runLock || pad.run) && moving && !me.tired && !me.riding && view.mode !== 'race';
-  if (wantRun) { me.stam -= 0.15 * (1 - 0.05 * myGem(1)) * dt; if (me.stam <= 0) { me.stam = 0; me.tired = true; } }
+  if (wantRun) { me.stam -= 0.15 * (1 - 0.05 * myGem(1)) * (myPet() === 5 ? 0.88 : 1) * dt; if (me.stam <= 0) { me.stam = 0; me.tired = true; } }
   else { me.stam = Math.min(1, me.stam + 0.28 * (myPet() === 4 ? 1.2 : 1) * (myC() === 7 ? 1.15 : 1) * dt); if (me.tired && me.stam > 0.2) me.tired = false; }
   if (me.rallyT > 0) me.rallyT -= dt;
-  const speed0 = (wantRun ? 9.0 : 4.2) * (me.bagN ? 1 - 0.07 * me.bagN : 1.05) * CHAR_SPEED[myC()] * (myPet() === 1 ? 1.05 : 1) * (myEq(1) ? 1.06 : 1) * (iceNear() ? 0.75 : 1) * (me.rallyT > 0 ? 1.2 : 1);   // 靠近藍色（冰）怪物減速 25%
+  const speed0 = (wantRun ? 9.0 : 4.2) * (me.bagN ? 1 - 0.07 * me.bagN : 1.05) * CHAR_SPEED[myC()] * (myPet() === 1 ? 1.05 : 1) * (myEq(1) ? 1.06 : 1) * (iceNear() && myPet() !== 6 ? 0.75 : 1) * (me.rallyT > 0 ? 1.2 : 1);   // 靠近藍色（冰）怪物減速 25%
   const speed = (view.mode === 'race' ? 11 : me.riding ? 11.5 * (iceNear() ? 0.75 : 1) : speed0) * (quakeT > 0 ? 0.6 : 1) * trapMul(dt);   // 推車：固定高速、不受背包影響；地震時變慢
   const sy = Math.sin(me.yaw), cy = Math.cos(me.yaw);
   // 跳：耗 18% 體力，在空中時怪物抓不到；衝刺：往移動方向（沒動就往前）瞬間衝約 4 公尺，耗 25% 體力，冷卻 2.5 秒
@@ -3453,9 +3499,10 @@ function interpolate(dt, now) {
       p.airY = (p.airY || 0) + (((p.flags & 8) ? 0.75 : 0) - (p.airY || 0)) * Math.min(1, dt * 10);
       p.avatar.position.y = Math.abs(Math.sin(p.walk)) * 0.04 * sp + p.airY;
       p.avatar.scale.y = 1 + Math.sin(now * 2.1 + (p.walk || 0)) * 0.012 * (1 - sp);   // 站著時微微呼吸
-      const pt = p.avatar.userData.pet; if (pt) { pt.position.y = (pt.userData.fly ? Math.sin(now * 3) * 0.08 : Math.abs(Math.sin(p.walk * 1.3)) * 0.07 * sp) - p.airY; }
+      const pt = p.avatar.userData.pet; if (pt) { pt.position.y = (pt.userData.fly ? Math.sin(now * 3) * 0.08 : 0) - p.airY; petAnim(pt, now, sp); }
     }
   });
+  ownPetTick(now, dt);
   for (let i = 0; i < view.monsters.length; i++) {
     const m = view.monsters[i];
     if (!m.group.visible) { m.bar.visible = false; continue; }
@@ -3638,7 +3685,7 @@ function frame(nowMs) {
   voiceSpatial(playing, lastL);
   hudT -= dt; if (hudT <= 0) { hudT = 0.15; tickHud(); }
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('show'); }
-  pvs.forEach(function (pv) { if (pv.model && pv.model.userData.mixer && pv.canvas.offsetParent) { pv.model.userData.mixer.update(dt); followHand(pv.model); } });
+  pvs.forEach(function (pv) { if (pv.model && pv.model.userData.pet && pv.canvas.offsetParent) petAnim(pv.model.userData.pet, now, 0.25); if (pv.model && pv.model.userData.mixer && pv.canvas.offsetParent) { pv.model.userData.mixer.update(dt); followHand(pv.model); } });
   pvs.forEach(function (pv) { if (pv.model && pv.canvas.offsetParent) { pv.model.rotation.y = (pv.gun ? Math.PI / 2 + Math.sin(now * 0.7) * 0.6 : pv.sway ? -0.35 + Math.sin(now * 0.6) * 0.3 : now * 0.9) + (pv.spin || 0); pv.model.rotation.x = pv.gun ? 0.15 : 0; pv.r.render(pv.sc, pv.cam); } });
   tickFx(dt);
   tickRaceCars(dt);
@@ -3776,8 +3823,9 @@ RR.Game = {
       let g;
       if (kind === 'char') { g = buildChar(i, 0, 0, 0, 0); g.rotation.y = -0.42; g.position.x = -0.03; cam.position.set(0, 1.66, 1.55); cam.lookAt(0, 1.63, 0); }
       else {
-        const gp = kind === 'gun' ? gunParts(i)[0] : null, m = gp ? new THREE.Mesh(mergeGeos(gp), litMat({ vertexColors: true, shininess: 70 })) : buildWeapon(i);
-        const o = new THREE.Group(); o.add(m); if (gp) o.rotation.y = Math.PI / 2; else o.rotation.z = -0.95; g = new THREE.Group(); g.add(o); g.updateMatrixWorld(true);
+        const gp = kind === 'gun' ? gunParts(i)[0] : null, flat = kind === 'pet' || kind === 'hat', m = gp ? new THREE.Mesh(mergeGeos(gp), litMat({ vertexColors: true, shininess: 70 })) : kind === 'pet' ? buildPet(i) : kind === 'hat' ? buildHat(i) : buildWeapon(i);
+        if (!m) return; if (kind === 'pet') { m.children.slice(1).forEach(function (q) { m.remove(q); }); petAnim(m, 0.4, 0); }
+        const o = new THREE.Group(); o.add(m); if (gp) o.rotation.y = Math.PI / 2; else if (flat) { o.rotation.y = -0.35; if (kind === 'hat') o.rotation.x = 0.35; } else o.rotation.z = -0.95; g = new THREE.Group(); g.add(o); g.updateMatrixWorld(true);
         const bx = new THREE.Box3().setFromObject(g), sz = bx.getSize(new THREE.Vector3()), ct = bx.getCenter(new THREE.Vector3()), k = Math.min(1.25 / Math.max(sz.x, 0.05), 0.9 / Math.max(sz.y, 0.05));
         g.scale.setScalar(k); g.position.copy(ct).multiplyScalar(-k); cam.position.set(0, 0, 2.3); cam.lookAt(0, 0, 0);
       }
