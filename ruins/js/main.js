@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v620', items: ['回收車會擋人了，不會再站進車子裡面', '出生時畫面右邊不再被車身擋住', '隊友名牌：近的縮小、遠的放大'] };
+const UPD = { v: 'v621', items: ['首頁換成遊戲裡真正的 3D 隊伍，你選的角色站中間', '市集、等級獎勵、11 連抽看得到商品真正的樣子', '主選單的角色放大，手上拿著你選的槍'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -67,6 +67,18 @@ function scrAnim(el) {
   el.classList.remove('scrIn'); void el.offsetWidth; el.classList.add('scrIn');
   clearTimeout(el._scrT); el._scrT = setTimeout(function () { el.classList.remove('scrIn'); }, 320);
 }
+// 首頁主視覺：遊戲模型載好後，趁空檔把自己的角色和隊伍畫成圖（換角色才重畫）；載不到就留著原本的插圖
+let hubPc = -1, hubPn = 0, hubPt = 0;
+function hubPoster() {
+  clearTimeout(hubPt);
+  const go = function () {
+    const c = myLook().c | 0, br = $('hubBrand'); if (!br || hubPc === c || $('scrHub').classList.contains('hide') || document.body.classList.contains('playing')) return;
+    const u = Game.poster && Game.poster('squad', c, 760, 400); if (!u) { if (hubPn++ < 25) hubPt = setTimeout(go, 600); return; }
+    hubPc = c; const o = br.querySelector('.hubSquad'), im = new Image(); im.className = 'hubSquad'; im.alt = ''; im.src = u; if (o) o.remove(); br.appendChild(im);
+    const art = document.querySelector('#hubMain .hubArt'); if (art && !art.querySelector('img')) hubPt = setTimeout(function () { const v = Game.poster('mon', 0, 480, 288); if (v) { const q = new Image(); q.alt = ''; q.src = v; art.appendChild(q); } }, 350);
+  };
+  hubPt = setTimeout(go, 250);
+}
 function hubMe() {
   const br = $('hubBrand'), ka = document.querySelector('#scrLogin .keyArt');
   if (br && ka && !br.querySelector('svg')) {
@@ -76,6 +88,7 @@ function hubMe() {
     c.innerHTML = c.innerHTML.replace(/kaHz/g, 'hbHz');
     br.insertBefore(c, br.firstChild);
   }
+  hubPoster();
   const nk = $('nick'), av = $('avatar');
   $('hubName').textContent = (nk && nk.value.trim()) || '玩家';
   const lv = $('lvTag') ? $('lvTag').textContent.trim() : '1'; $('hubLv').textContent = /^\d/.test(lv) ? 'Lv.' + lv : lv;
@@ -254,6 +267,31 @@ const ICON = {
   bag: '<path d="M6 8h12l1 13H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2M8 13h8"/>',
   gs: '<path d="M3 9h15l2-2h1v4h-6l-1 2h-3l-1 5H6l1-5H3z"/><path d="M10 13l-1 2"/>'
 };
+// 商品縮圖：先放圖示，等 3D 模型載好再換成真正的樣子。同一種類一次畫完（每批只開一個 3D 畫布），畫過的留著重用
+const itTh = {}, itWait = {}; let itT = 0;
+function itemPic(el, kind, id) {
+  if (kind === 'fx') { const c = '#' + ('000000' + (Game.fxColor ? Game.fxColor(id) : 0xffd98a).toString(16)).slice(-6), sv = el.querySelector('svg'); if (sv) { sv.outerHTML = '<svg class="itFx" viewBox="0 0 48 36" aria-hidden="true"><path d="M2 26L38 10" stroke="' + c + '" stroke-width="7" stroke-linecap="round" opacity=".35"/><path d="M8 23.5L38 10" stroke="' + c + '" stroke-width="3.5" stroke-linecap="round"/><path d="M39 1l2.2 6 6 2.2-6 2.2-2.2 6-2.2-6-6-2.2 6-2.2z" fill="' + c + '" stroke="#1e1a16" stroke-width="1"/></svg>'; } return; }
+  if (['o', 'pet', 'hat', 'gs'].indexOf(kind) < 0) return;
+  const lk = myLook(), me = kind === 'o' ? lk.c | 0 : kind === 'gs' ? lk.gun | 0 : 0, k = kind + me + ':' + id;
+  const put = function (u) { const sv = el.querySelector('svg'), im = new Image(); im.className = 'itTh'; im.alt = ''; im.src = u; if (sv) sv.replaceWith(im); };
+  if (itTh[k]) { put(itTh[k]); return; }
+  const g = kind + '|' + me; itWait[g] = itWait[g] || {}; (itWait[g][id] = itWait[g][id] || []).push(put); clearTimeout(itT); let n = 0;
+  const run = function () {
+    const gs = Object.keys(itWait); if (!gs.length || document.body.classList.contains('playing')) return;
+    const a = gs[0].split('|'), w = itWait[gs[0]];
+    if (!Game.thumbs || !Game.thumbs(a[0], Object.keys(w).map(Number), function (i, u) { itTh[a[0] + a[1] + ':' + i] = u; w[i].forEach(function (f) { f(u); }); }, +a[1])) { if (n++ < 20) itT = setTimeout(run, 500); return; }
+    delete itWait[gs[0]]; itT = setTimeout(run, 60);
+  };
+  itT = setTimeout(run, 60);
+}
+// 捲到看得見才畫縮圖（等級獎勵有近百張卡）
+let lazyOb = null;
+function lazyPic(card, el, kind, id) {
+  if (['o', 'pet', 'hat', 'gs', 'fx'].indexOf(kind) < 0) return;
+  if (!window.IntersectionObserver) return;
+  if (!lazyOb) lazyOb = new IntersectionObserver(function (l) { l.forEach(function (e) { if (e.isIntersecting) { lazyOb.unobserve(e.target); if (e.target._pic) e.target._pic(); } }); }, { rootMargin: '120px' });
+  card._pic = function () { itemPic(el, kind, id); }; lazyOb.observe(card);
+}
 function iconSvg(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICON[k] || ICON.coin) + '</svg>'; }
 function segLabel(sg) { return sg[0] === 'coin' ? '金幣 +' + sg[1] : sg.length > 1 ? catNames(sg[0])[sg[1]] : CAT_LABEL[sg[0]]; }
 function segKind(sg) { return sg[0] === 'coin' ? '金幣' : sg.length > 1 ? CAT_LABEL[sg[0]] : '隨機'; }
@@ -407,12 +445,15 @@ function wheelSpin11() {
   if (p.coins < cost) { say('金幣不夠：11 連要 ' + cost + ' 金幣，你有 ' + p.coins + '。'); return; }
   p.coins -= cost;
   const seg = wheelSeg(p, wheelI), got = [];
-  for (let n = 0; n < 11; n++) { const idx = pickWithPity(p, seg), sg = seg[idx], a = wheelAward(p, sg), tx = sg[0] === 'coin' ? a.msg : segLabel(a.shown); got.push({ r: segRarity(sg), t: tx, fresh: a.fresh }); logPull(p, segRarity(sg), tx); }
+  for (let n = 0; n < 11; n++) { const idx = pickWithPity(p, seg), sg = seg[idx], a = wheelAward(p, sg), tx = sg[0] === 'coin' ? a.msg : segLabel(a.shown); got.push({ r: segRarity(sg), t: tx, fresh: a.fresh, s: a.shown }); logPull(p, segRarity(sg), tx); }
   p.ws = Array.isArray(p.ws) ? p.ws : []; p.ws[wheelI] = (p.ws[wheelI] | 0) + 11;
   progSave(p); $('coinTag3').textContent = p.coins; wheelDrawKeep();
   got.sort(function (a, b) { return b.r - a.r; });
   const box = document.createElement('div'); box.id = 'dw11List';
-  got.forEach(function (g) { const i = document.createElement('i'); i.className = 'r' + g.r + (g.fresh ? ' new' : ''); i.textContent = RARE_T[g.r].n + '　' + g.t; box.appendChild(i); });
+  box.className = 'pulls';
+  got.forEach(function (g, k) {   // 一張張翻開的獎品卡：真正的樣子、名字、稀有度底色，新到手的有標記
+    const i = document.createElement('i'); i.className = 'r' + g.r + (g.fresh ? ' new' : ''); i.style.setProperty('--k', k); i.innerHTML = iconSvg(g.s[0]) + '<b></b>'; i.lastChild.textContent = g.s[0] === 'coin' ? '+' + g.s[1] : catNames(g.s[0])[g.s[1]]; i.setAttribute('aria-label', RARE_T[g.r].n + ' ' + g.t); itemPic(i, g.s[0], g.s[1]); box.appendChild(i);
+  });
   const best = got[0].r; Sfx.tone(660, 0.12, 'triangle', 0.14, 880); if (best >= 3) setTimeout(function () { Sfx.tone(990, 0.3, 'triangle', 0.16, 1480); if (RR.FX) RR.FX.confetti(); }, 150);
   const old11 = $('dw11List'); if (old11) old11.remove();
   say('11 連', function () { const b2 = $('dw11List'); if (b2) b2.remove(); }); $('msgText').after(box);
@@ -516,7 +557,7 @@ function shopDraw() {
   const dg = $('spDaily'); dg.textContent = '';
   sh.it.forEach(function (x, k) {
     const own = owns(p, x[0], x[1]), bought = sh.b.indexOf(k) >= 0, price = SHOP_PRICE[x[0]];
-    dg.appendChild(shopCard('t-' + (x[0] === 'gs' ? 'gun' : 'item') + (own ? ' done' : ''), x[0], catNames(x[0])[x[1]], CAT_LABEL[x[0]], bought ? '已購買' : own ? '已擁有' : price + ' 金幣', function () { shopAsk(k); }));
+    const cd = dg.appendChild(shopCard('t-' + (x[0] === 'gs' ? 'gun' : 'item') + (own ? ' done' : ''), x[0], catNames(x[0])[x[1]], CAT_LABEL[x[0]], bought ? '已購買' : own ? '已擁有' : price + ' 金幣', function () { shopAsk(k); })); itemPic(cd, x[0], x[1]);
   });
   $('shopSub').textContent = FREE.some(function (f) { return !freeLeft(p, f); }) ? '有免費補給可領' : '每日精選、免費補給';
 }
@@ -1022,7 +1063,7 @@ function lvsDraw(keepSel) {
     const c = document.createElement('button'); c.type = 'button'; c.dataset.lv = l;
     c.className = 'lvsCard t-' + r[0] + (got ? ' got' : can ? ' can' : ' lock') + (l % 10 === 0 ? ' big' : '');
     c.innerHTML = '<span class="lvsN">Lv.' + l + '</span><span class="lvsIc">' + iconSvg(r[0] === 'bag' ? 'bag' : r[0]) + '</span><span class="lvsNm"></span><span class="lvsSt">' + (got ? '已獲得' : can ? '領取' : '') + '</span>';
-    c.querySelector('.lvsNm').textContent = lvRwName(r);
+    c.querySelector('.lvsNm').textContent = lvRwName(r); lazyPic(c, c.querySelector('.lvsIc'), r[0], r[1]);
     c.addEventListener('click', function () { if (lvSel === l && lvCanClaim(prog(), l)) lvClaim(l); else lvSelect(l); });
     box.appendChild(c);
   }
