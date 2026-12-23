@@ -105,7 +105,7 @@ imped|已匯入 {n} 筆。|{n} imported.|{n}件を読み込みました。|{n}�
 impbad|檔案格式不對。|Not a valid file.|ファイル形式が違います。|잘못된 파일입니다.|Archivo no válido.
 about|關於|About|このサイトについて|소개|Acerca de
 ab1|資料由使用者回報，可能過時，出發前請再確認。|Reports come from users and may be out of date. Confirm before you go.|利用者の報告です。古い場合があるため事前にご確認ください。|이용자 제보라 오래되었을 수 있습니다. 방문 전 확인하세요.|Los informes son de usuarios y pueden estar desactualizados. Confirma antes de ir.
-ab2|按「我的位置」、找店或搜尋時，地圖範圍或關鍵字會送到公共查詢服務（Overpass、Nominatim、Photon）。|Searches and nearby lookups send the search text or map area to public services (Overpass, Nominatim, Photon).|検索時、語句や地図範囲が公共サービス（Overpass、Nominatim、Photon）に送られます。|검색 시 검색어나 지도 범위가 공용 서비스(Overpass, Nominatim, Photon)로 전송됩니다.|Las búsquedas envían el texto o la zona del mapa a servicios públicos (Overpass, Nominatim, Photon).
+ab2|找店和搜尋時，地圖範圍或關鍵字會送到公共查詢服務（Overpass、Nominatim、Photon）。打開地圖時會查一次目前範圍。|Finding stores and searching send the map area or your words to public services (Overpass, Nominatim, Photon). The area shown is looked up once when the map opens.|店の表示や検索では、地図範囲や語句が公共サービス（Overpass、Nominatim、Photon）に送られます。地図を開くと表示範囲を1回調べます。|매장 찾기와 검색 시 지도 범위나 검색어가 공용 서비스(Overpass, Nominatim, Photon)로 전송됩니다. 지도를 열면 표시 범위를 한 번 조회합니다.|Al buscar tiendas o lugares, la zona del mapa o tus palabras se envían a servicios públicos (Overpass, Nominatim, Photon). Al abrir el mapa se consulta una vez la zona visible.
 ab3|122 公分採用美國 ADA 無障礙標準的無阻礙伸手高度上限（48 英吋），各國規定可能不同。|122 cm is the unobstructed high-reach limit in the US ADA Standards (48 in). Local rules may differ.|122 cmは米国ADA基準の上限（48インチ）です。国により異なります。|122 cm는 미국 ADA 기준의 최대 높이(48인치)입니다. 국가마다 다를 수 있습니다.|122 cm es el límite de alcance de las normas ADA de EE. UU. (48 pulgadas). Puede variar según el país.
 door|店面輪椅通行（OpenStreetMap）|Store entrance, wheelchair (OpenStreetMap)|店の車いす対応（OpenStreetMap）|매장 휠체어 출입 (OpenStreetMap)|Entrada en silla de ruedas (OpenStreetMap)
 only|只看適合我的|Only show what works for me|使える店だけ表示|나에게 맞는 곳만 보기|Ver solo lo apto para mí
@@ -164,6 +164,21 @@ offline|目前沒有網路。求助卡和你的回報還是能用。|You're offl
 pick|選一個地點|Choose a place|場所を選ぶ|장소 선택|Elige un lugar
 same|我在現場看過，都一樣|I checked in person, all still true|現地で確認、すべて同じ|현장에서 확인했고 모두 같아요|Lo comprobé allí y sigue igual
 thanks|已更新確認日期，謝謝。|Date updated. Thank you.|確認日を更新しました。ありがとうございます。|확인 날짜를 갱신했습니다. 감사합니다.|Fecha actualizada. Gracias.
+noyet|還沒有人在現場確認|No one has checked in person yet|現地での確認はまだありません|아직 현장에서 확인한 사람이 없습니다|Nadie lo ha comprobado en persona
+br|品牌公布的點餐機功能|Kiosk features published by the brand|ブランドが公表した端末の機能|브랜드가 공개한 키오스크 기능|Funciones publicadas por la marca
+b_low|畫面可以調低|Screen content can be moved lower|画面表示を下げられる|화면을 낮출 수 있음|La pantalla se puede bajar
+b_voice|插耳機有語音|Speech through headphones|イヤホンで音声案内|이어폰 음성 안내|Voz con auriculares
+b_keys|有實體按鍵|Physical keys|物理ボタン|물리 버튼|Teclas físicas
+b_big|畫面可以放大|Screen can be magnified|画面を拡大できる|화면 확대 가능|La pantalla se puede ampliar
+b_staff|也可以到櫃台點餐|Counter ordering is available too|カウンターでも注文できる|카운터 주문도 가능|También se puede pedir en el mostrador
+sc_some|不是這家店的實測，機器可能不同。|Not checked at this store. Its kiosk may differ.|この店での確認ではありません。端末が異なる場合があります。|이 매장에서 확인한 것은 아닙니다. 기기가 다를 수 있습니다.|No comprobado en esta tienda. El quiosco puede ser distinto.
+sc_own|公布範圍是韓國直營店，加盟店不一定有。|Published for company-run stores in Korea. Franchise stores may not have it.|韓国の直営店が対象です。加盟店にはない場合があります。|국내 직영 매장 기준입니다. 가맹점에는 없을 수 있습니다.|Publicado para tiendas propias en Corea. Las franquicias pueden no tenerlo.
+sc_new|只有部分或較新的機器有，這家店還沒確認。|Only some or newer kiosks have it. Not checked at this store.|一部または新しい端末のみです。この店は未確認です。|일부 또는 새 기기에만 있습니다. 이 매장은 확인되지 않았습니다.|Solo en algunos quioscos o los más nuevos. No comprobado en esta tienda.
+sc_world|日本麥當勞說這是各國共通的功能，這家店還沒確認。|McDonald's Japan says this feature is shared across countries. Not checked at this store.|日本マクドナルドによると各国共通の機能です。この店は未確認です。|일본 맥도날드는 각국 공통 기능이라고 밝혔습니다. 이 매장은 확인되지 않았습니다.|McDonald's Japón dice que es común a todos los países. No comprobado en esta tienda.
+tip_tw|做法：按畫面右下角的「友善模式」。|How: tap 友善模式 at the bottom right of the screen.|方法：画面右下の「友善模式」を押す。|방법: 화면 오른쪽 아래 '友善模式'를 누르세요.|Cómo: toca 友善模式 abajo a la derecha.
+tip_jp|做法：按開始鍵下面的「アクセシビリティ」。|How: tap アクセシビリティ below the start button.|方法：開始ボタンの下の「アクセシビリティ」を押す。|방법: 시작 버튼 아래 'アクセシビリティ'를 누르세요.|Cómo: toca アクセシビリティ debajo del botón de inicio.
+srcl|看來源|See source|出典を見る|출처 보기|Ver fuente
+see|查看|View|見る|보기|Ver
 skip|跳到內容|Skip to content|本文へ|본문으로|Ir al contenido
 kept|位置選好了，答案還在。|Location set. Your answers are kept.|位置を選びました。回答は残っています。|위치를 정했습니다. 답변은 그대로 있습니다.|Ubicación elegida. Tus respuestas siguen aquí.
 fresh|這是另一家店，已換成新的回報。|Different store, so this is a new report.|別の店なので、新しい報告にしました。|다른 매장이라 새 제보로 바꿨습니다.|Es otra tienda: informe nuevo.

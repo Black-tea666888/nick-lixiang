@@ -2,7 +2,7 @@ import json,hashlib,base64,re,os
 os.chdir(os.path.dirname(os.path.abspath(__file__)));R=lambda p:open(p,encoding='utf8').read()
 fb=json.loads(R('node_modules/firebase/package.json'))['version']
 L='node_modules/leaflet/dist/';css=re.sub(r'url\((images/[^)]+)\)',lambda m:'url(data:image/png;base64,'+base64.b64encode(open(L+m[1],'rb').read()).decode()+')',R(L+'leaflet.css'))
-app='\n'.join(R('src/'+f) for f in['i18n.js','core.js','cloud.js','app.js']).replace('__FBV__',fb)
+app='\n'.join(R('src/'+f) for f in['i18n.js','core.js','brands.js','cloud.js','app.js']).replace('__FBV__',fb)
 h=R('src/page.html')
 for k,v in[('/*LEAFLET_CSS*/',css),('/*CSS*/',R('src/app.css')),('/*LEAFLET_JS*/',re.sub(r'//# source.*','',R(L+'leaflet.js'))),('/*APP*/',app)]:h=h.replace(k,v,1)
 D='../';W=lambda n,s:open(D+n,'w',encoding='utf8').write(s)

@@ -53,3 +53,4 @@ button,.btn{transition:transform .08s}dialog{overscroll-behavior:contain}#dbody 
 #off{margin:0;padding:.7rem 1rem;background:#17191C;color:#fff;font-weight:600}
 @media(max-width:59.99rem){header .in{padding:.55rem 1rem .5rem}header p{font-size:.85rem}h1{font-size:1.3rem}.logo{width:1.45rem;height:1.45rem}header:after{height:12px;background-size:12px 12px;background-image:radial-gradient(circle at 6px 6px,#C98F00 0 3px,transparent 3.5px)}.tools{padding:.7rem 1rem}.lab{margin:.7rem 0 .3rem}#map{height:48vh}}
 .same{margin:.2rem 0 .4rem}
+.shop.has:after{background:#FFC72C}.bf{font-size:.94rem;font-weight:600}.brand{background:var(--soft);border-left:0;border-radius:.6rem;padding:.8rem 1rem;margin:.8rem 0}.brand h3{margin:0 0 .3rem;font-size:1rem}.brand ul{margin:0 0 .4rem;padding-left:1.2rem}.brand li{font-weight:600}.brand p{margin:.3rem 0}.brand a{color:inherit;font-weight:600}.hc .brand{border:2px solid var(--line)}
