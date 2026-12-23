@@ -276,15 +276,25 @@ void main(){ vec3 rd = normalize(vW - cameraPosition), oc = cameraPosition - vC;
   // --- comet with a tail pointing away from the Sun
   { const ng = rockGeo(0.6, LOW ? 64 : 112, LOW ? 48 : 84, 'comet');
     const head = new THREE.Mesh(ng, new THREE.MeshStandardMaterial({ roughness: 1, map: surfTex(256, 128, 'comet') })); scene.add(head); head.userData = { id: 'comet', r: 1.5 };
-    const cc = document.createElement('canvas'); cc.width = cc.height = 128; const cg = cc.getContext('2d'); const cgr = cg.createRadialGradient(64, 64, 0, 64, 64, 64); cgr.addColorStop(0, 'rgba(225,247,255,0.75)'); cgr.addColorStop(0.3, 'rgba(160,220,255,0.25)'); cgr.addColorStop(1, 'rgba(120,200,255,0)'); cg.fillStyle = cgr; cg.fillRect(0, 0, 128, 128);
-    const coma = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cc), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); coma.scale.set(6, 6, 1); head.add(coma);
-    const jn = LOW ? 40 : 90, jp = new Float32Array(jn * 3), jets = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xd8f2ff, size: 0.35, map: coma.material.map, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false })); jets.geometry.setAttribute('position', new THREE.BufferAttribute(jp, 3)); scene.add(jets); const js = Array.from({ length: jn }, () => [Math.random(), Math.random() - 0.5, Math.random() - 0.5, Math.random() < 0.5 ? 0 : 1]); T.comet = head; small.push(head); addHit(head, 4);
-    const n = LOW ? 70 : 160, tp = new Float32Array(n * 3), tail = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0x9fdcff, size: 1.6, map: coma.material.map, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }));
-    tail.geometry.setAttribute('position', new THREE.BufferAttribute(tp, 3)); scene.add(tail); const off = Array.from({ length: n }, () => [Math.random(), (Math.random() - .5), (Math.random() - .5)]);
-    extras.comet = { head, tail, jets }; extras.cometTick = (t) => { const a = t * 0.05, rx = 120, rz = 46; const x = Math.cos(a) * rx - 60, z = Math.sin(a) * rz; head.position.set(x, 6 + Math.sin(a) * 4, z); head.rotation.y += 0.006; head.rotation.z = Math.sin(t * 1.3) * 0.35; head.rotation.x += (Math.sin(t * 0.9) * 0.25 - head.rotation.x) * 0.02;
-      { const sunDir = head.position.clone().normalize().negate(), up = new THREE.Vector3(0, 1, 0), sd = new THREE.Vector3().crossVectors(sunDir, up).normalize(); for (let i = 0; i < jn; i++) { const s0 = js[i]; s0[0] += 0.006; if (s0[0] > 1) s0[0] = 0; const u = s0[0], dir = sunDir.clone().addScaledVector(sd, s0[3] ? 0.5 : -0.4).addScaledVector(up, 0.3 + s0[1] * 0.3).normalize(); const d = 0.6 + u * 2.2; jp[i * 3] = head.position.x + dir.x * d + s0[1] * u * 0.6; jp[i * 3 + 1] = head.position.y + dir.y * d + s0[2] * u * 0.6; jp[i * 3 + 2] = head.position.z + dir.z * d + s0[2] * u * 0.6; } jets.geometry.attributes.position.needsUpdate = true; }
-      const away = head.position.clone().normalize(), len = 10 + 26 * Math.max(0, 1 - head.position.length() / 160);
-      off.forEach(([u, j, k], i) => { const d = u * len, spread = u * 1.6; tp[i * 3] = head.position.x + away.x * d + j * spread; tp[i * 3 + 1] = head.position.y + away.y * d + k * spread; tp[i * 3 + 2] = head.position.z + away.z * d + (j - k) * spread; }); tail.geometry.attributes.position.needsUpdate = true; }; }
+    T.comet = head; small.push(head); addHit(head, 4); head.userData.r = 3.6; head.userData.rTrue = 0.95; head.material.color.setScalar(1.9);
+    // coma and two tails are drawn in shaders: a pale curved dust tail and a straight blue gas tail, both blown away from the Sun
+    const NZ = `float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+float f2(vec2 p){return .55*n2(p)+.3*n2(p*2.1+7.)+.15*n2(p*4.3+3.);}`;
+    const glowMat = (uniforms, vertexShader, frag) => new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader: NZ + frag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const uT = { value: 0 }, uH = { value: head.position }, uA = { value: new THREE.Vector3(1, 0, 0) }, uB = { value: new THREE.Vector3(0, 0, 1) }, uS = { value: new THREE.Vector3() };
+    const strip = new THREE.PlaneGeometry(1, 2, LOW ? 24 : 40, 1); strip.translate(0.5, 0, 0);
+    const tailV = `uniform vec3 uH,uA,uB;uniform vec4 uD;varying vec2 q;void main(){float u=position.x;q=position.xy;vec3 v=normalize(cameraPosition-uH),b=uB-v*dot(uB,v),c=uH+uA*uD.x*u+b*uD.y*u*u,t=normalize(uA*uD.x+b*uD.y*2.*u);c+=normalize(cross(t,v))*position.y*mix(uD.z,uD.w,pow(u,.75));gl_Position=projectionMatrix*viewMatrix*vec4(c,1.);}`;
+    const tailOf = (D, frag) => { const m = new THREE.Mesh(strip, glowMat({ uT, uH, uA, uB, uD: { value: new THREE.Vector4(...D) } }, tailV, 'uniform float uT;varying vec2 q;void main(){float u=q.x,s=q.y,e=smoothstep(1.,.6,abs(s));' + frag + '}')); m.frustumCulled = false; scene.add(m); return m; };
+    const dust = tailOf([15, 5.5, 1.1, 5.2], `float n=f2(vec2(u*4.-uT*.05,s*1.6+u*1.5)),k=f2(vec2(u*2.-uT*.03,s*7.));float a=exp(-s*s*3.)*e*pow(1.-u,1.7)*smoothstep(0.,.05,u)*(.35+.75*n+.35*k);gl_FragColor=vec4(mix(vec3(1.,.93,.8),vec3(.86,.72,.6),u)*a*.72,1.);`);
+    const ion = tailOf([24, 0.4, 0.75, 3.1], `float w=s+.12*sin(u*9.-uT*.5)*u,k=f2(vec2(u*2.2-uT*.16,w*8.)),n=f2(vec2(u*7.-uT*.3,w*2.5));float a=exp(-w*w*3.4)*e*pow(1.-u,1.25)*smoothstep(0.,.03,u)*(.3+1.05*k*k+.45*n);gl_FragColor=vec4(vec3(.24,.52,1.)*a*.66,1.);`);
+    const coma = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), glowMat({ uT, uH, uS }, `uniform vec3 uH;varying vec2 q;void main(){q=position.xy;vec4 c=viewMatrix*vec4(uH,1.);c.z-=1.3;c.xy+=position.xy*6.;gl_Position=projectionMatrix*c;}`,
+      `uniform float uT;uniform vec3 uS;varying vec2 q;void main(){float r=length(q),g=.95*exp(-r*9.)+.2*exp(-r*3.2);vec2 d=q/max(r,1e-3);float f=smoothstep(-.05,.9,dot(d,normalize(uS.xy+1e-4)));float j=f2(d*4.2+vec2(3.+r*.9-uT*.05,r*.7));g+=j*j*j*3.2*f*exp(-r*5.);g*=smoothstep(1.,.45,r);gl_FragColor=vec4(mix(vec3(.86,1.,.95),vec3(.3,.78,.72),smoothstep(0.,.45,r))*g,1.);}`)); coma.frustumCulled = false; scene.add(coma);
+    const parts = [coma, dust, ion], prev = new THREE.Vector3();
+    extras.comet = { set visible(v) { head.visible = v; parts.forEach((m) => { m.visible = v; }); } };
+    extras.cometTick = (t) => { const a = t * 0.05, x = Math.cos(a) * 120 - 60, z = Math.sin(a) * 46; prev.set(-Math.sin(a) * 120, 0, Math.cos(a) * 46);
+      head.position.set(x, 4 + Math.hypot(x, z) * 0.28, z); head.rotation.y = t * 0.12; head.rotation.z = 0.3; head.rotation.x = 0.15; uT.value = t * 4;
+      uA.value.copy(head.position).normalize(); uB.value.copy(prev).negate(); uB.value.addScaledVector(uA.value, -uB.value.dot(uA.value)).normalize(); uS.value.copy(uA.value).negate().transformDirection(camera.matrixWorldInverse); }; extras.cometTick(0); }
 
   await breathe();
   // sizing
@@ -344,6 +354,7 @@ void main(){ vec3 rd = normalize(vW - cameraPosition), oc = cameraPosition - vC;
       let side;
       if (id === 'sun') side = new THREE.Vector3(0.2, 0.15, 1).normalize();
       else if (id === 'ceres') { side = p.clone().setY(0).normalize().negate(); side.y = 0.45; side.normalize(); }
+      else if (id === 'comet') { const out = p.clone().setY(0).normalize(); side = new THREE.Vector3().crossVectors(out, new THREE.Vector3(0, 1, 0)).multiplyScalar(0.85).addScaledVector(out, -0.5); side.y = 0.42; side.normalize(); } // from the sunny side, so the tails sweep up and away
       else if (m.userData.out) { const out = p.clone().sub(planets[m.userData.parent].mesh.getWorldPosition(new THREE.Vector3())).normalize(), toSun = p.clone().normalize().negate(); side = toSun.clone().multiplyScalar(0.85).add(out.clone().multiplyScalar(0.55)); side.y = 0.2; side.normalize(); if (side.dot(out) < 0.4) { // the planet is on the sunny side: look from the flank, so the lit half still shows and the planet stays out of the way
           const flank = out.clone().addScaledVector(toSun, -out.dot(toSun)); flank.y = 0; if (flank.length() < 0.25) flank.crossVectors(new THREE.Vector3(0, 1, 0), toSun); flank.normalize(); side = toSun.clone().multiplyScalar(0.5).add(flank.multiplyScalar(0.85)); side.y = 0.22; side.normalize(); } }
       else { const out = p.clone().normalize(); side = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), out).normalize(); side.add(out.multiplyScalar(isNarrow() ? -0.12 : -0.55)).normalize(); side.y = 0.08; side.normalize(); }
@@ -358,7 +369,7 @@ void main(){ vec3 rd = normalize(vW - cameraPosition), oc = cameraPosition - vC;
     };
   }
   const overView = () => () => { const n = isNarrow(); return [new THREE.Vector3(n ? 0 : -60, n ? 170 : 115, n ? 260 : 205), new THREE.Vector3(n ? 0 : -60, 0, 0)]; };
-  const isolate = (m0) => { const m = m0 && m0.userData.parent ? planets[m0.userData.parent].mesh : m0; if (extras.belt) { extras.belt.visible = !m0 || m0 === T.ceres; extras.belt.children[0].visible = !m0; extras.field.visible = m0 === T.ceres; } if (extras.sats) extras.sats.visible = !m0 || m0 === planets.earth.mesh; if (extras.comet) { extras.comet.head.visible = extras.comet.tail.visible = extras.comet.jets.visible = !m0 || m0 === T.comet; } for (const id in planets) { const q = planets[id]; const show = !m || q.mesh === m; q.mesh.visible = show; q.orbit.visible = !m; } sun.visible = !m || m === sun || true; };
+  const isolate = (m0) => { const m = m0 && m0.userData.parent ? planets[m0.userData.parent].mesh : m0; if (extras.belt) { extras.belt.visible = !m0 || m0 === T.ceres; extras.belt.children[0].visible = !m0; extras.field.visible = m0 === T.ceres; } if (extras.sats) extras.sats.visible = !m0 || m0 === planets.earth.mesh; if (extras.comet) { extras.comet.visible = !m0 || m0 === T.comet; } for (const id in planets) { const q = planets[id]; const show = !m || q.mesh === m; q.mesh.visible = show; q.orbit.visible = !m; } sun.visible = !m || m === sun || true; };
   function go(v, dur = 1800) { const [p1, t1] = v(); fly = { t0: performance.now(), dur, p0: camera.position.clone(), q0: controls.target.clone(), v };
     // orbit-style arc when both ends are close to the same planet (e.g. Earth -> ISS)
     const hub = sel ? (sel.userData.parent ? planets[sel.userData.parent].mesh : sel) : null;
@@ -391,7 +402,7 @@ void main(){ vec3 rd = normalize(vW - cameraPosition), oc = cameraPosition - vC;
   await breathe();
   // surface detail that only loads once someone zooms in
   // generated in the fragment shader from the point on the sphere: no texture, no seams, stays sharp at any zoom
-  const SURF = { mercury: [1, 1], moon: [1, 0.8], mars: [0.28, 1], io: [0.1, 0.8], europa: [0.05, 0.6], ganymede: [0.6, 0.8], callisto: [1, 0.8], triton: [0.2, 0.7], phobos: [1, 1], deimos: [0.6, 1] };   // [craters, roughness]
+  const SURF = { mercury: [1, 1], moon: [1, 0.8], mars: [0.28, 1], io: [0.1, 0.8], europa: [0.05, 0.6], ganymede: [0.6, 0.8], callisto: [1, 0.8], triton: [0.2, 0.7], phobos: [1, 1], deimos: [0.6, 1], ceres: [1, 0.7], comet: [0.5, 1] };   // [craters, roughness]
   const GAS = { jupiter: 0.2, saturn: 0.1, uranus: 0.05, neptune: 0.1, venus: 0.12 };
   const surface = (mat, id, R) => { const rock = SURF[id], gas = GAS[id]; if (!rock && !gas) return; const prev = mat.onBeforeCompile;
     mat.onBeforeCompile = (sh, r) => { if (prev) prev.call(mat, sh, r);
