@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v625', items: ['夜市：紅燈籠串、霓虹招牌', '校園操場：校舍鐘塔、照明塔、球門、籃框', '摩天輪樂園真的有摩天輪了', '高速休息站：路牌門架、商店櫥窗'] };
+const UPD = { v: 'v626', items: ['19 個休閒遊戲的卡片換成真實對局短片', '直式選遊戲不用再往下捲才按得到開始', '玩法說明更短、修正過時內容', 'AR 選單補上圖片'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3678,25 +3678,7 @@ function featMark() {
   const fm = featMode(), key = fm === 'coop' ? 'solo' : fm;
   document.querySelectorAll('#modeStrip .mcard').forEach(function (c) { c.classList.toggle('feat', c.dataset.mode === key); });
 }
-function modePrevPlay(m) {
-  if (!RR.ModePrev) return;
-  document.querySelectorAll('#modeStrip .mprev').forEach(function (c) { if (c.parentNode.dataset.mode !== m) c.remove(); });
-  const card = document.querySelector('#modeStrip .mcard[data-mode="' + m + '"]'), list = [];
-  if (card && RR.ModePrev.has(m) && !RR.ModePrev.shot(m)) { let c = card.querySelector('.mprev'); if (!c) { c = document.createElement('canvas'); c.className = 'mprev'; c.setAttribute('aria-hidden', 'true'); card.insertBefore(c, card.firstChild); } list.push(c); }
-  const pc = document.querySelector('#casPrev .mprevBig'); if (pc && hubCat === 'casual') list.push(pc);
-  RR.ModePrev.show(m, list);
-  requestAnimationFrame(RR.ModePrev.stills);
-}
-function casPrevSet(m) {
-  const pv = $('casPrev'); if (!pv) return;
-  const card = document.querySelector('#modeStrip .mcard[data-mode="' + m + '"]'), ic = card && card.querySelector('svg');
-  pv.textContent = ''; pv.style.setProperty('--cp', CAS_COL[m] || '#2b4f8a');
-  if (RR.ModePrev && RR.ModePrev.has(m)) { const c = document.createElement('canvas'); c.className = 'mprevBig'; c.setAttribute('aria-hidden', 'true'); pv.appendChild(c); }
-  else { const box = document.createElement('i'); if (ic) box.appendChild(ic.cloneNode(true)); pv.appendChild(box); }
-  const t = document.createElement('b'); t.textContent = LOBBY_MODE[m] || ''; pv.appendChild(t);
-  pv.classList.remove('pop'); void pv.offsetWidth; pv.classList.add('pop');
-  modePrevPlay(m);
-}
+function modePrevPlay(m) { if (RR.ModePrev) RR.ModePrev.draw(m); }
 // 主畫面「最近玩過」：記住最近 4 個從大廳開始的模式，一點就直接開
 function recentGet() { try { const a = JSON.parse(ls('rr_recent') || '[]'); return Array.isArray(a) ? a.filter(function (m) { return LOBBY_MODE[m]; }) : []; } catch (e) { return []; } }
 function recentAdd(m) { const a = recentGet().filter(function (x) { return x !== m; }); a.unshift(m); lsSet('rr_recent', JSON.stringify(a.slice(0, 4))); }
@@ -3729,25 +3711,25 @@ function selMode() { let m = ls('rr_mode') || 'solo'; if (m === 'coop') m = 'sol
 // 休閒模式的玩法說明（點大廳的「玩法說明」看）
 const CAS_HELP = {
   relic: '時限內搶到指定座數的獎盃（按住 E 3 秒，每搶一座下一座換地點）。越後面的關時間越少、要搶越多座。',
-  whack: '地鼠會從洞裡冒出來，點到就得分，連續打中會有連擊加分。\n30 秒內得 15 分以上就算過關。',
-  mine: '廢墟裡埋著未爆彈。點格子翻開，數字是周圍 8 格的雷數，0 會自動往外展開。\n長按或打開「插旗」再點可以插旗；把所有沒有雷的格子都翻開就贏，翻到雷就輸。第一下一定安全，有簡單、普通、困難三種大小，會記最快時間。',
-  ar: '在迷宮裡找怪物，用 AR 相機抓住它。\n迷宮會隨機生成，找到出口或抓滿怪物即可過關。',
-  card: '每回合出一張卡，和電腦輪流對戰。\n先把電腦的血量打到 0 就獲勝。',
-  race: '在廢墟賽道上計時跑圈，越快越好。\n按氮氣加速，撞牆會減速；跑完成績會記進排行。',
-  marble: '在下方拖曳瞄準，放開發射彈珠。\n每回合 5 顆彈珠，撐過 15 回合就過關；彈珠落到底部就失敗。',
-  plat: '橫向跳關，踩敵人、吃金幣。\n跳到終點旗子即過關；掉進坑裡或被敵人碰到就 GAME OVER。',
-  chess: '兩人對弈，需用線上房間連線，對手加入後才能下。\n點選棋子再點目標格移動，把對方的王將死就獲勝。',
-  xq: '兩人對弈，需用線上房間連線，對手加入後才能下。\n點選棋子再點目標格移動，把對方的將軍死就獲勝。',
-  rummi: '依拉密規則排出順子或同數字的組合，先出完手牌者獲勝。\n和電腦對戰；可以先摸牌或直接出牌。',
-  bj: '每人發兩張牌，點數盡量接近 21 但不能超過。\nJ、Q、K 是 10 點，A 是 1 或 11。莊家點數低於 17 會補牌。',
-  mj: '和電腦對戰的十三張麻將（不含花牌、不吃不碰）。你先摸成 14 張，湊成 4 組加 1 對即胡，可自摸或胡電腦打出的牌；先胡者獲勝。',
-  orb: '拖動相鄰的珠子交換，連成 3 顆以上就會消除，珠子會掉落補位，連鎖越多分數越高。每關有步數上限，在步數內消除目標顆數就過關。',
-  g2048: '滑動方向合併相同數字，拼越大分數越高。\n棋盤會隨著貼邊無限擴大，無法移動時結束，分數進紀錄板。',
-  gomoku: '兩人對弈，需用線上房間連線，對手加入後才能下。\n先在橫、直、斜任一方向連成五子者獲勝。',
-  c4: '兩人對弈，需用線上房間連線，對手加入後才能下。棋子會落到該欄最下方。\n先在橫、直、斜任一方向連成四子者獲勝。',
-  flight: '2～4 人同一台裝置輪流。\n擲骰 6 點出發，沿路前進；踩到別人就把對方送回基地，先到終點者獲勝。',
-  pachi: '調整角度與力道發射彈珠。\n彈珠落進中間的袋子就是大獎，落在其他地方則依分數計算。',
-  kangle: '兩人對弈，需用線上房間連線，對手加入後才能下。在桌上用球撞擊，輪流出桿。\n先把自己的 8 顆球打進洞者獲勝。',
+  whack: '打中得分，連打加分。\n30 秒內 15 分過關；別打到炸彈。',
+  mine: '數字＝周圍 8 格的雷數。\n長按插旗，把沒雷的格子全翻開就贏。',
+  ar: '用手機鏡頭找怪物，丟網抓住牠；\n或在眼前的迷宮撿 3 個零件找出口。',
+  card: '同色或同數字就能出，先出完手牌的人贏。',
+  race: '選賽道和車，跑完 3 圈。\n氮氣加速，撿道具干擾對手。',
+  marble: '拖曳瞄準，放開發射。\n撐過 15 回合過關，怪物碰到底就輸。',
+  plat: '收集 12 個齒輪，打開終點的門。\n按住跳得更高，衝刺能撞碎石牆。',
+  chess: '點棋子再點目標格，將死對方就贏。\n可和電腦下、同機兩人或線上對戰。',
+  xq: '點棋子再點目標點，將死對方就贏。\n可和電腦下、同機兩人或線上對戰。',
+  rummi: '排出順子或同數字的組合，先出完手牌獲勝。',
+  bj: '點數比莊家接近 21 就贏，超過就爆。',
+  mj: '湊成 4 組加 1 對就胡，先胡者獲勝。',
+  orb: '拖動珠子交換，3 顆以上消除。\n步數內消到目標數就過關。',
+  g2048: '滑動合併相同的數字，越大分數越高。',
+  gomoku: '先連成五子就贏。\n可和電腦下、同機兩人或線上對戰。',
+  c4: '棋子會落到最下面，先連成四子就贏。\n可和電腦下、同機兩人或線上對戰。',
+  flight: '擲到 6 才能起飛，踩到對手送他回家。\n先走到終點的人贏。',
+  pachi: '往想去的方向拉，放開發射。\n落進中間的袋子分數最高。',
+  kangle: '往後拉再放開，把自己顏色的棋子打進洞。\n可和電腦打、同機兩人或線上對戰。',
 };
 // 自訂房：共用的選遊戲面板；有線上房間的遊戲直接建房，其餘先說明
 const ROOM_GAMES = {
@@ -3830,7 +3812,6 @@ function refreshLobby() {
   $('optChip').classList.toggle('hide', m !== 'coop');
   $('casHelp').classList.add('hide');   // 玩法說明直接顯示在下方，不用再點按鈕
   { const ci = $('casInline'); ci.classList.toggle('hide', hubCat !== 'casual');
-    if (hubCat === 'casual') casPrevSet(m);
     if (hubCat === 'casual') { ci.textContent = ''; const t = document.createElement('b'); t.textContent = LOBBY_MODE[m]; const d = document.createElement('span'); d.textContent = CAS_HELP[m] || '這個模式的說明還沒寫好。'; ci.appendChild(t); ci.appendChild(d); { const row = mk('div', 'dailyRow', ''); row.appendChild(dailyChip()); const sb = mk('button', 'statChip', '我的戰績'); sb.type = 'button'; sb.addEventListener('click', function () { miniStatsOpen(); }); row.appendChild(sb); ci.appendChild(row); } } }
   $('roomOpen').classList.add('hide');   // 休閒模式不放多人房（兩人對弈在各自頁面建房）
   optNameSet();
