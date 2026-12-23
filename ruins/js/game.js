@@ -1412,6 +1412,7 @@ function drawMini(L) {
   g.drawImage(miniBase, 0, 0);
   if (view.zone) {   // 廢墟生存戰安全區
     g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.arc(view.zone[0] * k, view.zone[1] * k, Math.max(1, view.zr * k), 0, Math.PI * 2); g.stroke();
+    view.items.forEach(function (it) { if (it.kind !== 23 || !it.mesh.visible || it.x < 0) return; const a = MC * (0.7 + 0.15 * Math.sin(Date.now() / 200)), X = it.x * k, Y = it.z * k; g.fillStyle = '#ff7a2a'; g.fillRect(X - a, Y - a, a * 2, a * 2); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.strokeRect(X - a, Y - a, a * 2, a * 2); });   // 空投
   }
   view.players.forEach(function (p) {          // 還活著的隊友（廢墟生存戰不顯示對手）
     if ((p.id === myId && me.alive) || (view.mode === 'br' && uavT <= 0)) return;
@@ -3744,9 +3745,31 @@ function skinItemGeo(kind, col) {
   return (skinG[k] = mergeGeos(P));
 }
 function skinItemMat(kind) { return litMat({ vertexColors: true, shininess: kind === 2 ? 130 : 80, specular: 0xaaaaaa, emissive: kind === 2 ? 0x1c1c26 : 0x000000, flatShading: kind === 2 }); }
+/** 空投：黃黑警示木箱＋降落傘＋落點光柱（光柱留到被撿走為止，遠遠就看得到） */
+function buildAirdrop() {
+  const P = [], C = [], PI = Math.PI, B = function (L, w, h, d, x, y, z, c, rx, ry, rz) { L.push([new THREE.BoxGeometry(w, h, d), M4(x, y, z, rx, ry, rz), c]); };
+  B(P, 1.15, 0.86, 1.15, 0, 0.47, 0, 0xc23a24); [-1, 1].forEach(function (x) { [-1, 1].forEach(function (z) { B(P, 0.14, 0.96, 0.14, x * 0.54, 0.48, z * 0.54, 0x2a2e33); }); });
+  [0.06, 0.9].forEach(function (y) { [-1, 1].forEach(function (s) { B(P, 1.2, 0.1, 0.1, 0, y, s * 0.55, 0x2a2e33); B(P, 0.1, 0.1, 1.2, s * 0.55, y, 0, 0x2a2e33); }); });
+  for (let f = 0; f < 4; f++) { const a = f * PI / 2; for (let k = 0; k < 6; k++) B(P, 0.15, 0.2, 0.02, Math.sin(a) * 0.585 + Math.cos(a) * (k - 2.5) * 0.15, 0.47, Math.cos(a) * 0.585 - Math.sin(a) * (k - 2.5) * 0.15, k % 2 ? 0x1c2024 : 0xf2c21b, 0, a, 0); }
+  B(P, 0.5, 0.05, 0.16, 0, 0.96, 0, 0xffffff); B(P, 0.16, 0.05, 0.5, 0, 0.962, 0, 0xffffff);
+  for (let k = 0; k < 8; k++) C.push([new THREE.SphereGeometry(2.1, 5, 7, k * PI / 4, PI / 4, 0, PI * 0.42), M4(0, 2.7, 0, 0, 0, 0, 1, 0.82, 1), k % 2 ? 0xf4efe2 : 0xe8542e]);
+  for (let k = 0; k < 8; k++) { const a = k * PI / 4, x = Math.sin(a) * 2, z = Math.cos(a) * 2, len = Math.hypot(2 - 0.5, 2.1), m = new THREE.Matrix4().makeRotationY(a).multiply(M4(0, 2.05, 1.25, Math.atan2(1.5, 2.2))); C.push([new THREE.CylinderGeometry(0.014, 0.014, len, 4), m, 0xe8e2d0]); }
+  const g = new THREE.Group(), box = new THREE.Mesh(mergeGeos(P), litMat({ vertexColors: true, shininess: 30, emissive: 0x141010 })), ch = new THREE.Mesh(mergeGeos(C), litMat({ vertexColors: true, side: THREE.DoubleSide, emissive: 0x201c18 }));
+  const bm = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.75, 44, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xff7a2a, transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, fog: false })); bm.position.y = 22;
+  const drop = new THREE.Group(); drop.add(box); drop.add(ch); g.add(drop); g.add(bm); g.userData = { drop: drop, ch: ch, bm: bm };
+  return g;
+}
+function stepAirdrops(dt) {
+  for (let i = 0; i < view.items.length; i++) {
+    const it = view.items[i]; if (it.kind !== 23 || !it.mesh.visible) continue;
+    const u = it.mesh.userData; u.bm.material.opacity = 0.2 + 0.09 * Math.sin(performance.now() / 260);
+    if (it.air > 0) { it.air = Math.max(0, it.air - dt); u.drop.position.y = it.air * 5; u.drop.rotation.set(Math.sin(it.air * 2.2) * 0.1, it.air * 0.35, Math.cos(it.air * 1.7) * 0.1); if (!it.air) { u.drop.rotation.set(0, 0, 0); u.ch.visible = false; if (Math.hypot(me.x - it.x, me.z - it.z) < 25) { Sfx.noise(0.35, 0.35); shakeT = Math.max(shakeT, 0.25); } } }
+  }
+}
 function makeItem(a) {
   const isk = RR.Game.settings.itemSkin | 0;   // 回收品造型：0 預設、1 糖果（圓球粉彩）、2 寶石（八面體亮色）
   const icol = isk === 1 ? [0xffb3d1, 0xb3e5ff, 0xfff0a8, 0xd5b8ff, 0xb8ffd9][a[2] % 5] : isk === 2 ? [0xff4a6a, 0x4ac8ff, 0x6aff8a, 0xffd24a, 0xc86aff][a[2] % 5] : [0xffd166, 0x6ecbff, 0xff9f5a, 0xc9a0ff, 0xff7eb6, 0x9be564, 0xffe94a, 0xfff3b0, 0x5affc9, 0xffb86b, 0xbfc7d1][a[2] % 11];
+  if (a[2] === 23) { const am = buildAirdrop(); am.position.set(a[0], 0, a[1]); scene.add(am); return { x: a[0], z: a[1], kind: 23, value: 0, taken: false, mesh: am, air: 0 }; }
   if (a[2] >= 20) {   // 廢墟生存戰補給箱：綠 急救、藍 護甲、紅 火力
     const lm = buildSupply(a[2] - 20);
     lm.position.set(a[0], 0.45, a[1]); scene.add(lm);
@@ -3811,7 +3834,7 @@ function farCull(x, z) {
   }
   const see = function (px, pz, h) { if (Math.hypot(px - x, pz - z) >= R) return false; if (!cell) return true; const e = cell[Math.floor(px / CS) + ',' + Math.floor(pz / CS)]; return !!e && Math.min(e[0], e[1]) < h; };
   level.children.forEach(function (c) { const f = c.userData.far; if (!f) return; const g = c.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingSphere; c.visible = Math.hypot(b.center.x - x, b.center.z - z) - b.radius < R && (!ch || (ch[f] != null && ch[f] < g.boundingBox.max.y)); });
-  view.items.forEach(function (it) { if (!it.taken) itemVis(it, see(it.x, it.z, 2.7)); }); trapMeshes.forEach(function (m) { m.visible = see(m.position.x, m.position.z, 0.5); });
+  view.items.forEach(function (it) { if (!it.taken) itemVis(it, it.kind === 23 || see(it.x, it.z, 2.7)); }); trapMeshes.forEach(function (m) { m.visible = see(m.position.x, m.position.z, 0.5); });
 }
 function raceLvlNow() { return view.mode === 'race'; }
 /** 站在陷阱上的速度倍率：彈簧衝刺 1.2 秒（冷卻 1.5 秒），大坑減速。 */
@@ -3923,6 +3946,7 @@ function updateMe(dt) {
     else poisonT = 0;
   }
   fpsWatch(dt); tickWeather(dt); tickPad(dt);
+  if (view.zone) stepAirdrops(dt);
   if (view.zone && me.alive && Math.hypot(me.x - view.zone[0], me.z - view.zone[1]) > view.zr) { outT -= dt; if (outT <= 0) { outT = 2.5; toast('你在安全區外，正在扣血！往白圈裡跑'); Sfx.tone(300, 0.15, 'square', 0.08); } hurtFlash = Math.max(hurtFlash, 0.35); }
   if (gunMesh) { const kk = gunMesh.userData.kick || 0, tt = performance.now() / 1000, mv = (keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD || Math.abs(touch.jx) + Math.abs(touch.jy) > 0.1) ? 1 : 0.25;
     gunMesh.userData.kick = Math.max(0, kk - dt * 8); gunSway *= Math.max(0, 1 - dt * 6); gunMesh.position.set(-0.26 + gunSway + Math.sin(tt * 5) * 0.006 * mv, -0.27 + (gunMesh.userData.up || 0) + kk * 0.025 + Math.abs(Math.cos(tt * 5)) * 0.008 * mv, -0.5 - (gunMesh.userData.up || 0) * 1.4 + kk * 0.06); gunMesh.rotation.x = kk * 0.18; gunMesh.rotation.z = Math.sin(tt * 2.5) * 0.01 * mv; }
@@ -4025,6 +4049,7 @@ function interpolate(dt, now) {
   for (let i = 0; i < view.items.length; i++) {
     const it = view.items[i];
     if (it.taken) continue;
+    if (it.kind === 23) continue;
     it.mesh.rotation.y += dt * 1.6; it.mesh.rotation.x += dt * 0.5;
     it.mesh.position.set(it.x, 0.75 + Math.sin(now * 2 + i) * 0.08, it.z);
     if (it.fx) { it.fx.position.set(it.x, 0, it.z); it.fx.children[0].rotation.z += dt * 0.8; const pu = 0.75 + Math.sin(now * 3 + i) * 0.2; it.fx.children[0].material.opacity = pu * 0.8; }
@@ -4596,7 +4621,7 @@ RR.Game = {
     }
     if (s.it && s.it.length === view.items.length) {
       for (let i = 0; i < view.items.length; i++) {
-        const it = view.items[i]; it.taken = s.it[i] === '1'; itemVis(it, !it.taken);
+        const it = view.items[i]; it.taken = s.it[i] === '1'; itemVis(it, !it.taken || it.air > 0);
       }
     }
     const sec = Math.ceil(view.time);
@@ -4620,7 +4645,11 @@ RR.Game = {
       const old = view.items[e.i];
       if (old) { scene.remove(old.mesh); if (old.fx) scene.remove(old.fx); view.items[e.i] = makeItem([e.x, e.z, e.kind, e.value]); }
     } else if (e.t === 'drop') {
-      e.list.forEach(function (a) { const it = view.items[a[0]]; if (it) { it.x = a[1]; it.z = a[2]; it.taken = false; itemVis(it, true); } });
+      e.list.forEach(function (a) { const it = view.items[a[0]]; if (it) { it.x = a[1]; it.z = a[2]; it.taken = false; itemVis(it, true); if (it.kind === 23) { it.mesh.position.set(a[1], 0, a[2]); it.air = Math.min(it.air, 0.12); } } });
+    } else if (e.t === 'adrop') {
+      const it = view.items[e.i];
+      if (it) { it.x = e.x; it.z = e.z; it.air = 6; it.taken = true; it.mesh.position.set(e.x, 0, e.z); it.mesh.userData.ch.visible = true; it.mesh.visible = true; }
+      toast('空投來了！看橘色光柱'); Sfx.tone(740, 0.18, 'square', 0.08); setTimeout(function () { Sfx.tone(740, 0.18, 'square', 0.08); }, 260);
     } else if (e.t === 'caught') {
       const p = view.players.get(e.id); if (p) p.alive = false;
       if (e.id === myId) {
@@ -4701,7 +4730,7 @@ RR.Game = {
       } else toast((e.by === myId ? '你淘汰了 ' + nameOf(e.id) : e.by ? nameOf(e.by) + ' 淘汰了 ' + nameOf(e.id) : nameOf(e.id) + ' 倒在安全區外') + '，剩 ' + left + ' 人');
       if (e.by === myId) { floatText('淘汰 +1'); Sfx.tone(520, 0.2, 'triangle', 0.14, 880); }
     } else if (e.t === 'loot') {
-      if (e.id === myId) { me.hp = e.hp; $('hpBar').style.width = Math.min(100, me.hp) + '%'; toast(e.k === 20 ? '急救箱：生命 +40' : e.k === 21 ? '護甲：生命上限 150' : '火力強化：傷害 ×1.5'); Sfx.tone(660, 0.12, 'triangle', 0.12, 990); }
+      if (e.id === myId) { me.hp = e.hp; $('hpBar').style.width = Math.min(100, me.hp) + '%'; toast(e.k === 20 ? '急救箱：生命 +40' : e.k === 21 ? '護甲：生命上限 150' : e.k === 23 ? '空投：滿血護甲＋火力 ×1.5' : '火力強化：傷害 ×1.5'); Sfx.tone(660, 0.12, 'triangle', 0.12, 990); }
     } else if (e.t === 'escape') {
       if (e.id === myId) { toast('急救針發動！掙脫了，快跑'); shakeT = 0.4; hurtFlash = 0.6; } else toast(nameOf(e.id) + ' 用急救針掙脫了');
       Sfx.tone(700, 0.2, 'triangle', 0.14, 1200);

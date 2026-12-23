@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v626', items: ['19 個休閒遊戲的卡片換成真實對局短片', '直式選遊戲不用再往下捲才按得到開始', '玩法說明更短、修正過時內容', 'AR 選單補上圖片'] };
+const UPD = { v: 'v627', items: ['大逃殺：空投來了，滿血護甲＋火力，對手也會搶', '大逃殺單人局改在戶外開打', '2048 方塊會滑動了', '裝備頁：看得到角色和兩個配件欄'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -190,6 +190,16 @@ function renderGear() {
     if (pips) { const pp = mk('span', 'eqPips', ''); for (let k = 0; k < GEM_TOP; k++) pp.appendChild(mk('u', k < pips[0] ? 'on' : k < pips[1] ? '' : 'lock', '')); b.appendChild(pp); }
     b.appendChild(mk('em', null, tag)); b.addEventListener('click', function () { if (fn() === false) { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); } }); return b;
   };
+  { const st = $('gearStage'); st.textContent = '';
+    const im = new Image(); im.alt = ''; im.className = 'gsMe'; im.src = 'img/hero-' + (myLook().c | 0) % 8 + '.webp'; st.appendChild(im);
+    const sl = mk('div', 'gsSlots', '');
+    [0, 1].forEach(function (k) { const i = eq[k], b = mk('button', 'gsSlot' + (i ? ' on' : ''), ''); b.type = 'button';
+      if (i) { b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ACC_ART[i][0] + '</svg>'; b.appendChild(mk('small', null, ACC_ART[i][1])); b.setAttribute('aria-label', '卸下' + W.ACCS[i]); b.addEventListener('click', function () { pushEquip(myEquip(prog()).filter(function (v) { return v !== i; })); renderGear(); renderProg(); }); }
+      else { b.appendChild(mk('b', null, '＋')); b.setAttribute('aria-label', '空的配件欄'); b.disabled = true; }
+      sl.appendChild(b); });
+    st.appendChild(sl);
+    const gm = mk('div', 'gsGems', ''); [['#e0463a', p.gems[0]], ['#3f86e0', p.gems[1]], ['#f0b92a', p.gems[2]]].forEach(function (q) { const e = mk('span', null, ''); e.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="' + q[0] + '" stroke="#1e1a16" stroke-width="1.6" d="M6.500 4h11L22 9.500 12 21 2 9.500z"/></svg>'; e.appendChild(document.createTextNode(String(q[1] | 0))); gm.appendChild(e); });
+    st.appendChild(gm); }
   const al = $('accList'); al.textContent = '';
   for (let i = 1; i < W.ACCS.length; i++) (function (i) {
     const own = p.acc.indexOf(i) >= 0, on = eq.indexOf(i) >= 0, c0 = card((on ? 'on' : own ? 'own' : p.coins < ACC_COST[i] ? 'poor' : ''), '<svg viewBox="0 0 24 24" aria-hidden="true">' + ACC_ART[i][0] + '</svg>', W.ACCS[i], ACC_ART[i][1], on ? '使用中' : own ? '裝備' : '$' + ACC_COST[i], null, function () {
@@ -1147,6 +1157,8 @@ function progOnResult(e, stars) {
 function myMap() { const m = parseInt(ls('rr_map') || '0', 10) || 0; return m >= 0 && m < W.RUIN_N ? m : 0; }
 function randMapOn() { return ls('rr_randmap') === '1'; }
 function pickRuinMap() { return randMapOn() ? Math.floor(Math.random() * W.RUIN_N) : myMap(); }   // 隨機地圖：每局開始時抽一張廢墟地圖
+// 大逃殺單人局：選的是室內圖就改抽一張戶外圖，走廊裡看不到縮圈也看不到空投
+function brMap() { const m = pickRuinMap(); if (W.MAPS[m].theme.open) return m; const o = []; for (let i = 0; i < W.RUIN_N; i++) if (W.MAPS[i].theme.open) o.push(i); return o[Math.floor(Math.random() * o.length)]; }
 function rosterEntry(id) { for (let i = 0; i < S.roster.length; i++) if (S.roster[i].id === id) return S.roster[i]; return null; }
 
 // 單機小遊戲的金幣：每天最多 60
@@ -1339,7 +1351,7 @@ function startSolo(gmode) {
   Sfx.unlock();
   S.mode = 'solo'; S.myId = 'me'; S.sim = new W.Sim(); S.sim.mode = gmode === 'hunt' || gmode === 'br' || gmode === 'td' || gmode === 'race' || gmode === 'escape' || gmode === 'relic' ? gmode : 'coop'; S.gmode = S.sim.mode; S.base = 0;
   document.body.classList.add('solo');
-  S.sim.map = gmode === 'race' ? raceMapPick() : pickRuinMap();   // 賽車：玩家選的賽道（沒選就隨機）
+  S.sim.map = gmode === 'race' ? raceMapPick() : gmode === 'br' ? brMap() : pickRuinMap();   // 賽車：玩家選的賽道（沒選就隨機）
   S.sim.raceAi = Math.max(1, Math.min(6, +ls('rr_raceai') || 3)); S.sim.raceAiLv = aiLv('race');
   S.sim.addPlayer('me', myName(), myLook());
   Game.setMe('me');
@@ -1732,11 +1744,31 @@ function g2Draw(fx) {
 let g2Prev = null, g2UndoLeft = 3;
 function g2UndoBtn() { const b = $('g2048Undo'); if (!b) return; const duelOn = duel.on && duel.g === 'g2048'; b.classList.toggle('hide', duelOn); b.disabled = !g2Prev || g2UndoLeft <= 0; b.textContent = '復原一步（剩 ' + g2UndoLeft + '）'; }
 function g2Undo() { if (!g2Prev || g2UndoLeft <= 0 || (duel.on && duel.g === 'g2048')) return; g2S = g2Prev; g2Prev = null; g2UndoLeft--; g2Draw(); }
+// 滑動動畫：算出每個方塊從哪一格滑到哪一格，用分身滑過去，到了才顯示合併後的數字
+function g2Slide(old, d) {
+  const bd = $('g2048Board'), R = old.length, C = old[0].length, vert = d === 'U' || d === 'D', back = d === 'R' || d === 'D', L = vert ? R : C;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !bd.animate || g2S.board.length !== R || g2S.board[0].length !== C) return;
+  const cells = Array.prototype.slice.call(bd.children), at = function (a, i) { const k = back ? L - 1 - i : i; return vert ? [k, a] : [a, k]; };
+  cells.forEach(function (c, i) { c.style.gridArea = (Math.floor(i / C) + 1) + ' / ' + (i % C + 1); });
+  const sx = C > 1 ? cells[1].offsetLeft - cells[0].offsetLeft : 0, sy = R > 1 ? cells[C].offsetTop - cells[0].offsetTop : 0, MS = 110;
+  for (let a = 0; a < (vert ? C : R); a++) {
+    let to = 0, last = 0;
+    for (let i = 0; i < L; i++) {
+      const f = at(a, i), v = old[f[0]][f[1]]; if (!v) continue;
+      let t; if (last === v) { t = to - 1; last = 0; } else { t = to++; last = v; }
+      const q = at(a, t), g = document.createElement('div'), dst = cells[q[0] * C + q[1]];
+      g.className = 'g2Cell g2Ghost v' + Math.min(v, 8192) + (String(v).length >= 4 ? ' big' : ''); g.textContent = v; g.style.gridArea = (f[0] + 1) + ' / ' + (f[1] + 1); bd.appendChild(g);
+      const an = g.animate([{ transform: 'none' }, { transform: 'translate(' + (q[1] - f[1]) * sx + 'px,' + (q[0] - f[0]) * sy + 'px)' }], { duration: MS, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'forwards' });
+      an.onfinish = function () { g.remove(); };
+      dst.classList.add('g2wait'); setTimeout(function () { dst.classList.remove('g2wait'); }, MS);
+    }
+  }
+}
 function g2Move(d) {
   if (!g2S) return;
   const before = g2S, r = RR.G2048.move(g2S, d);
   if (r.ok) {
-    g2Prev = before; g2S = r.state; g2Draw(r.fx);
+    g2Prev = before; g2S = r.state; g2Draw(r.fx); if (!r.state.over) g2Slide(before.board, d);
     const gain = r.state.score - before.score, el = $('g2Gain');
     if (gain > 0 && el) { el.textContent = '+' + gain; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); }
   }
@@ -3816,7 +3848,7 @@ function refreshLobby() {
   $('roomOpen').classList.add('hide');   // 休閒模式不放多人房（兩人對弈在各自頁面建房）
   optNameSet();
   $('startMode').textContent = LOBBY_MODE[m] + (m === 'coop' ? '：建立房間' : '');
-  $('mapName').textContent = m === 'card' ? cardOptsText() : (W.MAPS[myMap()] || W.MAPS[0]).name;
+  $('mapName').textContent = m === 'card' ? cardOptsText() : m === 'br' && !(W.MAPS[myMap()] || W.MAPS[0]).theme.open ? '戶外隨機' : (W.MAPS[myMap()] || W.MAPS[0]).name;
   $('mapChip').querySelector('span').textContent = m === 'card' ? '玩法' : '地圖';
   $('mapChip').classList.toggle('hide', hubCat === 'casual' && m !== 'card');   // 休閒模式不選地圖
   $('mapChip').classList.toggle('dim', m === 'ar');   // AR 不用選地圖；卡牌模式這格改成選玩法

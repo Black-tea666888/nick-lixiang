@@ -860,6 +860,8 @@ Sim.prototype._startBR = function () {
   for (let i = cells.length - 1; i > 0; i--) { const j = Math.floor(this.rng() * (i + 1)), t = cells[i]; cells[i] = cells[j]; cells[j] = t; }
   this.items = [];
   if (this.mode !== 'race') for (let i = 0; i < Math.min(12, cells.length); i++) { const c = center(cells[i][0], cells[i][1]); this.items.push({ x: c[0], z: c[1], kind: 20 + (i % 3 === 2 ? (i % 2 ? 22 - 20 : 1) : 0), value: 0, taken: false }); }
+  // 空投（kind 23）：第 40、90、140 秒各一個，先放在地圖外，時間到才決定落點
+  if (this.mode !== 'race') [40, 90, 140].forEach(function (t) { self.items.push({ x: -999, z: -999, kind: 23, value: 0, taken: true, rt: t }); });
 };
 Sim.prototype._brKill = function (v, by) {
   if (!v.alive) return;
@@ -878,6 +880,7 @@ Sim.prototype._stepBR = function (dt, alive) {
   // 補給箱重生：拿走後 30 秒，在離玩家較遠的空地重新出現
   for (let i = 0; i < this.items.length; i++) {
     const it = this.items[i];
+    if (it.fall > 0) { it.fall -= dt; if (it.fall <= 0) { it.fall = 0; it.taken = false; this.events.push({ t: 'drop', list: [[i, it.x, it.z]] }); } continue; }   // 空投落地才撿得到
     if (!it.taken || !(it.rt > 0)) continue;
     it.rt -= dt; if (it.rt > 0) continue;
     it.rt = 0;
@@ -885,11 +888,14 @@ Sim.prototype._stepBR = function (dt, alive) {
     for (let t = 0; t < 30 && !spot; t++) {
       const fc = floorCells[Math.floor(this.rng() * floorCells.length)], c = center(fc[0], fc[1]);
       let ok = true;
-      for (let k = 0; k < alive.length && ok; k++) if (Math.hypot(alive[k].x - c[0], alive[k].z - c[1]) < 12) ok = false;
+      for (let k = 0; k < alive.length && ok; k++) if (Math.hypot(alive[k].x - c[0], alive[k].z - c[1]) < (it.kind === 23 ? 5 : 12)) ok = false;
+      if (it.kind === 23 && Math.hypot(c[0] - z.x, c[1] - z.z) > Math.max(4, z.r * 0.7)) ok = false;   // 空投一定落在安全區裡
       if (ok) spot = c;
     }
     if (!spot) { it.rt = 2; continue; }   // 找不到空地就 2 秒後再試
-    it.x = spot[0]; it.z = spot[1]; it.taken = false;
+    it.x = spot[0]; it.z = spot[1];
+    if (it.kind === 23) { it.fall = 6; this.events.push({ t: 'adrop', i: i, x: it.x, z: it.z }); continue; }
+    it.taken = false;
     this.events.push({ t: 'drop', list: [[i, it.x, it.z]] });
   }
   for (let k = 0; k < alive.length; k++) {
@@ -902,8 +908,9 @@ Sim.prototype._stepBR = function (dt, alive) {
       if (it.taken || Math.hypot(it.x - p.x, it.z - p.z) > 1.5) continue;
       if (it.kind === 20) { if (p.hp >= (p.armor ? 150 : 100)) continue; p.hp = Math.min(p.armor ? 150 : 100, p.hp + 40); }
       else if (it.kind === 21) { p.armor = true; p.hp = Math.min(150, p.hp + 50); }
+      else if (it.kind === 23) { p.armor = p.boost = true; p.hp = 150; }
       else p.boost = true;
-      it.taken = true; it.rt = 30; this.events.push({ t: 'loot', id: p.id, k: it.kind, hp: Math.round(p.hp) });
+      it.taken = true; it.rt = it.kind === 23 ? 0 : 30; this.events.push({ t: 'loot', id: p.id, k: it.kind, hp: Math.round(p.hp) });
     }
     if (p.ai) this._bot(p, dt, alive);
   }
@@ -945,6 +952,7 @@ Sim.prototype._bot = function (p, dt, alive) {
     p.think = 2 + this.rng() * 2;
     let goal = null;
     if (p.hp < 60) { let bd = 1e9; this.items.forEach(function (it) { if (it.taken || it.kind !== 20) return; const d = Math.hypot(it.x - p.x, it.z - p.z); if (d < bd && Math.hypot(it.x - z.x, it.z - z.z) < z.r) { bd = d; goal = cellOf(it.x, it.z); } }); }
+    if (!goal && p.ai && this.rng() < 0.45) this.items.forEach(function (it) { if (it.kind === 23 && (it.fall > 0 || !it.taken)) goal = cellOf(it.x, it.z); });   // 有空投就去搶
     if (!goal) {
       for (let k = 0; k < 12 && !goal; k++) { const fc = floorCells[Math.floor(this.rng() * floorCells.length)], c = center(fc[0], fc[1]); if (Math.hypot(c[0] - z.x, c[1] - z.z) < z.r * 0.8) goal = fc; }
       if (!goal) goal = cellOf(z.x, z.z);
