@@ -684,7 +684,7 @@ main{max-width:76rem;margin:auto}#v_report,#v_card,#v_more{max-width:40rem;margi
 .tools{padding:1rem}#sf{display:flex;gap:.5rem}#sf button{flex:none}.lab{margin:1rem 0 .4rem;font-size:1rem}
 .needs{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}.needs button{line-height:1.3}.needs [aria-pressed=true]{background:var(--ink);color:var(--bg)}.needs [aria-pressed=true]:before{content:"✓";margin-right:.4rem}
 .mapw{position:relative}#map{height:46vh;min-height:260px;z-index:0;background:var(--soft);font:inherit}.mb{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;padding:.6rem 1rem 0}
-.side{padding:0 1rem 1rem}#list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}#list li{border-bottom:1px solid var(--line)}
+.side{padding:0 1rem 1rem}#list,#osm{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}#list li,#osm li{border-bottom:1px solid var(--line)}
 .place{border:0;border-radius:0;width:100%;justify-content:flex-start;text-align:left;gap:.9rem;padding:.8rem 0}.pt{display:grid;min-width:0;overflow-wrap:anywhere}.st{font-weight:700}
 .badge,.pin{display:grid;place-items:center;font-weight:800;color:var(--bg);width:2.4rem;height:2.4rem;flex:none;font-size:1.2rem}.ok{--k:var(--ok)}.staff,.part{--k:var(--staff)}.bad{--k:var(--bad)}.unk{--k:var(--unk)}
 .badge,.pin{background:var(--k)}.badge.ok,.pin.ok{border-radius:50%}.badge.bad,.pin.bad{border-radius:.2rem}.badge.staff,.pin.staff{border-radius:50% 50% 50% 0}.badge.unk,.pin.unk{border-radius:.7rem}.pin{border:2px solid var(--bg);box-shadow:0 0 0 1px var(--ink)}
@@ -704,6 +704,7 @@ dialog{border:2px solid var(--ink);border-radius:.8rem;background:var(--bg);colo
 .needs,.mb,nav,.seg{grid-auto-columns:minmax(0,1fr)}.needs>*,.mb>*,nav>*,.seg>*{min-width:0;overflow-wrap:anywhere}.needs,.mb{grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
 .seg{grid-template-columns:repeat(3,minmax(0,1fr))}[data-size="2"] .seg{grid-template-columns:1fr}[data-size="2"] nav button{font-size:.8rem}#sf{flex-wrap:wrap}#sf input{flex:1 1 9rem;width:0}
 ::placeholder{color:var(--mut);opacity:1}.badge.part,.pin.part{border-radius:.7rem}
+.hint{margin:0 0 .5rem;clear:both}.place .pt{flex:1}.go{flex:none;font-weight:700;text-decoration:underline;text-underline-offset:.2em}
 </style></head><body>
 <a class="skip" href="#main" data-t="skip"></a>
 <header><div class="in"><h1><span class="logo" aria-hidden="true"></span><span>點得到 <i lang="en">KioskReach</i></span></h1><p data-t="tag"></p></div></header>
@@ -712,7 +713,7 @@ dialog{border:2px solid var(--ink);border-radius:.8rem;background:var(--bg);colo
 <section id="v_map"><div class="tools"><form id="sf" role="search"><label class="vh" for="q" data-t="search"></label><input id="q" type="search" enterkeyhint="search" autocomplete="off"><button id="go" data-t="go"></button></form>
 <h2 class="lab" data-t="need"></h2><div id="needs" class="needs"></div></div>
 <div class="mapw"><div id="map"></div><div class="mb"><button type="button" id="me" data-t="me"></button><button type="button" id="load" data-t="load"></button></div></div>
-<div class="side"><h2><span data-t="places"></span> <span id="count"></span></h2><label class="chk" id="onlyw" hidden><input type="checkbox" id="only"><span data-t="only"></span></label><ul id="list"></ul></div></section>
+<div class="side"><h2><span data-t="places"></span> <span id="count"></span></h2><label class="chk" id="onlyw" hidden><input type="checkbox" id="only"><span data-t="only"></span></label><ul id="list"></ul><div id="osmw" hidden><h2 data-t="osm"></h2><p class="sm">© OpenStreetMap</p><ul id="osm"></ul></div></div></section>
 <section id="v_report" hidden><form id="form"><h2 data-t="s1"></h2><div class="row"><button type="button" id="nearme" class="pri" data-t="nearme"></button><button type="button" id="usemap" data-t="usemap"></button></div>
 <div id="near" hidden><label for="nearsel" data-t="pickstore"></label><select id="nearsel"></select></div>
 <label for="name" data-t="name"></label><input id="name" required maxlength="80" autocomplete="off"><p class="sm"><span data-t="pos"></span> <b id="pos"></b></p>
@@ -852,6 +853,19 @@ unfav|取消收藏|Remove saved|保存を解除|저장 취소|Quitar guardado
 faved|已收藏|Saved|保存済み|저장됨|Guardado
 shareall|分享我的回報（最近 20 筆）|Share my reports (latest 20)|自分の報告を共有（最新20件）|내 제보 공유 (최근 20건)|Compartir mis informes (últimos 20)
 noown|你還沒有回報。|You have no reports yet.|まだ報告がありません。|아직 제보가 없습니다.|Aún no tienes informes.
+osm|附近店家，還沒有點餐機回報|Nearby stores with no kiosk report yet|近くの店（端末の報告なし）|주변 매장 (키오스크 제보 없음)|Tiendas cercanas sin informe del quiosco
+d_yes|門口輪椅可進|Entrance is wheelchair accessible|入口は車いす可|입구 휠체어 가능|Entrada accesible en silla de ruedas
+d_limited|門口輪椅部分可進|Entrance is partly wheelchair accessible|入口は車いすで一部可|입구 휠체어 일부 가능|Entrada parcialmente accesible
+d_no|門口輪椅進不去|Entrance is not wheelchair accessible|入口は車いす不可|입구 휠체어 불가|Entrada no accesible
+d_unk|門口資料不明|Entrance access unknown|入口の情報なし|입구 정보 없음|Acceso de entrada desconocido
+q_low|坐著或蹲低伸手，試按最上面的按鍵。|Sit or crouch and reach for the highest button.|座るかしゃがんで、一番上のボタンに手を伸ばす。|앉거나 몸을 낮춰 가장 위 버튼에 손을 뻗어 보세요.|Siéntate o agáchate e intenta alcanzar el botón más alto.
+q_space|看機器前面有沒有桌椅、台階或立牌擋住。|Look for tables, steps or signs blocking the front.|前に机、段差、看板がないか見る。|앞을 막는 탁자, 계단, 입간판이 있는지 보세요.|Mira si hay mesas, escalones o carteles delante.
+q_pay|看刷卡機、投幣口和取單口的高度。|Check the height of the card reader, coin slot and receipt slot.|カード端末、硬貨口、レシート口の高さを見る。|카드 단말기, 동전 투입구, 영수증 출구 높이를 보세요.|Comprueba la altura del lector, la ranura y el recibo.
+q_voice|找耳機圖案、圓孔或「語音」按鍵。|Look for a headphone symbol, a round jack or a “speech” button.|イヤホンの印、丸い穴、「音声」ボタンを探す。|이어폰 표시, 둥근 단자, '음성' 버튼을 찾아보세요.|Busca un símbolo de auriculares, una toma redonda o un botón de voz.
+q_keys|找摸得出來的按鍵，螢幕上的不算。|Look for keys you can feel. On-screen buttons don't count.|触って分かるボタンを探す。画面上は含まない。|만져지는 버튼을 찾으세요. 화면 버튼은 제외입니다.|Busca teclas que se noten al tacto. Las de pantalla no cuentan.
+q_big|在首頁或角落找放大、無障礙圖示。|Look for a zoom or accessibility icon on the first screen or in a corner.|最初の画面や隅で拡大、バリアフリーの印を探す。|첫 화면이나 구석에서 확대, 접근성 아이콘을 찾아보세요.|Busca un icono de ampliar o de accesibilidad en la primera pantalla.
+q_time|停 30 秒不按，看會不會跳回首頁。|Wait 30 seconds and see if it returns to the start.|30秒触らず、最初の画面に戻るか見る。|30초간 누르지 않고 첫 화면으로 돌아가는지 보세요.|Espera 30 segundos y mira si vuelve al inicio.
+q_staff|看櫃台有沒有人，或直接問店員。|See if the counter is staffed, or ask.|カウンターに店員がいるか見るか、聞く。|카운터에 직원이 있는지 보거나 물어보세요.|Mira si hay personal en el mostrador o pregunta.
 skip|跳到內容|Skip to content|本文へ|본문으로|Ir al contenido
 `;
 var LANGS=["zh","en","ja","ko","es"],LNAME={zh:"繁體中文",en:"English",ja:"日本語",ko:"한국어",es:"Español"},BCP={zh:"zh-TW",en:"en-US",ja:"ja-JP",ko:"ko-KR",es:"es-ES"};
@@ -955,7 +969,7 @@ function renderList(){var b=map.getBounds(),ps=group(all()).filter(function(p){r
  if(here)ps.forEach(function(p){p.m=dist(here[0],here[1],p.lat,p.lng)});
  $("onlyw").hidden=!pref.needs.length;if(pref.only&&pref.needs.length)ps=ps.filter(function(p){return p.fit==="ok"||p.fit==="staff"});
  ps.sort(function(a,z){return isFav(z.pid)-isFav(a.pid)||RANK[a.fit]-RANK[z.fit]||(here?a.m-z.m:z.ts-a.ts)});
- var box=$("list");box.textContent="";layer.clearLayers();$("count").textContent=ps.length;
+ if(shopList.length)renderShops();var box=$("list");box.textContent="";layer.clearLayers();$("count").textContent=ps.length;
  if(!ps.length){var d=el("div",null,"empty");d.appendChild(el("p",t(total?"noneok":"empty")));d.appendChild(btn(t("addone"),function(){show("report")},"pri"));box.appendChild(d)}
  ps.slice(0,300).forEach(function(p){
   var li=el("li"),x=btn(null,function(){detail(p.pid)},"place");
@@ -975,17 +989,25 @@ async function nearby(area){var q='[out:json][timeout:20];nwr["amenity"~"^(fast_
   try{j=await getJSON("https://overpass-api.de/api/interpreter",o())}catch(e){j=await getJSON("https://overpass.private.coffee/api/interpreter",o())}near[q]=j}
  return(j.elements||[]).map(function(e){var c=e.center||e,g=e.tags||{};if(typeof c.lat!=="number"||e.type==="relation")return null;
   return{pid:(e.type==="way"?"w":"n")+e.id,name:String(g["name:"+(pref.lang==="zh"?"zh-Hant":pref.lang)]||g.name).slice(0,80),lat:c.lat,lng:c.lon,door:g.wheelchair}}).filter(Boolean)}
-function drawShops(list){shops.clearLayers();var have={};all().forEach(function(r){have[r.pid]=1});
+var shopList=[],DR={yes:0,limited:1,unk:2,no:3};
+function doorOf(s){return/^(yes|limited|no)$/.test(s.door)?s.door:"unk"}
+function renderShops(){var have={};all().forEach(function(r){have[r.pid]=1});var c=here||[map.getCenter().lat,map.getCenter().lng],wheel=pref.needs.indexOf("wheel")>=0;
+ var l=shopList.filter(function(s){return!have[s.pid]&&map.getBounds().contains([s.lat,s.lng])});l.forEach(function(s){s.m=dist(c[0],c[1],s.lat,s.lng)});
+ function r(s){return DR[doorOf(s)]}
+ l.sort(function(a,b){return(wheel?r(a)-r(b):0)||a.m-b.m});$("osmw").hidden=!l.length;var u=$("osm");u.textContent="";
+ l.slice(0,30).forEach(function(s){var li=el("li"),x=btn(null,function(){startReport(s)},"place"),m=el("span",null,"pt"),d=doorOf(s);m.appendChild(el("strong",s.name));
+  m.appendChild(el("span",(here?far(s.m)+" · ":"")+t("d_"+d),"sm"));x.appendChild(m);x.appendChild(el("span",t("report"),"go"));li.appendChild(x);u.appendChild(li)})}
+function drawShops(list){shopList=list;renderShops();shops.clearLayers();var have={};all().forEach(function(r){have[r.pid]=1});
  list.forEach(function(s){shopData[s.pid]=s;if(have[s.pid])return;L.marker([s.lat,s.lng],{icon:L.divIcon({className:"shop",iconSize:[28,28]}),title:s.name,alt:s.name}).on("click",function(){startReport(s)}).addTo(shops)})}
 async function busy(b,fn){if(b.disabled)return;var o=b.textContent;b.disabled=true;b.textContent=t("loading");try{await fn()}catch(e){say(e&&e.geo?t("geo"):t("neterr"))}b.disabled=false;b.textContent=t(b.dataset.t)||o}
 function where(){return new Promise(function(ok,no){if(!navigator.geolocation)return no({geo:1});navigator.geolocation.getCurrentPosition(function(p){ok(p.coords)},function(){no({geo:1})},{enableHighAccuracy:true,timeout:15000})})}
 $("load").onclick=function(){if(map.getZoom()<15)return say(t("zoom"));busy(this,async function(){var b=map.getBounds(),l=await nearby("("+[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(function(x){return x.toFixed(5)}).join()+")");drawShops(l);say(l.length?t("found",{n:l.length}):t("nofound"))})};
-$("me").onclick=function(){busy(this,async function(){var c=await where();here=[c.latitude,c.longitude];map.setView(here,17);renderList()})};
+$("me").onclick=function(){busy(this,async function(){var c=await where();here=[c.latitude,c.longitude];map.setView(here,17);renderList();var l=await nearby("(around:300,"+here[0].toFixed(4)+","+here[1].toFixed(4)+")");drawShops(l);say(l.length?t("found",{n:l.length}):t("nofound"))})};
 $("sf").onsubmit=function(e){e.preventDefault();var q=$("q").value.trim();if(!q)return;busy($("go"),async function(){
  var r=await find(q);if(!r)return say(t("nofound"));if(r.every(isFinite))map.setView(r,16)})};
 
 /* report form */
-CHECKS.forEach(function(k){var f=el("fieldset",null,"q"),g=el("legend");g.dataset.t=k;f.appendChild(g);var w=el("div",null,"seg");
+CHECKS.forEach(function(k){var f=el("fieldset",null,"q"),g=el("legend");g.dataset.t=k;f.appendChild(g);var hp=el("p",null,"sm hint");hp.dataset.t="q_"+k;hp.id="q_"+k;f.appendChild(hp);f.setAttribute("aria-describedby",hp.id);var w=el("div",null,"seg");
  ["yes","no","unk"].forEach(function(v){var l=el("label"),i=el("input");i.type="radio";i.name="c_"+k;i.value=v;i.defaultChecked=v==="unk";var s=el("span");s.dataset.t=v;l.append(i,s);w.appendChild(l)});f.appendChild(w);$("checks").appendChild(f)});
 function radio(k,v){document.querySelector('input[name="c_'+k+'"][value="'+v+'"]').checked=true}
 function setDraft(s){draft={lat:s.lat,lng:s.lng,pid:s.pid||null};if(s.name)$("name").value=s.name;showPos();
