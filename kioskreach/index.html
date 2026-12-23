@@ -914,6 +914,8 @@ pick|選一個地點|Choose a place|場所を選ぶ|장소 선택|Elige un lugar
 same|我在現場看過，都一樣|I checked in person, all still true|現地で確認、すべて同じ|현장에서 확인했고 모두 같아요|Lo comprobé allí y sigue igual
 thanks|已更新確認日期，謝謝。|Date updated. Thank you.|確認日を更新しました。ありがとうございます。|확인 날짜를 갱신했습니다. 감사합니다.|Fecha actualizada. Gracias.
 skip|跳到內容|Skip to content|本文へ|본문으로|Ir al contenido
+kept|位置選好了，答案還在。|Location set. Your answers are kept.|位置を選びました。回答は残っています。|위치를 정했습니다. 답변은 그대로 있습니다.|Ubicación elegida. Tus respuestas siguen aquí.
+fresh|這是另一家店，已換成新的回報。|Different store, so this is a new report.|別の店なので、新しい報告にしました。|다른 매장이라 새 제보로 바꿨습니다.|Es otra tienda: informe nuevo.
 `;
 var LANGS=["zh","en","ja","ko","es"],LNAME={zh:"繁體中文",en:"English",ja:"日本語",ko:"한국어",es:"Español"},BCP={zh:"zh-TW",en:"en-US",ja:"ja-JP",ko:"ko-KR",es:"es-ES"};
 var T={};LANGS.forEach(function(l){T[l]={}});
@@ -1017,7 +1019,7 @@ function renderList(){var b=map.getBounds(),ps=group(all()).filter(function(p){r
  $("onlyw").hidden=!pref.needs.length;if(pref.only&&pref.needs.length)ps=ps.filter(function(p){return p.fit==="ok"||p.fit==="staff"});
  ps.sort(function(a,z){return isFav(z.pid)-isFav(a.pid)||RANK[a.fit]-RANK[z.fit]||(here?a.m-z.m:z.ts-a.ts)});
  if(shopList.length)renderShops();var box=$("list");box.textContent="";layer.clearLayers();$("count").textContent=ps.length;
- if(!ps.length){var d=el("div",null,"empty");var fresh=!total&&!shopList.length;d.appendChild(el("p",t(total?"noneok":fresh?"start":"empty")));if(fresh)d.appendChild(btn(t("me"),function(){$("me").click()},"pri"));d.appendChild(btn(t("addone"),function(){resetForm();show("report")}));box.appendChild(d)}
+ if(!ps.length){var d=el("div",null,"empty");var fresh=!total&&!shopList.length;d.appendChild(el("p",t(total?"noneok":fresh?"start":"empty")));if(fresh)d.appendChild(btn(t("me"),function(){$("me").click()},"pri"));d.appendChild(btn(t("addone"),function(){if(!touched)resetForm();show("report")}));box.appendChild(d)}
  ps.slice(0,300).forEach(function(p){
   var li=el("li"),x=btn(null,function(){detail(p.pid)},"place");
   x.appendChild(el("span",ICON[p.fit],"badge "+p.fit)).setAttribute("aria-hidden","true");
@@ -1075,16 +1077,26 @@ function setDraft(s){draft={lat:s.lat,lng:s.lng,pid:s.pid||null};if(s.name)$("na
  if(pickM)pickM.remove();pickM=L.marker([s.lat,s.lng],{icon:L.divIcon({className:"pick",iconSize:[26,26]}),interactive:false}).addTo(map)}
 function showPos(){$("pos").textContent=draft.lat==null?t("nopos"):draft.lat.toFixed(5)+", "+draft.lng.toFixed(5)}
 // Opening the camera can make a phone drop the page, so keep the unsent form for this tab.
-var DK="kioskreach-draft";
-function saveDraft(){var c={};CHECKS.forEach(function(k){c[k]=document.querySelector('input[name="c_'+k+'"]:checked').value});
- try{sessionStorage.setItem(DK,JSON.stringify({d:draft,n:$("name").value,h:$("h").value,c:c}))}catch(e){}}
-function loadDraft(){var s;try{s=JSON.parse(sessionStorage.getItem(DK))}catch(e){}if(!s||!s.d||!s.c)return;
+var DK="kioskreach-draft",touched=false;
+function answer(k){return document.querySelector('input[name="c_'+k+'"]:checked').value}
+function snap(){var c={};CHECKS.forEach(function(k){c[k]=answer(k)});return{d:draft,n:$("name").value,h:$("h").value,c:c}}
+function saveDraft(){touched=true;try{sessionStorage.setItem(DK,JSON.stringify(snap()))}catch(e){}}
+function loadDraft(){var s;try{s=JSON.parse(sessionStorage.getItem(DK))}catch(e){}if(s&&s.d&&s.c)fillForm(s)}
+function fillForm(s){touched=true;
  if(typeof s.d.lat==="number"&&typeof s.d.lng==="number")setDraft({lat:s.d.lat,lng:s.d.lng,pid:PID.test(s.d.pid)?s.d.pid:null});
  $("name").value=String(s.n||"").slice(0,80);$("h").value=+s.h||"";$("opt").open=!!+s.h;CHECKS.forEach(function(k){if(["yes","no","unk"].indexOf(s.c[k])>=0)radio(k,s.c[k])});show("report")}
 $("form").addEventListener("input",saveDraft);$("form").addEventListener("change",saveDraft);$("photo").addEventListener("click",saveDraft);
-function resetForm(){try{sessionStorage.removeItem(DK)}catch(e){}$("form").reset();$("opt").open=false;$("hmsg").textContent="";$("near").hidden=true;draft={lat:null,lng:null,pid:null};if(pickM){pickM.remove();pickM=null}showPos()}
-function startReport(s){resetForm();setDraft(s);var old=s.pid&&mine.find(function(r){return r.id===pref.did+"_"+s.pid});
- if(old){CHECKS.forEach(function(k){radio(k,old.c[k])});if(old.h){$("h").value=old.h;$("opt").open=true}}show("report");if(!s.name)$("name").focus()}
+function resetForm(){touched=false;try{sessionStorage.removeItem(DK)}catch(e){}$("form").reset();$("opt").open=false;$("hmsg").textContent="";$("near").hidden=true;draft={lat:null,lng:null,pid:null};if(pickM){pickM.remove();pickM=null}showPos()}
+// True when s is where the unsent answers belong, not a different store.
+function sameDraft(s){if(!touched)return false;if(draft.pid)return draft.pid===s.pid;
+ if(draft.lat!=null&&dist(draft.lat,draft.lng,s.lat,s.lng)>200)return false;
+ var a=norm($("name").value),b=norm(s.name||"");return!a||!b||a.indexOf(b)>=0||b.indexOf(a)>=0}
+function startReport(s){var keep=sameDraft(s),was=touched&&!keep?snap():null,pic=$("photo").files;
+ if(!keep)resetForm();setDraft(s);var old=s.pid&&mine.find(function(r){return r.id===pref.did+"_"+s.pid});
+ if(old){CHECKS.forEach(function(k){if(answer(k)==="unk")radio(k,old.c[k])});if(old.h&&!$("h").value){$("h").value=old.h;$("opt").open=true}}
+ show("report");if(!$("name").value)$("name").focus();
+ if(keep){saveDraft();say(t("kept"))}
+ else if(was)say(t("fresh"),t("undo"),function(){resetForm();fillForm(was);$("photo").files=pic;saveDraft()})}
 $("nearme").onclick=function(){busy(this,async function(){var c=await where();setHere(c);var l=await nearby("(around:200,"+c.latitude.toFixed(5)+","+c.longitude.toFixed(5)+")");
  map.setView([c.latitude,c.longitude],18);drawShops(l);setDraft({lat:c.latitude,lng:c.longitude});
  if(!l.length)return say(t("nofound"));

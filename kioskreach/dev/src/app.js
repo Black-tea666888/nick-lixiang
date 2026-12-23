@@ -39,7 +39,7 @@ function renderList(){var b=map.getBounds(),ps=group(all()).filter(function(p){r
  $("onlyw").hidden=!pref.needs.length;if(pref.only&&pref.needs.length)ps=ps.filter(function(p){return p.fit==="ok"||p.fit==="staff"});
  ps.sort(function(a,z){return isFav(z.pid)-isFav(a.pid)||RANK[a.fit]-RANK[z.fit]||(here?a.m-z.m:z.ts-a.ts)});
  if(shopList.length)renderShops();var box=$("list");box.textContent="";layer.clearLayers();$("count").textContent=ps.length;
- if(!ps.length){var d=el("div",null,"empty");var fresh=!total&&!shopList.length;d.appendChild(el("p",t(total?"noneok":fresh?"start":"empty")));if(fresh)d.appendChild(btn(t("me"),function(){$("me").click()},"pri"));d.appendChild(btn(t("addone"),function(){resetForm();show("report")}));box.appendChild(d)}
+ if(!ps.length){var d=el("div",null,"empty");var fresh=!total&&!shopList.length;d.appendChild(el("p",t(total?"noneok":fresh?"start":"empty")));if(fresh)d.appendChild(btn(t("me"),function(){$("me").click()},"pri"));d.appendChild(btn(t("addone"),function(){if(!touched)resetForm();show("report")}));box.appendChild(d)}
  ps.slice(0,300).forEach(function(p){
   var li=el("li"),x=btn(null,function(){detail(p.pid)},"place");
   x.appendChild(el("span",ICON[p.fit],"badge "+p.fit)).setAttribute("aria-hidden","true");
@@ -97,16 +97,26 @@ function setDraft(s){draft={lat:s.lat,lng:s.lng,pid:s.pid||null};if(s.name)$("na
  if(pickM)pickM.remove();pickM=L.marker([s.lat,s.lng],{icon:L.divIcon({className:"pick",iconSize:[26,26]}),interactive:false}).addTo(map)}
 function showPos(){$("pos").textContent=draft.lat==null?t("nopos"):draft.lat.toFixed(5)+", "+draft.lng.toFixed(5)}
 // Opening the camera can make a phone drop the page, so keep the unsent form for this tab.
-var DK="kioskreach-draft";
-function saveDraft(){var c={};CHECKS.forEach(function(k){c[k]=document.querySelector('input[name="c_'+k+'"]:checked').value});
- try{sessionStorage.setItem(DK,JSON.stringify({d:draft,n:$("name").value,h:$("h").value,c:c}))}catch(e){}}
-function loadDraft(){var s;try{s=JSON.parse(sessionStorage.getItem(DK))}catch(e){}if(!s||!s.d||!s.c)return;
+var DK="kioskreach-draft",touched=false;
+function answer(k){return document.querySelector('input[name="c_'+k+'"]:checked').value}
+function snap(){var c={};CHECKS.forEach(function(k){c[k]=answer(k)});return{d:draft,n:$("name").value,h:$("h").value,c:c}}
+function saveDraft(){touched=true;try{sessionStorage.setItem(DK,JSON.stringify(snap()))}catch(e){}}
+function loadDraft(){var s;try{s=JSON.parse(sessionStorage.getItem(DK))}catch(e){}if(s&&s.d&&s.c)fillForm(s)}
+function fillForm(s){touched=true;
  if(typeof s.d.lat==="number"&&typeof s.d.lng==="number")setDraft({lat:s.d.lat,lng:s.d.lng,pid:PID.test(s.d.pid)?s.d.pid:null});
  $("name").value=String(s.n||"").slice(0,80);$("h").value=+s.h||"";$("opt").open=!!+s.h;CHECKS.forEach(function(k){if(["yes","no","unk"].indexOf(s.c[k])>=0)radio(k,s.c[k])});show("report")}
 $("form").addEventListener("input",saveDraft);$("form").addEventListener("change",saveDraft);$("photo").addEventListener("click",saveDraft);
-function resetForm(){try{sessionStorage.removeItem(DK)}catch(e){}$("form").reset();$("opt").open=false;$("hmsg").textContent="";$("near").hidden=true;draft={lat:null,lng:null,pid:null};if(pickM){pickM.remove();pickM=null}showPos()}
-function startReport(s){resetForm();setDraft(s);var old=s.pid&&mine.find(function(r){return r.id===pref.did+"_"+s.pid});
- if(old){CHECKS.forEach(function(k){radio(k,old.c[k])});if(old.h){$("h").value=old.h;$("opt").open=true}}show("report");if(!s.name)$("name").focus()}
+function resetForm(){touched=false;try{sessionStorage.removeItem(DK)}catch(e){}$("form").reset();$("opt").open=false;$("hmsg").textContent="";$("near").hidden=true;draft={lat:null,lng:null,pid:null};if(pickM){pickM.remove();pickM=null}showPos()}
+// True when s is where the unsent answers belong, not a different store.
+function sameDraft(s){if(!touched)return false;if(draft.pid)return draft.pid===s.pid;
+ if(draft.lat!=null&&dist(draft.lat,draft.lng,s.lat,s.lng)>200)return false;
+ var a=norm($("name").value),b=norm(s.name||"");return!a||!b||a.indexOf(b)>=0||b.indexOf(a)>=0}
+function startReport(s){var keep=sameDraft(s),was=touched&&!keep?snap():null,pic=$("photo").files;
+ if(!keep)resetForm();setDraft(s);var old=s.pid&&mine.find(function(r){return r.id===pref.did+"_"+s.pid});
+ if(old){CHECKS.forEach(function(k){if(answer(k)==="unk")radio(k,old.c[k])});if(old.h&&!$("h").value){$("h").value=old.h;$("opt").open=true}}
+ show("report");if(!$("name").value)$("name").focus();
+ if(keep){saveDraft();say(t("kept"))}
+ else if(was)say(t("fresh"),t("undo"),function(){resetForm();fillForm(was);$("photo").files=pic;saveDraft()})}
 $("nearme").onclick=function(){busy(this,async function(){var c=await where();setHere(c);var l=await nearby("(around:200,"+c.latitude.toFixed(5)+","+c.longitude.toFixed(5)+")");
  map.setView([c.latitude,c.longitude],18);drawShops(l);setDraft({lat:c.latitude,lng:c.longitude});
  if(!l.length)return say(t("nofound"));

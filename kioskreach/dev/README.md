@@ -17,3 +17,4 @@ Keep existing localStorage keys (`kioskreach-v1`, `kioskreach-pref`, `kioskreach
 ## Upgrade log
 - 2026-12-23: one-tap "I checked, all still true" on a store.
 - 2026-12-23: search choices, dark mode, offline note, back button, bottom sheets, order card, store sign, nearby list.
+- 2026-12-23: choosing a place on the map keeps the answers already given; a different store starts a new report with Undo. Order test waits for the card to finish closing.
