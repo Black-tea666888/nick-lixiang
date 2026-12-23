@@ -622,7 +622,7 @@ nav.onhero:not(.atop){--navbg:#05060a;background:#05060a!important}#space{scroll
 .ba figcaption{margin-top:10px;font-size:15px;color:var(--text)}.ba small{font-size:13px;color:var(--mute)}
 .ba-p{display:flex;gap:4px;margin:0 0 12px -14px;overflow-x:auto;scrollbar-width:none}.ba-p::-webkit-scrollbar{display:none}.ba-p button{all:unset;box-sizing:border-box;flex:none;min-height:44px;padding:0 14px;display:flex;align-items:center;border-radius:22px;font-size:16px;color:var(--mute);cursor:pointer;transition:color .2s,background .2s}.ba-p button:hover{color:var(--text)}.ba-p button[aria-pressed="true"]{background:var(--glass);color:var(--text);font-weight:600}.ba-p button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .ba figcaption small{display:block;margin-top:2px}.fabs .ba-in{transition:opacity .22s}.fabs.sw .ba-in{opacity:.25}@media(max-width:420px){.ba-p{gap:0}.ba-p button{padding:0 12px}.ba-p{margin-left:-12px}}
-#pgrid .thumb::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);pointer-events:none}[data-theme="light"] #pgrid .thumb::after{box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+#pgrid .thumb{position:relative}#pgrid .thumb::after{content:"";position:absolute;z-index:1;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);pointer-events:none}[data-theme="light"] #pgrid .thumb::after{box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 /* real screens on the cards, light follows the pointer along the edge */
 .thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 20%;transition:transform .6s cubic-bezier(.2,.8,.2,1)}.card:hover .thumb img{transform:scale(1.04)}
 .thumb{height:210px}.card:hover{transform:none}
