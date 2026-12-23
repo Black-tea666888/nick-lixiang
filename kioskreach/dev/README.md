@@ -9,6 +9,7 @@
 - `src/i18n.js` text in zh, en, ja, ko, es. Every row has 6 columns.
 - `src/core.js` data rules: validation, merging, fit, share links.
 - `src/brands.js` published brand facts with sources. Add one only with an official or named news source, its date and its real scope.
+- `fetch_stores.py` weekly store list in `../data`, run by the workflow `kioskreach-data.yml`. Data © OpenStreetMap contributors, ODbL 1.0.
 - `src/cloud.js` optional Firebase sharing, off until `../firebase-config.js` is filled in.
 - `src/app.js`, `src/app.css`, `src/page.html` the interface.
 - `firestore.rules` must match the fields written in `cloud.js`.

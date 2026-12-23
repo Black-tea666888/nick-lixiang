@@ -1,0 +1,28 @@
+name: KioskReach store list
+# Approved by Nick on 2026-12-23. Writes only kioskreach/data.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '37 19 * * 0'
+  push:
+    branches: [main]
+    paths: ['kioskreach/dev/fetch_stores.py', '.github/workflows/kioskreach-data.yml']
+permissions:
+  contents: write
+concurrency: kioskreach-data
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 kioskreach/dev/fetch_stores.py
+      - name: Save when changed
+        run: |
+          git add kioskreach/data
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "KioskReach: weekly store list"
+          for i in 1 2 3; do git pull --rebase origin main && git push && exit 0; sleep 5; done
+          exit 1

@@ -1044,7 +1044,7 @@ function initMap(){var v=read("kioskreach-view"),h=/^#at=(-?[\d.]+),(-?[\d.]+)$/
  map=L.map("map",{worldCopyJump:true}).setView(c,z);map.attributionControl.setPrefix("");
  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
  shops=L.layerGroup().addTo(map);layer=L.layerGroup().addTo(map);
- map.on("moveend",function(){var m=map.getCenter().wrap();try{localStorage.setItem("kioskreach-view",JSON.stringify([m.lat,m.lng,map.getZoom()]))}catch(e){}renderList();pull()});
+ map.on("moveend",function(){var m=map.getCenter().wrap();try{localStorage.setItem("kioskreach-view",JSON.stringify([m.lat,m.lng,map.getZoom()]))}catch(e){}renderList();pull();tileShops()});
  map.on("click",function(e){var p=e.latlng.wrap();startReport({lat:p.lat,lng:p.lng})})}
 async function pull(){if(!cloud.on)return;var b=map.getBounds(),c=cellsIn(b.getSouth(),b.getWest(),b.getNorth(),b.getEast());if(!c)return say(t("zoom"));
  try{if(await cloudLoad(c))renderList()}catch(e){say(t("neterr"))}}
@@ -1098,7 +1098,16 @@ function renderShops(){var have={};all().forEach(function(r){have[r.pid]=1});var
 // Keep looked-up stores for 7 days so opening the map again shows them at once.
 function keepShops(){try{localStorage.setItem(SK,JSON.stringify({t:Date.now(),l:shopList.slice(-400)}))}catch(e){}}
 function savedShops(){var x=read(SK);if(!x||!Array.isArray(x.l)||!(Date.now()-x.t<7*864e5))return[];return x.l.filter(function(s){return s&&PID.test(s.pid)&&typeof s.name==="string"&&typeof s.lat==="number"&&typeof s.lng==="number"})}
-async function autoShops(){if(map.getZoom()<14||navigator.onLine===false)return;var b=map.getBounds();if(shopList.filter(function(s){return b.contains([s.lat,s.lng])}).length>4)return;
+// Store list shipped with the site (dev/fetch_stores.py). Missing files just mean fewer stores.
+var tiles={},tileIndex=null;
+async function tileShops(){if(map.getZoom()<11)return;try{
+ if(!tileIndex)tileIndex=getJSON("data/index.json").then(function(x){return Array.isArray(x.tiles)?x.tiles:[]}).catch(function(){tileIndex=null;return[]});
+ var ix=await tileIndex,b=map.getBounds(),ks=[],a,o;for(a=Math.floor(b.getSouth()/5);a<=Math.floor(b.getNorth()/5);a++)for(o=Math.floor(b.getWest()/5);o<=Math.floor(b.getEast()/5);o++)if(ix.indexOf(a+"_"+o)>=0)ks.push(a+"_"+o);
+ await Promise.all(ks.slice(0,4).map(async function(k){if(!tiles[k])tiles[k]=(await getJSON("data/"+k+".json")).map(function(r){return{pid:r[0],name:String(r[1]),lat:+r[2],lng:+r[3],door:{y:"yes",l:"limited",n:"no"}[r[4]],b:r[5],t:1}}).filter(function(s){return PID.test(s.pid)&&isFinite(s.lat)&&isFinite(s.lng)})}));
+ b=map.getBounds();var c=map.getCenter(),have={};shopList.forEach(function(s){have[s.pid]=1});
+ var l=[];ks.forEach(function(k){(tiles[k]||[]).forEach(function(s){if(!have[s.pid]&&b.contains([s.lat,s.lng]))l.push(s)})});
+ if(l.length){l.sort(function(x,y){return dist(c.lat,c.lng,x.lat,x.lng)-dist(c.lat,c.lng,y.lat,y.lng)});drawShops(l.slice(0,150));renderList()}}catch(e){}}
+async function autoShops(){if(map.getZoom()<14||navigator.onLine===false)return;var b=map.getBounds();if(shopList.filter(function(s){return!s.t&&b.contains([s.lat,s.lng])}).length>4)return;
  try{var l=await nearby("("+[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(function(x){return x.toFixed(4)}).join()+")");if(l.length){drawShops(l);renderList()}}catch(e){}}
 // A store nobody has reported yet: show what is known, then offer to report.
 function openShop(s){var f=factOf(s);if(!f)return startReport(s);var d=$("dlg"),b=$("dbody");b.textContent="";var h=el("h2",s.name);h.tabIndex=-1;b.appendChild(h);b.appendChild(el("p",t("noyet"),"sm"));b.appendChild(brandBox(f));
@@ -1258,7 +1267,7 @@ function openShare(){var h=/^#s=([\w-]{20,8000})$/.exec(location.hash);if(!h)ret
  // Never let a link overwrite this person's own reports.
  var add=rs.filter(function(r){return r.id.indexOf(pref.did+"_")!==0});if(add.length&&store(merge(mine,add)))say(t("got"));
  show("map");map.setView([rs[0].lat,rs[0].lng],17);renderList();detail(rs[0].pid)}
-look();initMap();paint();show("map");loadDraft();var ss=savedShops();if(ss.length){drawShops(ss);renderList()}if(!location.hash)quietLocate();openShare();setTimeout(autoShops,1500);addEventListener("hashchange",openShare);
+look();initMap();paint();show("map");loadDraft();var ss=savedShops();if(ss.length){drawShops(ss);renderList()}if(!location.hash)quietLocate();openShare();tileShops();setTimeout(autoShops,1500);addEventListener("hashchange",openShare);
 if(window.KIOSKREACH_FIREBASE)cloudStart(window.KIOSKREACH_FIREBASE).then(function(){paintMore();pull()}).catch(function(){say(t("cloudfail"))});
 if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});
 })();</script></body></html>
