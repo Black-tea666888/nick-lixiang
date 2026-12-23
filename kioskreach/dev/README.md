@@ -15,6 +15,8 @@
 
 Keep existing localStorage keys (`kioskreach-v1`, `kioskreach-pref`, `kioskreach-order`) and share links readable.
 
+Nick asked on 2026-12-23 that the map must not stay empty until people report. So one store lookup when the map opens (`autoShops`, cached 7 days) is intended: keep it. All other lookups need a tap.
+
 ## Upgrade log
 - 2026-12-23: published brand features (with source) and automatic nearby stores, so new areas are not empty.
 - 2026-12-23: one-tap "I checked, all still true" on a store.
