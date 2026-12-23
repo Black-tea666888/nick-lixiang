@@ -39,7 +39,9 @@ function fallback2d() {
   window.__space3d = { focus: pick, home, zoom() {}, zf: () => 1 };
 }
 
-function init() {
+// Building the scene is split into short pieces, so a finger on the page always goes first.
+const breathe = () => new Promise((r) => { const t0 = performance.now(), w = () => (performance.now() - lastScroll < 90 && performance.now() - t0 < 350 ? setTimeout(w, 30) : r()); setTimeout(w, 0); });
+async function init() {
   box.classList.add('gl');
   let pr = Math.min(devicePixelRatio, LOW ? 1 : 1.5); renderer.setPixelRatio(pr);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -60,6 +62,7 @@ function init() {
   const tl = new THREE.TextureLoader();
   const tex = (f) => { const t = tl.load('tex/' + f, (t) => calm(() => renderer.initTexture(t))); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 
+  await breathe();
   // atmosphere: density from how close each view ray passes to the planet, so it fades softly into space and dims on the night side
   const ATM = 1.09;
   const atmo = (r, color, k = 1, H = 0.018) => new THREE.Mesh(new THREE.SphereGeometry(r * ATM, SEG, SEG * 0.75), new THREE.ShaderMaterial({
@@ -77,6 +80,7 @@ void main(){ vec3 rd = normalize(vW - cameraPosition), oc = cameraPosition - vC;
   const sky = new THREE.Mesh(new THREE.SphereGeometry(2000, 32, 20), new THREE.MeshBasicMaterial({ map: tex('stars.jpg'), side: THREE.BackSide, color: 0x8899aa }));
   scene.add(sky);
 
+  await breathe();
   // Sun
   const sunMat = new THREE.MeshBasicMaterial({ color: 0xffa640 }); tl.load('tex/sun.jpg', (t) => { t.colorSpace = THREE.SRGBColorSpace; sunMat.map = t; sunMat.color.set(0xffffff); sunMat.needsUpdate = true; });
   const sun = new THREE.Mesh(new THREE.SphereGeometry(10, SEG, SEG * 0.75), sunMat);
@@ -90,6 +94,7 @@ void main(){ vec3 rd = normalize(vW - cameraPosition), oc = cameraPosition - vC;
   scene.add(new THREE.PointLight(0xffffff, 2.2, 0, 0));
   scene.add(new THREE.AmbientLight(0x334466, 0.35));
 
+  await breathe();
   // Planets (sizes and distances compressed so everything fits)
   const P = [
     ['mercury', 1.2, 18, 0.88, 'mercury.jpg'],
@@ -144,6 +149,7 @@ void main(){ vec3 rd = normalize(vW - cameraPosition), oc = cameraPosition - vC;
     planets[id] = { mesh: m, pivot, period, orbit }; bodies.push(hit);
   });
 
+  await breathe();
   // --- ISS: detailed model built from its real layout (1 unit ≈ 100 m before scaling)
   const E = planets.earth.mesh;
   { const iss = new THREE.Group();
@@ -219,6 +225,7 @@ void main(){ vec3 rd = normalize(vW - cameraPosition), oc = cameraPosition - vC;
     iss.scale.setScalar(0.5); const piv = new THREE.Object3D(); piv.rotation.z = 0.9; iss.position.x = 2.95; piv.add(iss); E.add(piv); spin.push([piv, 0.9]);
     iss.userData = { id: 'iss', r: 0.62, rTrue: 0.08, parent: 'earth', rx: 0, ry: 0 }; extras.iss = iss; addHit(iss, 0.9); }
   addHit(extras.moon, 1.3);
+  await breathe();
   // --- satellite constellation around Earth (glinting points)
   const dotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), a = g.createRadialGradient(16, 16, 0, 16, 16, 16); a.addColorStop(0, '#fff'); a.addColorStop(0.35, '#fff'); a.addColorStop(1, '#fff0'); g.fillStyle = a; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
   { const n = LOW ? 60 : 140, pos = new Float32Array(n * 3); const sats = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xcfe8ff, size: 0.07, sizeAttenuation: true, transparent: true, opacity: 0.95, depthWrite: false, map: dotTex }));
@@ -230,6 +237,7 @@ void main(){ vec3 rd = normalize(vW - cameraPosition), oc = cameraPosition - vC;
   smallMoon(planets.saturn.mesh, 0.45, 12.5, 0.6, 0xd9a85b, 0.47, 'titan', 'saturn');
   smallMoon(planets.mars.mesh, 0.18, 2.5, 2.2, 0x8a7f74, 0, 'phobos', 'mars'); smallMoon(planets.mars.mesh, 0.12, 3.4, 1.4, 0x9a9087, 0, 'deimos', 'mars');
   smallMoon(planets.neptune.mesh, 0.3, 6.5, -0.8, 0xc9c4bd, 0.4, 'triton', 'neptune');
+  await breathe();
   // --- procedural rocky bodies (noise + craters)
   const nowGeo = (r, ws, hs, fn) => { const g = new THREE.SphereGeometry(r, ws, hs), pa = g.attributes.position; shapePositions(pa.array, r, fn); g.computeVertexNormals(); return g; };
   // rocks start as plain spheres; the worker sends back their real outline
@@ -249,6 +257,7 @@ void main(){ vec3 rd = normalize(vW - cameraPosition), oc = cameraPosition - vC;
     skin('titan');
     skin('triton');
     skin('phobos'); skin('deimos'); }
+  await breathe();
   // --- asteroid belt between Mars and Jupiter
   { const n = LOW ? 280 : 900, geo = rockShapes[0], belt = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0x8d8478, roughness: 1 }), n); const M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3();
     for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, r = 49 + Math.random() * 6; v.set(Math.cos(a) * r, (Math.random() - 0.5) * 1.4, Math.sin(a) * r); q.setFromEuler(new THREE.Euler(Math.random() * 3, Math.random() * 3, Math.random() * 3)); const k = 0.4 + Math.random() * 1.4; sc.set(k, k * (0.6 + Math.random() * 0.6), k); M.compose(v, q, sc); belt.setMatrixAt(i, M); }
@@ -263,6 +272,7 @@ void main(){ vec3 rd = normalize(vW - cameraPosition), oc = cameraPosition - vC;
         rocks.push([m, (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 0.9, Math.random() * 6]); field.add(m); } }
     extras.fieldTick = (t, dt) => { if (!field.visible) return; for (const [m, a, b, ph] of rocks) { m.rotation.x += dt * a; m.rotation.y += dt * b; m.position.copy(m.userData.home); m.position.y += Math.sin(t * 0.8 + ph) * 0.12; } };
     extras.ceresTick = (t) => { ceres.rotation.z = Math.sin(t * 0.5) * 0.06; ceres.position.y = 0.3 + Math.sin(t * 0.7) * 0.05; }; }
+  await breathe();
   // --- comet with a tail pointing away from the Sun
   { const ng = rockGeo(0.6, LOW ? 64 : 112, LOW ? 48 : 84, 'comet');
     const head = new THREE.Mesh(ng, new THREE.MeshStandardMaterial({ roughness: 1, map: surfTex(256, 128, 'comet') })); scene.add(head); head.userData = { id: 'comet', r: 1.5 };
@@ -276,6 +286,7 @@ void main(){ vec3 rd = normalize(vW - cameraPosition), oc = cameraPosition - vC;
       const away = head.position.clone().normalize(), len = 10 + 26 * Math.max(0, 1 - head.position.length() / 160);
       off.forEach(([u, j, k], i) => { const d = u * len, spread = u * 1.6; tp[i * 3] = head.position.x + away.x * d + j * spread; tp[i * 3 + 1] = head.position.y + away.y * d + k * spread; tp[i * 3 + 2] = head.position.z + away.z * d + (j - k) * spread; }); tail.geometry.attributes.position.needsUpdate = true; }; }
 
+  await breathe();
   // sizing
   let narrow = false;
   const resize = () => { const w = box.clientWidth, h = box.clientHeight || w; narrow = matchMedia('(max-width:860px), (max-width:980px) and (max-height:500px) and (orientation:landscape)').matches; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
@@ -377,6 +388,7 @@ void main(){ vec3 rd = normalize(vW - cameraPosition), oc = cameraPosition - vC;
   renderer.domElement.addEventListener('touchstart', (e) => { if (sel && e.touches.length === 2) pinch = tdist(e.touches); }, { passive: true });
   renderer.domElement.addEventListener('touchmove', (e) => { if (!sel || e.touches.length !== 2 || !pinch) return; e.preventDefault(); const d = tdist(e.touches); zoomBy(pinch / d); pinch = d; }, { passive: false });
   renderer.domElement.addEventListener('touchend', (e) => { if (e.touches.length < 2) pinch = 0; }, { passive: true });
+  await breathe();
   // surface detail that only loads once someone zooms in
   // generated in the fragment shader from the point on the sphere: no texture, no seams, stays sharp at any zoom
   const SURF = { mercury: [1, 1], moon: [1, 0.8], mars: [0.28, 1], io: [0.1, 0.8], europa: [0.05, 0.6], ganymede: [0.6, 0.8], callisto: [1, 0.8], triton: [0.2, 0.7], phobos: [1, 1], deimos: [0.6, 1] };   // [craters, roughness]
@@ -415,6 +427,7 @@ float sHeight(vec3 p,float w){return ${rock[1].toFixed(2)}*sfbm(p*22.,w*22.)*.01
       if (!hide && placed.some((b) => b[0] < box2[2] && box2[0] < b[2] && b[1] < box2[3] && box2[1] < b[3])) hide = true; if (!hide) placed.push(box2);
       el.classList.toggle('l', flip); el.style.opacity = hide ? 0 : 1; el.style.transform = `translate(${x}px,${y}px)`; }); };
   window.__space3d = { pr: () => pr, cam: () => camera.position.toArray(), lane: () => [lane.cx, lane.half, offCur, box.clientWidth], focus: (id) => focus(byId(id)), home, zoom: (k) => { if (sel) zfT = Math.max(minZ(sel), Math.min(1, k)); }, zf: () => zf, screen: (id) => { const v = byId(id).getWorldPosition(new THREE.Vector3()).project(camera); const r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; } };
+  await breathe();
   // start featured on Earth, already framed
   scene.updateMatrixWorld(true);
   { const v = featureView(planets.earth.mesh); sel = planets.earth.mesh; selP = 'earth'; box.classList.add('zoom'); controls.enabled = false; view = v; isolate(planets.earth.mesh); const [p0, t0] = v(); camera.position.copy(p0); controls.target.copy(t0); showInfo('earth'); }

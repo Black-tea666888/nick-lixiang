@@ -625,6 +625,8 @@ nav.onhero:not(.atop){--navbg:#05060a;background:#05060a!important}#space{scroll
 #pgrid .thumb{position:relative}#pgrid .thumb::after{content:"";position:absolute;z-index:1;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);pointer-events:none}[data-theme="light"] #pgrid .thumb::after{box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 /* comfort: the message box grows as you type; easier to hit back-to-top */
 #form textarea{field-sizing:content;min-height:140px;max-height:60vh}.totop{width:46px!important;height:46px!important}
+/* journey on phones: a small picture and one line per project, so it is quick to pass or to tap */
+.tl-pic{display:none}@media(max-width:760px){.tl-item.go{grid-template-columns:minmax(0,1fr) 92px;column-gap:16px;row-gap:2px;align-items:center;padding:14px 0!important;min-height:80px}.tl-item.go h3{grid-area:1/1;align-self:end}.tl-item.go time{grid-area:2/1;align-self:start;font-size:14px}.tl-item.go p{display:none}.tl-item.go .tl-pic{display:block;grid-area:1/2/3/3;width:92px;height:52px;object-fit:cover;border-radius:10px;box-shadow:0 0 0 1px var(--line)}.tl-item.go:active .tl-pic{scale:.97}.tl-item:not(.go){padding:16px 0!important}.tl-item:not(.go) h3{order:1}.tl-item:not(.go) p{order:2}.tl-item:not(.go) time{order:3;font-size:14px}}
 /* real screens on the cards, light follows the pointer along the edge */
 .thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 20%;transition:transform .6s cubic-bezier(.2,.8,.2,1)}.card:hover .thumb img{transform:scale(1.04)}
 .thumb{height:210px}.card:hover{transform:none}
@@ -1342,6 +1344,8 @@ document.querySelectorAll(".ba").forEach(f=>{const r=f.querySelector("input");le
 /* a half-written message survives a reload or a wrong tap */
 (()=>{const K="draft",F=["name","email","message"];try{const v=JSON.parse(sessionStorage.getItem(K)||"{}");F.forEach(k=>{if(v[k]&&!form.elements[k].value)form.elements[k].value=v[k]})}catch(e){}
   form.addEventListener("input",()=>{try{sessionStorage.setItem(K,JSON.stringify(Object.fromEntries(F.map(k=>[k,form.elements[k].value]))))}catch(e){}});form.addEventListener("reset",()=>{try{sessionStorage.removeItem(K)}catch(e){}})})();
+/* journey pictures for phones, taken from the project cards */
+if(matchMedia("(max-width:760px)").matches)document.querySelectorAll("#journey .tl-item.go").forEach(r=>{const c=document.querySelector(`#pgrid [data-case="${r.querySelector("[data-case]").dataset.case}"]`)?.closest(".card")?.querySelector(".thumb img");if(!c)return;const i=new Image;i.className="tl-pic";i.alt="";i.width=1280;i.height=720;i.loading="lazy";i.decoding="async";if(c.dataset.en){i.dataset.en=c.dataset.en;i.dataset.zh=c.dataset.zh||c.getAttribute("src")}i.src=c.getAttribute("src");r.append(i)});
 /* journey previews, mouse only */
 (()=>{if(!matchMedia("(hover:hover) and (pointer:fine)").matches)return;const box=document.createElement("div");box.className="peek";box.setAttribute("aria-hidden","true");document.body.append(box);
   const still=matchMedia("(prefers-reduced-motion:reduce)").matches,M={};let x=0,y=0,X=0,Y=0,raf=0,on=false;

@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-23
+- On phones, the journey is shorter and shows a small picture of each project.
 - Smoother scrolling: the surfaces of moons and asteroids are computed in the background, and nothing heavy starts while you scroll.
 - The Back button closes an open menu, chat, story, picture or video first instead of leaving the site.
 - A half-written message is kept if you reload; the message box grows as you type.
