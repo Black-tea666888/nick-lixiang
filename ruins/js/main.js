@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v630', items: ['玩久了不會越來越慢', '煙霧、爆炸、技能不再每次頓一下'] };
+const UPD = { v: 'v631', items: ['小手機每個小遊戲都放得下了', '打地鼠橫式：右邊那排洞不再跑出畫面', '2048、21 點、德國麻將按鈕和牌不再被切掉'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3845,7 +3845,7 @@ function casPagesSync() {
       b.addEventListener('click', function () { strip.scrollTo({ left: Math.max(0, Math.min(CAS_PAGES.length - 1, i + d)) * strip.clientWidth, behavior: 'smooth' }); });
       return b;
     };
-    const lab = document.createElement('span'); lab.textContent = p.n + '　' + (i + 1) + ' / ' + CAS_PAGES.length + '　左右滑動換頁';
+    const lab = document.createElement('span'); lab.textContent = p.n + '　' + (i + 1) + ' / ' + CAS_PAGES.length;
     hd.appendChild(arrow('‹', -1)); hd.appendChild(lab); hd.appendChild(arrow('›', 1));
     const grid = document.createElement('div'); grid.className = 'casGrid';
     p.m.forEach(function (mode) { const c = casOrig.find(function (x) { return x.dataset.mode === mode; }); if (c) { grid.appendChild(c); placed.push(c); } });
