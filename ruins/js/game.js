@@ -4176,7 +4176,10 @@ function tickHud() {
 
 // 選單後面的 3D 要不要畫：最上層畫面的背景不透明就完全不畫；看得到時也只要一半幀數（鏡頭轉很慢，看不出差別）。省電、不發燙、按鈕更跟手
 let bdT = 0, bdSee = true, bdOdd = false, bdOpq = [];
-function pvSeen(c) { return !!c.offsetParent && (!bdOpq.length || bdOpq.some(function (e) { return e.contains(c); })); }   // 被不透明畫面蓋住的角色預覽也不用畫
+function pvSeen(c) {   // 被不透明畫面蓋住的角色預覽也不用畫；結果記 0.2 秒，不必每幀問版面
+  const t = performance.now(); if (c._seeT > t) return c._see;
+  c._seeT = t + 200; return (c._see = !!c.offsetParent && (!bdOpq.length || bdOpq.some(function (e) { return e.contains(c); })));
+}
 function backdropDue(ms) {
   if (ms - bdT > 200) {
     bdT = ms; bdOpq = [];
@@ -4287,6 +4290,7 @@ RR.Game = {
     ambient = new THREE.AmbientLight(0x4a5568, 0.95); scene.add(ambient);
     hemi = new THREE.HemisphereLight(0xcfd8e6, 0x3a3f3a, 0.45); scene.add(hemi);
     sun = new THREE.DirectionalLight(0xfff2d8, 0); sun.position.set(30, 60, 20); scene.add(sun);
+    muzzleLight = new THREE.PointLight(0xffc870, 0, 9, 2); scene.add(muzzleLight);   // 一開始就放好（亮度 0）：等第一槍才加燈，燈數改變會讓所有材質重新編譯，畫面頓一下
     torch = new THREE.SpotLight(0xfff0cc, 2.2, 42, 0.78, 0.8, 1.15);
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     torch.shadow.mapSize.set(LITE ? 512 : 2048, LITE ? 512 : 2048); torch.shadow.camera.near = 0.3; torch.shadow.camera.far = 30; torch.shadow.bias = -0.0008;   // 高畫質：手電筒影子更清楚
@@ -4494,6 +4498,7 @@ RR.Game = {
     Sfx.drone(true);
     updateHud();
     toast(view.mode === 'race' ? '3 圈　撞黃箱拿道具' : view.mode === 'td' ? '死守 ' + info.day + '　守住回收車' : view.mode === 'br' ? '活到最後　白圈外扣血' : view.mode === 'hunt' ? '清剿 ' + info.day + '　擊倒 ' + (info.quota / 50) + ' 隻' : view.mode === 'escape' ? '找金色光柱　' + Math.round(info.time) + ' 秒' : view.mode === 'relic' ? '搶 ' + (info.need || 3) + ' 座獎盃（' + (isTouchDev() ? '按住手掌鍵' : '按住 E') + '）' : '第 ' + info.day + ' 天　目標 $' + info.quota);
+    try { renderer.compile(scene, camera); } catch (e) {}   // 開局先把所有材質編譯好，轉頭或遇到新東西時才不會頓一下
     lockPointer();
   },
   onSnapshot: function (s) {
