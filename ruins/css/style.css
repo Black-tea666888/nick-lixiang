@@ -3037,3 +3037,28 @@ body:has(#arBox:not(.hide)) #hardReset { display: none; }
 #loadVeil b { position: relative; font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 3px 0 #000, 0 0 16px rgba(0,0,0,.7); letter-spacing: .06em; }
 #loadVeil i { position: relative; width: 150px; height: 12px; border: 2px solid #000; border-radius: 6px; background: repeating-linear-gradient(115deg, #f5c400 0 12px, #1c2024 12px 24px); background-size: 200% 100%; animation: veilBar .7s linear infinite; }
 @keyframes veilBar { to { background-position: -26.5px 0; } }
+
+/* 小手機（高度 ≤ 720 直式、寬度 ≤ 740 橫式）：每個畫面都要一頁放得下、按得到 */
+@media (orientation: landscape) and (max-height: 520px) {
+  #scrWhack .whackGrid { width: min(100%, calc((100dvh - 24px) * 1.45)); height: auto; max-height: calc(100dvh - 24px); }
+  #scrWhack .cc { grid-template-columns: clamp(150px, 26vw, 200px) minmax(0, 1fr); }
+}
+@media (orientation: landscape) and (max-width: 740px) {
+  #scrGomoku .dwTitle, #scrC4 .dwTitle, #scrXq .dwTitle, #scrChess .dwTitle, #scrMine .dwTitle, #scrRummi .dwTitle { display: none; }
+  #scrC4 .dwTop { flex-wrap: nowrap; gap: 6px; } #scrC4 .dwTop .icon, #scrC4 .dwTop .btn { min-width: 0; }
+}
+@media (orientation: portrait) and (max-height: 720px) {
+  .dwTop .icon[id$="Back"] { height: 46px; }
+  #scr2048 .cc, #scrRummi .cc, #scrBj .cc, #scrMine .cc, #scrChess .cc { gap: 6px; }
+  #scr2048 { position: fixed; } #scr2048 .g2Size { display: inline-flex; margin: 2px 0; } #scr2048 .g2Undo { margin: 2px 0; }
+  #scr2048 .g2Size .btn, #scr2048 .g2Undo .btn { min-height: 34px; padding-top: 4px; padding-bottom: 4px; }
+  #scr2048 .g2048Board { width: min(92vw, calc((100dvh - 318px) * var(--g2c, 4) / var(--g2r, 4))); margin: 4px auto; }
+  #bjTable .bjRow { min-height: 104px; } #bjTable { gap: 6px; padding: 10px 12px 12px; margin: 4px auto; } #bjTable .bjSlot { width: 54px; height: 76px; }
+  #scrRummi .rsTable { min-height: 96px; max-height: 112px; margin: 2px 0; } #scrRummi .rmSortRow { margin: 0; }
+  #scrMenu.casualLobby .casInline { display: none; }
+  .modeStrip.casPaged { height: calc(100dvh - 292px) !important; min-height: 250px; }
+}
+@media (orientation: landscape) and (max-width: 740px) {
+  #scrWhack .dwTitle { display: none; }
+  #scrRummi .rsBtns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } #scrRummi .rsBtns .btn { min-width: 0; min-height: 42px; padding: 6px 4px; font-size: 13px; white-space: nowrap; }
+}
