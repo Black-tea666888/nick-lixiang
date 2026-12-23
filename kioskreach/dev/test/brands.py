@@ -9,7 +9,8 @@ with sync_playwright() as p:
     b=p.chromium.launch();c=b.new_context(viewport={'width':390,'height':844},locale='zh-TW')
     def rt(r):
         u=r.request.url
-        if 'localhost' in u:r.continue_()
+        if '/data/' in u:r.fulfill(status=404) # the shipped list has its own test, tiles.py
+        elif 'localhost' in u:r.continue_()
         elif 'overpass' in u:calls.append(1);r.fulfill(json={"elements":[N(1,24.1501,"小吃店"),N(2,24.1505,"麥當勞","Q38076"),N(3,24.1502,"KFC","Q524757")]},headers={'access-control-allow-origin':'*'})
         else:r.abort()
     c.route('**/*',rt);g=c.new_page();er=[];g.on('pageerror',lambda e:er.append(str(e)));g.goto('http://localhost:8132/')

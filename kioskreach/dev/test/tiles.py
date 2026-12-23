@@ -19,4 +19,17 @@ with sync_playwright() as p:
     R('stores without any outside service',g.locator('#osm strong').all_inner_texts().__len__()==2);R('door known',any('輪椅可進' in x for x in g.locator('#osm .sm').all_inner_texts()))
     R('brand facts attached',g.locator('#osm .bf').count()==2);R('no errors',not er)
     c.unroute('**/*');c.route('**/*',lambda r:r.fulfill(status=404) if 'data/' in r.request.url else(r.continue_() if 'localhost' in r.request.url else r.abort()));g.evaluate('localStorage.clear()');g.reload();g.wait_for_timeout(2500);R('works when files are missing',g.locator('nav button').count()==4 and not er)
+    # The live lookup returns the same stores a moment later. It must not drop the branch that tells them apart.
+    def live(tags,lang,**k):
+        c=b.new_context(viewport={'width':390,'height':844},locale=lang,**k);n=[0]
+        def rt2(r):
+            if 'overpass' in r.request.url:n[0]+=1;r.fulfill(json={"elements":[dict(type='node',id=i+1,lat=24.1501+i*4e-4,lon=120.685,tags=x) for i,x in enumerate(tags)]},headers={'access-control-allow-origin':'*'})
+            else:rt(r)
+        c.route('**/*',rt2);g=c.new_page();g.on('pageerror',lambda e:er.append(str(e)));g.goto('http://localhost:8133/');g.wait_for_selector('#osm li');t0=time.time()
+        while not n[0] and time.time()-t0<8:g.wait_for_timeout(100)
+        g.wait_for_timeout(400);R('live lookup ran',n[0]>0);return g,sorted(g.locator('#osm strong').all_inner_texts())
+    M=[{"name":"麥當勞","branch":"一中店","name:en":"McDonald's","brand:wikidata":"Q38076"},{"name":"麥當勞 三民店","branch":"三民店","name:en":"McDonald's","branch:en":"Sanmin","brand:wikidata":"Q38076"},{"name":"小吃店","branch":"<b>x</b>"},{"name":"早餐店"}]
+    g,n=live(M,'zh-TW');R('branch kept after live lookup, never twice, as text','麥當勞 一中店' in n and '麥當勞 三民店' in n and '小吃店 <b>x</b>' in n and '早餐店' in n)
+    g.screenshot(path='/tmp/t1.png',full_page=True);g.locator('#osm button',has_text='一中店').click();g.wait_for_timeout(300);g.screenshot(path='/tmp/t2.png');g.locator('#dbody .pri').click();R('report names the branch',g.input_value('#name')=='麥當勞 一中店')
+    g,n=live(M,'en-US',color_scheme='dark');R('branch in the chosen language when known',"McDonald's Sanmin" in n and "McDonald's 一中店" in n);g.screenshot(path='/tmp/t3.png',full_page=True);R('still no errors',not er)
 s.kill()

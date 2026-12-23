@@ -7,7 +7,8 @@ OV={"elements":[{"type":"node","id":11,"lat":24.1502,"lon":120.6851,"tags":{"nam
 ck=lambda n,v:print('OK' if v else 'FAIL',n)
 def rt(r):
     u=r.request.url
-    if 'localhost' in u:return r.continue_()
+    if '/data/' in u:return r.fulfill(status=404) # shipped stores: tiles.py
+    elif 'localhost' in u:return r.continue_()
     if 'overpass' in u:return r.fulfill(json=OV,headers={'access-control-allow-origin':'*'})
     r.abort()
 try:

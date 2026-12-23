@@ -66,11 +66,13 @@ async function find(q){var b=map.getBounds(),out;
 function noRes(){$("res").hidden=true;$("res").textContent=""}
 function goTo(x){noRes();map.setView([x.la,x.lo],17)}
 $("q").oninput=noRes;
+// Same rule as fetch_stores.py: keep the branch, or every store of a chain looks the same.
+function nameOf(g){var l=pref.lang==="zh"?"zh-Hant":pref.lang,n=String(g["name:"+l]||g.name).slice(0,60),b=String(g["branch:"+l]||g.branch||"");return(b&&n.indexOf(b)<0?n+" "+b:n).slice(0,80)}
 async function nearby(area){var q='[out:json][timeout:20];nwr["amenity"~"^(fast_food|restaurant|cafe|food_court|cinema)$"]["name"]'+area+";out center 150;";
  var j=near[q];if(!j){var o=function(){return{method:"POST",body:new URLSearchParams({data:q})}};
   try{j=await getJSON("https://overpass-api.de/api/interpreter",o())}catch(e){j=await getJSON("https://overpass.private.coffee/api/interpreter",o())}near[q]=j}
  return(j.elements||[]).map(function(e){var c=e.center||e,g=e.tags||{};if(typeof c.lat!=="number"||e.type==="relation")return null;
-  return{pid:(e.type==="way"?"w":"n")+e.id,name:String(g["name:"+(pref.lang==="zh"?"zh-Hant":pref.lang)]||g.name).slice(0,80),lat:c.lat,lng:c.lon,door:g.wheelchair,b:BRANDS[g["brand:wikidata"]]}}).filter(Boolean)}
+  return{pid:(e.type==="way"?"w":"n")+e.id,name:nameOf(g),lat:c.lat,lng:c.lon,door:g.wheelchair,b:BRANDS[g["brand:wikidata"]]}}).filter(Boolean)}
 var shopList=[],SK="kioskreach-shops",DR={yes:0,limited:1,unk:2,no:3};
 function doorOf(s){return/^(yes|limited|no)$/.test(s.door)?s.door:"unk"}
 function renderShops(){var have={};all().forEach(function(r){have[r.pid]=1});var c=here||[map.getCenter().lat,map.getCenter().lng],wheel=pref.needs.indexOf("wheel")>=0;

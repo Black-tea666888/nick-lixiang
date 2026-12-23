@@ -10,7 +10,8 @@ with sync_playwright() as p:
  sent=[]
  def rt(r):
   u=r.request.url
-  if 'localhost' in u:return r.continue_()
+  if '/data/' in u:return r.fulfill(status=404) # shipped stores: tiles.py
+  elif 'localhost' in u:return r.continue_()
   sent.append(u)
   if 'tile.' in u:return r.fulfill(body=PX,content_type='image/png')
   h={'access-control-allow-origin':'*'}

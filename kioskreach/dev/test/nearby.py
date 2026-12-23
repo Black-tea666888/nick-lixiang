@@ -8,7 +8,8 @@ with sync_playwright() as p:
     c=b.new_context(viewport={'width':390,'height':844},locale='zh-TW',permissions=['geolocation'],geolocation={'latitude':24.15,'longitude':120.685})
     def rt(r):
         u=r.request.url
-        if 'localhost' in u:r.continue_()
+        if '/data/' in u:r.fulfill(status=404) # shipped stores: tiles.py
+        elif 'localhost' in u:r.continue_()
         elif 'overpass' in u:r.fulfill(json={"elements":[N(1,24.1501,"近店","no"),N(2,24.1505,"中店"),N(3,24.1508,"遠店","yes"),N(4,24.1503,"怪","constructor")]},headers={'access-control-allow-origin':'*'})
         else:r.abort()
     c.route('**/*',rt);g=c.new_page();g.on('pageerror',lambda e:er.append(str(e)));g.goto('http://localhost:8128/');names=lambda:g.locator('#osm strong').all_inner_texts()

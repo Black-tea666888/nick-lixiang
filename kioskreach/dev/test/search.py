@@ -6,7 +6,8 @@ with sync_playwright() as p:
     b=p.chromium.launch();c=b.new_context(viewport={'width':390,'height':844},locale='zh-TW',color_scheme='dark');er=[]
     def rt(r):
         u=r.request.url
-        if 'localhost' in u:r.continue_()
+        if '/data/' in u:r.fulfill(status=404) # shipped stores: tiles.py
+        elif 'localhost' in u:r.continue_()
         elif 'nominatim' in u:r.fulfill(json=[{"lat":"24.1","lon":"120.6","name":"麥當勞","display_name":"麥當勞, 一中街, 北區, 臺中市"},{"lat":"25.0","lon":"121.5","name":"麥當勞","display_name":"麥當勞, 館前路, 臺北市"}],headers={'access-control-allow-origin':'*'})
         else:r.abort()
     c.route('**/*',rt);g=c.new_page();g.on('pageerror',lambda e:er.append(str(e)));g.goto('http://localhost:8130/')

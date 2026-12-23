@@ -9,7 +9,8 @@ with sync_playwright() as p:
         H={'access-control-allow-origin':'*'}
         def rt(r):
             u=r.request.url
-            if 'localhost' in u:r.continue_()
+            if '/data/' in u:r.fulfill(status=404) # shipped stores: tiles.py
+            elif 'localhost' in u:r.continue_()
             elif 'private.coffee' in u:r.fulfill(json={"elements":[{"type":"node","id":5,"lat":24.1503,"lon":120.6852,"tags":{"name":"備援店"}}]},headers=H)
             elif 'photon' in u:r.fulfill(json={"features":[{"geometry":{"coordinates":[139.77,35.68]}}]},headers=H)
             else:r.abort()
