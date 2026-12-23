@@ -209,6 +209,8 @@ const LITE = ('ontouchstart' in window) || !!(window.matchMedia && window.matchM
 let SHADOWS = false, dust = null, sunTgt = null;
 function shadowWanted() { return quality === 'high' || (quality === 'mid' && !LITE); }
 /** 角色、怪物身上的實心零件會投影（描邊外殼與腳下的圓形陰影除外） */
+// 從畫面拿掉時順便釋放模型佔的顯示記憶體；共用的模型下次用到會自動重新上傳
+function dropObj(o) { if (!o) return; scene.remove(o); o.traverse(function (q) { if (q.geometry) q.geometry.dispose(); }); }
 function castAll(g) { g.traverse(function (o) { if (o.isMesh && !o.material.transparent && o.material.side !== THREE.BackSide) o.castShadow = true; }); }
 let glowTex = null;
 function getGlowTex() {
@@ -1931,7 +1933,7 @@ let monSeed = null;
 function monRoll(seed, n) {
   if (monSeed === seed && view.monsters.length >= n) return;
   monSeed = seed;
-  view.monsters.forEach(function (m) { scene.remove(m.group); if (m.mound) scene.remove(m.mound); m.barTex.dispose(); m.group.traverse(function (o) { if (o.material) o.material.dispose(); }); });
+  view.monsters.forEach(function (m) { dropObj(m.group); dropObj(m.mound); dropObj(m.bar); m.barTex.dispose(); m.group.traverse(function (o) { if (o.material) o.material.dispose(); }); });
   view.monsters = []; for (let i = 0; i < n; i++) view.monsters.push(buildMonster(['fire', 'ice', 'poison', 'shadow'][i % 4], (seed + i * 3) % 8));
 }
 function buildMonster(kind, v) {
@@ -2916,7 +2918,7 @@ function syncTowers(list) {
   for (let i = 0; i < Math.min(towerMeshes.length, list.length); i++) if (towerMeshes[i].userData.lv !== (list[i][2] | 0)) {   // 升級：換模型，砲口方向保留
     const o = towerMeshes[i], n = buildTower(list[i][2]); n.position.copy(o.position); n.userData.head.rotation.y = o.userData.head.rotation.y; scene.remove(o); scene.add(n); towerMeshes[i] = n;
   }
-  while (towerMeshes.length > list.length) scene.remove(towerMeshes.pop());
+  while (towerMeshes.length > list.length) dropObj(towerMeshes.pop());
   for (let i = towerMeshes.length; i < list.length; i++) {
     const g = buildTower(list[i][2]);
     g.position.set(list[i][0], 0, list[i][1]); scene.add(g); towerMeshes.push(g);
@@ -4175,7 +4177,7 @@ function tickHud() {
 }
 
 // 選單後面的 3D 要不要畫：最上層畫面的背景不透明就完全不畫；看得到時也只要一半幀數（鏡頭轉很慢，看不出差別）。省電、不發燙、按鈕更跟手
-let bdT = 0, bdSee = true, bdOdd = false, bdOpq = [];
+let progN = 0, bdT = 0, bdSee = true, bdOdd = false, bdOpq = [];
 function pvSeen(c) {   // 被不透明畫面蓋住的角色預覽也不用畫；結果記 0.2 秒，不必每幀問版面
   const t = performance.now(); if (c._seeT > t) return c._see;
   c._seeT = t + 200; return (c._see = !!c.offsetParent && (!bdOpq.length || bdOpq.some(function (e) { return e.contains(c); })));
@@ -4241,6 +4243,8 @@ function frame(nowMs) {
   if (!active && (document.body.classList.contains('miniBgOn') || document.body.classList.contains('arOn'))) return;
   if (active) bdOpq = []; else if (!backdropDue(nowMs)) return;
   renderer.render(scene, camera);
+  // 編過的著色器留著：短暫特效（煙、爆炸、火花）一消失 three 就會丟掉它的著色器，下次又重編，每用一次就頓一下
+  const pg = renderer.info.programs; if (pg && pg.length !== progN) { pg.forEach(function (q) { if (!q.rrKeep) { q.rrKeep = true; q.usedTimes++; } }); progN = pg.length; }
 }
 
 /* ---------- 對外介面 ---------- */
@@ -4463,7 +4467,7 @@ RR.Game = {
     W.setMap(info.map || 0); W.restoreMap();
     view.base = info.base | 0;
     if (builtMap !== W.mapIndex || builtBase !== view.base || Object.keys(brokenVis).length) buildLevel();   // 前一天炸開的牆恢復原狀
-    view.items.forEach(function (it) { scene.remove(it.mesh); if (it.fx) scene.remove(it.fx); });
+    view.items.forEach(function (it) { if (it.kind === 23) dropObj(it.mesh); else scene.remove(it.mesh); if (it.fx) scene.remove(it.fx); });
     view.items = info.items.map(makeItem);
     view.traps = info.traps || []; buildTraps();
     view.hpUp = info.hpUp || 0; view.kg = info.kg || 50; monRoll((info.day | 0) * 3 + (info.map | 0), Math.max(view.monsters.length, Math.min(12, info.monsters | 0))); view.mode = info.mode || 'coop'; document.body.classList.toggle('td', view.mode === 'td'); syncTowers([]); view.td = null;
@@ -4474,9 +4478,9 @@ RR.Game = {
     applyWeather(info.weather || 0); quakeT = 0; me.riding = false; rings.forEach(function (r) { scene.remove(r.mesh); }); rings.length = 0;
     setTimeout(function () { if (canControl() && view.mode !== 'br' && view.mode !== 'race') skillHint('你的技能'); }, info.weather ? 7000 : 3500);
     view.zone = info.zone || null; view.zr = info.zone ? info.zone[2] : 0; outT = 0;
-    if (exitMesh) { scene.remove(exitMesh); exitMesh = null; }
+    if (exitMesh) { dropObj(exitMesh); exitMesh = null; }
     if (info.exit) { exitMesh = makeExitGate(); exitMesh.position.set(info.exit[0], 0, info.exit[1]); const ec = Math.floor(info.exit[0] / CS), er = Math.floor(info.exit[1] / CS); exitMesh.rotation.y = (W.isWall(ec, er - 1) ? 0 : 1) + (W.isWall(ec, er + 1) ? 0 : 1) >= (W.isWall(ec - 1, er) ? 0 : 1) + (W.isWall(ec + 1, er) ? 0 : 1) ? 0 : Math.PI / 2; scene.add(exitMesh); }   // 門面向走道   // 出口：金色光柱＋地上的圈
-    if (zoneMesh) { scene.remove(zoneMesh); zoneMesh = null; }
+    if (zoneMesh) { dropObj(zoneMesh); zoneMesh = null; }
     setPoison(null);
     if (view.zone) {
       zoneMesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 30, 64, 1, true), new THREE.MeshBasicMaterial({ color: 0x8fd0ff, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false, fog: false }));
@@ -4518,13 +4522,13 @@ RR.Game = {
       scene.add(trophyMesh);
     }
     if (s.tr) { trophyMesh.position.set(s.tr[0], 0.6, s.tr[1]); trophyMesh.rotation.y += 0.06; const bd = Math.hypot(s.tr[0] - me.x, s.tr[1] - me.z); trophyMesh.userData.beam.material.opacity = 0.18 * Math.max(0, Math.min(1, (bd - 1.5) / 4)); }   // 走近時光柱淡掉，不要糊住畫面
-    if (!s.tr && trophyMesh) { scene.remove(trophyMesh); trophyMesh = null; }
+    if (!s.tr && trophyMesh) { dropObj(trophyMesh); trophyMesh = null; }
     if (s.bp && !boardMesh) {
       boardMesh = buildBoard();
       scene.add(boardMesh);
     }
     if (s.bp) boardMesh.position.set(s.bp[0], 0, s.bp[1]);   // 換地圖時跟著移位
-    else if (boardMesh) { scene.remove(boardMesh); boardMesh = null; }   // 賽車沒有這張桌子
+    else if (boardMesh) { dropObj(boardMesh); boardMesh = null; }   // 賽車沒有這張桌子
     if (s.bp && s.tt) view.bp = s.bp;
     if (s.tt) view.tt = s.tt;
     else view.tt = null;
@@ -4582,7 +4586,7 @@ RR.Game = {
     view.pad = s.pad || null;
     view.pz = s.pz != null ? s.pz : null; setPoison(view.pz);
     if (s.pad && padMesh) padMesh.position.set(s.pad[0], 0, s.pad[1]);
-    if (!s.pad && padMesh) { scene.remove(padMesh); padMesh = null; }
+    if (!s.pad && padMesh) { dropObj(padMesh); padMesh = null; }
     view.phase = s.ph; view.day = s.day; view.money = s.money; view.quota = s.quota; view.time = s.time;
     for (let i = 0; i < s.p.length; i++) {
       const a = s.p[i], p = view.players.get(a[0]);
@@ -4659,7 +4663,7 @@ RR.Game = {
       applyWeather(e.w);
     } else if (e.t === 'swap') {
       const old = view.items[e.i];
-      if (old) { scene.remove(old.mesh); if (old.fx) scene.remove(old.fx); view.items[e.i] = makeItem([e.x, e.z, e.kind, e.value]); }
+      if (old) { scene.remove(old.mesh); if (old.kind === 23) dropObj(old.mesh); if (old.fx) scene.remove(old.fx); view.items[e.i] = makeItem([e.x, e.z, e.kind, e.value]); }
     } else if (e.t === 'drop') {
       e.list.forEach(function (a) { const it = view.items[a[0]]; if (it) { it.x = a[1]; it.z = a[2]; it.taken = false; itemVis(it, true); if (it.kind === 23) { it.mesh.position.set(a[1], 0, a[2]); it.air = Math.min(it.air, 0.12); } } });
     } else if (e.t === 'adrop') {
@@ -4834,7 +4838,7 @@ RR.Game = {
   setMonSkin: function (v) {
     RR.Game.settings.monSkin = v | 0;
     if (!ready) return;
-    view.monsters.forEach(function (m) { scene.remove(m.group); });
+    view.monsters.forEach(function (m) { dropObj(m.group); dropObj(m.bar); });
     const sd = monSeed | 0; monSeed = null; monRoll(sd, Math.max(6, view.monsters.length));
   },
   setQuality: function (q) { quality = q === 'low' || q === 'mid' ? q : 'high'; applyQuality(); },
