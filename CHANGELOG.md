@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-23
+- The Earth on the first screen now shows Taiwan as it is right now: daylight by day, city lights at night, with the local time. Tap the time to see the other half of the day.
+- In the journey, a picture of the project follows the mouse.
 - Smart parking now links to its public user site; the code link moved into its technical details.
 - Stories have their own "Open site" button, and enlarged pictures can be flipped through with buttons or arrow keys.
 - Five project stories have a second real picture, in Chinese and English where the project supports it.
