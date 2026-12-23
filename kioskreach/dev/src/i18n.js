@@ -162,6 +162,8 @@ th_light|淺色|Light|ライト|밝게|Claro
 th_dark|深色|Dark|ダーク|어둡게|Oscuro
 offline|目前沒有網路。求助卡和你的回報還是能用。|You're offline. The help card and your reports still work.|オフラインです。お願いカードと自分の報告は使えます。|오프라인입니다. 도움 카드와 내 제보는 쓸 수 있습니다.|Sin conexión. La tarjeta y tus informes siguen funcionando.
 pick|選一個地點|Choose a place|場所を選ぶ|장소 선택|Elige un lugar
+same|我在現場看過，都一樣|I checked in person, all still true|現地で確認、すべて同じ|현장에서 확인했고 모두 같아요|Lo comprobé allí y sigue igual
+thanks|已更新確認日期，謝謝。|Date updated. Thank you.|確認日を更新しました。ありがとうございます。|확인 날짜를 갱신했습니다. 감사합니다.|Fecha actualizada. Gracias.
 skip|跳到內容|Skip to content|本文へ|본문으로|Ir al contenido
 `;
 var LANGS=["zh","en","ja","ko","es"],LNAME={zh:"繁體中文",en:"English",ja:"日本語",ko:"한국어",es:"Español"},BCP={zh:"zh-TW",en:"en-US",ja:"ja-JP",ko:"ko-KR",es:"es-ES"};

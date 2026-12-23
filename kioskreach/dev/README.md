@@ -15,4 +15,5 @@
 Keep existing localStorage keys (`kioskreach-v1`, `kioskreach-pref`, `kioskreach-order`) and share links readable.
 
 ## Upgrade log
+- 2026-12-23: one-tap "I checked, all still true" on a store.
 - 2026-12-23: search choices, dark mode, offline note, back button, bottom sheets, order card, store sign, nearby list.

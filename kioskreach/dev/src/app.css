@@ -52,3 +52,4 @@ button,.btn{transition:transform .08s}dialog{overscroll-behavior:contain}#dbody 
 #res{list-style:none;margin:.5rem 0 0;padding:0 .8rem;border:2px solid var(--ink);border-radius:.5rem}#res li+li{border-top:1px solid var(--line)}
 #off{margin:0;padding:.7rem 1rem;background:#17191C;color:#fff;font-weight:600}
 @media(max-width:59.99rem){header .in{padding:.55rem 1rem .5rem}header p{font-size:.85rem}h1{font-size:1.3rem}.logo{width:1.45rem;height:1.45rem}header:after{height:12px;background-size:12px 12px;background-image:radial-gradient(circle at 6px 6px,#C98F00 0 3px,transparent 3.5px)}.tools{padding:.7rem 1rem}.lab{margin:.7rem 0 .3rem}#map{height:48vh}}
+.same{margin:.2rem 0 .4rem}
