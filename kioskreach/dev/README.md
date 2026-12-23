@@ -1,0 +1,18 @@
+# KioskReach source
+
+`../index.html` and `../sw.js` are generated. Edit `src/`, then:
+
+    npm install
+    python3 build.py
+    ./run-tests.sh      # needs Python Playwright with Chromium
+
+- `src/i18n.js` text in zh, en, ja, ko, es. Every row has 6 columns.
+- `src/core.js` data rules: validation, merging, fit, share links.
+- `src/cloud.js` optional Firebase sharing, off until `../firebase-config.js` is filled in.
+- `src/app.js`, `src/app.css`, `src/page.html` the interface.
+- `firestore.rules` must match the fields written in `cloud.js`.
+
+Keep existing localStorage keys (`kioskreach-v1`, `kioskreach-pref`, `kioskreach-order`) and share links readable.
+
+## Upgrade log
+- 2026-12-23: search choices, dark mode, offline note, back button, bottom sheets, order card, store sign, nearby list.

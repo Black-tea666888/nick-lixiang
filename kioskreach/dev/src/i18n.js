@@ -1,0 +1,169 @@
+// key | zh | en | ja | ko | es
+var ROWS=`
+tag|點餐機無障礙地圖|Accessibility map of ordering kiosks|注文端末バリアフリーマップ|키오스크 접근성 지도|Mapa de accesibilidad de quioscos
+map|地圖|Map|地図|지도|Mapa
+report|回報|Report|報告|제보|Informar
+card|求助卡|Help card|お願いカード|도움 카드|Tarjeta
+more|更多|More|その他|더보기|Más
+need|我需要|I need|必要なこと|필요한 것|Necesito
+wheel|輪椅可用|Wheelchair access|車いす対応|휠체어 이용|Silla de ruedas
+blind|看不見也能用|Usable without sight|見えなくても使える|보지 않고 사용|Uso sin ver
+lowv|大字好讀|Large, clear text|大きく見やすい文字|크고 선명한 글자|Texto grande
+senior|慢慢操作|Extra time|ゆっくり操作|천천히 조작|Más tiempo
+low|坐著碰得到所有按鍵|All buttons reachable when seated|座ったまま全ボタンに届く|앉아서 모든 버튼에 닿음|Todos los botones al alcance sentado
+space|輪椅能靠近機器|Room for a wheelchair|車いすで近づける|휠체어로 접근 가능|Espacio para silla de ruedas
+pay|坐著能付款、取單|Payment and receipt reachable seated|座ったまま支払いと受取ができる|앉아서 결제와 영수증 수령 가능|Pago y recibo al alcance sentado
+voice|有語音或耳機孔|Speech or headphone jack|音声またはイヤホン端子|음성 안내 또는 이어폰 단자|Voz o toma de auriculares
+keys|有實體按鍵|Physical keys|物理ボタン|물리 버튼|Teclas físicas
+big|有大字模式|Large-text mode|大きな文字モード|큰 글씨 모드|Modo de texto grande
+time|時間夠，不會太快跳掉|Enough time before it resets|時間切れが早すぎない|시간이 충분함|Tiempo suficiente
+staff|可以找店員點餐|Staff can take the order|店員に注文できる|직원에게 주문 가능|El personal toma el pedido
+yes|有|Yes|はい|예|Sí
+no|沒有|No|いいえ|아니요|No
+unk|不確定|Not sure|不明|모름|No sé
+mixed|說法不一|Reports differ|報告が分かれる|의견 엇갈림|Opiniones distintas
+f_ok|適合|Works|使える|사용 가능|Apto
+f_staff|要找店員|Ask staff|店員に依頼|직원 도움|Con personal
+f_bad|不適合|Doesn't work|使えない|사용 불가|No apto
+f_part|部分可用|Partly works|一部使える|일부 사용 가능|Apto en parte
+f_unk|資料不足|Not enough info|情報不足|정보 부족|Sin datos
+search|找地點或店名|Find a place or store|場所や店名を検索|장소 또는 매장 검색|Buscar lugar o tienda
+go|搜尋|Search|検索|검색|Buscar
+me|我的位置|My location|現在地|내 위치|Mi ubicación
+load|顯示附近店家|Show nearby stores|近くの店を表示|주변 매장 표시|Ver tiendas cercanas
+loading|讀取中…|Loading…|読み込み中…|불러오는 중…|Cargando…
+zoom|請放大地圖再試。|Zoom in and try again.|地図を拡大してください。|지도를 확대해 주세요.|Acerca el mapa e inténtalo de nuevo.
+found|找到 {n} 家店，點一家就能回報。|{n} stores found. Tap one to report.|{n}件の店。タップして報告。|매장 {n}곳. 눌러서 제보하세요.|{n} tiendas. Toca una para informar.
+nofound|找不到結果。|No results.|見つかりません。|결과가 없습니다.|Sin resultados.
+neterr|連線失敗，請稍後再試。|Connection failed. Try again later.|接続できません。後でお試しください。|연결 실패. 나중에 다시 시도하세요.|Falló la conexión. Inténtalo más tarde.
+geo|無法取得位置，請確認瀏覽器已允許定位。|Location unavailable. Check that your browser allows it.|位置を取得できません。許可を確認してください。|위치를 가져올 수 없습니다. 권한을 확인하세요.|Ubicación no disponible. Revisa los permisos.
+places|這個範圍的店|Stores in this area|この範囲の店|이 지역 매장|Tiendas en esta zona
+empty|這裡還沒有回報。去店裡時花一分鐘，幫下一個人先看。|No reports here yet. Take a minute at the store to check for the next person.|まだ報告がありません。次の人のために1分だけ確認を。|아직 제보가 없습니다. 다음 사람을 위해 1분만 확인해 주세요.|Aún no hay informes. Dedica un minuto a comprobarlo para la próxima persona.
+addone|回報一台機器|Report a kiosk|端末を報告|키오스크 제보|Informar de un quiosco
+reports|{n} 人回報|{n} reports|{n}件の報告|제보 {n}건|{n} informes
+last|最近 {d}|Latest {d}|最新 {d}|최근 {d}|Último {d}
+old|超過一年，可能已改變|Over a year old, may have changed|1年以上前の情報|1년 이상 지난 정보|Más de un año, puede haber cambiado
+s1|1. 哪一家店？|1. Which store?|1. どの店？|1. 어느 매장인가요?|1. ¿Qué tienda?
+nearme|找我附近的店|Find stores near me|近くの店を探す|내 주변 매장 찾기|Buscar tiendas cerca
+pickstore|選擇店家|Choose a store|店を選ぶ|매장 선택|Elige una tienda
+usemap|用地圖中心點|Use map centre|地図の中心を使う|지도 중심 사용|Usar centro del mapa
+name|店名|Store name|店名|매장 이름|Nombre
+pos|位置|Location|位置|위치|Ubicación
+nopos|還沒選位置|No location yet|位置が未選択|위치 미선택|Sin ubicación
+needpos|請先選位置。|Choose a location first.|先に位置を選んでください。|먼저 위치를 선택하세요.|Elige primero una ubicación.
+s2|2. 機器好不好用？|2. How usable is it?|2. 使いやすさは？|2. 사용하기 쉬운가요?|2. ¿Se puede usar?
+s2h|沒看到就選「不確定」。|Choose “Not sure” if you didn't check.|未確認なら「不明」を。|확인하지 못했다면 '모름'을 선택하세요.|Si no lo comprobaste, elige «No sé».
+height|最高的按鍵離地幾公分？（選填）|Height of the highest button in cm (optional)|一番高いボタンの高さ cm（任意）|가장 높은 버튼 높이 cm (선택)|Altura del botón más alto en cm (opcional)
+hok|{h} 公分，在 122 公分內，已選「有」。|{h} cm is within 122 cm, so “Yes” is selected.|{h} cmは122 cm以内なので「はい」にしました。|{h} cm는 122 cm 이내라 '예'로 선택했습니다.|{h} cm no supera 122 cm: se marcó «Sí».
+hbad|{h} 公分，超過 122 公分，已選「沒有」。有低位模式可改回「有」。|{h} cm is over 122 cm, so “No” is selected. Change it if there is a low mode.|{h} cmは122 cmを超えるため「いいえ」にしました。低位置モードがあれば変更を。|{h} cm는 122 cm를 넘어 '아니요'로 선택했습니다. 낮은 화면 모드가 있으면 바꾸세요.|{h} cm supera 122 cm: se marcó «No». Cámbialo si hay modo bajo.
+photo|照片（選填，只存在這台裝置）|Photo (optional, stays on this device)|写真（任意、この端末のみ保存）|사진 (선택, 이 기기에만 저장)|Foto (opcional, solo en este dispositivo)
+privacy|請勿拍到人臉、訂單或付款資料。|Avoid faces, orders and payment details.|顔、注文、支払い情報は写さないでください。|얼굴, 주문, 결제 정보는 찍지 마세요.|Evita rostros, pedidos y datos de pago.
+save|送出回報|Submit report|報告を送信|제보 보내기|Enviar informe
+one|至少回答一題。|Answer at least one question.|1つ以上回答してください。|한 가지 이상 답해 주세요.|Responde al menos una pregunta.
+saved|已儲存，謝謝。|Saved. Thank you.|保存しました。ありがとうございます。|저장했습니다. 감사합니다.|Guardado. Gracias.
+full|儲存失敗，裝置空間不足或瀏覽器不允許。|Could not save. Storage is full or blocked.|保存できません。容量不足か、許可されていません。|저장 실패. 공간이 부족하거나 차단되었습니다.|No se pudo guardar. Memoria llena o bloqueada.
+bad|照片讀取失敗，回報沒有送出。|Could not read the photo. Report not submitted.|写真を読めず、送信していません。|사진을 읽지 못해 보내지 않았습니다.|No se pudo leer la foto. No se envió.
+local|目前資料只存在這台裝置。|Data is stored only on this device.|データはこの端末にのみ保存されます。|데이터는 이 기기에만 저장됩니다.|Los datos solo se guardan en este dispositivo.
+cloud|送出後所有人都看得到店名、位置和答案。|Everyone will see the store, location and answers.|店名、位置、回答は全員に公開されます。|매장, 위치, 답변이 모두에게 공개됩니다.|Todos verán la tienda, la ubicación y las respuestas.
+cloudfail|連不上共用資料，先存在這台裝置。|Shared data unavailable. Saving on this device.|共有データに接続できません。端末に保存します。|공유 데이터에 연결할 수 없어 기기에 저장합니다.|Sin datos compartidos. Se guarda en el dispositivo.
+upload|公開我這台裝置的 {n} 筆回報|Publish {n} reports from this device|この端末の{n}件を公開|이 기기의 제보 {n}건 공개|Publicar {n} informes de este dispositivo
+update|回報這家店|Report on this store|この店を報告|이 매장 제보하기|Informar sobre esta tienda
+del|刪除我的回報|Delete my report|自分の報告を削除|내 제보 삭제|Borrar mi informe
+delq|要刪除你對這家店的回報嗎？|Delete your report for this store?|この店の報告を削除しますか？|이 매장 제보를 삭제할까요?|¿Borrar tu informe de esta tienda?
+flag|檢舉錯誤|Flag as wrong|誤りを通報|오류 신고|Marcar como erróneo
+flagged|已送出檢舉。|Flag sent.|通報しました。|신고했습니다.|Aviso enviado.
+share|分享|Share|共有|공유|Compartir
+nav|導航|Directions|経路|길찾기|Cómo llegar
+letter|寫改善建議給店家|Write to the store|店への改善提案|매장에 개선 제안|Escribir a la tienda
+copy|複製|Copy|コピー|복사|Copiar
+copied|已複製。|Copied.|コピーしました。|복사했습니다.|Copiado.
+close|關閉|Close|閉じる|닫기|Cerrar
+l1|您好，我想反映貴店「{s}」的自助點餐機，有些顧客無法自己使用：|Hello. Some customers cannot use the self-ordering kiosk at {s} on their own:|{s}のセルフ注文端末について、自分で使えないお客様がいます。|안녕하세요. {s}의 키오스크를 혼자 사용할 수 없는 고객이 있습니다.|Hola. Algunos clientes no pueden usar solos el quiosco de {s}:
+l2|希望可以改善，或在機器旁標示「可由店員協助點餐」。謝謝。|Please consider improving it, or add a sign saying staff can take orders. Thank you.|改善、または「店員が注文を承ります」の掲示をご検討ください。よろしくお願いします。|개선하거나 '직원이 주문을 도와드립니다' 안내를 붙여 주시기 바랍니다. 감사합니다.|Les pido mejorarlo o poner un cartel que diga que el personal toma pedidos. Gracias.
+lack|缺少：|Missing: |未対応：|없음: |Falta: 
+cardh|點一句，把畫面拿給店員看，或讓手機唸出來。沒網路也能用。|Tap a sentence, then show it to staff or play it aloud. Works offline.|文を選び、店員に見せるか読み上げてください。オフラインでも使えます。|문장을 눌러 직원에게 보여주거나 소리로 들려주세요. 오프라인에서도 됩니다.|Toca una frase y muéstrala al personal o reprodúcela. Funciona sin conexión.
+cardl|店員看得懂的語言|Language staff can read|店員が読める言語|직원이 읽는 언어|Idioma del personal
+c1|我無法使用點餐機，請幫我點餐。|I can't use the kiosk. Please take my order.|注文端末が使えません。注文をお願いします。|키오스크를 사용할 수 없습니다. 주문을 받아 주세요.|No puedo usar el quiosco. Por favor, tome mi pedido.
+c2|我碰不到螢幕，請幫我按。|I can't reach the screen. Please press it for me.|画面に手が届きません。代わりに押してください。|화면에 손이 닿지 않습니다. 대신 눌러 주세요.|No alcanzo la pantalla. Por favor, púlsela por mí.
+c3|我看不清楚，請唸菜單給我聽。|I can't see well. Please read me the menu.|よく見えません。メニューを読んでください。|잘 보이지 않습니다. 메뉴를 읽어 주세요.|No veo bien. Por favor, léame el menú.
+c4|我需要多一點時間，請等我。|I need more time. Please wait for me.|少し時間がかかります。お待ちください。|시간이 더 필요합니다. 기다려 주세요.|Necesito más tiempo. Espéreme, por favor.
+c5|我聽不到，請用寫的。|I can't hear. Please write it down.|耳が聞こえません。書いてください。|들리지 않습니다. 글로 써 주세요.|No oigo. Por favor, escríbalo.
+speak|唸出來|Play aloud|読み上げる|소리로 듣기|Reproducir
+nospeak|這台裝置沒有這個語言的語音。|No voice for this language on this device.|この言語の音声がありません。|이 언어의 음성이 없습니다.|No hay voz para este idioma.
+disp|顯示|Display|表示|화면|Pantalla
+lang|語言|Language|言語|언어|Idioma
+size|字級|Text size|文字サイズ|글자 크기|Tamaño del texto
+z0|標準|Standard|標準|보통|Normal
+z1|大|Large|大|크게|Grande
+z2|特大|Extra large|特大|아주 크게|Muy grande
+hc|高對比|High contrast|ハイコントラスト|고대비|Alto contraste
+data|我的資料|My data|データ|내 데이터|Mis datos
+expj|匯出 JSON|Export JSON|JSON書き出し|JSON 내보내기|Exportar JSON
+expc|匯出 CSV|Export CSV|CSV書き出し|CSV 내보내기|Exportar CSV
+imp|匯入 JSON|Import JSON|JSON読み込み|JSON 가져오기|Importar JSON
+imped|已匯入 {n} 筆。|{n} imported.|{n}件を読み込みました。|{n}건을 가져왔습니다.|{n} importados.
+impbad|檔案格式不對。|Not a valid file.|ファイル形式が違います。|잘못된 파일입니다.|Archivo no válido.
+about|關於|About|このサイトについて|소개|Acerca de
+ab1|資料由使用者回報，可能過時，出發前請再確認。|Reports come from users and may be out of date. Confirm before you go.|利用者の報告です。古い場合があるため事前にご確認ください。|이용자 제보라 오래되었을 수 있습니다. 방문 전 확인하세요.|Los informes son de usuarios y pueden estar desactualizados. Confirma antes de ir.
+ab2|按「我的位置」、找店或搜尋時，地圖範圍或關鍵字會送到公共查詢服務（Overpass、Nominatim、Photon）。|Searches and nearby lookups send the search text or map area to public services (Overpass, Nominatim, Photon).|検索時、語句や地図範囲が公共サービス（Overpass、Nominatim、Photon）に送られます。|검색 시 검색어나 지도 범위가 공용 서비스(Overpass, Nominatim, Photon)로 전송됩니다.|Las búsquedas envían el texto o la zona del mapa a servicios públicos (Overpass, Nominatim, Photon).
+ab3|122 公分採用美國 ADA 無障礙標準的無阻礙伸手高度上限（48 英吋），各國規定可能不同。|122 cm is the unobstructed high-reach limit in the US ADA Standards (48 in). Local rules may differ.|122 cmは米国ADA基準の上限（48インチ）です。国により異なります。|122 cm는 미국 ADA 기준의 최대 높이(48인치)입니다. 국가마다 다를 수 있습니다.|122 cm es el límite de alcance de las normas ADA de EE. UU. (48 pulgadas). Puede variar según el país.
+door|店面輪椅通行（OpenStreetMap）|Store entrance, wheelchair (OpenStreetMap)|店の車いす対応（OpenStreetMap）|매장 휠체어 출입 (OpenStreetMap)|Entrada en silla de ruedas (OpenStreetMap)
+only|只看適合我的|Only show what works for me|使える店だけ表示|나에게 맞는 곳만 보기|Ver solo lo apto para mí
+noneok|這裡還沒有確定適合你的店。|No confirmed match for you here yet.|条件に合う店はまだありません。|아직 맞는 매장이 없습니다.|Aún no hay ninguna tienda apta confirmada aquí.
+got|已加入別人分享的回報。|Shared report added.|共有された報告を追加しました。|공유받은 제보를 추가했습니다.|Informe compartido añadido.
+badlink|分享連結不完整。|The share link is incomplete.|共有リンクが不完全です。|공유 링크가 올바르지 않습니다.|El enlace está incompleto.
+own|自己打一句（用店員看得懂的語言）|Write your own (in a language staff can read)|自由に入力（店員が読める言語で）|직접 입력 (직원이 읽을 수 있는 언어로)|Escribe tu frase (en un idioma que lea el personal)
+ownb|放大顯示|Show it large|大きく表示|크게 보기|Mostrar en grande
+fav|收藏|Save place|保存|저장|Guardar
+unfav|取消收藏|Remove saved|保存を解除|저장 취소|Quitar guardado
+faved|已收藏|Saved|保存済み|저장됨|Guardado
+shareall|分享我的回報（最近 20 筆）|Share my reports (latest 20)|自分の報告を共有（最新20件）|내 제보 공유 (최근 20건)|Compartir mis informes (últimos 20)
+noown|你還沒有回報。|You have no reports yet.|まだ報告がありません。|아직 제보가 없습니다.|Aún no tienes informes.
+osm|附近店家，還沒有點餐機回報|Nearby stores with no kiosk report yet|近くの店（端末の報告なし）|주변 매장 (키오스크 제보 없음)|Tiendas cercanas sin informe del quiosco
+d_yes|門口輪椅可進|Entrance is wheelchair accessible|入口は車いす可|입구 휠체어 가능|Entrada accesible en silla de ruedas
+d_limited|門口輪椅部分可進|Entrance is partly wheelchair accessible|入口は車いすで一部可|입구 휠체어 일부 가능|Entrada parcialmente accesible
+d_no|門口輪椅進不去|Entrance is not wheelchair accessible|入口は車いす不可|입구 휠체어 불가|Entrada no accesible
+d_unk|門口資料不明|Entrance access unknown|入口の情報なし|입구 정보 없음|Acceso de entrada desconocido
+q_low|坐著或蹲低伸手，試按最上面的按鍵。|Sit or crouch and reach for the highest button.|座るかしゃがんで、一番上のボタンに手を伸ばす。|앉거나 몸을 낮춰 가장 위 버튼에 손을 뻗어 보세요.|Siéntate o agáchate e intenta alcanzar el botón más alto.
+q_space|看機器前面有沒有桌椅、台階或立牌擋住。|Look for tables, steps or signs blocking the front.|前に机、段差、看板がないか見る。|앞을 막는 탁자, 계단, 입간판이 있는지 보세요.|Mira si hay mesas, escalones o carteles delante.
+q_pay|看刷卡機、投幣口和取單口的高度。|Check the height of the card reader, coin slot and receipt slot.|カード端末、硬貨口、レシート口の高さを見る。|카드 단말기, 동전 투입구, 영수증 출구 높이를 보세요.|Comprueba la altura del lector, la ranura y el recibo.
+q_voice|找耳機圖案、圓孔或「語音」按鍵。|Look for a headphone symbol, a round jack or a “speech” button.|イヤホンの印、丸い穴、「音声」ボタンを探す。|이어폰 표시, 둥근 단자, '음성' 버튼을 찾아보세요.|Busca un símbolo de auriculares, una toma redonda o un botón de voz.
+q_keys|找摸得出來的按鍵，螢幕上的不算。|Look for keys you can feel. On-screen buttons don't count.|触って分かるボタンを探す。画面上は含まない。|만져지는 버튼을 찾으세요. 화면 버튼은 제외입니다.|Busca teclas que se noten al tacto. Las de pantalla no cuentan.
+q_big|在首頁或角落找放大、無障礙圖示。|Look for a zoom or accessibility icon on the first screen or in a corner.|最初の画面や隅で拡大、バリアフリーの印を探す。|첫 화면이나 구석에서 확대, 접근성 아이콘을 찾아보세요.|Busca un icono de ampliar o de accesibilidad en la primera pantalla.
+q_time|停 30 秒不按，看會不會跳回首頁。|Wait 30 seconds and see if it returns to the start.|30秒触らず、最初の画面に戻るか見る。|30초간 누르지 않고 첫 화면으로 돌아가는지 보세요.|Espera 30 segundos y mira si vuelve al inicio.
+q_staff|看櫃台有沒有人，或直接問店員。|See if the counter is staffed, or ask.|カウンターに店員がいるか見るか、聞く。|카운터에 직원이 있는지 보거나 물어보세요.|Mira si hay personal en el mostrador o pregunta.
+ord|先寫好餐點|Prepare your order|注文を先に書く|주문 미리 쓰기|Prepara tu pedido
+ordi|餐點，一行一樣|Items, one per line|品名（1行に1つ）|메뉴 (한 줄에 하나)|Artículos, uno por línea
+how|取餐方式|Eat in or take away|店内か持ち帰りか|매장 또는 포장|Para comer aquí o llevar
+paym|付款方式|Payment|支払い方法|결제 방법|Pago
+nosay|不寫|Leave out|書かない|표시 안 함|No indicar
+o_lead|您好，我要點：|Hello, I would like:|こんにちは。注文です：|안녕하세요. 주문할게요:|Hola, quiero pedir:
+o_in|內用|Eat in|店内で食べます|매장에서 먹을게요|Para comer aquí
+o_out|外帶|Take away|持ち帰り|포장해 주세요|Para llevar
+o_cash|付現金|Paying with cash|現金で払います|현금으로 낼게요|Pago en efectivo
+o_card|刷卡|Paying by card|カードで払います|카드로 낼게요|Pago con tarjeta
+o_phone|手機付款|Paying by phone|スマホで払います|휴대폰으로 결제할게요|Pago con el móvil
+ordb|給店員看|Show to staff|店員に見せる|직원에게 보여주기|Mostrar al personal
+ordk|會記在這台裝置，下次可以直接用。|Kept on this device for next time.|この端末に保存され、次回も使えます。|이 기기에 저장되어 다음에도 쓸 수 있습니다.|Se guarda en este dispositivo para la próxima vez.
+sign|列印店家告示|Print a store sign|店の掲示を印刷|매장 안내문 인쇄|Imprimir un cartel
+signh|給店家貼在機器旁，讓客人知道可以找店員。|For stores to put beside the kiosk, so customers know staff can help.|端末の横に貼り、店員に頼めることを伝えます。|키오스크 옆에 붙여 직원에게 부탁할 수 있음을 알립니다.|Para poner junto al quiosco y avisar de que el personal puede ayudar.
+sg|點餐需要幫忙？請找店員。|Need help ordering? Please ask our staff.|注文でお困りの方は、店員にお声がけください。|주문이 어려우시면 직원에게 말씀해 주세요.|¿Necesita ayuda para pedir? Pregunte al personal.
+hist|每一筆回報|Each report|報告の一覧|제보 목록|Cada informe
+opt|高度和照片（選填）|Height and photo (optional)|高さと写真（任意）|높이와 사진 (선택)|Altura y foto (opcional)
+act|其他操作|Other actions|その他の操作|기타 작업|Otras acciones
+undo|復原|Undo|元に戻す|되돌리기|Deshacer
+deled|已刪除你的回報。|Your report was deleted.|報告を削除しました。|제보를 삭제했습니다.|Tu informe se ha borrado.
+start|按「我的位置」，看附近哪些店進得去，也能順手回報。|Tap “My location” to see nearby stores and report on them.|「現在地」を押すと、近くの店を確認して報告できます。|'내 위치'를 눌러 주변 매장을 보고 제보하세요.|Toca «Mi ubicación» para ver tiendas cercanas e informar.
+youare|你在這裡|You are here|現在地|현재 위치|Estás aquí
+notyet|還沒人確認：|Not checked yet: |未確認：|아직 확인 안 됨: |Sin comprobar: 
+theme|外觀|Appearance|外観|화면 모드|Apariencia
+th_auto|跟著手機|Match device|端末に合わせる|기기 설정|Según el dispositivo
+th_light|淺色|Light|ライト|밝게|Claro
+th_dark|深色|Dark|ダーク|어둡게|Oscuro
+offline|目前沒有網路。求助卡和你的回報還是能用。|You're offline. The help card and your reports still work.|オフラインです。お願いカードと自分の報告は使えます。|오프라인입니다. 도움 카드와 내 제보는 쓸 수 있습니다.|Sin conexión. La tarjeta y tus informes siguen funcionando.
+pick|選一個地點|Choose a place|場所を選ぶ|장소 선택|Elige un lugar
+skip|跳到內容|Skip to content|本文へ|본문으로|Ir al contenido
+`;
+var LANGS=["zh","en","ja","ko","es"],LNAME={zh:"繁體中文",en:"English",ja:"日本語",ko:"한국어",es:"Español"},BCP={zh:"zh-TW",en:"en-US",ja:"ja-JP",ko:"ko-KR",es:"es-ES"};
+var T={};LANGS.forEach(function(l){T[l]={}});
+ROWS.trim().split("\n").forEach(function(r){var p=r.split("|");LANGS.forEach(function(l,i){T[l][p[0]]=p[i+1]})});

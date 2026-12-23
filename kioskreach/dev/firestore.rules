@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function ans(v) { return v in ['yes', 'no', 'unk']; }
+    function okChecks(c) {
+      return c.keys().hasOnly(['low','space','pay','voice','keys','big','time','staff'])
+        && c.keys().hasAll(['low','space','pay','voice','keys','big','time','staff'])
+        && ans(c['low']) && ans(c['space']) && ans(c['pay']) && ans(c['voice'])
+        && ans(c['keys']) && ans(c['big']) && ans(c['time']) && ans(c['staff']);
+    }
+    function okReport(d, id) {
+      return d.keys().hasOnly(['uid','pid','name','lat','lng','c','h','cell','ts'])
+        && d.uid == request.auth.uid
+        && d.pid is string && d.pid.matches('^([nw][0-9]{1,15}|m-?[0-9]{1,7}_-?[0-9]{1,8})$')
+        && id == d.uid + '_' + d.pid
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 80
+        && d.lat is number && d.lat >= -90 && d.lat <= 90
+        && d.lng is number && d.lng >= -180 && d.lng <= 180
+        && (d.h == null || (d.h is number && d.h >= 30 && d.h <= 250))
+        && d.cell is string && d.cell.matches('^-?[0-9]{1,3}_-?[0-9]{1,3}$')
+        && d.ts == request.time && okChecks(d.c);
+    }
+    match /reports/{id} {
+      allow get: if true;
+      allow list: if request.query.limit <= 500;
+      allow create, update: if request.auth != null && okReport(request.resource.data, id);
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+    match /flags/{id} {
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid','pid','ts'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.pid is string && request.resource.data.pid.size() < 30
+        && id == request.auth.uid + '_' + request.resource.data.pid
+        && request.resource.data.ts == request.time;
+    }
+  }
+}
