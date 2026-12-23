@@ -3,7 +3,7 @@
 ## 2026-12-23
 - The Earth on the first screen now shows Taiwan as it is right now: daylight by day, city lights at night, with the local time. Tap the time to see the other half of the day.
 - The GridSight story has two real satellite pictures, 2020 and 2026, that you can drag between.
-- The Earth Diff story shows how five Taiwan tech sites grew (Hsinchu, Tainan, Kaohsiung, Chiayi, Qiaotou), with real before and after pictures to drag.
+- The Earth Diff story shows how seven Taiwan tech sites grew (Hsinchu, Taichung, Tainan, Kaohsiung, Chiayi, Qiaotou, Zhunan), with real before and after pictures to drag.
 - In the journey, a picture of the project follows the mouse.
 - Smart parking now links to its public user site; the code link moved into its technical details.
 - Stories have their own "Open site" button, and enlarged pictures can be flipped through with buttons or arrow keys.
