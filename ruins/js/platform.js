@@ -2,7 +2,8 @@
    機制：跑、跳、衝刺（衝刺撞碎脆石牆、撞碎碎石獸）。收集 12 個古代齒輪，才能打開回收點的齒輪門。 */
 (function (root) {
   'use strict';
-  const T = 12, VW = 320, VH = 180, STEP = 1 / 60;
+  const T = 12, VH = 180, STEP = 1 / 60;
+  let VW = 320;   // 看得到多寬：橫式 320、直式 186（拉近，畫面大將近一倍）
   const GRAV = 0.42, MAXFALL = 6.5, RUN = 2.0, ACC = 0.3, FRIC = 0.26;
   const JUMP = -6.2, DASH_V = 5.4, DASH_T = 12, DASH_CD = 32, COYOTE = 6, JBUF = 6;
   const PW = 8, PH = 13, GEARS_NEED = 12, LIVES = 3, DEAD_T = 72, END_DELAY = 1500;
@@ -176,9 +177,9 @@
   function makeDeco() {
     let s = 7; const r = function () { s = (s * 16807) % 2147483647; return s / 2147483647; };
     const d = { stars: [], clouds: [], flies: [], towers: [], arches: [] };
-    for (let i = 0; i < 60; i++) d.stars.push([r() * VW, r() * 70, r() < 0.2 ? 2 : 1, r() * 6.3]);
+    for (let i = 0; i < 60; i++) d.stars.push([r() * 320, r() * 70, r() < 0.2 ? 2 : 1, r() * 6.3]);
     for (let i = 0; i < 6; i++) d.clouds.push([r() * 520, 18 + r() * 40, 26 + r() * 30]);
-    for (let i = 0; i < 14; i++) d.flies.push([r() * VW, 60 + r() * 90, r() * 6.3, 0.4 + r() * 0.6]);
+    for (let i = 0; i < 14; i++) d.flies.push([r() * 320, 60 + r() * 90, r() * 6.3, 0.4 + r() * 0.6]);
     for (let i = 0; i < 16; i++) { const w = 18 + Math.floor(r() * 18), h = 40 + Math.floor(r() * 60), win = []; for (let k = 0; k < 10; k++) if (r() < 0.45) win.push([2 + Math.floor(r() * (w - 6)), 6 + Math.floor(r() * (h - 14))]); d.towers.push([i * 44 + Math.floor(r() * 12), w, h, win, r() < 0.5]); }
     for (let i = 0; i < 8; i++) d.arches.push([i * 110 + Math.floor(r() * 30), 34 + Math.floor(r() * 18), r() < 0.6]);
     return d;
@@ -249,14 +250,14 @@
   function draw() {
     const g = ctx, p = st.p;
     if (!deco) deco = makeDeco();
-    st.cam = Math.max(0, Math.min(st.W * T - VW, p.x + PW / 2 - VW * 0.42));
+    st.cam = Math.max(0, Math.min(st.W * T - VW, p.x + PW / 2 - VW * (VW < 300 ? 0.34 : 0.42)));
     const cam = Math.floor(st.cam), t = st.t;
     // 天空：黃昏漸層＋星星＋發光的月亮
     const grad = g.createLinearGradient(0, 0, 0, VH); grad.addColorStop(0, '#1a1638'); grad.addColorStop(0.45, '#4a3a6a'); grad.addColorStop(0.75, '#c86a5a'); grad.addColorStop(1, '#f0a868');
     g.fillStyle = grad; g.fillRect(0, 0, VW, VH);
     deco.stars.forEach(function (s) { g.globalAlpha = 0.4 + 0.6 * Math.abs(Math.sin(t * 1.5 + s[3])); px(g, '#fff', Math.round(s[0]), Math.round(s[1]), s[2], s[2]); }); g.globalAlpha = 1;
-    { const mg = g.createRadialGradient(262, 32, 4, 262, 32, 34); mg.addColorStop(0, 'rgba(255,240,200,.55)'); mg.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = mg; g.fillRect(220, 0, 90, 70); }
-    g.fillStyle = '#fff4d6'; g.beginPath(); g.arc(262, 32, 11, 0, Math.PI * 2); g.fill(); px(g, '#e8d8b0', 256, 28, 3, 3); px(g, '#e8d8b0', 265, 35, 2, 2);
+    { const mx = VW - 58, mg = g.createRadialGradient(mx, 32, 4, mx, 32, 34); mg.addColorStop(0, 'rgba(255,240,200,.55)'); mg.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = mg; g.fillRect(mx - 42, 0, 90, 70);
+      g.fillStyle = '#fff4d6'; g.beginPath(); g.arc(mx, 32, 11, 0, Math.PI * 2); g.fill(); px(g, '#e8d8b0', mx - 6, 28, 3, 3); px(g, '#e8d8b0', mx + 3, 35, 2, 2); }
     deco.clouds.forEach(function (c) { const x = Math.round(((c[0] - cam * 0.1 - t * 3) % 560 + 560) % 560 - 60); g.fillStyle = 'rgba(255,200,210,.25)'; g.fillRect(x, Math.round(c[1]), Math.round(c[2]), 5); g.fillRect(x + 6, Math.round(c[1]) - 3, Math.round(c[2] * 0.6), 4); });
     // 遠景：廢墟城市剪影（有些窗戶還亮著）
     deco.towers.forEach(function (tw) {
@@ -355,17 +356,22 @@
   function onKeyDown(e) { if (host && host.offsetParent !== null) onKey(e, true); }
   function onKeyUp(e) { if (host) onKey(e, false); }
 
+  function fit() {
+    if (!cvs) return; VW = innerHeight > innerWidth ? 186 : 320;
+    const kk = Math.min(4, Math.max(2, (window.devicePixelRatio || 1) * 2)), w = Math.round(VW * kk); if (cvs.width !== w) { cvs.width = w; cvs.height = VH * kk; }
+    ctx.setTransform(kk, 0, 0, kk, 0, 0); ctx.imageSmoothingEnabled = false; cvs.style.aspectRatio = VW + ' / ' + VH;
+  }
+  window.addEventListener('resize', function () { if (st) fit(); });
   function start(el, done) {
     scarf = []; fx = { land: 0, lastOn: true, trail: [] };
     stop();
     host = el; onDone = done; host.innerHTML = '';
     cvs = document.createElement('canvas'); cvs.className = 'platCanvas';
     // 內部解析度依螢幕像素比放大（字與圖才不糊），畫的時候仍用 320×180 的座標
-    const kk = Math.min(4, Math.max(2, (window.devicePixelRatio || 1) * 2)); cvs.width = VW * kk; cvs.height = VH * kk;
-    ctx = cvs.getContext('2d'); ctx.setTransform(kk, 0, 0, kk, 0, 0); ctx.imageSmoothingEnabled = false;
+    ctx = cvs.getContext('2d'); fit();
     host.appendChild(cvs);
     const pad = document.createElement('div'); pad.className = 'platPad';
-    pad.innerHTML = '<button type="button" data-k="left" aria-label="左">◀</button><button type="button" data-k="jump" aria-label="跳">跳</button><button type="button" data-k="dash" aria-label="衝刺">衝</button><button type="button" data-k="right" aria-label="右">▶</button>';
+    pad.innerHTML = '<button type="button" data-k="left" aria-label="左"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" data-k="jump" aria-label="跳"><svg viewBox="0 0 24 24"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button><button type="button" data-k="dash" aria-label="衝刺"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M13 6l6 6-6 6"/></svg></button><button type="button" data-k="right" aria-label="右"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>';
     host.appendChild(pad);
     Array.prototype.forEach.call(pad.querySelectorAll('button'), function (b) {
       const k = b.dataset.k;

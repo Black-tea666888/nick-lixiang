@@ -3015,3 +3015,17 @@ body:has(#arBox:not(.hide)) #hardReset { display: none; }
 
 .g2Cell.g2wait { text-shadow: none !important; } #gearStage .gsMe { top: -56px; }
 @media (orientation: landscape) and (max-height: 520px) { #gearStage .gsMe { top: -58px; } }
+
+/* 玩法說明收成「?」 */
+.ccEmpty.fold1 { flex: none; align-self: center; width: 36px; height: 36px; padding: 0 !important; overflow: hidden; border-radius: 50%; font-size: 0 !important; line-height: 0 !important; display: grid; place-items: center; cursor: pointer; }
+.ccEmpty.fold1::before { content: '?'; font-size: 20px; line-height: 1; font-weight: 900; color: #fff; }
+/* 跳關：直式拉近＋大按鈕，不再叫人轉橫向 */
+.platPad svg { width: 34px; height: 34px; fill: none; stroke: #1d2b4a; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; } .platPad button { display: grid; place-items: center; }
+@media (orientation: portrait) { #scrPlat .platHost::before { content: none; display: none; } #scrPlat .platCanvas { max-height: 52dvh; width: auto; max-width: 100%; align-self: center; } #scrPlat .platPad button { min-height: 104px; } }
+/* 德國麻將：桌面改成絨布，直式給足高度 */
+#scrRummi .rsTable { background: radial-gradient(ellipse at 50% 30%, #2f8a5c, #1d6242 78%); border: 6px solid #6b4425; border-radius: 14px; box-shadow: inset 0 3px 12px rgba(0,0,0,.4), 0 5px 0 rgba(0,0,0,.3); align-content: flex-start; }
+@media (orientation: portrait) { #scrRummi .rsTable { min-height: clamp(150px, 30dvh, 340px); max-height: 34dvh; } }
+
+@media (orientation: portrait) { #scrRummi .rsBtns { flex-wrap: nowrap; gap: 6px; } #scrRummi .rsBtns .btn { flex: 1 1 auto; min-width: 0; padding-left: 6px; padding-right: 6px; font-size: 14px; white-space: nowrap; } }
+
+#scrGear { background-color: #3d4853; }

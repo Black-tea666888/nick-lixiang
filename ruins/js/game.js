@@ -4174,6 +4174,16 @@ function tickHud() {
   b.textContent = !Voice.hasMic() ? '開麥克風' : Voice.isMuted() ? '麥克風 關' : loudT > 0 ? '太大聲！' : '麥克風 開';
 }
 
+// 選單後面的 3D 要不要畫：最上層畫面的背景不透明就完全不畫；看得到時也只要一半幀數（鏡頭轉很慢，看不出差別）。省電、不發燙、按鈕更跟手
+let bdT = 0, bdSee = true, bdOdd = false, bdOpq = [];
+function pvSeen(c) { return !!c.offsetParent && (!bdOpq.length || bdOpq.some(function (e) { return e.contains(c); })); }   // 被不透明畫面蓋住的角色預覽也不用畫
+function backdropDue(ms) {
+  if (ms - bdT > 200) {
+    bdT = ms; bdOpq = [];
+    document.querySelectorAll('.screen:not(.hide)').forEach(function (e) { const c = getComputedStyle(e).backgroundColor; if (/^rgb\(/.test(c)) bdOpq.push(e); }); bdSee = !bdOpq.length;
+  }
+  bdOdd = !bdOdd; return bdSee && bdOdd;
+}
 let last = 0, pvs = [];
 function frame(nowMs) {
   requestAnimationFrame(frame);
@@ -4219,13 +4229,14 @@ function frame(nowMs) {
   voiceSpatial(playing, lastL);
   hudT -= dt; if (hudT <= 0) { hudT = 0.15; tickHud(); }
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('show'); }
-  pvs.forEach(function (pv) { if (pv.model && pv.model.userData.pet && pv.canvas.offsetParent) petAnim(pv.model.userData.pet, now, 0.25); if (pv.model && pv.model.userData.mixer && pv.canvas.offsetParent) { pv.model.userData.mixer.update(dt); if (pv.model.userData.gun) holdGun(pv.model, 0); else followHand(pv.model); } });
-  pvs.forEach(function (pv) { if (pv.model && pv.canvas.offsetParent) { pv.model.rotation.y = (pv.gun ? Math.PI / 2 + Math.sin(now * 0.7) * 0.6 : pv.sway ? -0.35 + Math.sin(now * 0.6) * 0.3 : now * 0.9) + (pv.spin || 0); pv.model.rotation.x = pv.gun ? 0.15 : 0; pv.r.render(pv.sc, pv.cam); } });
+  pvs.forEach(function (pv) { if (pv.model && pv.model.userData.pet && pvSeen(pv.canvas)) petAnim(pv.model.userData.pet, now, 0.25); if (pv.model && pv.model.userData.mixer && pvSeen(pv.canvas)) { pv.model.userData.mixer.update(dt); if (pv.model.userData.gun) holdGun(pv.model, 0); else followHand(pv.model); } });
+  pvs.forEach(function (pv) { if (pv.model && pvSeen(pv.canvas)) { pv.model.rotation.y = (pv.gun ? Math.PI / 2 + Math.sin(now * 0.7) * 0.6 : pv.sway ? -0.35 + Math.sin(now * 0.6) * 0.3 : now * 0.9) + (pv.spin || 0); pv.model.rotation.x = pv.gun ? 0.15 : 0; pv.r.render(pv.sc, pv.cam); } });
   tickFx(dt);
   tickRaceCars(dt);
   if (view.mode === 'race') raceTickBoxes(dt);
   // 小遊戲與休閒大廳有自己的不透明背景，蓋住的 3D 廢墟就不用畫（省下整個畫面的 GPU，減少卡頓）
   if (!active && (document.body.classList.contains('miniBgOn') || document.body.classList.contains('arOn'))) return;
+  if (active) bdOpq = []; else if (!backdropDue(nowMs)) return;
   renderer.render(scene, camera);
 }
 
