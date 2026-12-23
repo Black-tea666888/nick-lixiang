@@ -2981,3 +2981,20 @@ body:has(#scrResult:not(.hide)) .rotateHint { display: none !important; }
 #resHero > img { height: 178%; bottom: auto; top: 6px; }
 @media (orientation: landscape) and (max-height: 520px) { #resHero > img { top: auto; bottom: 0; width: auto; height: 96%; max-height: 300px; } }
 @media (orientation: portrait) { #resHero > img { height: 205%; top: -2px; } }
+
+/* 休閒卡片：真實對局短片，直式把高度全給卡片 */
+.mcard .mpost.clip { object-fit: cover; object-position: 50% 50%; }
+@media (orientation: portrait) {
+  #scrMenu.casualLobby .lbStage { display: none; }
+  .casGrid .mcard:has(.mpost), .casGrid .mcard.on:has(.mpost) { height: clamp(84px, 13.6vh, 132px); min-height: 0; }
+}
+.arPick .mcard { position: relative; min-height: 96px; padding: 12px 14px 12px 142px; overflow: hidden; justify-content: center; } .arPick .mcard img { position: absolute; left: 0; top: 0; width: 128px; height: 100%; object-fit: cover; border-right: 2px solid var(--ink); }
+body:has(#arBox:not(.hide)) #hardReset { display: none; }
+
+@media (orientation: portrait) {
+  .modeStrip.casPaged { height: clamp(330px, 45vh, 560px) !important; } .modeStrip.casPaged > .casPage { height: 100%; }
+  .casPage .casGrid { flex: 1; min-height: 0; grid-auto-rows: minmax(0, 1fr); align-content: stretch; }
+  .casGrid .mcard:has(.mpost), .casGrid .mcard.on:has(.mpost) { height: 100%; }
+}
+.hubArt.mix { display: flex !important; } .hubArt.mix img { flex: 1; min-width: 0; height: 100%; object-fit: cover; } .hubArt.mix img + img { border-left: 2px solid var(--ink); }
+#scrHub .hubCard .hubArt.mix img { position: static; width: auto; }
