@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-23
+- Smoother scrolling: the surfaces of moons and asteroids are computed in the background, and nothing heavy starts while you scroll.
+- The Back button closes an open menu, chat, story, picture or video first instead of leaving the site.
+- A half-written message is kept if you reload; the message box grows as you type.
 - The Earth on the first screen now shows Taiwan as it is right now: daylight by day, city lights at night, with the local time. Tap the time to see the other half of the day.
 - GridSight has new pictures and a rewritten story: it is now a world map of clean energy. Its drag picture shows a solar park in Egypt, 2017 and 2026.
 - The Earth Diff story shows how seven Taiwan tech sites grew (Hsinchu, Taichung, Tainan, Kaohsiung, Chiayi, Qiaotou, Zhunan), with real before and after pictures to drag.

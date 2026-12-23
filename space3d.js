@@ -1,14 +1,27 @@
 // Interactive 3D solar system — textures: Solar System Scope (CC BY 4.0)
 import * as THREE from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
+import { V, fbm, PAINT, SHAPE, paintRow, shapePositions } from './space3d-paint.js';
 
 const box = document.getElementById('orrery');
 const LOW = matchMedia('(pointer:coarse)').matches || innerWidth < 760 || (navigator.hardwareConcurrency || 8) <= 4;
 const SEG = LOW ? 32 : 64;
+// Heavy work stays out of the way of scrolling: surfaces are computed in a worker, and pictures go to the GPU one per quiet moment.
+let lastScroll = performance.now(); addEventListener('scroll', () => { lastScroll = performance.now(); }, { passive: true });
+const calmQ = []; let calmOn = false;
+const calmStep = () => { if (!calmQ.length) { calmOn = false; return; } if (performance.now() - lastScroll > 140) calmQ.shift()(); setTimeout(() => requestAnimationFrame(calmStep), 16); };
+const calm = (f) => { calmQ.push(f); if (!calmOn) { calmOn = true; requestAnimationFrame(calmStep); } };
+const jobs = new Map(); let jobN = 0, worker = null;
+const bakeHere = (j) => { // no worker on this browser: same work in thin slices between frames
+  if (j.m.kind === 'shape') { calm(() => { shapePositions(j.m.a, j.m.r, SHAPE[j.m.id]); j.done(j.m); }); return; }
+  const { w, h, id } = j.m, a = new Uint8ClampedArray(w * h * 4); let y = 0; const go = () => { const t0 = performance.now(); while (y < h && performance.now() - t0 < 5) paintRow(a, y++, w, h, PAINT[id]); if (y < h) setTimeout(go, 8); else calm(() => j.done({ a })); }; go(); };
+const bake = (m, done) => { const n = ++jobN, j = { m, done }; jobs.set(n, j);
+  if (worker === null) { try { worker = new Worker(new URL('./space3d-worker.js', import.meta.url), { type: 'module' }); worker.onmessage = (e) => { const k = jobs.get(e.data.n); jobs.delete(e.data.n); if (k) calm(() => k.done(e.data)); }; worker.onerror = () => { worker = false; const left = [...jobs.values()]; jobs.clear(); left.forEach(bakeHere); }; } catch (e) { worker = false; } }
+  if (worker) worker.postMessage({ n, ...m }); else { jobs.delete(n); bakeHere(j); } };
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ antialias: !LOW, alpha: false, powerPreference: 'high-performance' }); } catch (e) { renderer = null; }
 if (renderer && box) {
-  let started = false; const start = () => { if (started) return; started = true; lazy.disconnect(); init(); };
+  let started = false; const start = () => { if (started) return; started = true; lazy.disconnect(); const begin = () => { if (performance.now() - lastScroll > 140 || box.getBoundingClientRect().top < innerHeight * 1.3) init(); else setTimeout(begin, 60); }; begin(); };
   const lazy = new IntersectionObserver((es) => { if (es[0].isIntersecting) start(); }, { rootMargin: '1500px' }); lazy.observe(box);
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
   addEventListener('load', () => idle(start, { timeout: 4000 }), { once: true });
@@ -45,7 +58,7 @@ function init() {
   if (matchMedia('(pointer:coarse)').matches) controls.enabled = false; // keep page scroll on phones
 
   const tl = new THREE.TextureLoader();
-  const tex = (f) => { const t = tl.load('tex/' + f, (t) => renderer.initTexture(t)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  const tex = (f) => { const t = tl.load('tex/' + f, (t) => calm(() => renderer.initTexture(t))); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 
   // atmosphere: density from how close each view ray passes to the planet, so it fades softly into space and dims on the night side
   const ATM = 1.09;
@@ -218,47 +231,29 @@ void main(){ vec3 rd = normalize(vW - cameraPosition), oc = cameraPosition - vC;
   smallMoon(planets.mars.mesh, 0.18, 2.5, 2.2, 0x8a7f74, 0, 'phobos', 'mars'); smallMoon(planets.mars.mesh, 0.12, 3.4, 1.4, 0x9a9087, 0, 'deimos', 'mars');
   smallMoon(planets.neptune.mesh, 0.3, 6.5, -0.8, 0xc9c4bd, 0.4, 'triton', 'neptune');
   // --- procedural rocky bodies (noise + craters)
-  const hash = (x, y, z) => { const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return h - Math.floor(h); };
-  const vnoise = (x, y, z) => { const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), xf = x - xi, yf = y - yi, zf = z - zi; const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf);
-    const L = (a, b, t) => a + (b - a) * t; const c = (i, j, k) => hash(xi + i, yi + j, zi + k);
-    return L(L(L(c(0, 0, 0), c(1, 0, 0), u), L(c(0, 1, 0), c(1, 1, 0), u), v), L(L(c(0, 0, 1), c(1, 0, 1), u), L(c(0, 1, 1), c(1, 1, 1), u), v), w); };
-  const fbm = (x, y, z, o = 4) => { let a = 0.5, f = 1, t = 0; for (let i = 0; i < o; i++) { t += a * vnoise(x * f, y * f, z * f); f *= 2.03; a *= 0.5; } return t; };
-  const rnd = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const craters = (n, seed, rMin, rMax) => { const r = rnd(seed); return Array.from({ length: n }, () => { const z = r() * 2 - 1, a = r() * Math.PI * 2, q = Math.sqrt(1 - z * z); const cr = rMin + (rMax - rMin) * Math.pow(r(), 2.5); return [new THREE.Vector3(q * Math.cos(a), z, q * Math.sin(a)), cr, Math.cos(Math.min(Math.PI, cr * 1.35))]; }); };
-  const craterH = (d, list) => { let h = 0; for (const [c, cr, cmin] of list) { const dt = d.dot(c); if (dt < cmin) continue; const a = Math.acos(Math.min(1, dt)) / cr; if (a < 1.35) h += a < 1 ? -(1 - a * a) * cr * 0.55 : Math.sin((a - 1) / 0.35 * Math.PI) * cr * 0.12; } return h; };
-  const rockGeo = (r, ws, hs, fn) => { const g = new THREE.SphereGeometry(r, ws, hs), pa = g.attributes.position, d = new THREE.Vector3(); for (let i = 0; i < pa.count; i++) { d.fromBufferAttribute(pa, i).normalize(); const out = fn(d.clone()); pa.setXYZ(i, out.x * r, out.y * r, out.z * r); } g.computeVertexNormals(); return g; };
-  // textures are painted in small slices between frames so opening the space section never freezes the page
-  const texQ = []; let texBusy = false;
-  const pump = () => { const t0 = performance.now(); while (texQ.length && performance.now() - t0 < 6) { const j = texQ[0]; if (j.step()) texQ.shift(); } if (texQ.length) setTimeout(pump, 0); else texBusy = false; };
-  const surfTex = (w, h, fn, done) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), im = g.createImageData(w, h), d = new THREE.Vector3();
-    const sample = fn(new THREE.Vector3(0, 0, 1)); g.fillStyle = `rgb(${sample[0] | 0},${sample[1] | 0},${sample[2] | 0})`; g.fillRect(0, 0, w, h);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; let y = 0;
-    texQ.push({ step: () => { for (let x = 0; x < w; x++) { const lon = x / w * Math.PI * 2, lat = (0.5 - y / h) * Math.PI; d.set(-Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon)); const [rr, gg, bb] = fn(d); const k = (y * w + x) * 4; im.data[k] = rr; im.data[k + 1] = gg; im.data[k + 2] = bb; im.data[k + 3] = 255; }
-      if (++y < h) return false; g.putImageData(im, 0, 0); t.needsUpdate = true; if (done) done(t); return true; } });
-    if (!texBusy) { texBusy = true; setTimeout(pump, 50); } return t; };
-  const rockShapes = [11, 23, 37].map((sd) => rockGeo(0.22, 14, 10, (d) => { const n = fbm(d.x * 2 + sd, d.y * 2, d.z * 2, 3); return d.multiplyScalar(0.72 + n * 0.62).multiply(new THREE.Vector3(1.25, 0.85, 1)); }));
+  const nowGeo = (r, ws, hs, fn) => { const g = new THREE.SphereGeometry(r, ws, hs), pa = g.attributes.position; shapePositions(pa.array, r, fn); g.computeVertexNormals(); return g; };
+  // rocks start as plain spheres; the worker sends back their real outline
+  const rockGeo = (r, ws, hs, id) => { const g = new THREE.SphereGeometry(r, ws, hs), pa = g.attributes.position; if (id !== 'ceres') g.type = 'RockGeometry'; /* keeps its shape when zoomed in */ bake({ kind: 'shape', id, r, a: pa.array.slice() }, (m) => { pa.array.set(m.a); pa.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere(); }); return g; };
+  const surfTex = (w, h, id, done) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+    const sample = PAINT[id](new V(0, 0, 1)); g.fillStyle = `rgb(${sample[0] | 0},${sample[1] | 0},${sample[2] | 0})`; g.fillRect(0, 0, w, h);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    bake({ kind: 'paint', id, w, h }, (m) => { g.putImageData(new ImageData(m.a, w, h), 0, 0); t.needsUpdate = true; if (done) done(t); }); return t; };
+  const rockShapes = [11, 23, 37].map((sd) => nowGeo(0.22, 14, 10, (d) => { const n = fbm(d.x * 2 + sd, d.y * 2, d.z * 2, 3); return d.multiplyScalar(0.72 + n * 0.62).multiply(new V(1.25, 0.85, 1)); }));
   // --- give each named moon its own procedural look
-  { const W = LOW ? 256 : 512, H = W / 2, cl = (v) => Math.max(0, Math.min(255, v)), ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
-    const skin = (id, fn, shape) => { const m = T[id]; if (!m) return; const r = m.userData.r; m.userData.paint = fn; m.geometry.dispose(); m.geometry = shape ? rockGeo(r, 48, 32, shape) : new THREE.SphereGeometry(r, 48, 32); m.material.dispose(); m.material = new THREE.MeshStandardMaterial({ roughness: 1, map: surfTex(W, H, fn) }); };
-    const cr1 = craters(60, 5, 0.03, 0.25), cr2 = craters(90, 9, 0.02, 0.2), cr3 = craters(30, 13, 0.05, 0.4);
-    skin('io', (d) => { const w = fbm(d.x * 2, d.y * 2, d.z * 2, 2) * 2, n = fbm(d.x * 4 + w, d.y * 4, d.z * 4, 5), sp = fbm(d.x * 9 + w, d.y * 9 + 3, d.z * 9, 4); let r = 225 + n * 25, g = 195 + n * 35, b = 85 + n * 40; const k1 = ss(0.58, 0.64, sp), k2 = ss(0.66, 0.7, sp), k3 = ss(0.38, 0.3, sp); r = mix(r, 235, k1); g = mix(g, 140, k1); b = mix(b, 60, k1); r = mix(r, 90, k2); g = mix(g, 45, k2); b = mix(b, 25, k2); r = mix(r, 245, k3); g = mix(g, 238, k3); b = mix(b, 200, k3); return [cl(r), cl(g), cl(b)]; });
-    skin('europa', (d) => { const n = fbm(d.x * 3, d.y * 3, d.z * 3, 4), l = Math.abs(Math.sin(d.x * 9 + fbm(d.x * 2, d.y * 2, d.z * 2) * 8)) * Math.abs(Math.sin(d.z * 7 + d.y * 5)); const k = ss(0.09, 0.03, l) * 0.85; const v = 215 + n * 30; return [cl(mix(v, 160, k)), cl(mix(v - 5, 100, k)), cl(mix(v - 18 + n * 10, 65, k))]; });
-    skin('ganymede', (d) => { const n = fbm(d.x * 3, d.y * 3, d.z * 3, 5), h = craterH(d, cr1); let v = mix(150, 95, ss(0.5, 0.44, fbm(d.x * 3 + 7, d.y * 3, d.z * 3, 5))) + n * 40 + h * 300; return [cl(v), cl(v * 0.95), cl(v * 0.88)]; });
-    skin('callisto', (d) => { const n = fbm(d.x * 6, d.y * 6, d.z * 6, 4), h = craterH(d, cr2); const v = 78 + n * 45 + h * 300; return [cl(v), cl(v * 0.92), cl(v * 0.82)]; });
-    skin('titan', (d) => { const n = fbm(d.x * 2, d.y * 2, d.z * 2, 3), v = 200 + n * 30 + d.y * 15; return [cl(v + 20), cl(v * 0.72), cl(v * 0.32)]; });
-    skin('triton', (d) => { const n = fbm(d.x * 8, d.y * 8, d.z * 8, 3), cap = d.y < -0.2; let v = 190 + n * 45; return cap ? [cl(v + 30), cl(v), cl(v - 10)] : [cl(v), cl(v - 25 + n * 20), cl(v - 30)]; });
-    const lump = (sd, sx) => (d) => { const n = fbm(d.x * 1.8 + sd, d.y * 1.8, d.z * 1.8, 3); const v = d.multiplyScalar(0.78 + n * 0.45 + craterH(d, cr3) * 0.5); v.x *= sx; return v; };
-    const rockFn = (d) => { const n = fbm(d.x * 7, d.y * 7, d.z * 7, 4), h = craterH(d, cr3); const v = 85 + n * 55 + h * 260; return [cl(v * 1.05), cl(v * 0.92), cl(v * 0.8)]; };
-    skin('phobos', rockFn, lump(2, 1.35)); skin('deimos', rockFn, lump(8, 1.2)); }
+  { const W = LOW ? 256 : 512, H = W / 2;
+    const skin = (id) => { const m = T[id]; if (!m) return; const r = m.userData.r; m.userData.paint = id; m.geometry.dispose(); m.geometry = SHAPE[id] ? rockGeo(r, 48, 32, id) : new THREE.SphereGeometry(r, 48, 32); m.material.dispose(); m.material = new THREE.MeshStandardMaterial({ roughness: 1, map: surfTex(W, H, id) }); };
+    skin('io');
+    skin('europa');
+    skin('ganymede');
+    skin('callisto');
+    skin('titan');
+    skin('triton');
+    skin('phobos'); skin('deimos'); }
   // --- asteroid belt between Mars and Jupiter
   { const n = LOW ? 280 : 900, geo = rockShapes[0], belt = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0x8d8478, roughness: 1 }), n); const M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3();
     for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, r = 49 + Math.random() * 6; v.set(Math.cos(a) * r, (Math.random() - 0.5) * 1.4, Math.sin(a) * r); q.setFromEuler(new THREE.Euler(Math.random() * 3, Math.random() * 3, Math.random() * 3)); const k = 0.4 + Math.random() * 1.4; sc.set(k, k * (0.6 + Math.random() * 0.6), k); M.compose(v, q, sc); belt.setMatrixAt(i, M); }
     const bp = new THREE.Object3D(); bp.add(belt); scene.add(bp); spin.push([bp, 0.012]); extras.belt = bp;
-    const cc0 = craters(LOW ? 70 : 160, 7, 0.025, 0.3), occ = new THREE.Vector3(0.35, 0.35, 0.87).normalize();
-    const ceresH = (d) => fbm(d.x * 3, d.y * 3, d.z * 3, 4) * 0.025 + craterH(d, cc0) * 0.35;
-    const ceres = new THREE.Mesh(rockGeo(0.9, LOW ? 64 : 128, LOW ? 48 : 96, (d) => d.multiplyScalar(1 + ceresH(d))), new THREE.MeshStandardMaterial({ roughness: 0.95, map: surfTex(LOW ? 512 : 1024, LOW ? 256 : 512, (d) => {
-      const n = fbm(d.x * 5, d.y * 5, d.z * 5, 3), g = fbm(d.x * 40, d.y * 40, d.z * 40, 2), h = craterH(d, cc0); let v = 62 + n * 55 + g * 38 + h * 300; const o = d.angleTo(occ); if (o < 0.05) v += 150 * (1 - o / 0.05); else if (o < 0.07) v += 40;
-      v = Math.max(25, Math.min(250, v)); return [v * 1.02, v * 0.98, v * 0.93]; }) })); ceres.position.set(Math.cos(2.2) * 49.5, 0.3, Math.sin(2.2) * 49.5); ceres.userData = { id: 'ceres', r: 0.9 }; bp.add(ceres); spin.push([ceres, 0.18]); T.ceres = ceres; small.push(ceres); addHit(ceres, 3);
+    const ceres = new THREE.Mesh(rockGeo(0.9, LOW ? 64 : 128, LOW ? 48 : 96, 'ceres'), new THREE.MeshStandardMaterial({ roughness: 0.95, map: surfTex(LOW ? 512 : 1024, LOW ? 256 : 512, 'ceres') })); ceres.position.set(Math.cos(2.2) * 49.5, 0.3, Math.sin(2.2) * 49.5); ceres.userData = { id: 'ceres', r: 0.9 }; bp.add(ceres); spin.push([ceres, 0.18]); T.ceres = ceres; small.push(ceres); addHit(ceres, 3);
     const bh = new THREE.Mesh(new THREE.TorusGeometry(52, 3.5, 6, 64), new THREE.MeshBasicMaterial({ visible: false })); bh.rotation.x = Math.PI / 2; bp.add(bh); extras.beltHit = bh;
     const field = new THREE.Group(); field.visible = false; bp.add(field); extras.field = field;
     const fm = new THREE.MeshStandardMaterial({ color: 0x9a9085, roughness: 1 }); const rocks = [];
@@ -269,9 +264,8 @@ void main(){ vec3 rd = normalize(vW - cameraPosition), oc = cameraPosition - vC;
     extras.fieldTick = (t, dt) => { if (!field.visible) return; for (const [m, a, b, ph] of rocks) { m.rotation.x += dt * a; m.rotation.y += dt * b; m.position.copy(m.userData.home); m.position.y += Math.sin(t * 0.8 + ph) * 0.12; } };
     extras.ceresTick = (t) => { ceres.rotation.z = Math.sin(t * 0.5) * 0.06; ceres.position.y = 0.3 + Math.sin(t * 0.7) * 0.05; }; }
   // --- comet with a tail pointing away from the Sun
-  { const pits = craters(18, 3, 0.06, 0.22);
-    const ng = rockGeo(0.6, LOW ? 64 : 112, LOW ? 48 : 84, (d) => { const r = 1 + (fbm(d.x * 2.5, d.y * 2.5, d.z * 2.5, 5) - 0.5) * 0.38 + craterH(d, pits) * 0.6; const v = d.multiplyScalar(r); v.x *= 1.55; v.multiplyScalar(1 - 0.22 * Math.exp(-(v.x * v.x) / 0.12)); if (v.x > 0) v.multiplyScalar(1.1); return v; });
-    const head = new THREE.Mesh(ng, new THREE.MeshStandardMaterial({ roughness: 1, map: surfTex(256, 128, (d) => { const n = fbm(d.x * 8, d.y * 8, d.z * 8, 4), h = craterH(d, pits); const v = Math.max(20, Math.min(180, 48 + n * 60 + h * 200 + (fbm(d.x * 30, d.y * 30, d.z * 30, 2) > 0.62 ? 35 : 0))); return [v, v * 0.96, v * 0.92]; }) })); scene.add(head); head.userData = { id: 'comet', r: 1.5 };
+  { const ng = rockGeo(0.6, LOW ? 64 : 112, LOW ? 48 : 84, 'comet');
+    const head = new THREE.Mesh(ng, new THREE.MeshStandardMaterial({ roughness: 1, map: surfTex(256, 128, 'comet') })); scene.add(head); head.userData = { id: 'comet', r: 1.5 };
     const cc = document.createElement('canvas'); cc.width = cc.height = 128; const cg = cc.getContext('2d'); const cgr = cg.createRadialGradient(64, 64, 0, 64, 64, 64); cgr.addColorStop(0, 'rgba(225,247,255,0.75)'); cgr.addColorStop(0.3, 'rgba(160,220,255,0.25)'); cgr.addColorStop(1, 'rgba(120,200,255,0)'); cg.fillStyle = cgr; cg.fillRect(0, 0, 128, 128);
     const coma = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cc), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); coma.scale.set(6, 6, 1); head.add(coma);
     const jn = LOW ? 40 : 90, jp = new Float32Array(jn * 3), jets = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xd8f2ff, size: 0.35, map: coma.material.map, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false })); jets.geometry.setAttribute('position', new THREE.BufferAttribute(jp, 3)); scene.add(jets); const js = Array.from({ length: jn }, () => [Math.random(), Math.random() - 0.5, Math.random() - 0.5, Math.random() < 0.5 ? 0 : 1]); T.comet = head; small.push(head); addHit(head, 4);

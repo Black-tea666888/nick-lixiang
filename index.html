@@ -623,6 +623,8 @@ nav.onhero:not(.atop){--navbg:#05060a;background:#05060a!important}#space{scroll
 .ba-p{display:flex;gap:4px;margin:0 0 12px -14px;overflow-x:auto;scrollbar-width:none}.ba-p::-webkit-scrollbar{display:none}.ba-p button{all:unset;box-sizing:border-box;flex:none;min-height:44px;padding:0 14px;display:flex;align-items:center;border-radius:22px;font-size:16px;color:var(--mute);cursor:pointer;transition:color .2s,background .2s}.ba-p button:hover{color:var(--text)}.ba-p button[aria-pressed="true"]{background:var(--glass);color:var(--text);font-weight:600}.ba-p button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .ba figcaption small{display:block;margin-top:2px}.fabs .ba-in{transition:opacity .22s}.fabs.sw .ba-in{opacity:.25}@media(max-width:420px){.ba-p{gap:0}.ba-p button{padding:0 12px}.ba-p{margin-left:-12px}}
 #pgrid .thumb{position:relative}#pgrid .thumb::after{content:"";position:absolute;z-index:1;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);pointer-events:none}[data-theme="light"] #pgrid .thumb::after{box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+/* comfort: the message box grows as you type; easier to hit back-to-top */
+#form textarea{field-sizing:content;min-height:140px;max-height:60vh}.totop{width:46px!important;height:46px!important}
 /* real screens on the cards, light follows the pointer along the edge */
 .thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 20%;transition:transform .6s cubic-bezier(.2,.8,.2,1)}.card:hover .thumb img{transform:scale(1.04)}
 .thumb{height:210px}.card:hover{transform:none}
@@ -861,8 +863,8 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
     <input type="hidden" name="form-name" value="contact">
     <p class="hp"><label>Don't fill this: <input name="bot-field"></label></p>
     <div class="row">
-      <label><span data-i18n="fm_name">名字</span><input name="name" required autocomplete="name" maxlength="80" data-i18n-ph="fm_ph_name" placeholder="你的名字"></label>
-      <label><span data-i18n="fm_email">Email</span><input type="email" name="email" required autocomplete="email" maxlength="120" placeholder="you@example.com"></label>
+      <label><span data-i18n="fm_name">名字</span><input name="name" required autocomplete="name" enterkeyhint="next" maxlength="80" data-i18n-ph="fm_ph_name" placeholder="你的名字"></label>
+      <label><span data-i18n="fm_email">Email</span><input type="email" name="email" required autocomplete="email" inputmode="email" enterkeyhint="next" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="you@example.com"></label>
     </div>
     <label><span data-i18n="fm_msg">想說的話</span><textarea name="message" required maxlength="3000" data-i18n-ph="fm_ph_msg" placeholder="想聊什麼都可以，專案、技術或只是打聲招呼…"></textarea></label>
     <button class="btn primary" type="submit" data-i18n="fm_send">送出</button>
@@ -886,7 +888,7 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
   <div class="ask-h"><div><b data-i18n="ask_t">Lixiang 的 AI 助理</b><small data-i18n="ask_s">由 Gemini 回答 · 可能有誤 · 請勿輸入個資</small></div><div class="ask-hb"><button class="ask-clr" id="askClr" type="button" data-i18n="ask_clr" hidden>清除</button><button class="ask-x" id="askX" type="button" aria-label="Close">×</button></div></div>
   <div class="ask-log" id="askLog" aria-live="polite" tabindex="0"><div class="am bot" data-i18n="ask_hi">嗨！除了 Lixiang 的專案、技能和興趣，程式、AI、太空、經濟、學語言這些問題也都可以問我。</div></div>
   <div class="ask-chips" id="askChips"><button type="button" data-i18n="ask_c1">他在做什麼專案？</button><button type="button" data-i18n="ask_c2">他有什麼興趣？</button><button type="button" data-i18n="ask_c3">怎麼聯絡他？</button><button type="button" data-i18n="ask_c4">衛星怎麼看出地表變化？</button><button type="button" data-i18n="ask_c5">黑洞是什麼？</button></div>
-  <form class="ask-f" id="askForm"><input id="askIn" maxlength="800" autocomplete="off" data-i18n-ph="ask_ph" placeholder="輸入問題…" aria-label="Question"><button type="submit" aria-label="Send">➤</button></form>
+  <form class="ask-f" id="askForm"><input id="askIn" enterkeyhint="send" maxlength="800" autocomplete="off" data-i18n-ph="ask_ph" placeholder="輸入問題…" aria-label="Question"><button type="submit" aria-label="Send">➤</button></form>
 </div>
 
 <dialog class="lb" id="lb"><p id="lbT"></p><button class="x" type="button" aria-label="Close">×</button><div class="lb-s" tabindex="0"><img alt=""></div><div class="lb-n" hidden><button type="button" class="p" aria-label="上一張" data-i18n-aria="lb_p"></button><button type="button" class="n" aria-label="下一張" data-i18n-aria="lb_n"></button></div></dialog>
@@ -1093,9 +1095,9 @@ document.querySelectorAll("section[id]").forEach(s=>so.observe(s));
 document.querySelectorAll(".card").forEach(c=>c.addEventListener("pointermove",e=>{const r=c.getBoundingClientRect();c.style.setProperty("--mx",e.clientX-r.left+"px");c.style.setProperty("--my",e.clientY-r.top+"px")}));
 document.getElementById("copyMail").onclick=async e=>{const d=cur==="en"?en:zh;try{await navigator.clipboard.writeText("lixiangsu6@gmail.com");e.target.textContent=d.cpd}catch(_){e.target.textContent="lixiangsu6@gmail.com"}setTimeout(()=>e.target.textContent=d.cp,1600)};
 document.querySelectorAll(".tile").forEach(c=>c.addEventListener("pointermove",e=>{const r=c.getBoundingClientRect();c.style.setProperty("--mx",e.clientX-r.left+"px");c.style.setProperty("--my",e.clientY-r.top+"px")}));
-const openCase=(id,from)=>{const d=document.getElementById(id);if(!d||d.open)return;const pic=from&&from.closest(".card")&&from.closest(".card").querySelector(".thumb");if(pic&&document.startViewTransition&&!matchMedia("(prefers-reduced-motion: reduce)").matches){pic.style.viewTransitionName="work";const v=document.startViewTransition(()=>{pic.style.viewTransitionName="";d.style.viewTransitionName="work";openCase(id)});v.finished.finally(()=>{d.style.viewTransitionName=""});return}d.querySelectorAll("img[loading=lazy]").forEach(i=>i.loading="eager");d.showModal?d.showModal():d.setAttribute("open","");if(location.hash!=="#"+id)history.replaceState(null,"","#"+id)};
+const openCase=(id,from)=>{const d=document.getElementById(id);if(!d||d.open)return;const pic=from&&from.closest(".card")&&from.closest(".card").querySelector(".thumb");if(pic&&document.startViewTransition&&!matchMedia("(prefers-reduced-motion: reduce)").matches){pic.style.viewTransitionName="work";const v=document.startViewTransition(()=>{pic.style.viewTransitionName="";d.style.viewTransitionName="work";openCase(id)});v.finished.finally(()=>{d.style.viewTransitionName=""});return}d.querySelectorAll("img[loading=lazy]").forEach(i=>i.loading="eager");d.showModal?d.showModal():d.setAttribute("open","");if(location.hash!=="#"+id)history.replaceState(history.state,"","#"+id)};
 document.querySelectorAll("[data-case]").forEach(b=>{b.onclick=()=>openCase(b.dataset.case,b);["pointerenter","touchstart","focus"].forEach(t=>b.addEventListener(t,()=>{const i=document.querySelector("#"+b.dataset.case+" .shot img");if(i)i.loading="eager"},{once:true,passive:true}))});
-document.querySelectorAll("dialog.case").forEach(d=>{d.addEventListener("close",()=>{if(location.hash==="#"+d.id)history.replaceState(null,"",location.pathname+location.search)});
+document.querySelectorAll("dialog.case").forEach(d=>{d.addEventListener("close",()=>{if(location.hash==="#"+d.id)history.replaceState(history.state,"",location.pathname+location.search)});
   const x=d.querySelector(".x");if(x&&!d.querySelector(".cs-link")){const c=document.createElement("button");c.type="button";c.className="cs-link";c.setAttribute("aria-label","Copy link");c.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>';
     c.onclick=async()=>{const u=location.origin+location.pathname+"#"+d.id;try{await navigator.clipboard.writeText(u);c.classList.add("ok");setTimeout(()=>c.classList.remove("ok"),1400)}catch(e){prompt("Link",u)}};x.after(c)}});
 (function caseNav(){const ids=[...document.querySelectorAll("#pgrid [data-case]")].map(b=>b.dataset.case);const T=id=>{const d=document.getElementById(id),h=d&&d.querySelector("h2");return h?h.textContent:""};
@@ -1171,7 +1173,7 @@ function say(k,v,id){if(typeof v==="object")return v[cur];const E=cur==="en",ab=
   return ab?(E?"About ":"約 ")+o:o}
 const orr=document.getElementById("orrery"),stage=document.getElementById("stage"),pinfo=document.getElementById("pinfo");let selP=null;
 const MOONS={earth:["moon","iss"],mars:["phobos","deimos"],jupiter:["io","europa","ganymede","callisto"],saturn:["titan"],neptune:["triton"]},HOST={};for(const h in MOONS)MOONS[h].forEach(m=>HOST[m]=h);
-function goBody(id){const b=document.querySelector(`.psel[data-p="${id}"]`);if(b){b.click();return}if(window.__space3d&&PL[id]){window.__space3d.focus(id);history.replaceState(null,"","#space/"+id)}}
+function goBody(id){const b=document.querySelector(`.psel[data-p="${id}"]`);if(b){b.click();return}if(window.__space3d&&PL[id]){window.__space3d.focus(id);history.replaceState(history.state,"","#space/"+id)}}
 function showMoons(id){const box=document.getElementById("pmoons"),d=cur==="en"?en:zh,list=id&&(MOONS[id]||(HOST[id]?[HOST[id],...MOONS[HOST[id]].filter(x=>x!==id)]:null));box.hidden=!list;box.textContent="";if(!list)return;const l=document.createElement("span");l.textContent=MOONS[id]?d.sp_moons:d.sp_near;box.append(l);list.forEach(m=>{const b=document.createElement("button");b.type="button";b.textContent=(HOST[id]&&m===HOST[id]?(cur==="en"?"Back to ":"回到"):"")+PL[m][cur][0];b.onclick=()=>goBody(m);box.append(b)})}
 function showInfo(id){showMoons(id);const $=x=>document.getElementById(x);document.querySelectorAll(".psel").forEach(b=>{const on=b.dataset.p===(id==="moon"||id==="iss"?"earth":id);b.classList.toggle("on",on);if(on)b.parentNode.scrollTo({left:b.offsetLeft-b.parentNode.clientWidth/2+b.offsetWidth/2,behavior:"smooth"})});pinfo.classList.remove("swap");void pinfo.offsetWidth;pinfo.classList.add("swap");
   if(!id){$("pn").classList.remove("long");$("pk").textContent="SOLAR SYSTEM";$("pn").textContent=(cur==="en"?en:zh).sp_sys;$("pd").textContent=(cur==="en"?en:zh).sp_sys_d;$("pstats").innerHTML="";return}
@@ -1213,7 +1215,7 @@ document.addEventListener("keydown",e=>{if(e.key==="/"&&!e.target.closest("input
     let g="",h="";shown.forEach((x,i)=>{if(x.g!==g){g=x.g;h+=`<li class="cmdk-g" role="presentation">${esc(g)}</li>`}h+=`<li class="cmdk-it${i===sel?" on":""}" role="option" id="ck${i}" aria-selected="${i===sel}" data-i="${i}"><span>${hl(x.t,q)}</span>${x.sub?`<small>${esc(x.sub)}</small>`:""}</li>`});list.innerHTML=h;inp.setAttribute("aria-activedescendant","ck"+sel)};
   const move=dlt=>{if(!shown.length)return;sel=(sel+dlt+shown.length)%shown.length;list.querySelectorAll(".cmdk-it").forEach(e=>{const on=+e.dataset.i===sel;e.classList.toggle("on",on);e.setAttribute("aria-selected",on);if(on&&dlt)e.scrollIntoView({block:"nearest"})});inp.setAttribute("aria-activedescendant","ck"+sel)};
   const open=()=>{last=document.activeElement;const d=D();inp.placeholder=d.ck_ph;items=build();inp.value="";sel=0;render();box.classList.add("open");document.body.style.overflow="hidden";inp.focus()};
-  const close=()=>{if(!box.classList.contains("open"))return;box.classList.remove("open");document.body.style.overflow="";if(last&&last.focus)last.focus({preventScroll:true})};
+  const close=()=>{if(!box.classList.contains("open"))return;box.classList.remove("open");document.body.style.overflow="";if(last&&last.focus)last.focus({preventScroll:true})};document.addEventListener("cmdk-close",close);
   const run=i=>{const x=shown[i];if(!x)return;close();setTimeout(()=>x.run(),60)};
   inp.addEventListener("input",()=>{sel=0;render()});
   inp.addEventListener("keydown",e=>{if(e.isComposing)return;if(e.key==="ArrowDown"){e.preventDefault();move(1)}else if(e.key==="ArrowUp"){e.preventDefault();move(-1)}else if(e.key==="Enter"){e.preventDefault();run(sel)}else if(e.key==="Escape"){e.preventDefault();close()}else if(e.key==="Tab"){e.preventDefault();move(e.shiftKey?-1:1)}});
@@ -1224,7 +1226,7 @@ document.addEventListener("keydown",e=>{if(e.key==="/"&&!e.target.closest("input
   document.addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&!e.altKey&&(e.key==="k"||e.key==="K")){e.preventDefault();box.classList.contains("open")?close():open()}});
   if(!/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent))document.querySelectorAll(".kbtn kbd").forEach(k=>k.textContent="Ctrl K")})();
 (function hlinks(){document.querySelectorAll("section[id] h2").forEach(h=>{const sec=h.closest("section");if(!sec||sec.id==="space"||h.querySelector(".hlink"))return;const a=document.createElement("button");a.type="button";a.className="hlink";a.setAttribute("aria-label","Copy link to section");a.textContent="#";if(h.dataset.i18n){const sp=document.createElement("span");sp.dataset.i18n=h.dataset.i18n;sp.textContent=h.textContent;h.removeAttribute("data-i18n");h.textContent="";h.appendChild(sp)}
-  a.onclick=async()=>{const u=location.origin+location.pathname+"#"+sec.id;history.replaceState(null,"","#"+sec.id);try{await navigator.clipboard.writeText(u);a.textContent="✓";a.classList.add("ok");setTimeout(()=>{a.textContent="#";a.classList.remove("ok")},1300)}catch(e){}};h.appendChild(a)})})();
+  a.onclick=async()=>{const u=location.origin+location.pathname+"#"+sec.id;history.replaceState(history.state,"","#"+sec.id);try{await navigator.clipboard.writeText(u);a.textContent="✓";a.classList.add("ok");setTimeout(()=>{a.textContent="#";a.classList.remove("ok")},1300)}catch(e){}};h.appendChild(a)})})();
 (function keys(){const d=document.getElementById("keys");if(!d)return;if(!/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent))d.querySelectorAll(".kmod").forEach(k=>k.textContent="Ctrl");
   d.querySelector(".x").onclick=()=>d.close();d.addEventListener("click",e=>{if(e.target===d)d.close()});
   document.addEventListener("keydown",e=>{if(e.key!=="?"||e.target.closest("input,textarea,select,[contenteditable]")||document.querySelector("dialog[open]")||document.querySelector(".cmdk.open"))return;e.preventDefault();d.showModal()})})();
@@ -1252,8 +1254,8 @@ document.addEventListener("keydown",e=>{if(e.key==="/"&&!e.target.closest("input
   top.onclick=()=>scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
   const ps=[...document.querySelectorAll(".psel")],orr=document.getElementById("orrery");
   const curIdx=()=>{const i=ps.findIndex(b=>b.classList.contains("on")||b.getAttribute("aria-pressed")==="true");return i<0&&selP&&HOST[selP]?ps.findIndex(b=>b.dataset.p===HOST[selP]):i};
-  ps.forEach(b=>b.addEventListener("click",()=>history.replaceState(null,"","#space/"+b.dataset.p)));
-  const ov=document.getElementById("overview");if(ov)ov.addEventListener("click",()=>{if(/^#space\//.test(location.hash))history.replaceState(null,"",location.pathname+location.search)});
+  ps.forEach(b=>b.addEventListener("click",()=>history.replaceState(history.state,"","#space/"+b.dataset.p)));
+  const ov=document.getElementById("overview");if(ov)ov.addEventListener("click",()=>{if(/^#space\//.test(location.hash))history.replaceState(history.state,"",location.pathname+location.search)});
   const back3d=()=>{if(innerWidth>=861||innerHeight<=500||!orr)return;const r=orr.getBoundingClientRect();if(r.top<-40)scrollTo({top:scrollY+r.top-60,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})};ps.forEach(b=>b.addEventListener("click",back3d));document.getElementById("pmoons").addEventListener("click",e=>{if(e.target.closest("button")||e.target.tagName==="BUTTON")back3d()},true);
   document.getElementById("randBody").onclick=()=>{let i;do{i=Math.floor(Math.random()*ps.length)}while(i===curIdx()&&ps.length>1);ps[i].click()};
   let vis=false;if(orr&&"IntersectionObserver"in window)new IntersectionObserver(e=>{vis=e[0].isIntersecting&&e[0].intersectionRatio>.4},{threshold:[0,.4,.8]}).observe(orr);
@@ -1323,6 +1325,23 @@ document.querySelectorAll(".ba").forEach(f=>{const r=f.querySelector("input");le
       await Promise.all([new Promise(z=>setTimeout(z,180)),...["a","b"].map(k=>{const i=new Image;i.src=src(b.dataset.f,k);return i.decode().catch(()=>{})})]);if(my!==turn)return;
       f.querySelector(".ba-a").src=src(b.dataset.f,"a");f.querySelector(".ba-b").src=src(b.dataset.f,"b");const y=b.dataset.y.split(",");f.querySelector(".ba-l").textContent=y[0];f.querySelector(".ba-r").textContent=y[1];caps.forEach((c,m)=>c.hidden=m!==n);f.classList.remove("sw");sweep(+b.dataset.e)}});
   const io=new IntersectionObserver(a=>{if(!a[0].isIntersecting)return;io.disconnect();if(!turn&&!used)sweep(ps[0]?+ps[0].dataset.e:28)},{threshold:.6});io.observe(box)});
+/* Back closes what is open (menu, chat, story, picture, video) before it leaves the page */
+(()=>{const cmdk=document.getElementById("cmdk"),askB=document.getElementById("askBox"),small=matchMedia("(max-width:860px),(pointer:coarse)");
+  const open=()=>{const l=[];if(nav.classList.contains("open"))l.push(()=>burger.click());if(small.matches&&askB&&!askB.hidden)l.push(()=>document.getElementById("askX").click());
+    const D=[...document.querySelectorAll("dialog[open]")].sort((a,b)=>b.classList.contains("case")-a.classList.contains("case"));D.forEach(d=>l.push(()=>{const x=d.querySelector(".x");x?x.click():d.close()}));
+    if(cmdk&&cmdk.classList.contains("open"))l.push(()=>document.dispatchEvent(new CustomEvent("cmdk-close")));return l};
+  let have=0,skip=0,hold=0,tm=0;const plain=()=>location.pathname+location.search;
+  if(history.state&&history.state.layer)history.replaceState(null,"");
+  const sync=()=>{tm=0;const now=Date.now();if(now<hold){tm=setTimeout(sync,hold-now+20);return}const n=open().length;
+    while(have<n){const u=location.href;if(!have){if(/^#case/.test(location.hash))history.replaceState(null,"",plain());history.scrollRestoration="manual"}history.pushState({layer:++have},"",u)}
+    if(have>n){const back=have-n;have=n;if(history.state&&history.state.layer){skip=1;hold=Date.now()+250;history.go(-back)}else history.scrollRestoration="auto"}};
+  addEventListener("popstate",()=>{const at=history.state&&history.state.layer||0;if(!at)setTimeout(()=>{if(!have)history.scrollRestoration="auto"},60);if(skip){skip=0;return}
+    const l=open();if(at>l.length){history.back();return}hold=Date.now()+700;have=at;for(let i=l.length;i>at;i--)l[i-1]()});
+  const poke=()=>{if(!tm)tm=setTimeout(sync,90)},mo=new MutationObserver(poke);
+  [nav,cmdk].forEach(e=>e&&mo.observe(e,{attributes:true,attributeFilter:["class"]}));if(askB)mo.observe(askB,{attributes:true,attributeFilter:["hidden"]});document.querySelectorAll("dialog").forEach(d=>mo.observe(d,{attributes:true,attributeFilter:["open"]}));poke()})();
+/* a half-written message survives a reload or a wrong tap */
+(()=>{const K="draft",F=["name","email","message"];try{const v=JSON.parse(sessionStorage.getItem(K)||"{}");F.forEach(k=>{if(v[k]&&!form.elements[k].value)form.elements[k].value=v[k]})}catch(e){}
+  form.addEventListener("input",()=>{try{sessionStorage.setItem(K,JSON.stringify(Object.fromEntries(F.map(k=>[k,form.elements[k].value]))))}catch(e){}});form.addEventListener("reset",()=>{try{sessionStorage.removeItem(K)}catch(e){}})})();
 /* journey previews, mouse only */
 (()=>{if(!matchMedia("(hover:hover) and (pointer:fine)").matches)return;const box=document.createElement("div");box.className="peek";box.setAttribute("aria-hidden","true");document.body.append(box);
   const still=matchMedia("(prefers-reduced-motion:reduce)").matches,M={};let x=0,y=0,X=0,Y=0,raf=0,on=false;
