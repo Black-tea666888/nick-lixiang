@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v627', items: ['大逃殺：空投來了，滿血護甲＋火力，對手也會搶', '大逃殺單人局改在戶外開打', '2048 方塊會滑動了', '裝備頁：看得到角色和兩個配件欄'] };
+const UPD = { v: 'v628', items: ['選單更順、手機不容易發燙', '跳關直式畫面放大，按鈕也變大', '小遊戲開局不再跳「對局開始」', '玩法說明玩過兩次就收成「?」', '德國麻將換成絨布桌面'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -56,7 +56,20 @@ new MutationObserver(function (list) { list.forEach(function (m) { m.addedNodes.
 document.addEventListener('DOMContentLoaded', function () { fancyAll(); }); fancyAll();
 function lsSet(k, v) { const same = ls(k) === String(v); try { localStorage.setItem(k, v); } catch (e) {} if (!same && RR.Cloud) RR.Cloud.localChanged(k); }
 let showMapName = function () {};
-function show(id) { if (RR.MiniBg) RR.MiniBg.screen(id);
+// 進首頁後趁空檔先把選單卡片的圖抓好，點進去就不會一張一張跳出來（開省流量時不抓）
+setTimeout(function () {
+  const cn = navigator.connection; if (cn && (cn.saveData || /2g/.test(cn.effectiveType || ''))) return;
+  const l = ['solo', 'hunt', 'escape', 'relic', 'td', 'br'].map(function (m) { return 'img/mode-' + m + '.webp'; }).concat(['ar', 'race', 'marble', 'plat', 'pachi', 'kangle', 'card', 'mj', 'bj', 'rummi', 'g2048', 'orb', 'mine', 'chess', 'xq', 'gomoku', 'c4', 'flight', 'whack'].map(function (m) { return 'img/cas-' + m + '-s.webp'; }));
+  const next = function () { const u = l.shift(); if (!u) return; const im = new Image(); im.onload = im.onerror = function () { (window.requestIdleCallback || setTimeout)(next); }; im.src = u; }; next();
+}, 3500);
+// 小遊戲底部的玩法說明：前兩次整段顯示，之後收成一顆「?」，點了再展開
+function helpFold(id) {
+  const e = $(id) && $(id).querySelector('.cc > .ccEmpty'); if (!e || e.querySelector('[id]') || e.id) return;
+  const n = (parseInt(ls('rr_hp_' + id) || '0', 10) || 0) + 1; lsSet('rr_hp_' + id, String(Math.min(n, 9)));
+  e.classList.toggle('fold1', n > 2);
+  if (!e._hf) { e._hf = 1; e.setAttribute('role', 'button'); e.addEventListener('click', function () { e.classList.toggle('fold1'); }); }
+}
+function show(id) { { const q = $(id); if (q && q.classList.contains('hide')) helpFold(id); } if (RR.MiniBg) RR.MiniBg.screen(id);
   { const rg = Object.keys(recScr()).find(function (k) { return recScr()[k] === id; }); if (rg) setTimeout(function () { recBadge(rg); }, 0); }
   { const cf = $('clearFx'); if (cf && !cf.classList.contains('hide') && !show.keepFx) { cf.classList.add('hide'); clearTimeout(matchBanner.t); } const dc = $('dailyCard'); if (dc && id !== 'scrHub' && id !== 'scrMenu') dc.classList.remove('show'); }   // 換頁時收掉上一頁的通知
   const tgt = $(id), wasHid = tgt && tgt.classList.contains('hide'); SCREENS.forEach(function (s) { $(s).classList.toggle('hide', s !== id); }); if (wasHid) scrAnim(tgt); $('mailBtn').classList.toggle('hide', id !== 'scrHub'); $('hardReset').classList.toggle('hide', id !== 'scrLogin' && id !== 'scrHub'); bannerHide(); const rh = document.getElementById('raceHud'); if (rh) rh.classList.add('hide'); if (id === 'scrHub') { hubCounts(); hubMe(); hubMeWatch(); hubRecentDraw(); } }
@@ -1504,7 +1517,6 @@ function marbleRun() {
   clearInterval(marbleTimer);
   const dueling = duel.on && duel.g === 'marble';
   marbleMine = DUEL.marble.start();
-  matchBanner('start', '對局開始', '彈珠');
   RR.Marble.start($('marbleHost'), function (r) {
     clearInterval(marbleTimer);
     if (dueling) { marbleMine = { score: r.gears, done: true, win: !!r.win, time: r.round }; duelSendProg(); return; }
@@ -1527,7 +1539,6 @@ let platMine = null, platTimer = 0;
 function platRun() {
   clearInterval(platTimer);
   platMine = DUEL.plat.start();
-  matchBanner('start', '對局開始', '跳關');
   RR.Plat.start($('platHost'), function (r) {
     clearInterval(platTimer);
     if (duel.on && duel.g === 'plat') {
@@ -1828,7 +1839,6 @@ function bjDraw() {
   // 每次發牌是一局：發牌時跳「對局開始」，勝／負／平的局數增加時跳結果
   const nDone = s.w + s.l + s.t;
   if (bjMT.n === null || nDone < bjMT.n) bjMT.n = nDone;
-  if (playing && !bjMT.play) matchBanner('start', '對局開始', '21 點');
   if (nDone > bjMT.n) {
     const bj21 = s.player.length === 2 && B.value(s.player) === 21;
     const bjRes = s.msg.indexOf('你贏') >= 0 ? 'win' : s.msg === '平手' ? 'draw' : 'lose';
@@ -4382,8 +4392,8 @@ function matchReset(g) { delete MT[g]; if (UNDO[g]) UNDO[g] = { list: [], last: 
 function gameShown(g) { const id = recScr()[g], e = id && $(id); return !e || !e.classList.contains('hide'); }
 function matchTrack(g, over, name) {
   const m = MT[g];
-  if (!m) { MT[g] = { ended: !!over }; if (!over && gameShown(g)) matchBanner('start', '對局開始', name); return; }
-  if (m.ended && !over) { m.ended = false; if (gameShown(g)) matchBanner('start', '對局開始', name); }
+  if (!m) { MT[g] = { ended: !!over }; return; }
+  if (m.ended && !over) { m.ended = false; }
 }
 /* 各小遊戲戰績（本機）：勝／負／平，顯示在遊戲標題旁 */
 /* 今日挑戰：每天依日期輪到一個對電腦的小遊戲，贏一場就完成（記在本機） */
