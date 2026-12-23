@@ -3029,3 +3029,11 @@ body:has(#arBox:not(.hide)) #hardReset { display: none; }
 @media (orientation: portrait) { #scrRummi .rsBtns { flex-wrap: nowrap; gap: 6px; } #scrRummi .rsBtns .btn { flex: 1 1 auto; min-width: 0; padding-left: 6px; padding-right: 6px; font-size: 14px; white-space: nowrap; } }
 
 #scrGear { background-color: #3d4853; }
+
+/* 進場畫面 */
+#loadVeil { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; align-content: end; gap: 12px; padding: 0 0 13vh; background: #14181d; overflow: hidden; transition: opacity .3s; }
+#loadVeil.hide { display: none; } #loadVeil.out { opacity: 0; pointer-events: none; }
+#loadVeil img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.62); }
+#loadVeil b { position: relative; font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 3px 0 #000, 0 0 16px rgba(0,0,0,.7); letter-spacing: .06em; }
+#loadVeil i { position: relative; width: 150px; height: 12px; border: 2px solid #000; border-radius: 6px; background: repeating-linear-gradient(115deg, #f5c400 0 12px, #1c2024 12px 24px); background-size: 200% 100%; animation: veilBar .7s linear infinite; }
+@keyframes veilBar { to { background-position: -26.5px 0; } }

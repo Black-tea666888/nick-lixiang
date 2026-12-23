@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v628', items: ['選單更順、手機不容易發燙', '跳關直式畫面放大，按鈕也變大', '小遊戲開局不再跳「對局開始」', '玩法說明玩過兩次就收成「?」', '德國麻將換成絨布桌面'] };
+const UPD = { v: 'v629', items: ['第一次開槍不會再卡一下', '按下開始立刻有進場畫面', '對局更順：材質開局先準備好'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -59,7 +59,7 @@ let showMapName = function () {};
 // 進首頁後趁空檔先把選單卡片的圖抓好，點進去就不會一張一張跳出來（開省流量時不抓）
 setTimeout(function () {
   const cn = navigator.connection; if (cn && (cn.saveData || /2g/.test(cn.effectiveType || ''))) return;
-  const l = ['solo', 'hunt', 'escape', 'relic', 'td', 'br'].map(function (m) { return 'img/mode-' + m + '.webp'; }).concat(['ar', 'race', 'marble', 'plat', 'pachi', 'kangle', 'card', 'mj', 'bj', 'rummi', 'g2048', 'orb', 'mine', 'chess', 'xq', 'gomoku', 'c4', 'flight', 'whack'].map(function (m) { return 'img/cas-' + m + '-s.webp'; }));
+  const l = ['solo', 'hunt', 'escape', 'relic', 'td', 'br'].map(function (m) { return 'img/mode-' + m + '.webp'; }).concat(['ar', 'race', 'marble', 'plat', 'pachi', 'kangle', 'card', 'mj', 'bj', 'rummi', 'g2048', 'orb', 'mine', 'chess', 'xq', 'gomoku', 'c4', 'flight', 'whack'].map(function (m) { return 'img/cas-' + m + '-s.webp'; }), ['img/map-' + myMap() + '.webp', 'img/hero-' + (myLook().c | 0) % 8 + '.webp']);
   const next = function () { const u = l.shift(); if (!u) return; const im = new Image(); im.onload = im.onerror = function () { (window.requestIdleCallback || setTimeout)(next); }; im.src = u; }; next();
 }, 3500);
 // 小遊戲底部的玩法說明：前兩次整段顯示，之後收成一顆「?」，點了再展開
@@ -1359,12 +1359,24 @@ function rosterAny() { return S.mode === 'solo' ? { t: 'roster', code: null, hos
 function hostStart(day) { if ((day || 1) === 1) recApply(); const info = S.sim.startDay(day || 1); hostBroadcast(rosterAny()); hostBroadcast(info); }   // 先送名單（廢墟生存戰會加入電腦玩家），再送開局資料
 
 /* ---------- 進入各種模式 ---------- */
+// 進場畫面：先蓋上該地圖的實景照再建場景，按下去立刻有反應，不會像當掉
+function loadVeil(map, go) {
+  const v = $('loadVeil'), m = W.MAPS[map] || W.MAPS[0], im = v.querySelector('img');
+  im.style.display = map < W.RUIN_N ? '' : 'none'; if (map < W.RUIN_N) im.src = 'img/map-' + map + '.webp';
+  v.querySelector('b').textContent = m.name; v.classList.remove('hide', 'out');
+  setTimeout(function () { try { go(); } finally { requestAnimationFrame(function () { requestAnimationFrame(function () { v.classList.add('out'); setTimeout(function () { v.classList.add('hide'); }, 320); }); }); } }, 60);
+}
+let soloBusy = false;
 function startSolo(gmode) {
-  if (!need3D()) return;
-  Sfx.unlock();
+  if (soloBusy || !need3D()) return;
+  Sfx.unlock(); soloBusy = true;
+  const map = gmode === 'race' ? raceMapPick() : gmode === 'br' ? brMap() : pickRuinMap();   // 賽車：玩家選的賽道（沒選就隨機）
+  loadVeil(map, function () { try { soloGo(gmode, map); } finally { soloBusy = false; } });
+}
+function soloGo(gmode, map) {
   S.mode = 'solo'; S.myId = 'me'; S.sim = new W.Sim(); S.sim.mode = gmode === 'hunt' || gmode === 'br' || gmode === 'td' || gmode === 'race' || gmode === 'escape' || gmode === 'relic' ? gmode : 'coop'; S.gmode = S.sim.mode; S.base = 0;
   document.body.classList.add('solo');
-  S.sim.map = gmode === 'race' ? raceMapPick() : gmode === 'br' ? brMap() : pickRuinMap();   // 賽車：玩家選的賽道（沒選就隨機）
+  S.sim.map = map;
   S.sim.raceAi = Math.max(1, Math.min(6, +ls('rr_raceai') || 3)); S.sim.raceAiLv = aiLv('race');
   S.sim.addPlayer('me', myName(), myLook());
   Game.setMe('me');
