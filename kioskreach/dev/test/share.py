@@ -16,7 +16,7 @@ with sync_playwright() as p:
             else:r.abort()
         c.route('**/*',rt);g=c.new_page();g.on('pageerror',lambda e:er.append(str(e)));g.add_init_script("delete Navigator.prototype.share");g.goto(U);return g
     g=user();g.click('#me');g.wait_for_timeout(300);g.click('#load');g.wait_for_timeout(500);print('overpass fallback',g.locator('.shop').count()==1)
-    g.locator('.shop').click();g.check('input[name=c_big][value=yes]');g.check('input[name=c_low][value=no]');g.click('#save');g.wait_for_selector('#dlg[open]')
+    g.locator('.shop').click();g.click('#k_big');g.check('input[name=c_big][value=yes]');g.click('#k_low');g.check('input[name=c_low][value=no]');g.click('#save');g.wait_for_selector('#dlg[open]')
     g.get_by_role('button',name='分享').click();g.wait_for_timeout(300);tx=g.evaluate('navigator.clipboard.readText()');url=tx.split('\n')[-1];print(tx[:80].replace('\n',' / '),len(url))
     g.click('#dlg>[data-close]');print('distance',g.inner_text('#list .sm'))
     g.click('#needs button >> nth=0');g.check('#only');print('only: hidden',g.locator('#list .place').count()==0,g.inner_text('.empty p'));g.click('#needs button >> nth=0')

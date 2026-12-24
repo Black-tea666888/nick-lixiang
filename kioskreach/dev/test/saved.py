@@ -9,7 +9,7 @@ with sync_playwright() as p:
         g=c.new_page();g.on('pageerror',lambda e:er.append(str(e)));g.add_init_script("delete Navigator.prototype.share");g.goto(U);return g
     g=user()
     for i,n in enumerate(['甲店','乙店']):
-        g.click('#map',position={'x':100+i*120,'y':150});g.fill('#name',n);g.check('input[name=c_low][value=%s]'%['no','yes'][i]);g.click('#save');g.wait_for_selector('#dlg[open]')
+        g.click('#map',position={'x':100+i*120,'y':150});g.fill('#name',n);g.click('#k_low');g.check('input[name=c_low][value=%s]'%['no','yes'][i]);g.click('#save');g.wait_for_selector('#dlg[open]')
         if i==0:g.get_by_role('button',name='收藏').click()
         g.click('#dlg>[data-close]')
     g.wait_for_timeout(300);g.reload();print('fav first, kept',g.locator('#list strong').first.inner_text())

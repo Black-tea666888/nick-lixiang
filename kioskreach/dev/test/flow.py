@@ -27,7 +27,7 @@ with sync_playwright() as p:
  g.click('#save');ck('needs an answer',g.locator('#dlg[open]').count()==0)
  g.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)");g.fill('#h','150');g.press('#h','Tab');ck('150cm no',g.is_checked('input[name=c_low][value=no]'))
  g.fill('#h','122');g.press('#h','Tab');ck('122cm yes',g.is_checked('input[name=c_low][value=yes]'))
- g.check('input[name=c_space][value=yes]');g.check('input[name=c_pay][value=yes]');g.check('input[name=c_voice][value=no]')
+ g.click('#k_space');g.check('input[name=c_space][value=yes]');g.click('#k_pay');g.check('input[name=c_pay][value=yes]');g.click('#k_voice');g.check('input[name=c_voice][value=no]')
  open('/tmp/p.png','wb').write(open('../icon.svg','rb').read()[:0]+PX);g.set_input_files('#photo','/tmp/p.png')
  g.screenshot(path='/tmp/s2.png',full_page=True);g.click('#save');g.wait_for_selector('#dlg[open]')
  ck('photo kept',g.locator('#dlg img').count()==1);ck('OSM door',g.locator('.facts li').count()==5);g.wait_for_timeout(100);g.screenshot(path='/tmp/s3.png')

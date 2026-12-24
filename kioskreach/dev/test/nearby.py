@@ -16,6 +16,6 @@ with sync_playwright() as p:
     g.click('#me');g.wait_for_selector('#osm li');print('by distance',names());print(g.locator('#osm .sm').all_inner_texts())
     g.click('#needs button >> nth=0');print('wheel first',names());g.screenshot(path='/tmp/a.png',full_page=True)
     g.locator('#osm button').first.click();print('prefill',g.input_value('#name'));g.screenshot(path='/tmp/b.png',full_page=True)
-    g.check('input[name=c_low][value=yes]');g.click('#save');g.wait_for_selector('#dlg[open]');g.click('#dlg>[data-close]');print('moved',names(),g.locator('#list strong').all_inner_texts())
+    g.click('#k_low');g.check('input[name=c_low][value=yes]');g.click('#save');g.wait_for_selector('#dlg[open]');g.click('#dlg>[data-close]');print('moved',names(),g.locator('#list strong').all_inner_texts())
     g.add_script_tag(path='node_modules/axe-core/axe.min.js');print('axe',g.evaluate("axe.run().then(r=>r.violations.map(v=>[v.id,v.nodes[0].html.slice(0,100)]))"),er)
 s.kill()

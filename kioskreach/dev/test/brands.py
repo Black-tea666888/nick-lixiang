@@ -18,7 +18,7 @@ with sync_playwright() as p:
     g.click('#needs button >> nth=0');R('published low mode first',g.locator('#osm strong').first.inner_text()=='麥當勞');g.wait_for_timeout(100);g.screenshot(path='/tmp/b1.png',full_page=True);R('no empty block above stores',g.is_hidden('#list'))
     g.locator('#osm button').first.click();g.wait_for_timeout(300);x=g.inner_text('#dbody');R('tip, scope and source','友善模式' in x and '不是這家店的實測' in x and g.locator('.brand a').get_attribute('href').startswith('https://news.mcdonalds.com.tw'))
     R('not shown as a verdict',g.locator('#dbody .verdict').count()==0);g.screenshot(path='/tmp/b2.png')
-    g.locator('#dbody .pri').click();R('leads to report',g.input_value('#name')=='麥當勞');g.check('input[name=c_low][value=no]');g.click('#save');g.wait_for_selector('#dbody .verdict');R('brand box stays, report decides','不適合' in g.inner_text('.verdict') and g.locator('.brand').count()==1)
+    g.locator('#dbody .pri').click();R('leads to report',g.input_value('#name')=='麥當勞');g.click('#k_low');g.check('input[name=c_low][value=no]');g.click('#save');g.wait_for_selector('#dbody .verdict');R('brand box stays, report decides','不適合' in g.inner_text('.verdict') and g.locator('.brand').count()==1)
     n=len(calls);g.click('#dlg>[data-close]');g.wait_for_timeout(300);g.reload();R('saved stores show at once',g.locator('#osm li').count()==2)
     R('no errors',not er)
 s.kill()

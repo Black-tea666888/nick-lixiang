@@ -10,6 +10,7 @@
 - `src/core.js` data rules: validation, merging, fit, share links.
 - `src/brands.js` published brand facts with sources. Add one only with an official or named news source, its date and its real scope.
 - `fetch_stores.py` weekly store list in `../data`, run by the workflow `kioskreach-data.yml`. Data © OpenStreetMap contributors, ODbL 1.0.
+- `src/kiosk3d.js` the CSS 3D kiosk used in the report form and store sheets. Decorative for screen readers; every part also has a real button. Show no numbers a brand did not publish.
 - `src/cloud.js` optional Firebase sharing, off until `../firebase-config.js` is filled in.
 - `src/app.js`, `src/app.css`, `src/page.html` the interface.
 - `firestore.rules` must match the fields written in `cloud.js`.
@@ -19,6 +20,7 @@ Keep existing localStorage keys (`kioskreach-v1`, `kioskreach-pref`, `kioskreach
 Nick asked on 2026-12-23 that the map must not stay empty until people report. So one store lookup when the map opens (`autoShops`, cached 7 days) is intended: keep it. All other lookups need a tap.
 
 ## Upgrade log
+- 2026-12-24: 3D kiosk you can turn and tap to report, one question at a time, height slider, features acted out in store sheets, pull-down sheets, kiosk-shaped pins.
 - 2026-12-24: a properly dark map in dark mode.
 - 2026-12-23: published brand features (with source) and automatic nearby stores, so new areas are not empty.
 - 2026-12-23: one-tap "I checked, all still true" on a store.

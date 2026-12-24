@@ -52,7 +52,7 @@ pos|位置|Location|位置|위치|Ubicación
 nopos|還沒選位置|No location yet|位置が未選択|위치 미선택|Sin ubicación
 needpos|請先選位置。|Choose a location first.|先に位置を選んでください。|먼저 위치를 선택하세요.|Elige primero una ubicación.
 s2|2. 機器好不好用？|2. How usable is it?|2. 使いやすさは？|2. 사용하기 쉬운가요?|2. ¿Se puede usar?
-s2h|沒看到就選「不確定」。|Choose “Not sure” if you didn't check.|未確認なら「不明」を。|확인하지 못했다면 '모름'을 선택하세요.|Si no lo comprobaste, elige «No sé».
+s2h|點機器旁的按鈕，看哪裡要檢查。沒看到就選「不確定」。|Tap a button beside the kiosk to see what to check. Choose “Not sure” if you didn't look.|端末の横のボタンを押すと、確認する場所が分かります。未確認なら「不明」を。|기기 옆 버튼을 누르면 확인할 곳이 보입니다. 확인하지 못했다면 '모름'을 선택하세요.|Toca un botón junto al quiosco para ver qué comprobar. Si no lo miraste, elige «No sé».
 height|最高的按鍵離地幾公分？（選填）|Height of the highest button in cm (optional)|一番高いボタンの高さ cm（任意）|가장 높은 버튼 높이 cm (선택)|Altura del botón más alto en cm (opcional)
 hok|{h} 公分，在 122 公分內，已選「有」。|{h} cm is within 122 cm, so “Yes” is selected.|{h} cmは122 cm以内なので「はい」にしました。|{h} cm는 122 cm 이내라 '예'로 선택했습니다.|{h} cm no supera 122 cm: se marcó «Sí».
 hbad|{h} 公分，超過 122 公分，已選「沒有」。有低位模式可改回「有」。|{h} cm is over 122 cm, so “No” is selected. Change it if there is a low mode.|{h} cmは122 cmを超えるため「いいえ」にしました。低位置モードがあれば変更を。|{h} cm는 122 cm를 넘어 '아니요'로 선택했습니다. 낮은 화면 모드가 있으면 바꾸세요.|{h} cm supera 122 cm: se marcó «No». Cámbialo si hay modo bajo.
@@ -149,7 +149,7 @@ sign|列印店家告示|Print a store sign|店の掲示を印刷|매장 안내�
 signh|給店家貼在機器旁，讓客人知道可以找店員。|For stores to put beside the kiosk, so customers know staff can help.|端末の横に貼り、店員に頼めることを伝えます。|키오스크 옆에 붙여 직원에게 부탁할 수 있음을 알립니다.|Para poner junto al quiosco y avisar de que el personal puede ayudar.
 sg|點餐需要幫忙？請找店員。|Need help ordering? Please ask our staff.|注文でお困りの方は、店員にお声がけください。|주문이 어려우시면 직원에게 말씀해 주세요.|¿Necesita ayuda para pedir? Pregunte al personal.
 hist|每一筆回報|Each report|報告の一覧|제보 목록|Cada informe
-opt|高度和照片（選填）|Height and photo (optional)|高さと写真（任意）|높이와 사진 (선택)|Altura y foto (opcional)
+opt|加一張照片（選填）|Add a photo (optional)|写真を追加（任意）|사진 추가 (선택)|Añadir una foto (opcional)
 act|其他操作|Other actions|その他の操作|기타 작업|Otras acciones
 undo|復原|Undo|元に戻す|되돌리기|Deshacer
 deled|已刪除你的回報。|Your report was deleted.|報告を削除しました。|제보를 삭제했습니다.|Tu informe se ha borrado.
@@ -179,6 +179,17 @@ tip_tw|做法：按畫面右下角的「友善模式」。|How: tap 友善模式
 tip_jp|做法：按開始鍵下面的「アクセシビリティ」。|How: tap アクセシビリティ below the start button.|方法：開始ボタンの下の「アクセシビリティ」を押す。|방법: 시작 버튼 아래 'アクセシビリティ'를 누르세요.|Cómo: toca アクセシビリティ debajo del botón de inicio.
 srcl|看來源|See source|出典を見る|출처 보기|Ver fuente
 see|查看|View|見る|보기|Ver
+p_low|高度|Height|高さ|높이|Altura
+p_space|空間|Space|広さ|공간|Espacio
+p_pay|付款|Pay|支払い|결제|Pago
+p_voice|語音|Speech|音声|음성|Voz
+p_keys|按鍵|Keys|ボタン|버튼|Teclas
+p_big|大字|Text|文字|글자|Texto
+p_time|時間|Time|時間|시간|Tiempo
+p_staff|店員|Staff|店員|직원|Personal
+listall|改成一次列出全部|List all questions|すべて一覧で表示|한꺼번에 모두 보기|Ver todas las preguntas
+onebyone|改成一題一題來|One question at a time|1問ずつ表示|한 문제씩 보기|Una pregunta cada vez
+drag|可以拖動轉一轉|Drag to turn it|ドラッグで回せます|끌어서 돌려 보세요|Arrastra para girarlo
 skip|跳到內容|Skip to content|本文へ|본문으로|Ir al contenido
 kept|位置選好了，答案還在。|Location set. Your answers are kept.|位置を選びました。回答は残っています。|위치를 정했습니다. 답변은 그대로 있습니다.|Ubicación elegida. Tus respuestas siguen aquí.
 fresh|這是另一家店，已換成新的回報。|Different store, so this is a new report.|別の店なので、新しい報告にしました。|다른 매장이라 새 제보로 바꿨습니다.|Es otra tienda: informe nuevo.

@@ -24,7 +24,7 @@ with sync_playwright() as p:
             else:r.abort()
         c.route('**/*',rt);g=c.new_page();g.on('pageerror',lambda e:er.append(str(e)));g.on('dialog',lambda d:d.accept());g.goto('http://localhost:8124/');g.wait_for_timeout(500);return g
     def rep(g,name,v):
-        g.click('nav [data-v=report]');g.click('#usemap');g.fill('#name',name);g.check(f'input[name=c_low][value={v}]');g.click('#save');g.wait_for_selector('#dlg[open]')
+        g.click('nav [data-v=report]');g.click('#usemap');g.fill('#name',name);g.click('#k_low');g.check(f'input[name=c_low][value={v}]');g.click('#save');g.wait_for_selector('#dlg[open]')
     a=user('userA');rep(a,'共用測試店','yes');k=list(DB);print('A uploaded',k)
     rx=re.search(r"d.pid.matches\('(.*?)'\)",open('firestore.rules').read())[1];d=DB[k[0]];print('fields match rules',bool(re.match(rx,d['pid'])) and set(d)=={'uid','pid','name','lat','lng','c','h','cell','ts'} and k[0]=='reports/'+d['uid']+'_'+d['pid'])
     print('A not double counted',a.inner_text('#dbody .sm'))
