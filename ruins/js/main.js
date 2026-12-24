@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v632', items: ['小手機橫放：大廳的「分類」鍵不再壓到金幣'] };
+const UPD = { v: 'v633', items: ['首頁變成真的 3D 場景：全隊圍著火堆，滑動或傾斜手機視角會轉', '點隊員會跳起來', '進選單時鏡頭直接推近到你的角色', '按鈕和卡片按下去會立體傾斜、反光', '換頁有前後景深', '抽獎格子換成 3D 實物'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -62,6 +62,7 @@ setTimeout(function () {
   const l = ['solo', 'hunt', 'escape', 'relic', 'td', 'br'].map(function (m) { return 'img/mode-' + m + '.webp'; }).concat(['ar', 'race', 'marble', 'plat', 'pachi', 'kangle', 'card', 'mj', 'bj', 'rummi', 'g2048', 'orb', 'mine', 'chess', 'xq', 'gomoku', 'c4', 'flight', 'whack'].map(function (m) { return 'img/cas-' + m + '-s.webp'; }), ['img/map-' + myMap() + '.webp', 'img/hero-' + (myLook().c | 0) % 8 + '.webp']);
   const next = function () { const u = l.shift(); if (!u) return; const im = new Image(); im.onload = im.onerror = function () { (window.requestIdleCallback || setTimeout)(next); }; im.src = u; }; next();
 }, 3500);
+$('scrHub').addEventListener('click', function (e) { if (!e.target.closest('button, a, input')) Game.hubTap(e.clientX, e.clientY); });
 // 小遊戲底部的玩法說明：前兩次整段顯示，之後收成一顆「?」，點了再展開
 function helpFold(id) {
   const e = $(id) && $(id).querySelector('.cc > .ccEmpty'); if (!e || e.querySelector('[id]') || e.id) return;
@@ -78,10 +79,16 @@ function pres(m, on) { if (RR.Cloud) RR.Cloud.presence(m, on); }
 function scrAnim(el) {
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   el.classList.remove('scrIn'); void el.offsetWidth; el.classList.add('scrIn');
-  clearTimeout(el._scrT); el._scrT = setTimeout(function () { el.classList.remove('scrIn'); }, 320);
+  const lv = function (e) { return e.id === 'scrHub' || e.id === 'scrLogin' ? 0 : e.id === 'scrMenu' ? 1 : 2; }, d = lv(el); el.classList.toggle('scrBack', d < (scrAnim.lv || 0)); scrAnim.lv = d;   // 往裡面走：畫面從深處迎上來；往回走：反過來
+  clearTimeout(el._scrT); el._scrT = setTimeout(function () { el.classList.remove('scrIn', 'scrBack'); }, 760);
 }
 // 首頁主視覺：預先畫好的隊伍合照，自己選的角色站中間（img/squad-角色.webp，由 Game.poster 產生）
 let hubPc = -1;
+let hubLk = null, hubLkT = 0;
+RR.hubLook = function () {   // 每 0.3 秒重讀一次就夠
+  const t = Date.now(); if (hubLk && t - hubLkT < 300) return hubLk; hubLkT = t;
+  const l = myLook(), b = String(prog().arBuddy || '').split(':'); return (hubLk = { c: l.c, h: l.h, o: l.o, w: l.w, gun: l.gun, pet: l.pet, buddy: b.length === 2 ? [b[0] | 0, b[1] | 0] : null });
+};
 function hubPoster() {
   const c = (myLook().c | 0) % 8, br = $('hubBrand'); if (!br || hubPc === c) return; hubPc = c;
   const im = new Image(); im.className = 'hubSquad'; im.alt = ''; im.onload = function () { if (hubPc !== c) return; const o = br.querySelector('.hubSquad'); if (o) o.remove(); br.appendChild(im); }; im.src = 'img/squad-' + c + '.webp';
@@ -381,15 +388,18 @@ function wheelAdvance(p, i) {
   }
   return false;
 }
+/** 隨機格子拿一件當代表圖，不同格、不同天換不同件 */
+function segShow(cat, k) { const n = cat === 'gs' || cat === 'fx' ? 40 : catNames(cat).length - 1; return 1 + ((k * 7 + new Date().getDate()) % Math.max(1, n)); }
 function dwPreview(i) {
   const p = prog(), sg = wheelSeg(p, wheelI)[i], look = myLook(); dwSel = i;
   Array.prototype.forEach.call($('dwGrid').querySelectorAll('.dwCell'), function (c) { c.classList.toggle('sel', +c.dataset.i === i); });
   $('dwKind').textContent = sg[0] === 'coin' ? '金幣' : sg.length === 1 ? '隨機' + CAT_LABEL[sg[0]] : CAT_LABEL[sg[0]];
   $('dwName').textContent = segLabel(sg); $('dwDesc').textContent = RARE_T[segRarity(sg)].n + '　' + (segOdds(wheelSeg(p, wheelI))[i] * 100).toFixed(1) + '%' + (sg[0] === 'coin' ? '' : sg.length === 1 ? '　' + poolStatus(p, sg) : owns(p, sg[0], sg[1]) ? '　✓ 已有（換 25 金幣）' : '') + (sg[0] === 'pet' && sg.length > 1 ? '　' + PET_NOTE[sg[1]] : '');
   const cv = $('dwCanvas'), ic = $('dwIcon'); let three = false;
-  if (sg.length > 1 && sg[0] === 'gs') { Game.gunPreview(cv, look.gun, sg[1]); three = true; }
-  else if (sg.length > 1 && (sg[0] === 'o' || sg[0] === 'pet' || sg[0] === 'hat')) { Game.preview(cv, look.c, look.w, sg[0] === 'hat' ? sg[1] : look.h, sg[0] === 'o' ? sg[1] : look.o, sg[0] === 'pet' ? sg[1] : look.pet, true); three = true; }
-  cv.classList.toggle('hide', !three); ic.classList.toggle('hide', three); ic.innerHTML = three ? '' : iconSvg(sg[0]);
+  const id = sg.length > 1 ? sg[1] : segShow(sg[0], i);   // 隨機格也直接轉一件代表給你看
+  if (sg[0] === 'gs') { Game.gunPreview(cv, look.gun, id); three = true; }
+  else if (sg[0] === 'o' || sg[0] === 'pet' || sg[0] === 'hat') { Game.preview(cv, look.c, look.w, sg[0] === 'hat' ? id : look.h, sg[0] === 'o' ? id : look.o, sg[0] === 'pet' ? id : look.pet, true); three = true; }
+  cv.classList.toggle('hide', !three); ic.classList.toggle('hide', three); ic.innerHTML = three ? '' : iconSvg(sg[0]); if (!three && sg[0] !== 'coin') itemPic(ic, sg[0], id);
 }
 function wheelDraw() {
   const wh = WHEELS[wheelI], p = prog(), seg = wheelSeg(p, wheelI);
@@ -415,7 +425,7 @@ function wheelDraw() {
     c.innerHTML = '<em class="rTag"></em>' + iconSvg(sg[0]) + '<b></b><small></small>'; c.querySelector('.rTag').textContent = rt.n;
     c.querySelector('b').textContent = segLabel(sg); c.querySelector('small').textContent = own ? '已擁有' : sg.length === 1 && sg[0] !== 'coin' ? poolStatus(p, sg) : segKind(sg);
     c.addEventListener('click', function () { if (!wheelBusy) dwPreview(ri); });
-    g.appendChild(c);
+    g.appendChild(c); if (sg[0] !== 'coin') lazyPic(c, c, sg[0], sg.length > 1 ? sg[1] : segShow(sg[0], ri));
   }
   dwPreview(Math.min(dwSel, seg.length - 1));
 }
@@ -5417,7 +5427,7 @@ function bind() {
   });
   $('wheelWear').addEventListener('click', function () { pickFrom = 'wheel'; show('scrPick'); });
   $('dwSkip').checked = ls('rr_skipAnim') === '1'; $('dwSkip').addEventListener('change', function () { lsSet('rr_skipAnim', $('dwSkip').checked ? '1' : '0'); });
-  const openGear = function () { renderGear(); $('scrGear').classList.remove('hide'); $('scrGear').scrollTop = 0; try { if (document.exitPointerLock) document.exitPointerLock(); } catch (e) {} };
+  const openGear = function () { renderGear(); $('scrGear').classList.remove('hide'), scrAnim($('scrGear')); $('scrGear').scrollTop = 0; try { if (document.exitPointerLock) document.exitPointerLock(); } catch (e) {} };
   $('gearOpen').addEventListener('click', openGear); $('hudGear').addEventListener('click', openGear);
   $('gearDone').addEventListener('click', function () { $('scrGear').classList.add('hide'); });
   const openWheel = function () { dwWin = -1; $('wheelWear').classList.add('hide'); show('scrWheel'); wheelDraw(); };
