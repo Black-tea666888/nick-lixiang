@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-25
+- The live Earth moves faster: it turns further with each drag, glides longer, rocks gently on its own, and day changes to night more quickly.
+
 ## 2026-12-24
 - The Earth on the first screen is now drawn live: clouds drift, you can turn it by hand, and day sweeps into night with city lights. It drifts back to Taiwan when left alone.
 - Project pictures lean toward the mouse with depth and light; on phones they rise into place as you scroll. Buttons spring back when pressed.
