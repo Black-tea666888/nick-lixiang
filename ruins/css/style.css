@@ -3062,3 +3062,44 @@ body:has(#arBox:not(.hide)) #hardReset { display: none; }
   #scrWhack .dwTitle { display: none; }
   #scrRummi .rsBtns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } #scrRummi .rsBtns .btn { min-width: 0; min-height: 42px; padding: 6px 4px; font-size: 13px; white-space: nowrap; }
 }
+
+/* ===== 立體介面 ===== */
+#glare { position: fixed; z-index: 95; pointer-events: none; opacity: 0; background: radial-gradient(circle at var(--gx) var(--gy), rgba(255,255,255,.75), rgba(255,255,255,.16) 38%, transparent 66%); mix-blend-mode: soft-light; }
+#glare.go { animation: glare .42s ease-out; } @keyframes glare { 0% { opacity: 1; } 100% { opacity: 0; } }
+/* 換頁：往裡走從深處翻上來，往回走從眼前落回去 */
+.screen.scrIn > * { animation: scrFwd .42s cubic-bezier(.16,1.1,.3,1) backwards; transform-origin: 50% 0; } .screen.scrIn.scrBack > * { animation-name: scrBk; }
+@keyframes scrFwd { from { opacity: 0; transform: perspective(900px) translate3d(0, 46px, -240px) rotateX(-20deg); } }
+@keyframes scrBk { from { opacity: 0; transform: perspective(900px) translate3d(0, -20px, 130px) rotateX(9deg); } }
+.scrIn .mcard, .scrIn .mapCard, .scrIn .spCard, .scrIn .eqCard, .scrIn .dwCell, .scrIn .tile { animation: cardIn .46s cubic-bezier(.2,1.25,.4,1) backwards; }
+@keyframes cardIn { from { opacity: 0; transform: perspective(600px) translate3d(0, 26px, -90px) rotateX(-48deg); } }
+.scrIn .mcard:nth-child(2), .scrIn .mapCard:nth-child(2), .scrIn .spCard:nth-child(2), .scrIn .eqCard:nth-child(2), .scrIn .dwCell:nth-child(2) { animation-delay: .04s; }
+.scrIn .mcard:nth-child(3), .scrIn .mapCard:nth-child(3), .scrIn .spCard:nth-child(3), .scrIn .eqCard:nth-child(3), .scrIn .dwCell:nth-child(3) { animation-delay: .08s; }
+.scrIn .mcard:nth-child(4), .scrIn .mapCard:nth-child(4), .scrIn .spCard:nth-child(4), .scrIn .eqCard:nth-child(4), .scrIn .dwCell:nth-child(4) { animation-delay: .12s; }
+.scrIn .mcard:nth-child(5), .scrIn .mapCard:nth-child(5), .scrIn .spCard:nth-child(5), .scrIn .eqCard:nth-child(5), .scrIn .dwCell:nth-child(5) { animation-delay: .16s; }
+.scrIn .mcard:nth-child(n+6), .scrIn .mapCard:nth-child(n+6), .scrIn .spCard:nth-child(n+6), .scrIn .eqCard:nth-child(n+6), .scrIn .dwCell:nth-child(n+6) { animation-delay: .2s; }
+/* 開始鍵：厚實的實體按鈕，警示條持續滾動 */
+#soloGo, .startBox .startBtn { border-radius: 14px; box-shadow: 0 5px 0 #a87c00, 0 8px 0 var(--ink), 0 14px 20px rgba(0,0,0,.35); margin-bottom: 6px; } .startBox .startBtn:active { box-shadow: 0 1px 0 #a87c00, 0 3px 0 var(--ink); }
+.startBtn::before { background-size: 19.8px 19.8px; animation: hazRun .9s linear infinite; } @keyframes hazRun { to { background-position: 0 19.8px; } }
+/* 首頁：後面是即時 3D 場景 */
+body.hub3d #scrHub { background: none; } body.hub3d #scrHub::before { display: none; }
+body.hub3d #scrHub .hubBrand { background: none; border-color: transparent; box-shadow: none; overflow: visible; pointer-events: none; } body.hub3d .hubBrand::before, body.hub3d .hubBrand::after, body.hub3d .hubSquad { display: none !important; }
+body.hub3d .hubLogo { text-shadow: 0 1px 0 #d8a400, 0 2px 0 #c29200, 0 3px 0 #a87c00, 0 4px 0 #8a6500, 0 5px 0 #14110c, 0 6px 0 #14110c, 0 10px 18px rgba(0,0,0,.8) !important; }
+body.hub3d .hubTitle { display: none; }
+#scrHub .hubCard { border-radius: 16px; box-shadow: 0 5px 0 #a98f66, 0 8px 0 var(--ink), 0 16px 22px rgba(0,0,0,.4); will-change: transform; } #scrHub .hubCard:active { box-shadow: 0 1px 0 #a98f66, 0 3px 0 var(--ink); }
+@media (orientation: portrait) { body.hub3d #scrHub .hubBox { height: 100%; justify-content: flex-end; padding-bottom: 14px; } body.hub3d .hubBrand { flex: 1 1 auto; height: auto; max-height: 62vh; min-height: 180px; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  body.hub3d #scrHub { justify-content: center; } body.hub3d #scrHub .hubBox { width: 94vw; max-width: 980px; display: grid; grid-template-columns: 1.15fr 1fr; column-gap: 18px; row-gap: 12px; align-items: center; }
+  body.hub3d .hubBrand { grid-column: 1; grid-row: 1 / span 4; height: 78vh; } body.hub3d #scrHub .hubCard, body.hub3d .hubRecent { grid-column: 2; }
+}
+/* 抽獎格：3D 實物圖 */
+.dwCell .itTh { width: 74%; height: 44px; margin: 2px 0 0; } #dwIcon .itTh { width: 100%; height: 100%; }
+@media (prefers-reduced-motion: reduce) { .screen.scrIn > *, .scrIn .mcard, .scrIn .mapCard, .scrIn .spCard, .scrIn .eqCard, .scrIn .dwCell, .scrIn .tile, .startBtn::before { animation: none; } }
+body.hub3d #scrHub .hubBrand { background: none !important; } body.hub3d .hubBrand > :not(.hubLogo) { display: none !important; }
+
+@media (orientation: landscape) and (max-height: 520px) { body.hub3d #scrHub .hubBox { grid-template-rows: 1fr auto auto auto 1fr; height: 100%; } body.hub3d .hubBrand { grid-row: 1 / -1; } body.hub3d #hubMain { grid-row: 2; } body.hub3d #hubCas { grid-row: 3; } body.hub3d .hubRecent { grid-row: 4; } body.hub3d #scrHub .hubCard { min-height: 92px; } }
+body.hub3d .hubMe { background: rgba(20,24,30,.72); border-radius: 12px; }
+
+/* 選單和首頁共用同一個 3D 場景，角色直接站在裡面 */
+body.hub3d #scrMenu:not(.casualLobby) { background: linear-gradient(180deg, rgba(12,18,30,.35), transparent 30%, transparent 60%, rgba(12,18,30,.45)); } body.hub3d #lobbyChar { opacity: 0; } body.hub3d .lbStage::before { display: none; }
+
+@media (max-width: 360px) { #scrHub .hubCard .hubArt { display: block; } #scrHub .hubCard .hubArt.mix { display: flex; } }

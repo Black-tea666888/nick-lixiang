@@ -4177,8 +4177,105 @@ function tickHud() {
 }
 
 // 選單後面的 3D 要不要畫：最上層畫面的背景不透明就完全不畫；看得到時也只要一半幀數（鏡頭轉很慢，看不出差別）。省電、不發燙、按鈕更跟手
+/* ---------- 首頁 3D 場景：隊員圍在回收車前的火堆旁，視角跟著手指、滑鼠或手機傾斜 ---------- */
+let HUB = null, hubL = 0, hubOff = false, hubSlow = 0;
+function hubBuild() {
+  const PI = Math.PI, sc = new THREE.Scene(), P = [], G = [], rnd = (function () { let q = 7; return function () { q = (q * 16807) % 2147483647; return q / 2147483647; }; })();
+  sc.background = new THREE.Color(0x16233c); sc.fog = new THREE.FogExp2(0x1d2f50, 0.02);
+  const B = function (L, w, h, d, x, y, z, c, rx, ry, rz) { L.push([new THREE.BoxGeometry(w, h, d), M4(x, y, z, rx, ry, rz), c]); };
+  const FX = 2.3, FZ = -0.75;   // 兩個火桶的位置
+  // 地面：水泥板接縫、警示線、碎石
+  const gg = new THREE.PlaneGeometry(64, 52, 96, 78).rotateX(-PI / 2).translate(0, 0, -14), gp = gg.attributes.position, gc = new Float32Array(gp.count * 3), c0 = new THREE.Color(0x232a33), cw = new THREE.Color(0xc8662a), cl = new THREE.Color(0x4d5f80), ct = new THREE.Color();
+  for (let i = 0; i < gp.count; i++) { const x = gp.getX(i), z = gp.getZ(i), f = Math.exp(-Math.pow(Math.hypot(x - FX, z - FZ), 2) / 2.2) + Math.exp(-Math.pow(Math.hypot(x + FX, z - FZ), 2) / 2.2), k = Math.exp(-(x * x + (z - 0.9) * (z - 0.9)) / 7); ct.copy(c0).lerp(cl, 0.75 * k).lerp(cw, Math.min(0.85, 0.7 * f)).multiplyScalar(0.92 + rnd() * 0.16); gc[i * 3] = ct.r; gc[i * 3 + 1] = ct.g; gc[i * 3 + 2] = ct.b; }   // 火光與腳下的光直接烤進地面顏色，不用多打燈
+  gg.setAttribute('color', new THREE.BufferAttribute(gc, 3)); sc.add(new THREE.Mesh(gg, new THREE.MeshBasicMaterial({ vertexColors: true })));
+  for (let k = -5; k < 6; k++) { B(P, 0.05, 0.012, 60, k * 3, 0.004, -16, 0x171c23); B(P, 70, 0.012, 0.05, 0, 0.005, 3 - (k + 5) * 3, 0x171c23); }
+  for (let k = 0; k < 16; k++) B(P, 0.34, 0.012, 0.2, -5.3 + k * 0.7, 0.012, -1.75, k % 2 ? 0x1c2024 : 0xe8b81a, 0, 0.5);
+  for (let k = 0; k < 60; k++) { const x = (rnd() - 0.5) * 22, z = -rnd() * 14 + 2.5; if (Math.abs(x) < 2.6 && z > -1) continue; const q = 0.05 + rnd() * 0.16; P.push([new THREE.DodecahedronGeometry(q, 0), M4(x, q * 0.5, z, rnd() * 3, rnd() * 3, 0), [0x59626a, 0x6b747b, 0x474e55][k % 3]]); }
+  // 斷牆、鋼筋、木箱、油桶、輪胎
+  [[-6.2, -4.2, 0.35], [6.4, -4.6, -0.4]].forEach(function (q) { for (let k = 0; k < 5; k++) { const h = 1.1 + rnd() * 2.6; B(P, 1.05, h, 0.35, q[0] + (k - 2) * 1.02, h / 2, q[1] + (k - 2) * -q[2], 0x7c8790, 0, q[2]); B(P, 0.03, 0.6, 0.03, q[0] + (k - 2) * 1.02 + 0.2, h + 0.25, q[1] + (k - 2) * -q[2], 0x8a4a2a, 0, 0, 0.3); } });
+  [[-3.6, 0.45, -1.6, 0.9, 0.3], [-3.5, 1.24, -1.65, 0.65, 0.7], [3.9, 0.4, -1.3, 0.8, -0.4]].forEach(function (q) { const w = q[3]; B(P, w, w, w, q[0], q[1], q[2], 0xb0804a, 0, q[4]); [-1, 1].forEach(function (f) { B(P, w * 1.03, w * 0.12, w * 1.03, q[0], q[1] + f * w * 0.44, q[2], 0x7d5830, 0, q[4]); }); });
+  [[4.7, -2.0, 0xc23a24], [5.2, -1.5, 0x2f6fb0]].forEach(function (q) { P.push([new THREE.CylinderGeometry(0.32, 0.32, 0.95, 18), M4(q[0], 0.475, q[1]), q[2]]); [0.02, 0.32, 0.62, 0.93].forEach(function (y) { P.push([new THREE.TorusGeometry(0.325, 0.022, 6, 20), M4(q[0], y, q[1], PI / 2), 0x23282c]); }); });
+  for (let k = 0; k < 3; k++) P.push([new THREE.TorusGeometry(0.3, 0.12, 8, 18), M4(-4.6, 0.12 + k * 0.23, -0.9, PI / 2), 0x1a1c1f]);
+  // 遠方樓群：亮著零星的窗
+  for (let k = 0; k < 26; k++) { const x = -26 + k * 2.1 + rnd(), h = 5 + rnd() * 13, z = -17 - rnd() * 9, w = 1.7 + rnd() * 1.6; B(P, w, h, 2, x, h / 2, z, [0x22314c, 0x1b2842, 0x283a58][k % 3]); for (let y = 1; y < h - 1; y += 1.05) for (let c = 0; c < 3; c++) if (rnd() < 0.2) B(G, 0.24, 0.4, 0.04, x - w * 0.3 + c * w * 0.3, y, z + 1.02, rnd() < 0.7 ? 0xffc766 : 0x8fd0ff); }
+  G.push([new THREE.SphereGeometry(1.9, 24, 18), M4(9, 17, -34), 0xfff0cc]);
+  sc.add(new THREE.Mesh(mergeGeos(P), litMat({ vertexColors: true, shininess: 12 })), new THREE.Mesh(mergeGeos(G), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })));
+  const tk = buildTruck(); tk.scale.setScalar(1.75); tk.position.set(0.3, 0, -3.6); tk.rotation.y = 0.12; sc.add(tk);
+  sc.add(new THREE.HemisphereLight(0x7f9fd8, 0x2b2622, 0.55));
+  const key = new THREE.DirectionalLight(0xffe2b8, 0.95); key.position.set(2.5, 3.5, 5); sc.add(key); const rim = new THREE.DirectionalLight(0x6fa4ff, 1.1); rim.position.set(-3, 4, -4); sc.add(rim);
+  // 火桶：紅鐵桶、三層火舌、火星
+  const gt = (function () { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.35, 'rgba(255,255,255,.55)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv); })();
+  const spr = function (c, o) { return new THREE.Sprite(new THREE.SpriteMaterial({ map: gt, color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); };
+  const fires = [-FX, FX].map(function (x) {
+    const g = new THREE.Group(), L = []; L.push([new THREE.CylinderGeometry(0.29, 0.26, 0.72, 16, 1, true), M4(0, 0.36, 0), 0x7a3a22], [new THREE.CylinderGeometry(0.25, 0.25, 0.02, 16), M4(0, 0.6, 0), 0xff7a1e]); [0.03, 0.36, 0.71].forEach(function (y) { L.push([new THREE.TorusGeometry(0.29, 0.02, 6, 18), M4(0, y, 0, PI / 2), 0x3a2418]); });
+    g.add(new THREE.Mesh(mergeGeos(L), litMat({ vertexColors: true, side: THREE.DoubleSide, emissive: 0x2a0e04 })));
+const fl = []; for (let k = 0; k < 11; k++) { const m = spr(0xffffff, 1); g.add(m); fl.push(m); } const gl = spr(0xff6a1e, 0.42); gl.scale.setScalar(3.2); gl.position.y = 1; g.add(gl);
+    const li = new THREE.PointLight(0xff8a36, 1.5, 7, 2); li.position.set(0, 1.2, 0.3); g.add(li); g.position.set(x, 0, FZ); sc.add(g); return { fl: fl, li: li, gl: gl };
+  });
+  const N = 46, ep = new Float32Array(N * 3), eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(ep, 3));
+  const em = new THREE.Points(eg, new THREE.PointsMaterial({ color: 0xffa040, size: 0.045, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); em.frustumCulled = false; sc.add(em);
+  // 躲在樓群前的怪物，只看得到輪廓和眼睛
+  const mon = [[-5.6, -9.5, 'fire', 0], [6.8, -10.5, 'ice', 3]].map(function (q) { const o = buildMonster(q[2], q[3]); scene.remove(o.group); scene.remove(o.bar); o.group.visible = true; o.group.traverse(function (x) { if (x.isSprite) x.visible = false; }); o.group.position.set(q[0], 0, q[1]); o.group.scale.multiplyScalar(1.7); sc.add(o.group); return o.group; });
+  return { sc: sc, cam: new THREE.PerspectiveCamera(36, 1, 0.1, 90), chars: [], who: '', fires: fires, em: em, mon: mon, x: 0, y: 0, rt: 0, rc: null, t: 0, v: null, menu: false };
+}
+/** 依玩家的造型排出隊伍：自己在中間 */
+function hubSquad(look) {
+  const key = [look.c, look.h, look.o, look.gun, look.w, look.pet, look.buddy].join(); if (HUB.who === key) return; HUB.who = key;
+  HUB.chars.forEach(function (q) { HUB.sc.remove(q.g); });
+  const me0 = (look.c | 0) % 8, rest = [1, 2, 3, 4, 5, 6, 7, 0].filter(function (c) { return c !== me0; }), who = [me0, rest[0], rest[1], rest[3], rest[2]], X = [0, -0.92, 0.92, -1.72, 1.72], Z = [0.75, 0.2, 0.2, -0.45, -0.45], GN = [look.gun | 0, 0, 3, 2, 4];
+  HUB.chars = who.map(function (c, i) {
+    const g = buildChar(c, i, i ? 0 : look.h | 0, i ? 0 : look.o | 0, i ? 0 : look.pet | 0), gn = buildGunProp(GN[i]);
+    if (!i && look.buddy) { const m = buildMonster(['fire', 'ice', 'poison', 'shadow'][look.buddy[0] | 0], look.buddy[1] | 0); scene.remove(m.group); scene.remove(m.bar); m.group.visible = true; m.group.scale.multiplyScalar(0.33); m.group.position.set(-0.62, 0, 0.35); m.group.rotation.y = 0.4; g.add(m.group); }
+    g.add(gn); g.userData.gun = gn; if (g.userData.mixer) g.userData.mixer.update(i * 0.7);
+    g.rotation.y = -X[i] * 0.2; HUB.sc.add(g); return { g: g, x: X[i], z: Z[i], ry: -X[i] * 0.2, hop: 0, in: 0.75 + i * 0.12 };
+  });
+}
+/** 首頁要不要用 3D：有顯示、模型載好、畫質不是低 */
+function hubDue() {
+  const e = $('scrHub'), mn = $('scrMenu'), menu = !!mn && !mn.classList.contains('hide') && !mn.classList.contains('casualLobby') && !document.body.classList.contains('miniBgOn'), on = !active && !!e && (menu || !e.classList.contains('hide')) && !!SOLDIER && quality !== 'low' && !hubOff && !bdCover;
+  if (HUB && HUB.menu !== menu) { HUB.menu = menu; HUB.rt = 0; }
+  if (!on && document.body.classList.contains('hub3d') && (!e || quality === 'low' || hubOff)) document.body.classList.remove('hub3d');
+  return on;
+}
+function hubFrame(dt, now) {
+  if (!HUB) { try { HUB = hubBuild(); } catch (e) { HUB = null; quality = quality === 'high' ? 'mid' : quality; throw e; } }
+  hubSquad(RR.hubLook ? RR.hubLook() : { c: 0 });
+  if (HUB.t > 2) { hubSlow = Math.max(0, hubSlow + (dt >= 0.1 ? 1 : -2)); if (hubSlow > 60) hubOff = true; }   // 連續每秒不到 10 格：這支手機太吃力，退回靜態圖
+  const D = RR.Depth || { x: 0, y: 0 }, W0 = innerWidth, H0 = innerHeight, H = HUB; H.t += dt;
+  H.x += (D.x - H.x) * Math.min(1, dt * 5); H.y += (D.y - H.y) * Math.min(1, dt * 5);
+  if (now - H.rt > 0.4 || !H.rc) { H.rt = now; const b = (H.menu ? document.querySelector('.lbStage') : $('hubBrand')).getBoundingClientRect(); if (b.width > 20) H.rc = H.menu ? [b.left + b.width / 2, b.top + b.height * 0.47, b.width, b.height] : [b.left + b.width / 2, b.top + b.height * (W0 < H0 ? 0.64 : 0.55), b.width, b.height]; }
+  const rc = H.rc || [W0 / 2, H0 * 0.3, W0, H0 * 0.5], c = H.cam, tan = Math.tan(18 * Math.PI / 180);
+  // 讓隊伍剛好填滿 hubBrand 那一塊：由寬與高各算一次距離，取遠的
+  // 選單只看自己、首頁看全隊；兩者之間鏡頭滑過去，不是切換背景
+  const m1 = H.menu, want = [rc[0], rc[1], Math.max((m1 ? 1.5 : 4.7) * H0 / (2 * tan * rc[2]), (m1 ? 2.25 : 2.5) * H0 / (2 * tan * rc[3])), m1 ? 0.75 : 0, m1 ? 1.0 : 1.35], f = H.v ? 1 - Math.exp(-dt * 5.5) : 1;
+  if (!H.v || H.vw !== W0) { H.v = want.slice(); H.vw = W0; } else H.v = H.v.map(function (q, k) { return q + (want[k] - q) * f; });
+  const v = H.v, dist = v[2], a = H.x * (m1 ? 0.55 : 0.42) + Math.sin(now * 0.22) * 0.07;
+  H.sc.fog.density = 0.3 / (dist + 6); c.aspect = W0 / H0; c.position.set(Math.sin(a) * dist, v[4] - H.y * 0.85 + Math.sin(now * 0.31) * 0.05, v[3] + Math.cos(a) * dist); c.lookAt(0, 0.98, v[3]);
+  c.setViewOffset(W0, H0, W0 / 2 - v[0], H0 / 2 - v[1], W0, H0); c.updateProjectionMatrix();
+  const lp = pvs.filter(function (q) { return q.canvas.id === 'lobbyChar'; })[0]; H.spin = (H.spin || 0) + (((H.menu && lp ? lp.spin || 0 : 0)) - (H.spin || 0)) * Math.min(1, dt * 10);
+  H.chars.forEach(function (q, qi) {
+    const u = q.g.userData; if (q.in > 0) { q.in = Math.max(0, q.in - dt * 0.62); soldierAnim(q.g, q.in > 0 ? 'Run' : 'Idle'); }
+    if (u.mixer) u.mixer.update(dt); if (q.hop > 0) q.hop = Math.max(0, q.hop - dt * 1.5);
+    const k = 1 - q.hop, e = q.hop > 0 ? 1 - Math.pow(1 - k, 2) : 0;
+    q.g.position.set(q.x * (1 + q.in * 0.4), Math.sin(k * Math.PI) * (q.hop > 0 ? 0.55 : 0), q.z - q.in * 5.5); q.g.rotation.y = q.ry + e * Math.PI * 2 + (qi ? 0 : H.spin); if (u.pet) petAnim(u.pet, now, 0.25);
+    q.g.updateMatrixWorld(true); holdGun(q.g, 0);
+  });
+  H.fires.forEach(function (f, i) { const n = 0.85 + 0.15 * Math.sin(H.t * 11 + i * 2) + 0.1 * Math.sin(H.t * 23 + i); f.li.intensity = 1.5 * n; f.gl.material.opacity = 0.42 * n;
+    f.fl.forEach(function (m, j) { const l = (H.t * (0.95 + (j % 3) * 0.16) + j / 11) % 1, z = (1 - l) * (0.62 - (j % 3) * 0.1) + 0.08; m.position.set(Math.sin(j * 4.1 + H.t * 3) * 0.1 * (1 - l * 0.4), 0.62 + l * 0.95, Math.cos(j * 2.7) * 0.08); m.scale.set(z, z * 1.45, 1); m.material.color.setRGB(1, 0.72 - l * 0.55, 0.28 - l * 0.26); m.material.opacity = Math.min(1, l * 6) * (1 - l) * 0.95; }); });
+  const p = H.em.geometry.attributes.position; for (let k = 0; k < p.count; k++) { const l = (H.t * (0.32 + (k % 7) * 0.05) + k * 0.137) % 1, s = k % 2 ? 1 : -1; p.setXYZ(k, s * 2.3 + Math.sin(k * 5.1 + H.t * 1.4) * 0.35 * l, 0.8 + l * 2.6, -0.75 + Math.cos(k * 3.3 + H.t) * 0.3 * l); } p.needsUpdate = true;
+  H.mon.forEach(function (m, i) { m.rotation.y = -m.position.x * 0.06 + Math.sin(H.t * 0.5 + i * 2) * 0.35; m.position.y = Math.abs(Math.sin(H.t * 0.9 + i)) * 0.1; });
+  renderer.render(H.sc, c); if (!document.body.classList.contains('hub3d')) document.body.classList.add('hub3d');
+}
+/** 點到隊員：跳起來轉一圈 */
+function hubTap(px, py) {
+  if (!HUB || !hubDue() || !HUB.rc) return false; let best = null, bd = 60; const v = new THREE.Vector3();
+  HUB.chars.forEach(function (q) { v.set(q.g.position.x, 1.0, q.g.position.z).project(HUB.cam); const X = (v.x + 1) / 2 * innerWidth, Y = (1 - v.y) / 2 * innerHeight, d = Math.abs(X - px); if (Math.abs(Y - py) < innerHeight * 0.2 && d < bd) { bd = d; best = q; } });
+  if (!best || best.hop > 0) return false; best.hop = 1; Sfx.tone(520 + Math.random() * 260, 0.09, 'square', 0.05); setTimeout(function () { Sfx.noise(0.08, 0.12); }, 620); return true;
+}
 let progN = 0, bdT = 0, bdSee = true, bdOdd = false, bdOpq = [];
-function pvSeen(c) {   // 被不透明畫面蓋住的角色預覽也不用畫；結果記 0.2 秒，不必每幀問版面
+let bdCover = false;
+function pvSeen(c) {
+  if (c.id === 'lobbyChar' && HUB && document.body.classList.contains('hub3d')) return false;   // 選單的角色已經在 3D 場景裡   // 被不透明畫面蓋住的角色預覽也不用畫；結果記 0.2 秒，不必每幀問版面
   const t = performance.now(); if (c._seeT > t) return c._see;
   c._seeT = t + 200; return (c._see = !!c.offsetParent && (!bdOpq.length || bdOpq.some(function (e) { return e.contains(c); })));
 }
@@ -4241,8 +4338,9 @@ function frame(nowMs) {
   if (view.mode === 'race') raceTickBoxes(dt);
   // 小遊戲與休閒大廳有自己的不透明背景，蓋住的 3D 廢墟就不用畫（省下整個畫面的 GPU，減少卡頓）
   if (!active && (document.body.classList.contains('miniBgOn') || document.body.classList.contains('arOn'))) return;
-  if (active) bdOpq = []; else if (!backdropDue(nowMs)) return;
-  renderer.render(scene, camera);
+  if (!active && nowMs - bdT > 200) { bdCover = false; document.querySelectorAll('.screen:not(.hide)').forEach(function (e) { if (e.id !== 'scrHub' && e.id !== 'scrMenu' && /^rgb\(/.test(getComputedStyle(e).backgroundColor)) bdCover = true; }); if (hubDue()) bdT = nowMs; }   // 被裝備頁等不透明畫面蓋住就不畫
+  if (hubDue()) { bdOdd = !bdOdd; if (bdOdd || (RR.Depth && nowMs - RR.Depth.touched < 900)) hubFrame(Math.min(0.1, (nowMs - hubL) / 1000), now); else return; hubL = nowMs; }
+  else { if (active) bdOpq = []; else if (!backdropDue(nowMs)) return; renderer.render(scene, camera); }
   // 編過的著色器留著：短暫特效（煙、爆炸、火花）一消失 three 就會丟掉它的著色器，下次又重編，每用一次就頓一下
   const pg = renderer.info.programs; if (pg && pg.length !== progN) { pg.forEach(function (q) { if (!q.rrKeep) { q.rrKeep = true; q.usedTimes++; } }); progN = pg.length; }
 }
@@ -4422,6 +4520,7 @@ RR.Game = {
     let u = null; try { r.render(sc, cam); u = r.domElement.toDataURL('image/png'); } catch (e) { u = null; }
     r.dispose(); if (r.forceContextLoss) r.forceContextLoss(); return u;
   },
+  hubTap: function (x, y) { return hubTap(x, y); },
   setMe: function (id) { myId = id; },
   state: function () { const others = {}; view.players.forEach(function (p) { if (p.id !== myId) others[p.id] = [p.x, p.z, p.alive, !!(p.avatar && p.avatar.visible)]; }); return { phase: view.phase, alive: me.alive, x: me.x, z: me.z, others: others, spec: specId, players: view.players.size, items: view.items.length, monsters: view.monsters.filter(function (m) { return m.group.visible; }).length }; },
   setActive: function (b) {
