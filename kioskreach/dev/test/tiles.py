@@ -1,4 +1,4 @@
-import os;os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import os;os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));os.environ['TZ']='Asia/Taipei'
 import subprocess,time,sys;sys.path.insert(0,'.')
 from fetch_stores import rows
 from playwright.sync_api import sync_playwright

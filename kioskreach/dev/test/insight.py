@@ -1,4 +1,4 @@
-import os,io,json;os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import os,io,json;os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));os.environ['TZ']='Asia/Taipei'
 from playwright.sync_api import sync_playwright
 from PIL import Image
 R=lambda n,v:print('OK ' if v else 'FAIL',n)

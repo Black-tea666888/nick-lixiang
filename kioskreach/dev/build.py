@@ -8,10 +8,16 @@ for k,v in[('/*LEAFLET_CSS*/',css),('/*CSS*/',R('src/app.css')),('/*LEAFLET_JS*/
 D='../';W=lambda n,s:open(D+n,'w',encoding='utf8').write(s)
 W('index.html',h);v=hashlib.sha1(h.encode()).hexdigest()[:10]
 W('sw.js','''const C="kioskreach-%s",F=["./","index.html","firebase-config.js","manifest.webmanifest","icon.svg","icon-192.png","icon-512.png"];
+let weak=0;
 self.addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith("kioskreach-")&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",e=>{const u=new URL(e.request.url);if(e.request.method!=="GET"||u.origin!==location.origin)return;
-e.respondWith(fetch(e.request).then(r=>{if(r.ok){const k=r.clone();e.waitUntil(caches.open(C).then(c=>c.put(e.request,k)))}return r}).catch(()=>caches.match(e.request,{ignoreSearch:true}).then(r=>r||(e.request.mode==="navigate"?caches.match("index.html"):Response.error()))))});
+let done=0;const old=()=>caches.match(e.request,{ignoreSearch:true}).then(r=>r||(e.request.mode==="navigate"?caches.match("index.html"):undefined));
+const net=fetch(e.request).then(r=>{done=1;if(r.ok){const k=r.clone();e.waitUntil(caches.open(C).then(c=>c.put(e.request,k)))}return r});
+// Weak signal in a shop: after 3 seconds show the saved copy instead of waiting.
+// The files that follow in the next 30 seconds do not wait again.
+const slow=new Promise(k=>setTimeout(k,Date.now()-weak<30000?0:3000)).then(old).then(r=>{if(r&&!done&&Date.now()-weak>=30000)weak=Date.now();return r||net});
+e.respondWith(Promise.race([net,slow]).catch(()=>old().then(r=>r||Response.error())))});
 '''%v)
 W('manifest.webmanifest',json.dumps({"name":"點得到 KioskReach","short_name":"點得到","start_url":"./","scope":"./","display":"standalone","background_color":"#ffffff","theme_color":"#FFC72C","icons":[{"src":f"icon-{s}.png","sizes":f"{s}x{s}","type":"image/png"} for s in(192,512)]},ensure_ascii=False,indent=1))
 W('icon.svg','<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#FFC72C"/><rect x="15" y="15" width="34" height="34" rx="5" fill="none" stroke="#17191C" stroke-width="5"/><circle cx="32" cy="32" r="7" fill="#17191C"/></svg>')

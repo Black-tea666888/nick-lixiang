@@ -1,4 +1,4 @@
-import os;os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import os;os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));os.environ['TZ']='Asia/Taipei'
 import json,subprocess,time,base64
 from playwright.sync_api import sync_playwright
 srv=subprocess.Popen(['python3','-m','http.server','8123','-d','..'],stdout=-3,stderr=-3);time.sleep(1)

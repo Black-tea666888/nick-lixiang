@@ -1,4 +1,4 @@
-import os;os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import os;os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));os.environ['TZ']='Asia/Taipei'
 # Answers typed before choosing a place must survive choosing it on the map.
 import subprocess,time
 from playwright.sync_api import sync_playwright
