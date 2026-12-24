@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-24
+- KioskReach joins the projects: an accessibility map of self-ordering kiosks, with its story, pictures and a place in the journey.
+
 ## 2026-12-23
 - Halley's Comet is redrawn: a glowing head with jets, a straight blue gas tail and a curved dust tail, with a rocky core up close.
 - Before and after pictures are never empty on a slow connection: a soft preview shows at once and sharpens.
