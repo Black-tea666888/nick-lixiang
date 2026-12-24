@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v633', items: ['首頁變成真的 3D 場景：全隊圍著火堆，滑動或傾斜手機視角會轉', '點隊員會跳起來', '進選單時鏡頭直接推近到你的角色', '按鈕和卡片按下去會立體傾斜、反光', '換頁有前後景深', '抽獎格子換成 3D 實物'] };
+const UPD = { v: 'v634', items: ['裝備頁和結算的角色會動了：贏了跳起來，輸了垂頭', '配件和寶石都變成 3D 實物'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -201,6 +201,15 @@ const ACC_ART = [null,
   ['<path d="M3 17h13v-2c0-2-2-2.600-3.500-3L9.500 8.500 7 10.500 5 8.500H3z"/><path d="M18 9l4 6M22 9l-4 6"/>', '腳步更小聲'],
   ['<path d="M14 4l6 6M17 7l-9 9-3 .8.8-3 9-9M4 20l2-2M11 8l5 5"/>', '掙脫 1 次']
 ].map(function (a) { return a && [a[0].replace(/(\.\d)00/g, '$1'), a[1]]; });
+// 裝備頁與結算共用一張即時 3D 角色畫布；還沒畫好（或沒有 3D）時先顯示預先畫好的照片
+let heroCv = null;
+function heroLive(el, k) {
+  if (!Game.settings || Game.settings.quality === 'low') return;
+  if (!heroCv) { heroCv = document.createElement('canvas'); heroCv.id = 'heroCv'; heroCv.width = 300; heroCv.height = 330; heroCv.setAttribute('aria-hidden', 'true'); }
+  const l = myLook(), key = [k, l.c, l.w, l.h, l.o, l.pet, l.gun].join(); el.appendChild(heroCv); if (k === 'gear' && heroCv._k === key) return;   // 買東西重畫清單時角色不用重建
+  heroCv._k = key; heroCv.classList.remove('live'); heroCv.dataset.k = k;
+  Game.preview(heroCv, l.c, l.w, l.h, l.o, l.pet, true);
+}
 function renderGear() {
   const p = prog(), eq = myEquip(p);
   $('coinTag7').textContent = p.coins; $('eqCount').textContent = eq.length;   // 原本和商店共用 coinTag4，id 重複時只更新到商店那個，裝備頁一直顯示 0
@@ -211,10 +220,10 @@ function renderGear() {
     b.appendChild(mk('em', null, tag)); b.addEventListener('click', function () { if (fn() === false) { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); } }); return b;
   };
   { const st = $('gearStage'); st.textContent = '';
-    const im = new Image(); im.alt = ''; im.className = 'gsMe'; im.src = 'img/hero-' + (myLook().c | 0) % 8 + '.webp'; st.appendChild(im);
+    const im = new Image(); im.alt = ''; im.className = 'gsMe'; im.src = 'img/hero-' + (myLook().c | 0) % 8 + '.webp'; st.appendChild(im); heroLive(st, 'gear');
     const sl = mk('div', 'gsSlots', '');
     [0, 1].forEach(function (k) { const i = eq[k], b = mk('button', 'gsSlot' + (i ? ' on' : ''), ''); b.type = 'button';
-      if (i) { b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ACC_ART[i][0] + '</svg>'; b.appendChild(mk('small', null, ACC_ART[i][1])); b.setAttribute('aria-label', '卸下' + W.ACCS[i]); b.addEventListener('click', function () { pushEquip(myEquip(prog()).filter(function (v) { return v !== i; })); renderGear(); renderProg(); }); }
+      if (i) { b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ACC_ART[i][0] + '</svg>'; b.appendChild(mk('small', null, ACC_ART[i][1])); itemPic(b, 'acc', i); b.setAttribute('aria-label', '卸下' + W.ACCS[i]); b.addEventListener('click', function () { pushEquip(myEquip(prog()).filter(function (v) { return v !== i; })); renderGear(); renderProg(); }); }
       else { b.appendChild(mk('b', null, '＋')); b.setAttribute('aria-label', '空的配件欄'); b.disabled = true; }
       sl.appendChild(b); });
     st.appendChild(sl);
@@ -232,7 +241,7 @@ function renderGear() {
       else { if (e2.length >= 2) e2.shift(); e2.push(i); pushEquip(e2); }
       renderGear(); renderProg();
     });
-    c0.title = W.ACC_NOTE[i]; al.appendChild(c0);
+    c0.title = W.ACC_NOTE[i]; al.appendChild(c0); itemPic(c0.querySelector('.eqArt'), 'acc', i);
   })(i);
   const gl = $('gemList'); gl.textContent = '';
   W.GEMS.forEach(function (g, i) {
@@ -242,7 +251,7 @@ function renderGear() {
       q.coins -= c; q.gems[i]++; progSave(q); pushEquip(myEquip(q)); renderGear(); renderProg();
       const nb = $('gemList').children[i]; if (nb) nb.classList.add('up'); if (RR.Sfx) RR.Sfx.tone(780, 0.16, 'triangle', 0.09, 1560);
     });
-    c1.title = W.GEM_NOTE[i]; gl.appendChild(c1);
+    c1.title = W.GEM_NOTE[i]; gl.appendChild(c1); itemPic(c1.querySelector('.eqArt'), 'gem', i);
   });
 }
 function myLook() {
@@ -295,7 +304,7 @@ const ICON = {
 const itTh = {}, itWait = {}; let itT = 0;
 function itemPic(el, kind, id) {
   if (kind === 'fx') { const c = '#' + ('000000' + (Game.fxColor ? Game.fxColor(id) : 0xffd98a).toString(16)).slice(-6), sv = el.querySelector('svg'); if (sv) { sv.outerHTML = '<svg class="itFx" viewBox="0 0 48 36" aria-hidden="true"><path d="M2 26L38 10" stroke="' + c + '" stroke-width="7" stroke-linecap="round" opacity=".35"/><path d="M8 23.5L38 10" stroke="' + c + '" stroke-width="3.5" stroke-linecap="round"/><path d="M39 1l2.2 6 6 2.2-6 2.2-2.2 6-2.2-6-6-2.2 6-2.2z" fill="' + c + '" stroke="#1e1a16" stroke-width="1"/></svg>'; } return; }
-  if (['o', 'pet', 'hat', 'gs', 'is', 'ms'].indexOf(kind) < 0) return;
+  if (['o', 'pet', 'hat', 'gs', 'is', 'ms', 'acc', 'gem'].indexOf(kind) < 0) return;
   const lk = myLook(), me = kind === 'o' ? lk.c | 0 : kind === 'gs' ? lk.gun | 0 : 0, k = kind + me + ':' + id;
   const put = function (u) { const sv = el.querySelector('svg'), im = new Image(); im.className = 'itTh'; im.alt = ''; im.src = u; if (sv) sv.replaceWith(im); };
   if (itTh[k]) { put(itTh[k]); return; }
@@ -311,7 +320,7 @@ function itemPic(el, kind, id) {
 // 捲到看得見才畫縮圖（等級獎勵有近百張卡）
 let lazyOb = null;
 function lazyPic(card, el, kind, id) {
-  if (['o', 'pet', 'hat', 'gs', 'fx', 'is', 'ms'].indexOf(kind) < 0) return;
+  if (['o', 'pet', 'hat', 'gs', 'fx', 'is', 'ms', 'acc', 'gem'].indexOf(kind) < 0) return;
   if (!window.IntersectionObserver) return;
   if (!lazyOb) lazyOb = new IntersectionObserver(function (l) { l.forEach(function (e) { if (e.isIntersecting) { lazyOb.unobserve(e.target); if (e.target._pic) e.target._pic(); } }); }, { rootMargin: '120px' });
   card._pic = function () { itemPic(el, kind, id); }; lazyOb.observe(card);
@@ -4799,7 +4808,7 @@ function renderSocial() {
 // 結算左側的角色照：贏了亮色加光芒，輸了灰暗；多人局下排是隊友的小照片
 function resHero(win) {
   const el = $('resHero'); el.textContent = ''; el.className = win ? 'win' : 'lose';
-  const im = new Image(); im.alt = ''; im.src = 'img/hero-' + (myLook().c | 0) % 8 + '.webp'; el.appendChild(im);
+  const im = new Image(); im.alt = ''; im.src = 'img/hero-' + (myLook().c | 0) % 8 + '.webp'; el.appendChild(im); heroLive(el, win ? 'win' : 'lose');
   const mates = (S.roster || []).filter(function (q) { return q.id !== S.myId; }).slice(0, 3);
   if (S.mode !== 'solo' && mates.length) { const d = mk('div', 'mates'); mates.forEach(function (q) { const m = new Image(); m.alt = ''; m.style.borderColor = CSSCOL[q.slot % 4]; rmThumb(q.c | 0, m); d.appendChild(m); }); el.appendChild(d); }
 }
