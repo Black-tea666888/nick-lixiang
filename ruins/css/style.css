@@ -1070,9 +1070,6 @@ body.touch.playing:not(.lk-near):not(.btnedit) #locker { display: none !importan
 @keyframes rotHint { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
 @media (prefers-reduced-motion: reduce) { .rotateHint svg { animation: none; transform: rotate(-90deg); } }
 @media (orientation: portrait) { body.touch.playing:not(.allowPortrait) .rotateHint { display: flex; } }
-/* 高畫質：一點點調色與底片顆粒，讓畫面不那麼平 */
-body.qHigh.playing #c { filter: contrast(1.06) saturate(1.1); }
-body.qHigh.playing::after { content: ''; position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: .06; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 
 /* 戰隊名片與設定 */
 .clanCard { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; margin: 0 0 8px; background: var(--kraft-l); color: var(--ink); border: 2px solid var(--ink); box-shadow: 3px 3px 0 rgba(17,20,23,.35); }

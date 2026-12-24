@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v634', items: ['裝備頁和結算的角色會動了：贏了跳起來，輸了垂頭', '配件和寶石都變成 3D 實物'] };
+const UPD = { v: 'v635', items: ['畫面更清晰：手機解析度調高、鋸齒消除、影子更細', '自動流暢：依手機速度即時微調，不再突然變糊', '怪物與隊友移動更順'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -204,7 +204,7 @@ const ACC_ART = [null,
 // 裝備頁與結算共用一張即時 3D 角色畫布；還沒畫好（或沒有 3D）時先顯示預先畫好的照片
 let heroCv = null;
 function heroLive(el, k) {
-  if (!Game.settings || Game.settings.quality === 'low') return;
+  if (!Game.settings || $('setQ').value === 'low') return;
   if (!heroCv) { heroCv = document.createElement('canvas'); heroCv.id = 'heroCv'; heroCv.width = 300; heroCv.height = 330; heroCv.setAttribute('aria-hidden', 'true'); }
   const l = myLook(), key = [k, l.c, l.w, l.h, l.o, l.pet, l.gun].join(); el.appendChild(heroCv); if (k === 'gear' && heroCv._k === key) return;   // 買東西重畫清單時角色不用重建
   heroCv._k = key; heroCv.classList.remove('live'); heroCv.dataset.k = k;
@@ -5540,7 +5540,7 @@ function bind() {
   RR.Mini.init();
   // 設定
   const sens = parseFloat(ls('rr_sens') || '1'), sfx = parseFloat(ls('rr_sfx') || '0.8'), vv = parseFloat(ls('rr_voice') || '1');
-  $('setQ').value = ls('rr_q') || (('ontouchstart' in window) ? 'mid' : 'high'); Game.setQuality($('setQ').value);
+  $('setQ').value = ls('rr_q') || 'auto'; Game.setQuality($('setQ').value);
   // 隱藏的手機按鈕：存在 rr_hidebtn（逗號分隔），套用成 body 的 hb-xxx class
   const applyHide = function () { const h = (ls('rr_hidebtn') || '').split(',').filter(Boolean); Array.prototype.forEach.call($('btnChks').querySelectorAll('input'), function (c) { const id = c.dataset.btn, off = h.indexOf(id) >= 0; c.checked = !off; document.body.classList.toggle('hb-' + id, off); }); };
   Array.prototype.forEach.call($('btnChks').querySelectorAll('input'), function (c) { c.addEventListener('change', function () { const h = Array.prototype.filter.call($('btnChks').querySelectorAll('input'), function (x) { return !x.checked; }).map(function (x) { return x.dataset.btn; }); lsSet('rr_hidebtn', h.join(',')); applyHide(); }); });
@@ -5561,7 +5561,6 @@ function bind() {
   $('setFps').checked = ls('rr_fps') === '1'; Game.settings.showFps = $('setFps').checked;
   $('setFps').addEventListener('change', function () { lsSet('rr_fps', $('setFps').checked ? '1' : '0'); Game.settings.showFps = $('setFps').checked; });
   $('setQ').addEventListener('change', function () { lsSet('rr_q', $('setQ').value); Game.setQuality($('setQ').value); });
-  Game.onQuality = function (q) { $('setQ').value = q; };
   $('setBtn').value = ls('rr_btn') || '1'; Game.setBtnScale($('setBtn').value);
   $('setBtn').addEventListener('input', function () { lsSet('rr_btn', $('setBtn').value); Game.setBtnScale($('setBtn').value); });
   $('btnEditOpen').addEventListener('click', function () { if (!need3D()) return; $('scrHelp').classList.add('hide'); Game.editButtons(); });   // 按鍵編輯的「完成」要 3D 載入後才有作用

@@ -207,7 +207,7 @@ const settings = { sens: 1 };
 const LITE = ('ontouchstart' in window) || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 // 即時陰影：高畫質（電腦的標準畫質也開）時，手電筒與陽光會投出真的影子
 let SHADOWS = false, dust = null, sunTgt = null;
-function shadowWanted() { return quality === 'high' || (quality === 'mid' && !LITE); }
+function shadowWanted() { return quality === 'high' || quality === 'ultra' || (quality === 'mid' && !LITE); }
 /** 角色、怪物身上的實心零件會投影（描邊外殼與腳下的圓形陰影除外） */
 // 從畫面拿掉時順便釋放模型佔的顯示記憶體；共用的模型下次用到會自動重新上傳
 function dropObj(o) { if (!o) return; scene.remove(o); o.traverse(function (q) { if (q.geometry) q.geometry.dispose(); }); }
@@ -3340,37 +3340,41 @@ function hitMarker() {
   clearTimeout(hitMarkTO); hitMarkTO = setTimeout(function () { a.classList.remove('hitm'); }, 160);
 }
 function isTouchDev() { return ('ontouchstart' in window) || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); }
-// 畫質依「短邊像素」決定：high = 1080、mid = 720、low = 480（不超過螢幕本身的倍率）。太卡時自動降一級。
-let quality = 'high', fpsT = 0, fpsN = 0, slowN = 0, fastN = 0, autoLowered = false;
+// 畫質：等級決定影子、材質與可視距離；解析度由 smooth.js 依實際幀數微調（短邊像素），學到的值下次直接用
+let quality = 'high', drs = null, drsSave = 0, qDone = '';
+const qGet = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, qSet = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
 function applyQuality() {
   if (!renderer) return;
-  document.body.classList.toggle('qHigh', quality === 'high');   // 高畫質：畫面加一點對比與飽和度、底片顆粒
-  const short = Math.max(1, Math.min(window.innerWidth, window.innerHeight));
-  const target = quality === 'low' ? 480 : quality === 'mid' ? 720 : 1080;
-  renderer.setPixelRatio(Math.max(0.75, Math.min(window.devicePixelRatio || 1, target / short)));
-  renderer.setSize(window.innerWidth, window.innerHeight, false);
-  pixLit.forEach(function (q) { q[0].material = quality === 'low' ? q[1] : q[2]; });
+  if (!drs) drs = new RR.Smooth.Drs(quality, 0, false);
+  quality = drs.tier;
+  const W0 = window.innerWidth, H0 = window.innerHeight, sh = Math.max(1, Math.min(W0, H0)), dpr = window.devicePixelRatio || 1; drs.screen(sh * dpr); const pr = Math.max(0.5, Math.min(dpr, drs.px / sh));
+  const w = Math.floor(W0 * pr), h = Math.floor(H0 * pr); if (canvas.width !== w || canvas.height !== h || renderer.getPixelRatio() !== pr) renderer.setDrawingBufferSize(W0, H0, pr);   // 一次設好，不重複配置
+  if (qDone === quality) return;
+  qDone = quality; pixLit.forEach(function (q) { q[0].material = quality === 'low' ? q[1] : q[2]; });
   applyShadows();
 }
-function fpsWatch(dt) {
-  fpsT += dt; fpsN++;
-  if (fpsT < 2) return;
-  const fps = fpsN / fpsT; fpsT = 0; fpsN = 0;
-  if (settings.showFps) {
-    let el = document.getElementById('fpsBox');
+/** 設定選的畫質：auto 會自己找順的等級；其他是固定等級，只微調解析度 */
+function pickQuality(q) {
+  const auto = !RR.Smooth.TIER[q], weak = LITE && navigator.deviceMemory && navigator.deviceMemory < 4;
+  let sv = null; try { sv = JSON.parse(qGet('rr_drs') || 'null'); } catch (e) {}
+  const same = sv && sv.q === q && RR.Smooth.TIER[sv.t];
+  const top = auto ? (weak ? 'mid' : LITE ? 'high' : 'ultra') : q;
+  drs = new RR.Smooth.Drs(same && auto ? sv.t : top, same ? sv.px : auto ? (LITE ? 900 : 1080) : 0, auto); drs.skip = 8; drs.top = top; drs.q = q; quality = drs.tier; applyQuality();
+}
+function aaWanted() {
+  if (isTouchDev() && navigator.deviceMemory && navigator.deviceMemory < 4) return false;
+  try { const v = JSON.parse(qGet('rr_drs') || 'null'); return !(v && (v.t === 'mid' || v.t === 'low')); } catch (e) { return true; }
+}
+function fpsWatch(raw, on) {
+  if (!drs) return;
+  if (!on || document.hidden) { drs.t = drs.n = drs.slow = 0; return; }
+  drs.soft = !active;
+  if (drs.frame(raw)) { applyQuality(); clearTimeout(drsSave); drsSave = setTimeout(function () { qSet('rr_drs', JSON.stringify({ q: drs.q, t: drs.tier, px: drs.px })); }, 1500); }
+  let el = document.getElementById('fpsBox');
+  if (settings.showFps && active) {
     if (!el) { el = document.createElement('div'); el.id = 'fpsBox'; document.body.appendChild(el); }
-    const c = renderer.domElement; el.style.display = active ? '' : 'none';
-    el.textContent = Math.round(fps) + ' FPS  ' + c.width + '×' + c.height;
-  } else { const el = document.getElementById('fpsBox'); if (el) el.style.display = 'none'; }
-  if (!active || document.hidden) { slowN = 0; return; }
-  slowN = fps < 28 ? slowN + 1 : 0;
-  // 之前因為卡而自動降畫質：之後順了（連續 3 次超過 50 幀）就自動調回去
-  fastN = fps > 50 ? fastN + 1 : 0;
-  if (fastN >= 3 && autoLowered && quality !== 'high') { fastN = 0; quality = quality === 'low' ? 'mid' : 'high'; if (quality === 'high') autoLowered = false; applyQuality(); if (RR.Game.onQuality) RR.Game.onQuality(quality); }
-  if (slowN >= 2 && quality !== 'low' && RR.Game.settings.autoQ !== false) {
-    slowN = 0; fastN = 0; autoLowered = true; quality = quality === 'high' ? 'mid' : 'low'; applyQuality();
-    if (RR.Game.onQuality) RR.Game.onQuality(quality);
-  }
+    if (drs.fps && el._f !== drs.fps) { el._f = drs.fps; el.style.display = ''; el.textContent = Math.round(drs.fps) + ' FPS  ' + canvas.width + '×' + canvas.height; }
+  } else if (el && el.style.display !== 'none') { el.style.display = 'none'; el._f = 0; }
 }
 /* ---------- 手機按鈕：位置與大小可自訂（直式、橫式各存一份） ---------- */
 const BTN = { reload: [154, 392, 46], wsw: [334, 62, 46], locker: [334, 140, 52], swap: [244, 378, 52], uav: [334, 218, 52], air: [334, 296, 52], scope: [58, 348, 58], bomb: [154, 314, 58], tower: [244, 296, 58], veh: [244, 218, 46], run: [64, 84, 76], atk: [154, 66, 64], gun: [154, 150, 58], rescue: [154, 232, 58], jump: [58, 184, 58], dash: [58, 266, 58], skill: [244, 62, 58], smoke: [244, 140, 58] };   // [離右邊, 離底部, 直徑]
@@ -3444,7 +3448,7 @@ function attack() {
 
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
-  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  applyQuality(); camera.aspect = w / h; camera.updateProjectionMatrix();
   if (pipe) pipe.position.x = Math.min(0.32, 0.422 * (w / h) * 0.7);   // 直式螢幕把鐵管往內收，才看得到
 }
 
@@ -3947,7 +3951,7 @@ function updateMe(dt) {
     if (dv > view.pz && dv > (W.BASE_R || 2.6)) { poisonT -= dt; if (poisonT <= 0) { poisonT = 3; toast('你在毒圈裡！往基地光圈跑'); } hurtFlash = Math.max(hurtFlash, 0.2); }
     else poisonT = 0;
   }
-  fpsWatch(dt); tickWeather(dt); tickPad(dt);
+  tickWeather(dt); tickPad(dt);
   if (view.zone) stepAirdrops(dt);
   if (view.zone && me.alive && Math.hypot(me.x - view.zone[0], me.z - view.zone[1]) > view.zr) { outT -= dt; if (outT <= 0) { outT = 2.5; toast('你在安全區外，正在扣血！往白圈裡跑'); Sfx.tone(300, 0.15, 'square', 0.08); } hurtFlash = Math.max(hurtFlash, 0.35); }
   if (gunMesh) { const kk = gunMesh.userData.kick || 0, tt = performance.now() / 1000, mv = (keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD || Math.abs(touch.jx) + Math.abs(touch.jy) > 0.1) ? 1 : 0.25;
@@ -4007,10 +4011,10 @@ function lerpAngle(a, b, k) {
   return a + d * k;
 }
 function interpolate(dt, now) {
-  const k = Math.min(1, dt * 12);
+  const mv = RR.Smooth.step;
   view.players.forEach(function (p) {
     if (p.id === myId) { p.x = me.x; p.z = me.z; p.yaw = me.yaw; return; }
-    p.x += (p.tx - p.x) * k; p.z += (p.tz - p.z) * k; p.yaw = lerpAngle(p.yaw, p.tyaw, k);
+    mv(p, dt); p.yaw = lerpAngle(p.yaw, p.tyaw, 1 - Math.exp(-dt * 13));
     if (p.avatar) {
       const dn = !p.alive && canRescue();
       p.avatar.visible = (p.alive || dn) && view.phase !== 'lobby' && !(specId === p.id && !me.alive && specD < 1.1);
@@ -4021,7 +4025,7 @@ function interpolate(dt, now) {
       { const lb = p.avatar.userData.label, d = Math.hypot(p.x - camera.position.x, p.z - camera.position.z), z = d < 4 ? Math.max(0.28, d / 4) : Math.min(2.2, d / 11 < 1 ? 1 : d / 11); if (lb) { lb.scale.set(1.7 * z, 0.42 * z, 1); lb.position.y = d < 4 ? 2.02 + 0.07 * d : 2.3; } }   // 名牌：太近縮小不擋畫面，太遠放大才看得到
       if (p.swingT > 0) p.swingT = Math.max(0, p.swingT - dt);
       p.avatar.userData.weapon.rotation.x = 0.5 + (p.swingT > 0 ? Math.sin((1 - p.swingT / 0.28) * Math.PI) * 1.5 : 0);
-      const sp = Math.min(1, Math.hypot(p.tx - p.x, p.tz - p.z) * 2.2); p.walk = (p.walk || 0) + dt * (5 + sp * 9) * (sp > 0.05 ? 1 : 0);
+      p.spd = (p.spd || 0) + ((p.tt < 1 ? p.v || 0 : 0) - (p.spd || 0)) * Math.min(1, dt * 10); const sp = p.spd < 0.15 ? 0 : Math.min(1, p.spd * 0.18); p.walk = (p.walk || 0) + dt * (5 + sp * 9) * (sp > 0.05 ? 1 : 0);
       const L = p.avatar.userData.limbs, sw = Math.sin(p.walk) * sp;
       if (p.avatar.userData.mixer) { soldierAnim(p.avatar, sp > 0.6 ? 'Run' : sp > 0.05 ? 'Walk' : 'Idle'); p.avatar.userData.mixer.update(dt); }
       const melee = p.swingT > 0; p.avatar.userData.weapon.visible = melee; p.avatar.userData.gun.visible = !melee && !(p.downT > 0);
@@ -4039,7 +4043,7 @@ function interpolate(dt, now) {
     const m = view.monsters[i];
     if (!m.group.visible) { m.bar.visible = false; continue; }
     drawMonBar(m);
-    m.x += (m.tx - m.x) * k; m.z += (m.tz - m.z) * k; m.rot = lerpAngle(m.rot, m.trot, Math.min(1, dt * 8));
+    mv(m, dt); m.rot = lerpAngle(m.rot, m.trot, 1 - Math.exp(-dt * 9));
     m.group.position.set(m.x, m.fly ? 1.5 + Math.sin(now * 6 + i) * 0.12 : Math.sin(now * (m.chase ? 14 : 5) + i) * 0.05, m.z);
     m.group.rotation.y = m.rot; m.group.rotation.x = m.hitT > 0 ? -m.hitT * 1.3 : 0;   // 中彈往後仰一下
     if (m.wings) { const fl = Math.sin(now * (m.chase ? 22 : 12) + i) * 0.5; m.wings.children[0].rotation.z = 0.25 + fl; m.wings.children[1].rotation.z = -0.25 - fl; }
@@ -4266,7 +4270,7 @@ function hubDue() {
   return on;
 }
 function hubFrame(dt, now) {
-  if (!HUB) { try { HUB = hubBuild(); } catch (e) { HUB = null; quality = quality === 'high' ? 'mid' : quality; throw e; } }
+  if (!HUB) { try { HUB = hubBuild(); } catch (e) { HUB = null; hubOff = true; throw e; } }
   hubSquad(RR.hubLook ? RR.hubLook() : { c: 0 });
   if (HUB.t > 2) { hubSlow = Math.max(0, hubSlow + (dt >= 0.1 ? 1 : -2)); if (hubSlow > 60) hubOff = true; }   // 連續每秒不到 10 格：這支手機太吃力，退回靜態圖
   const D = RR.Depth || { x: 0, y: 0 }, W0 = innerWidth, H0 = innerHeight, H = HUB; H.t += dt;
@@ -4314,16 +4318,16 @@ function backdropDue(ms) {
   }
   bdOdd = !bdOdd; return bdSee && bdOdd;
 }
-let last = 0, pvs = [];
+let last = 0, pvs = [], shOdd = false, hubOn = false;
 function frame(nowMs) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (nowMs - last) / 1000); last = nowMs;
+  const raw = (nowMs - last) / 1000, dt = Math.min(0.05, Math.max(0, raw)); last = nowMs;
   const now = nowMs / 1000;
   const lvl = Voice.level();
   spk = lvl > 0.035;
   if (lvl > 0.16) loudT = 0.6; else loudT = Math.max(0, loudT - dt);
   const playing = active && view.phase === 'play';
-  grabUi(dt, playing);
+  fpsWatch(raw, playing || (!active && hubOn)); grabUi(dt, playing);
   if (atkT > 0) atkT -= dt;
   if (cartHop > 0) cartHop = Math.max(0, cartHop - dt);
   if (cartMesh) { const hk = cartHop / 0.45, up = cartHop > 0 ? Math.sin(hk * Math.PI) : 0; cartMesh.position.y = up * 0.3; cartMesh.rotation.x = -up * 0.1; }   // 上下車／換車：車子跳一下
@@ -4359,9 +4363,9 @@ function frame(nowMs) {
   voiceSpatial(playing, lastL);
   hudT -= dt; if (hudT <= 0) { hudT = 0.15; tickHud(); }
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('show'); }
-  pvs.forEach(function (pv) { if (pv.model && pv.model.userData.pet && pvSeen(pv.canvas)) petAnim(pv.model.userData.pet, now, 0.25); if (pv.hero === undefined && pv.model && pv.model.userData.mixer && pvSeen(pv.canvas)) { pv.model.userData.mixer.update(dt); if (pv.model.userData.gun) holdGun(pv.model, 0); else followHand(pv.model); } });
-  pvs.forEach(function (pv) { if (pv.hero === undefined && pv.model && pvSeen(pv.canvas)) { pv.model.rotation.y = (pv.gun ? Math.PI / 2 + Math.sin(now * 0.7) * 0.6 : pv.sway ? -0.35 + Math.sin(now * 0.6) * 0.3 : now * 0.9) + (pv.spin || 0); pv.model.rotation.x = pv.gun ? 0.15 : 0; pv.r.render(pv.sc, pv.cam); } });
-  pvs.forEach(function (pv) {   // 結算：贏了蹦跳、輸了垂頭；裝備頁：慢慢左右轉
+  if (!playing) pvs.forEach(function (pv) { if (pv.model && pv.model.userData.pet && pvSeen(pv.canvas)) petAnim(pv.model.userData.pet, now, 0.25); if (pv.hero === undefined && pv.model && pv.model.userData.mixer && pvSeen(pv.canvas)) { pv.model.userData.mixer.update(dt); if (pv.model.userData.gun) holdGun(pv.model, 0); else followHand(pv.model); } });
+  if (!playing) pvs.forEach(function (pv) { if (pv.hero === undefined && pv.model && pvSeen(pv.canvas)) { pv.model.rotation.y = (pv.gun ? Math.PI / 2 + Math.sin(now * 0.7) * 0.6 : pv.sway ? -0.35 + Math.sin(now * 0.6) * 0.3 : now * 0.9) + (pv.spin || 0); pv.model.rotation.x = pv.gun ? 0.15 : 0; pv.r.render(pv.sc, pv.cam); } });
+  if (!playing) pvs.forEach(function (pv) {   // 結算：贏了蹦跳、輸了垂頭；裝備頁：慢慢左右轉
     if (pv.hero === undefined || !pv.model || !pvSeen(pv.canvas)) return; const g = pv.model, t = (performance.now() - pv.t0) / 1000;
     if (g.userData.mixer) g.userData.mixer.update(dt);
     if (pv.hero === 'win') { const q = t % 1.9; g.position.y = q < 0.55 ? Math.sin(q / 0.55 * Math.PI) * 0.26 : 0; g.rotation.y = -0.3 + (q < 0.55 && t < 1 ? q / 0.55 * Math.PI * 2 : 0) + Math.sin(t * 1.1) * 0.12; }
@@ -4373,10 +4377,10 @@ function frame(nowMs) {
   tickRaceCars(dt);
   if (view.mode === 'race') raceTickBoxes(dt);
   // 小遊戲與休閒大廳有自己的不透明背景，蓋住的 3D 廢墟就不用畫（省下整個畫面的 GPU，減少卡頓）
-  if (!active && (document.body.classList.contains('miniBgOn') || document.body.classList.contains('arOn'))) return;
+  if (!active && (document.body.classList.contains('miniBgOn') || document.body.classList.contains('arOn'))) { hubOn = false; return; }
   if (!active && nowMs - bdT > 200) { bdCover = false; document.querySelectorAll('.screen:not(.hide)').forEach(function (e) { if (e.id !== 'scrHub' && e.id !== 'scrMenu' && /^rgb\(/.test(getComputedStyle(e).backgroundColor)) bdCover = true; }); if (hubDue()) bdT = nowMs; }   // 被裝備頁等不透明畫面蓋住就不畫
-  if (hubDue()) { bdOdd = !bdOdd; if (bdOdd || (RR.Depth && nowMs - RR.Depth.touched < 900)) hubFrame(Math.min(0.1, (nowMs - hubL) / 1000), now); else return; hubL = nowMs; }
-  else { if (active) bdOpq = []; else if (!backdropDue(nowMs)) return; renderer.render(scene, camera); }
+  hubOn = hubDue(); if (hubOn) { bdOdd = !bdOdd; if (bdOdd || !HUB || HUB.t < 3 || (RR.Depth && nowMs - RR.Depth.touched < 2500) || HUB.chars.some(function (q) { return q.hop > 0; })) hubFrame(Math.min(0.1, (nowMs - hubL) / 1000), now); else return; hubL = nowMs; }
+  else { if (active) bdOpq = []; else if (!backdropDue(nowMs)) return; if (LITE && SHADOWS) { renderer.shadowMap.autoUpdate = false; shOdd = !shOdd; if (shOdd) renderer.shadowMap.needsUpdate = true; } renderer.render(scene, camera); }   // 手機的影子每兩幀更新一次，省下的力氣拿去提高解析度
   // 編過的著色器留著：短暫特效（煙、爆炸、火花）一消失 three 就會丟掉它的著色器，下次又重編，每用一次就頓一下
   const pg = renderer.info.programs; if (pg && pg.length !== progN) { pg.forEach(function (q) { if (!q.rrKeep) { q.rrKeep = true; q.usedTimes++; } }); progN = pg.length; }
 }
@@ -4416,9 +4420,11 @@ RR.Game = {
     if (ready) return true;
     if (!window.THREE) return false;
     canvas = $('c');
-    // 觸控裝置螢幕倍率高，反鋸齒的效益小、耗能大，所以關掉
-    try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: !isTouchDev(), powerPreference: 'high-performance' }); } catch (e) { return false; }
+    // 手機的顯示晶片做反鋸齒很便宜；記憶體很小、或上次玩已經降到標準以下的機型才關掉
+    try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: aaWanted(), powerPreference: 'high-performance' }); } catch (e) { return false; }
     // 電影色調映射：亮部不會一片死白、暗部保留層次，整體更接近主機遊戲的畫面
+    // 對比、飽和度直接算在材質裡（以前是整張畫面再套一次濾鏡，手機很吃力）；加一點點抖動，暗處漸層不會一圈一圈
+    THREE.ShaderChunk.tonemapping_fragment = '#if defined( TONE_MAPPING )\n\tvec3 rrC = toneMapping( gl_FragColor.rgb );\n\trrC = ( rrC - 0.5 ) * 1.06 + 0.5;\n\trrC = mix( vec3( dot( rrC, vec3( 0.2126, 0.7152, 0.0722 ) ) ), rrC, 1.1 );\n\tgl_FragColor.rgb = clamp( rrC + ( fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) - 0.5 ) / 255.0, 0.0, 1.0 );\n#endif';
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
     applyQuality();
     try { maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()); } catch (e) {}
@@ -4431,7 +4437,7 @@ RR.Game = {
     muzzleLight = new THREE.PointLight(0xffc870, 0, 9, 2); scene.add(muzzleLight);   // 一開始就放好（亮度 0）：等第一槍才加燈，燈數改變會讓所有材質重新編譯，畫面頓一下
     torch = new THREE.SpotLight(0xfff0cc, 2.2, 42, 0.78, 0.8, 1.15);
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    torch.shadow.mapSize.set(LITE ? 512 : 2048, LITE ? 512 : 2048); torch.shadow.camera.near = 0.3; torch.shadow.camera.far = 30; torch.shadow.bias = -0.0008;   // 高畫質：手電筒影子更清楚
+    torch.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048); torch.shadow.camera.near = 0.3; torch.shadow.camera.far = 30; torch.shadow.bias = -0.0008;   // 高畫質：手電筒影子更清楚
     sun.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02;
     { const sc = sun.shadow.camera; sc.left = -30; sc.right = 30; sc.top = 30; sc.bottom = -30; sc.near = 1; sc.far = 120; }
     sunTgt = new THREE.Object3D(); scene.add(sunTgt); sun.target = sunTgt;
@@ -4471,7 +4477,7 @@ RR.Game = {
     if (!pv) {
       try {
         const W0 = canvas.width || 150, H0 = canvas.height || 170;
-        const r = new THREE.WebGLRenderer({ canvas: canvas, antialias: !LITE, alpha: true });
+        const r = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
         r.outputEncoding = THREE.sRGBEncoding;   // v350：輸出 sRGB 伽瑪，材質與燈光更接近現代 3D 遊戲的層次
         r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); r.setSize(W0, H0, false);
         const sc = new THREE.Scene();
@@ -4628,7 +4634,7 @@ RR.Game = {
     view.phase = 'play'; view.day = info.day; view.quota = info.quota; view.time = info.time; view.money = 0;
     view.players.forEach(function (p) {
       const s = info.spawns[p.id] || W.VAN;
-      p.alive = true; p.bagN = 0; p.flags = 0; p.x = p.tx = s[0]; p.z = p.tz = s[1]; p.yaw = p.tyaw = s[2] != null ? s[2] : -Math.PI * 0.75;
+      p.alive = true; p.bagN = 0; p.flags = 0; RR.Smooth.jump(p, s[0], s[1]); p.yaw = p.tyaw = s[2] != null ? s[2] : -Math.PI * 0.75;
     });
     view.monsters.forEach(function (m) { m.group.visible = false; m.fresh = true; m.chase = false; });
     let sp = info.spawns[myId] || W.VAN;
@@ -4740,13 +4746,13 @@ RR.Game = {
         if (a[7] != null && a[7] !== me.hp) { me.hp = a[7]; $('hpBar').style.width = hpPct(); }
         continue;
       }
-      p.tx = a[1]; p.tz = a[2]; p.tyaw = a[3];
+      if (p.fresh) RR.Smooth.jump(p, a[1], a[2]); RR.Smooth.aim(p, a[1], a[2], 0, performance.now()); p.tyaw = a[3];
       if (p.fresh) { p.x = p.tx; p.z = p.tz; p.yaw = p.tyaw; p.fresh = false; }
     }
     for (let i = 0; i < view.monsters.length; i++) {
       const m = view.monsters[i], a = s.m[i];
       if (!a || s.ph === 'lobby') { m.group.visible = false; continue; }
-      m.tx = a[0]; m.tz = a[1]; m.trot = a[2]; m.chase = !!a[3]; m.hpV = a[4]; m.shV = a[5] || 0; m.maxV = a[6] || 100; m.shMaxV = a[7] || 40;
+      if (m.fresh) RR.Smooth.jump(m, a[0], a[1]); RR.Smooth.aim(m, a[0], a[1], 0, performance.now()); m.trot = a[2]; m.chase = !!a[3]; m.hpV = a[4]; m.shV = a[5] || 0; m.maxV = a[6] || 100; m.shMaxV = a[7] || 40;
       if (m.fresh) { m.x = m.tx; m.z = m.tz; m.rot = m.trot; m.fresh = false; }
       if (a[4] === 0 && m.group.visible && !m.fresh) monFall(m);
       m.group.visible = a[4] !== 0;   // 清剿行動：被擊倒的怪物先消失，重生後再出現
@@ -4821,7 +4827,7 @@ RR.Game = {
       Sfx.tone(660, 0.4, 'sine', 0.12, 990);
     } else if (e.t === 'lkw') { if (e.id === myId) toast('櫃子裡有「' + e.w + '」，已經拿到了！'); } else if (e.t === 'warp') {
       if (e.id === myId) { me.x = e.x; me.z = e.z; toast('已傳回基地'); }
-      else { const p = view.players.get(e.id); if (p) { p.x = p.tx = e.x; p.z = p.tz = e.z; } }
+      else { const p = view.players.get(e.id); if (p) { RR.Smooth.jump(p, e.x, e.z); } }
     } else if (e.t === 'trophy') {
       if (e.id === myId) goodGlow();
       toast((e.id === myId ? '搶到獎盃！+120' : nameOf(e.id) + ' 搶到獎盃！') + (e.n ? '（' + e.n + '/' + (view.ec ? view.ec[1] : 3) + '）' : ''));
@@ -4979,7 +4985,8 @@ RR.Game = {
     view.monsters.forEach(function (m) { dropObj(m.group); dropObj(m.bar); });
     const sd = monSeed | 0; monSeed = null; monRoll(sd, Math.max(6, view.monsters.length));
   },
-  setQuality: function (q) { quality = q === 'low' || q === 'mid' ? q : 'high'; applyQuality(); },
+  setQuality: function (q) { pickQuality(q); },
+  drs: function () { return drs; },
   setBtnScale: function (v) { btnScale = Math.max(0.7, Math.min(1.5, +v || 1)); layoutButtons(); },
   setLefty: function (on) { try { localStorage.setItem('rr_lefty', on ? '1' : '0'); } catch (e) {} layoutButtons(); },
   editButtons: function () { setEditing(true); },
