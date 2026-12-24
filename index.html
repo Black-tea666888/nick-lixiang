@@ -346,7 +346,7 @@ dialog.vdlg::backdrop{background:rgba(5,7,12,.85);backdrop-filter:blur(6px)}
 }
 /* hero fx */
 /* section fx */
-main section{position:relative;overflow:hidden}
+main section{position:relative;overflow:hidden;overflow:clip}
 
 .nog{display:none}.orrery.nogl .drag,.orrery.nogl .back{display:none!important}.orrery.nogl.globe .stage,.orrery.nogl.globe .hint{display:none!important}
 .orrery.nogl.globe .nog{display:block;position:absolute;right:14%;top:50%;width:min(52vh,30vw);aspect-ratio:1;transform:translateY(-50%)}
@@ -496,13 +496,13 @@ header .btn.soft,[data-theme="light"] header .btn.soft{background:rgba(255,255,2
 .station{position:absolute;z-index:3;left:9%;top:25%;width:clamp(96px,11.5vw,176px);border-radius:24px;animation:orbit 26s ease-in-out infinite alternate}
 .station img{display:block;width:100%;height:auto;transition:transform .5s cubic-bezier(.2,.8,.2,1)}.station:hover img,.station:focus-visible img{transform:scale(1.12)}
 @keyframes orbit{from{transform:translate(-14px,10px) rotate(-3deg)}to{transform:translate(34px,-20px) rotate(6deg)}}
-@supports(animation-timeline:scroll()){.earth picture{display:block;transform-origin:50% 12%;animation:dive linear both;animation-timeline:scroll();animation-range:0 100svh}@keyframes dive{to{transform:translateY(-14%) scale(1.22)}}}
+@supports(animation-timeline:scroll()){.earth picture,.earth .live{display:block;transform-origin:50% 12%;animation:dive linear both;animation-timeline:scroll();animation-range:0 100svh}@keyframes dive{to{transform:translateY(-14%) scale(1.22)}}}
 @media(max-width:760px){.earth{top:max(58%,440px);width:max(138%,560px)}.station{left:9%;top:max(65%,462px);width:88px}header{padding-top:clamp(120px,19svh,176px)}}
 @media(max-height:500px) and (max-width:980px){header{min-height:440px;padding-top:88px}.hero h1{font-size:40px}.hero h1 br{display:none}.earth{top:66%}}
 @media(min-width:761px) and (max-width:1180px){.station{left:12%;top:max(50%,480px);width:110px}}
 @media(max-height:500px) and (max-width:980px){.station{left:4%;top:215px;width:84px}}
 @media(max-width:360px){header{padding-top:92px}.hero .lead{font-size:16px;margin-bottom:22px}.btns .btn{flex:1 1 0;padding-inline:10px;font-size:15px}}
-@media(prefers-reduced-motion:reduce){.earth,.earth picture,.station{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.earth,.earth picture,.earth .live,.station{animation:none!important}}
 @media(max-width:760px){html[lang="en"] .hero .role{display:block;width:fit-content;margin-inline:auto}html[lang="en"] .lead [data-i18n="lead_b"],html[lang="en"] .lead [data-i18n="lead_b"]+br{display:none}}
 .space-hero .tex-credit,.space-hero [data-i18n="sp_scale"],.tex-credit{color:#a3abba!important;opacity:1!important}
 /* journey: one line each */
@@ -613,6 +613,13 @@ nav.onhero:not(.atop){--navbg:#05060a;background:#05060a!important}#space{scroll
 .tw{all:unset;box-sizing:border-box;position:absolute;z-index:3;left:50%;bottom:22px;translate:-50% 0;min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:22px;cursor:pointer;color:rgba(255,255,255,.82);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 1px 10px #000a;transition:color .2s,background .2s}.tw:hover{color:#fff;background:rgba(255,255,255,.1)}.tw:focus-visible{outline:2px solid #fff}
 @media(max-width:760px){.tw{left:14px;translate:none;padding:0 10px;font-size:14px;bottom:26px}}@media(prefers-reduced-motion:reduce){.earth picture{transition:none}}@media print{.tw{display:none!important}}
 @media(min-width:981px) and (max-height:800px){.hero h1{font-size:clamp(44px,5.4vw,76px);margin-bottom:16px}.hero .lead{margin-bottom:22px}header{min-height:max(100svh,560px);padding-top:clamp(92px,15vh,120px)}.earth{top:max(50%,330px)}.tw{bottom:12px}}
+/* the live Earth fades in over the still one; it can be turned by hand */
+.earth .live{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.4s ease}.earth.islive .live{opacity:1}header.canturn{touch-action:pan-y}header.grab{cursor:grab}header.turning,header.turning *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}@media print{.earth .live{display:none}}
+/* depth: pictures lean toward the pointer; on phones they rise into place as you scroll */
+.lean{will-change:transform;transform-style:flat}.lean::before{content:"";position:absolute;z-index:1;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s;background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.2),transparent 46%)}.lean.on::before{opacity:1}.lean.on img,.card:hover .lean.on img{transition:none}
+@media(hover:none){@supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference){#pgrid .thumb,#about .photo,.vthumb{animation:rise3d linear both;animation-timeline:view();animation-range:entry 0% cover 34%}}@keyframes rise3d{from{transform:perspective(900px) rotateX(20deg) scale(.9)}to{transform:none}}}}
+/* buttons give a little under the finger and spring back */
+.btn,.psel,.ba-p button,#askFab{transition:scale .5s linear(0,.32 7%,1.02 20%,1.11 28%,1.03 42%,.98 54%,1),background .2s,color .2s,opacity .3s,transform .3s}.btn:active,.psel:active,.ba-p button:active,#askFab:active{scale:.93;transition-duration:.08s,.2s,.2s,.3s,.3s}
 /* journey: a picture of the project follows the pointer */
 .peek{position:fixed;z-index:40;left:0;top:0;width:300px;aspect-ratio:16/9;border-radius:16px;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .22s;box-shadow:0 24px 60px rgba(0,0,0,.45);background:#0b0d12}.peek.on{opacity:1}.peek img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .22s}.peek img.on{opacity:1}
 /* drag to compare two years */
@@ -1346,10 +1353,10 @@ if("IntersectionObserver"in window){io=new IntersectionObserver(e=>{if(e.some(x=
 addEventListener("scroll",chk,{passive:true});addEventListener("hashchange",chk);chk();if(/^#space/.test(location.hash))go()}</script>
 <script>
 /* Taiwan time under the hero; tap to see the same view by day or by night */
-(()=>{const b=document.getElementById("tw");if(!b||!window.__earth)return;let peek=null,t=0;
+(()=>{const b=document.getElementById("tw");if(!b||!window.__earth)return;let peek=null,t=0,hint=false;addEventListener("earth-live",()=>{try{if(sessionStorage.getItem("turned"))return;sessionStorage.setItem("turned","1")}catch(e){}setTimeout(()=>{hint=true;draw();setTimeout(()=>{hint=false;draw()},5000)},1500)});
   const draw=()=>{const E=document.documentElement.lang==="en",k=peek||(__earth.isDay()?"day":"night"),f=new Intl.DateTimeFormat(E?"en-US":"zh-TW",{timeZone:"Asia/Taipei",hour:"numeric",minute:"2-digit",hourCycle:E?"h12":"h23"}).format(new Date());
-    __earth.show(k);b.textContent=peek?(k==="day"?(E?"Taiwan by day":"白天的台灣"):(E?"Taiwan at night":"晚上的台灣")):(E?"Taiwan right now, "+f:"台灣現在 "+f);b.title=E?"See day or night":"切換白天和晚上";b.setAttribute("aria-label",b.textContent+(E?". See day or night":"，切換白天和晚上"))};
-  b.onclick=()=>{clearTimeout(t);peek=peek?null:(__earth.isDay()?"night":"day");if(peek)t=setTimeout(()=>{peek=null;draw()},20000);draw()};
+    __earth.show(k);b.textContent=hint&&!peek?(E?"Drag the Earth to turn it":"拖一下，地球會轉"):peek?(k==="day"?(E?"Taiwan by day":"白天的台灣"):(E?"Taiwan at night":"晚上的台灣")):(E?"Taiwan right now, "+f:"台灣現在 "+f);b.title=E?"See day or night":"切換白天和晚上";b.setAttribute("aria-label",b.textContent+(E?". See day or night":"，切換白天和晚上"))};
+  b.onclick=()=>{hint=false;clearTimeout(t);peek=peek?null:(__earth.isDay()?"night":"day");if(peek)t=setTimeout(()=>{peek=null;draw()},20000);draw()};
   draw();setInterval(draw,20000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)draw()});new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]})})();
 /* before and after: follows the finger, and moves once by itself to show it can be dragged */
 document.querySelectorAll(".ba").forEach(f=>{const r=f.querySelector("input");let used=false;const set=v=>f.style.setProperty("--x",v+"%"),box=f.querySelector(".ba-in");
@@ -1385,6 +1392,16 @@ document.querySelectorAll(".ba").forEach(f=>{const r=f.querySelector("input");le
   form.addEventListener("input",()=>{try{sessionStorage.setItem(K,JSON.stringify(Object.fromEntries(F.map(k=>[k,form.elements[k].value]))))}catch(e){}});form.addEventListener("reset",()=>{try{sessionStorage.removeItem(K)}catch(e){}})})();
 /* journey pictures for phones, taken from the project cards */
 if(matchMedia("(max-width:760px)").matches)document.querySelectorAll("#journey .tl-item.go").forEach(r=>{const c=document.querySelector(`#pgrid [data-case="${r.querySelector("[data-case]").dataset.case}"]`)?.closest(".card")?.querySelector(".thumb img");if(!c)return;const i=new Image;i.className="tl-pic";i.alt="";i.width=1280;i.height=720;i.loading="lazy";i.decoding="async";if(c.dataset.en){i.dataset.en=c.dataset.en;i.dataset.zh=c.dataset.zh||c.getAttribute("src")}i.src=c.getAttribute("src");r.append(i)});
+/* live Earth: only after everything else has loaded, and never for people who ask for less motion or less data */
+(()=>{if(matchMedia("(prefers-reduced-motion:reduce)").matches||navigator.connection?.saveData||/(^|-)2g/.test(navigator.connection?.effectiveType||""))return;const go=()=>(window.requestIdleCallback||setTimeout)(()=>import("./earth-live.js?v=1").catch(()=>{}),{timeout:2500});const w=()=>setTimeout(go,900);document.readyState==="complete"?w():addEventListener("load",w,{once:true})})();
+/* depth: lean toward the pointer with a soft spring */
+(()=>{if(!matchMedia("(hover:hover) and (pointer:fine)").matches||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  document.querySelectorAll("#pgrid .thumb,#about .photo,.vthumb").forEach(el=>{el.classList.add("lean");const im=el.querySelector("img"),wide=el.offsetWidth>700;let tx=0,ty=0,x=0,y=0,vx=0,vy=0,raf=0,on=false;const A=wide?5:9;
+    const step=()=>{vx=(vx+(tx-x)*.09)*.78;vy=(vy+(ty-y)*.09)*.78;x+=vx;y+=vy;const rest=!on&&Math.abs(x)+Math.abs(y)+Math.abs(vx)+Math.abs(vy)<.002;
+      el.style.transform=rest?"":`perspective(1100px) rotateX(${(-y*A).toFixed(2)}deg) rotateY(${(x*A).toFixed(2)}deg)`;if(im)im.style.transform=rest?"":`scale(1.07) translate(${(-x*1.6).toFixed(2)}%,${(-y*1.6).toFixed(2)}%)`;raf=rest?0:requestAnimationFrame(step)};
+    const go=()=>{if(!raf)raf=requestAnimationFrame(step)};
+    el.addEventListener("pointermove",e=>{const q=(el.parentElement||el).getBoundingClientRect(),w=el.offsetWidth,h=el.offsetHeight;tx=Math.max(-1,Math.min(1,(e.clientX-q.left)/w*2-1));ty=Math.max(-1,Math.min(1,(e.clientY-q.top)/h*2-1));el.style.setProperty("--gx",(tx+1)*50+"%");el.style.setProperty("--gy",(ty+1)*50+"%");if(!on){on=true;el.classList.add("on")}go()});
+    const off=()=>{on=false;tx=ty=0;el.classList.remove("on");go()};el.addEventListener("pointerleave",off);el.addEventListener("click",()=>{off();x=y=vx=vy=0;el.style.transform="";if(im)im.style.transform=""},true)})})();
 /* journey previews, mouse only */
 (()=>{if(!matchMedia("(hover:hover) and (pointer:fine)").matches)return;const box=document.createElement("div");box.className="peek";box.setAttribute("aria-hidden","true");document.body.append(box);
   const still=matchMedia("(prefers-reduced-motion:reduce)").matches,M={};let x=0,y=0,X=0,Y=0,raf=0,on=false;

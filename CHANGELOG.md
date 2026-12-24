@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-24
+- The Earth on the first screen is now drawn live: clouds drift, you can turn it by hand, and day sweeps into night with city lights. It drifts back to Taiwan when left alone.
+- Project pictures lean toward the mouse with depth and light; on phones they rise into place as you scroll. Buttons spring back when pressed.
 - On computers and tablets the first project is shown wide, so the grid has no empty slot.
 - GridSight and Skyline have new pictures and updated texts: GridSight now maps power plants and tech factories too, and Skyline has a live 3D city.
 - KioskReach joins the projects: an accessibility map of self-ordering kiosks, with its story, pictures and a place in the journey.
