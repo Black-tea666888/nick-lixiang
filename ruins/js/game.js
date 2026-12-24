@@ -4177,6 +4177,34 @@ function tickHud() {
 }
 
 // 選單後面的 3D 要不要畫：最上層畫面的背景不透明就完全不畫；看得到時也只要一半幀數（鏡頭轉很慢，看不出差別）。省電、不發燙、按鈕更跟手
+/* 配件與寶石的實物模型（裝備頁縮圖用） */
+function accModel(i) {
+  const L = [], PI = Math.PI, B = function (w, h, d, x, y, z, c, rx, ry, rz) { L.push([new THREE.BoxGeometry(w, h, d), M4(x, y, z, rx, ry, rz), c]); }, C = function (a, b, h, x, y, z, c, rx, ry, rz, n) { L.push([new THREE.CylinderGeometry(a, b, h, n || 18), M4(x, y, z, rx, ry, rz), c]); }, S = function (q, x, y, z, c, sx, sy, sz) { L.push([new THREE.SphereGeometry(q, 18, 12), M4(x, y, z, 0, 0, 0, sx, sy, sz), c]); };
+  if (i === 1 || i === 5) {
+    const q = i === 1, m = q ? 0xe8432e : 0x3c4250, m2 = q ? 0xffffff : 0x8a93a8, sole = q ? 0xf6f6f2 : 0xb9a2e8;
+    B(0.92, 0.09, 0.32, 0, 0.05, 0, sole); C(0.16, 0.16, 0.09, 0.46, 0.05, 0, sole); C(0.16, 0.16, 0.09, -0.46, 0.05, 0, sole); if (!q) for (let k = 0; k < 7; k++) S(0.09, -0.5 + k * 0.165, 0.02, 0.1 - (k % 2) * 0.2, 0xcdb9f2, 1, 0.7, 1);
+    B(0.62, 0.05, 0.33, 0.02, 0.11, 0, q ? 0x23282c : 0x565e70); S(0.2, 0.4, 0.13, 0, m, 1.15, 0.85, 0.82); S(0.24, 0.08, 0.17, 0, m, 1.6, 0.85, 0.66); S(0.21, -0.38, 0.24, 0, m, 0.95, 1.15, 0.76); C(0.15, 0.18, 0.18, -0.34, 0.42, 0, m2, 0, 0, 0.12); C(0.115, 0.115, 0.19, -0.345, 0.425, 0, 0x15181b, 0, 0, 0.12);
+    B(0.32, 0.03, 0.16, 0.06, 0.375, 0, m2, 0, 0, -0.38); for (let k = 0; k < 4; k++) B(0.03, 0.02, 0.22, -0.06 + k * 0.085, 0.425 - k * 0.034, 0, q ? 0xffd23c : 0xd9d2f0, 0, 0, -0.38);
+    [-1, 1].forEach(function (f) { B(0.3, 0.05, 0.02, -0.02, 0.2, f * 0.158, m2, 0, 0, 0.5); B(0.22, 0.05, 0.02, 0.08, 0.17, f * 0.16, m2, 0, 0, 0.5); });
+  } else if (i === 2) {
+    B(0.72, 0.72, 0.36, 0, 0.4, 0, 0x4d7a4a); C(0.18, 0.18, 0.72, 0, 0.76, 0, 0x4d7a4a, 0, 0, PI / 2); B(0.52, 0.34, 0.14, 0, 0.26, 0.23, 0x3b6139); B(0.54, 0.07, 0.16, 0, 0.42, 0.235, 0x2d4a2c); B(0.08, 0.09, 0.03, 0, 0.38, 0.325, 0xf2c21b);
+    [-1, 1].forEach(function (x) { B(0.16, 0.36, 0.26, x * 0.42, 0.26, 0, 0x3b6139); B(0.06, 0.74, 0.03, x * 0.22, 0.5, 0.195, 0x6b4a2a); C(0.13, 0.13, 0.03, x * 0.37, 0.97, 0, 0x8a5a34, 0, 0, PI / 2); }); C(0.12, 0.12, 0.74, 0, 0.97, 0, 0xc98a4a, 0, 0, PI / 2); L.push([new THREE.TorusGeometry(0.09, 0.025, 8, 16, PI), M4(0, 1.08, -0.08), 0x2d3a2c]);
+  } else if (i === 3) {
+    gunParts(0)[0].forEach(function (e) { const m = new THREE.Matrix4().makeScale(3.4, 3.4, 3.4).premultiply(new THREE.Matrix4().makeRotationY(PI / 2)); m.multiply(e[1]); L.push([e[0], m, e[2]]); });
+    [[0.02, 0.62, -0.5], [0.1, 0.5, 0.95], [0.06, 0.36, -0.5]].forEach(function (q) { B(0.07, 0.24, 0.07, q[0] - 0.42, q[1] - 0.1, 0.2, 0xffd21e, 0, 0, q[2]); });
+  } else if (i === 4) {
+    B(0.7, 0.62, 0.3, 0, 0.42, 0, 0x4a5a72); [-1, 1].forEach(function (x) { B(0.17, 0.3, 0.3, x * 0.24, 0.84, 0, 0x4a5a72, 0, 0, x * -0.12); B(0.1, 0.5, 0.32, x * 0.37, 0.36, 0, 0x36445a); });
+    B(0.46, 0.36, 0.08, 0, 0.5, 0.18, 0x8fa0b8); B(0.38, 0.28, 0.05, 0, 0.5, 0.225, 0xb9c6d8); B(0.06, 0.18, 0.03, 0, 0.5, 0.26, 0xe8432e); B(0.18, 0.06, 0.03, 0, 0.5, 0.262, 0xe8432e); for (let k = 0; k < 4; k++) B(0.13, 0.17, 0.1, -0.24 + k * 0.16, 0.19, 0.19, k % 2 ? 0x36445a : 0x2c3a50);
+  } else {
+    const t = new THREE.Matrix4().makeRotationZ(-0.85), n0 = L.length; C(0.15, 0.15, 0.7, 0, 0, 0, 0xe9f4f8); C(0.156, 0.156, 0.4, 0, -0.13, 0, 0xe23b4a); C(0.17, 0.17, 0.04, 0, 0.36, 0, 0xc3ccd2); B(0.5, 0.045, 0.12, 0, 0.39, 0, 0x8f9aa2); C(0.05, 0.05, 0.3, 0, 0.55, 0, 0xd5dce0); C(0.13, 0.13, 0.05, 0, 0.72, 0, 0x8f9aa2); C(0.07, 0.1, 0.1, 0, -0.39, 0, 0xc3ccd2); C(0.012, 0.018, 0.36, 0, -0.6, 0, 0xb4bec5); for (let k = 0; k < 5; k++) B(0.1, 0.014, 0.02, 0.03, 0.22 - k * 0.1, 0.153, 0x23282c);
+    B(0.06, 0.18, 0.02, 0, -0.13, 0.16, 0xffffff); B(0.18, 0.06, 0.02, 0, -0.13, 0.162, 0xffffff); L.slice(n0).forEach(function (e) { e[1].premultiply(t); });
+  }
+  return new THREE.Mesh(mergeGeos(L), litMat({ vertexColors: true, shininess: 50 }));
+}
+function gemModel(i) {
+  const c = [0xe0322a, 0x2f7df0, 0xf2b81e][i] || 0xffffff, g = new THREE.Group(), m = new THREE.MeshPhongMaterial({ color: c, emissive: new THREE.Color(c).multiplyScalar(0.28), specular: 0xffffff, shininess: 110, flatShading: true });
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.56, 0.2, 8), m)); const b = new THREE.Mesh(new THREE.ConeGeometry(0.56, 0.62, 8), m); b.rotation.x = Math.PI; b.position.y = -0.41; g.add(b); g.rotation.x = 0.3; return g;
+}
 /* ---------- 首頁 3D 場景：隊員圍在回收車前的火堆旁，視角跟著手指、滑鼠或手機傾斜 ---------- */
 let HUB = null, hubL = 0, hubOff = false, hubSlow = 0;
 function hubBuild() {
@@ -4331,8 +4359,16 @@ function frame(nowMs) {
   voiceSpatial(playing, lastL);
   hudT -= dt; if (hudT <= 0) { hudT = 0.15; tickHud(); }
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('show'); }
-  pvs.forEach(function (pv) { if (pv.model && pv.model.userData.pet && pvSeen(pv.canvas)) petAnim(pv.model.userData.pet, now, 0.25); if (pv.model && pv.model.userData.mixer && pvSeen(pv.canvas)) { pv.model.userData.mixer.update(dt); if (pv.model.userData.gun) holdGun(pv.model, 0); else followHand(pv.model); } });
-  pvs.forEach(function (pv) { if (pv.model && pvSeen(pv.canvas)) { pv.model.rotation.y = (pv.gun ? Math.PI / 2 + Math.sin(now * 0.7) * 0.6 : pv.sway ? -0.35 + Math.sin(now * 0.6) * 0.3 : now * 0.9) + (pv.spin || 0); pv.model.rotation.x = pv.gun ? 0.15 : 0; pv.r.render(pv.sc, pv.cam); } });
+  pvs.forEach(function (pv) { if (pv.model && pv.model.userData.pet && pvSeen(pv.canvas)) petAnim(pv.model.userData.pet, now, 0.25); if (pv.hero === undefined && pv.model && pv.model.userData.mixer && pvSeen(pv.canvas)) { pv.model.userData.mixer.update(dt); if (pv.model.userData.gun) holdGun(pv.model, 0); else followHand(pv.model); } });
+  pvs.forEach(function (pv) { if (pv.hero === undefined && pv.model && pvSeen(pv.canvas)) { pv.model.rotation.y = (pv.gun ? Math.PI / 2 + Math.sin(now * 0.7) * 0.6 : pv.sway ? -0.35 + Math.sin(now * 0.6) * 0.3 : now * 0.9) + (pv.spin || 0); pv.model.rotation.x = pv.gun ? 0.15 : 0; pv.r.render(pv.sc, pv.cam); } });
+  pvs.forEach(function (pv) {   // 結算：贏了蹦跳、輸了垂頭；裝備頁：慢慢左右轉
+    if (pv.hero === undefined || !pv.model || !pvSeen(pv.canvas)) return; const g = pv.model, t = (performance.now() - pv.t0) / 1000;
+    if (g.userData.mixer) g.userData.mixer.update(dt);
+    if (pv.hero === 'win') { const q = t % 1.9; g.position.y = q < 0.55 ? Math.sin(q / 0.55 * Math.PI) * 0.26 : 0; g.rotation.y = -0.3 + (q < 0.55 && t < 1 ? q / 0.55 * Math.PI * 2 : 0) + Math.sin(t * 1.1) * 0.12; }
+    else if (pv.hero === 'lose') { g.rotation.x = Math.min(0.2, t * 0.25); g.rotation.y = -0.3 + Math.sin(t * 0.8) * 0.06; g.position.y = -Math.min(0.12, t * 0.12); }
+    else g.rotation.y = -0.3 + Math.sin(t * 0.7) * 0.45 + (RR.Depth ? RR.Depth.x * 0.4 : 0) + (pv.spin || 0);
+    g.updateMatrixWorld(true); holdGun(g, 0); pv.r.render(pv.sc, pv.cam); pv.canvas.classList.add('live');
+  });
   tickFx(dt);
   tickRaceCars(dt);
   if (view.mode === 'race') raceTickBoxes(dt);
@@ -4453,6 +4489,9 @@ RR.Game = {
     // 大廳展示：AR 抓到的怪物站在角色旁邊（buddy＝[屬性, 外觀]）
     if (buddy) { const m = buildMonster(['fire', 'ice', 'poison', 'shadow'][buddy[0] | 0], buddy[1] | 0); m.group.visible = true; m.group.scale.multiplyScalar(0.33); m.group.position.set(-0.85, 0, -0.2); m.group.rotation.y = 0.5; if (m.bar) m.bar.visible = false; g.add(m.group); }
     g.userData.weapon = wg; pv.model = g; pv.sc.add(g);
+    if (canvas.id === 'heroCv') {   // 裝備頁、結算：腰部以上、雙手持槍
+      const gn = buildGunProp(settings.gun | 0); g.add(gn); g.userData.gun = gn; wg.visible = false; pv.hero = canvas.dataset.k || ''; pv.t0 = performance.now(); pv.cam.position.set(0.1, 1.3, pv.hero === 'gear' ? 3.1 : 3.3); pv.cam.lookAt(0, 1.28, 0);
+    }
     if (canvas.id === 'lobbyChar') {   // 主選單：鏡頭拉近、手上拿目前選的槍
       pv.cam.position.set(0, 1.15, 3.55); pv.cam.lookAt(0, 0.98, 0);
       const gn = buildGunProp(settings.gun | 0); g.add(gn); g.userData.gun = gn; wg.visible = false; pv.gunK = settings.gun | 0;
@@ -4487,7 +4526,7 @@ RR.Game = {
       else if (kind === 'o') { g = buildChar(me | 0, 0, 0, i, 0); if (g.userData.mixer) g.userData.mixer.update(0.5); g.rotation.y = -0.35; cam.position.set(0, 1.35, 2.75); cam.lookAt(0, 1.2, 0); }
       else if (kind === 'ms') { const was = settings.monSkin; settings.monSkin = i; const o = buildMonster('fire', 7); settings.monSkin = was; scene.remove(o.group); scene.remove(o.bar); o.group.visible = true; g = o.group; g.traverse(function (q) { if (q.isSprite) q.visible = false; }); g.rotation.y = -0.3; cam.position.set(0, 1.7, 4.4); cam.lookAt(0, 1.62, 0); }
       else {
-        const gp = kind === 'gun' ? gunParts(i)[0] : kind === 'gs' ? skinGun(me | 0, i) : null, flat = kind === 'pet' || kind === 'hat' || kind === 'is', m = gp ? new THREE.Mesh(mergeGeos(gp), litMat({ vertexColors: true, shininess: 70, emissive: kind === 'gs' && GUN_SKIN[i] && GUN_SKIN[i].glow ? GUN_SKIN[i].glow : 0x000000 })) : kind === 'pet' ? buildPet(i) : kind === 'hat' ? buildHat(i) : kind === 'is' ? new THREE.Mesh(skinItemGeo(i, i === 1 ? 0xf0508c : 0x2aa8f0), skinItemMat(i)) : buildWeapon(i);
+        const gp = kind === 'gun' ? gunParts(i)[0] : kind === 'gs' ? skinGun(me | 0, i) : null, flat = kind === 'acc' || kind === 'gem' || kind === 'pet' || kind === 'hat' || kind === 'is', m = kind === 'acc' ? accModel(i) : kind === 'gem' ? gemModel(i) : gp ? new THREE.Mesh(mergeGeos(gp), litMat({ vertexColors: true, shininess: 70, emissive: kind === 'gs' && GUN_SKIN[i] && GUN_SKIN[i].glow ? GUN_SKIN[i].glow : 0x000000 })) : kind === 'pet' ? buildPet(i) : kind === 'hat' ? buildHat(i) : kind === 'is' ? new THREE.Mesh(skinItemGeo(i, i === 1 ? 0xf0508c : 0x2aa8f0), skinItemMat(i)) : buildWeapon(i);
         if (!m) return; if (kind === 'pet') { m.children.slice(1).forEach(function (q) { m.remove(q); }); petAnim(m, 0.4, 0); }
         const o = new THREE.Group(); o.add(m); if (gp) o.rotation.y = Math.PI / 2; else if (flat) { o.rotation.y = -0.35; if (kind === 'hat') o.rotation.x = 0.35; } else o.rotation.z = -0.95; g = new THREE.Group(); g.add(o); g.updateMatrixWorld(true);
         const bx = new THREE.Box3().setFromObject(g), sz = bx.getSize(new THREE.Vector3()), ct = bx.getCenter(new THREE.Vector3()), k = Math.min(1.25 / Math.max(sz.x, 0.05), 0.9 / Math.max(sz.y, 0.05));

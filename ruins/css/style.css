@@ -3103,3 +3103,12 @@ body.hub3d .hubMe { background: rgba(20,24,30,.72); border-radius: 12px; }
 body.hub3d #scrMenu:not(.casualLobby) { background: linear-gradient(180deg, rgba(12,18,30,.35), transparent 30%, transparent 60%, rgba(12,18,30,.45)); } body.hub3d #lobbyChar { opacity: 0; } body.hub3d .lbStage::before { display: none; }
 
 @media (max-width: 360px) { #scrHub .hubCard .hubArt { display: block; } #scrHub .hubCard .hubArt.mix { display: flex; } }
+
+/* 即時 3D 角色（裝備頁、結算） */
+#heroCv { position: absolute; left: 50%; bottom: 0; height: 128%; width: auto; aspect-ratio: 300 / 330; transform: translateX(-50%); opacity: 0; pointer-events: none; } #heroCv.live { opacity: 1; }
+#gearStage:has(#heroCv.live) > img, #resHero:has(#heroCv.live) > img { opacity: 0; } #resHero.lose #heroCv { filter: grayscale(.7) brightness(.8); }
+@media (orientation: landscape) and (max-height: 520px) { #resHero #heroCv { height: 104%; } #gearStage #heroCv { height: 140%; } }
+/* 配件、寶石：3D 實物，不要圓底 */
+.eqArt:has(.itTh) { width: 100%; height: 62px; background: radial-gradient(ellipse at 50% 60%, rgba(255,255,255,.7), transparent 66%); border-radius: 0; border: 0; box-shadow: none; } .eqArt .itTh { width: 100%; height: 62px; } .gsSlot .itTh { width: 60px; height: 46px; }
+@media (orientation: portrait) { #resHero #heroCv { height: 108%; } #gearStage #heroCv { height: 116%; } }
+@media (orientation: landscape) and (max-height: 520px) { #gearStage #heroCv { height: 112%; } }
