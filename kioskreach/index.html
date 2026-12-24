@@ -712,7 +712,7 @@ dialog{border:2px solid var(--ink);border-radius:.8rem;background:var(--bg);colo
 button,a,summary,label,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:active,.btn:active{transform:scale(.98)}.place:active{background:var(--soft);transform:none}
 button,.btn{transition:transform .08s}dialog{overscroll-behavior:contain}#dbody h2{padding-right:.5rem}.empty{display:grid;gap:.5rem;justify-items:start}.empty p{margin:0 0 .3rem}
 .here{border-radius:50%;background:#0B57D0;border:4px solid #fff;box-shadow:0 0 0 2px #0B57D0}#toast button{margin:0 0 0 .8rem;min-height:2.75rem;background:#FFC72C;color:#17191C;border-color:#FFC72C}
-@media(max-width:59.99rem){#dlg,#ldlg{width:100%;max-width:none;margin:auto 0 0;border-width:2px 0 0;border-radius:1.1rem 1.1rem 0 0;max-height:86vh;padding-bottom:calc(1.2rem + env(safe-area-inset-bottom))}#dlg>[data-close]{position:sticky;bottom:0}
+@media(max-width:59.99rem){#dlg,#ldlg{width:100%;max-width:none;margin:auto 0 0;border-width:2px 0 0;border-radius:1.1rem 1.1rem 0 0;max-height:86vh;padding-bottom:calc(1.2rem + env(safe-area-inset-bottom))}#dlg>[data-close]{position:sticky;bottom:0;box-shadow:0 0 0 .5rem var(--bg),0 3rem 0 .5rem var(--bg)}
 @media(prefers-reduced-motion:no-preference){#dlg[open],#ldlg[open]{animation:up .2s ease-out}}}@keyframes up{from{transform:translateY(40%);opacity:.4}}
 #res{list-style:none;margin:.5rem 0 0;padding:0 .8rem;border:2px solid var(--ink);border-radius:.5rem}#res li+li{border-top:1px solid var(--line)}
 #off{margin:0;padding:.7rem 1rem;background:#17191C;color:#fff;font-weight:600}
@@ -752,6 +752,7 @@ main>section:not([hidden]){animation:enter .26s ease-out}@keyframes enter{from{t
 @media(max-width:359px){#kstage{grid-template-columns:minmax(0,1fr)}.kc{grid-template-columns:repeat(2,minmax(0,1fr))}#kstage .k3{order:-1}}
 @media(max-width:599px){[data-size="1"] #kstage,[data-size="2"] #kstage{grid-template-columns:minmax(0,1fr)}[data-size="1"] .kc,[data-size="2"] .kc{grid-template-columns:repeat(2,minmax(0,1fr))}[data-size="1"] #kstage .k3,[data-size="2"] #kstage .k3{order:-1}}
 #v_report{overflow-x:clip}
+#checks .q{scroll-margin:1rem 0 calc(5rem + env(safe-area-inset-bottom))}
 </style></head><body>
 <a class="skip" href="#main" data-t="skip"></a>
 <header><div class="in"><h1><span class="logo" aria-hidden="true"></span><span>點得到 <i lang="en">KioskReach</i></span></h1><p data-t="tag"></p></div></header>
@@ -1215,7 +1216,9 @@ rk=kiosk3d(); var cq="low",asked={},chip={};
 function ansOf(){var c={};CHECKS.forEach(function(k){c[k]=document.querySelector('input[name="c_'+k+'"]:checked').value});return c}
 function syncK(){var c=ansOf();rk.paint(c);CHECKS.forEach(function(k){var b=chip[k];b.className="kchip "+c[k];b.firstChild.textContent={yes:"✓",no:"✕",unk:""}[c[k]];b.lastChild.textContent=t("p_"+k);b.setAttribute("aria-label",t("p_"+k)+" "+t(c[k]));if(k===cq)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current")})}
 function layQ(){$("checks").classList.toggle("one",!pref.list);$("lay").textContent=t(pref.list?"onebyone":"listall");CHECKS.forEach(function(k,i){$("checks").children[i].classList.toggle("cur",k===cq)});syncK()}
-function pickQ(k){var had=$("checks").contains(document.activeElement);cq=k;rk.focus(k);layQ();var f=$("checks").children[CHECKS.indexOf(k)];if(pref.list)f.scrollIntoView({block:"center"});else if(had)f.querySelector("input:checked").focus({preventScroll:true})}
+function pickQ(k){var had=$("checks").contains(document.activeElement);cq=k;rk.focus(k);layQ();var f=$("checks").children[CHECKS.indexOf(k)];if(pref.list)return f.scrollIntoView({block:"center"});if(had)f.querySelector("input:checked").focus({preventScroll:true});
+ // Tapping a part must bring its question into sight, not leave it behind the bottom bar.
+ f.scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}
 function nextQ(){var i=CHECKS.indexOf(cq),n=CHECKS.slice(i+1).concat(CHECKS.slice(0,i)).find(function(k){return!asked[k]});if(n)pickQ(n);else rk.focus("all")}
 function resetK(){asked={};cq="low";rk.focus("low");rk.height(REACH);$("hr").value=REACH;layQ()}
 $("hr").oninput=function(){$("h").value=this.value;$("h").onchange()};

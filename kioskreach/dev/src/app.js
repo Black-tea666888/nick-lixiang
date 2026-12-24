@@ -131,7 +131,9 @@ rk=kiosk3d(); var cq="low",asked={},chip={};
 function ansOf(){var c={};CHECKS.forEach(function(k){c[k]=document.querySelector('input[name="c_'+k+'"]:checked').value});return c}
 function syncK(){var c=ansOf();rk.paint(c);CHECKS.forEach(function(k){var b=chip[k];b.className="kchip "+c[k];b.firstChild.textContent={yes:"✓",no:"✕",unk:""}[c[k]];b.lastChild.textContent=t("p_"+k);b.setAttribute("aria-label",t("p_"+k)+" "+t(c[k]));if(k===cq)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current")})}
 function layQ(){$("checks").classList.toggle("one",!pref.list);$("lay").textContent=t(pref.list?"onebyone":"listall");CHECKS.forEach(function(k,i){$("checks").children[i].classList.toggle("cur",k===cq)});syncK()}
-function pickQ(k){var had=$("checks").contains(document.activeElement);cq=k;rk.focus(k);layQ();var f=$("checks").children[CHECKS.indexOf(k)];if(pref.list)f.scrollIntoView({block:"center"});else if(had)f.querySelector("input:checked").focus({preventScroll:true})}
+function pickQ(k){var had=$("checks").contains(document.activeElement);cq=k;rk.focus(k);layQ();var f=$("checks").children[CHECKS.indexOf(k)];if(pref.list)return f.scrollIntoView({block:"center"});if(had)f.querySelector("input:checked").focus({preventScroll:true});
+ // Tapping a part must bring its question into sight, not leave it behind the bottom bar.
+ f.scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}
 function nextQ(){var i=CHECKS.indexOf(cq),n=CHECKS.slice(i+1).concat(CHECKS.slice(0,i)).find(function(k){return!asked[k]});if(n)pickQ(n);else rk.focus("all")}
 function resetK(){asked={};cq="low";rk.focus("low");rk.height(REACH);$("hr").value=REACH;layQ()}
 $("hr").oninput=function(){$("h").value=this.value;$("h").onchange()};
