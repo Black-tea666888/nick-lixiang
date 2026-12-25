@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v639', items: ['下方多了導覽列：首頁、主玩法、休閒、裝備、抽獎、市集一按就到', '首頁大按鈕直接接著玩', '有免費獎勵會亮紅點', '每日任務進度直接看得到'] };
+const UPD = { v: 'v640', items: ['戶外天空活起來：雲會飄、太陽有光暈，夜市有星星和月亮', '打中、擊倒、爆炸的火花更大，顏色跟著怪物屬性', '怪物身上會飄火星、寒氣、毒泡、暗影'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
