@@ -739,13 +739,13 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
   <p class="sub reveal" data-i18n="proj_s">我做過、也還在持續改進的專案。</p>
   <div class="grid" id="pgrid">
     <article class="card reveal" data-cat="game">
-      <div class="thumb" aria-hidden="true"><img src="media/work/ruins.webp?v=2" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
+      <div class="thumb" aria-hidden="true" data-clip="ruins"><img src="media/work/ruins-play.webp?v=2" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
       <h3 data-i18n="p4_t">廢墟回收隊</h3>
       <p data-i18n="p4_d">打開網頁就能跟朋友一起玩的 3D 恐怖遊戲，1 到 4 人闖廢墟撿廢料。還有賽車、象棋、麻將等二十多種玩法。</p>
       <div class="acts"><a class="btn soft" href="https://black-tea666888.github.io/nick-lixiang/ruins/" target="_blank" rel="noopener" data-i18n="play">開始玩</a><button class="btn text" type="button" data-case="case-ruins" data-i18n="case_btn">怎麼做的</button></div>
     </article>
     <article class="card reveal" data-cat="web">
-      <div class="thumb" aria-hidden="true"><img src="media/work/kioskreach.webp" data-en="media/work/kioskreach-en.webp" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
+      <div class="thumb" aria-hidden="true" data-clip="kr" data-l><img src="media/work/kioskreach-turn.webp" data-en="media/work/kioskreach-turn-en.webp" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
       <h3 data-i18n="p8_t">點得到 KioskReach</h3>
       <p data-i18n="p8_d">坐輪椅碰得到點餐機嗎？看不清楚怎麼點？先在地圖上查附近的店，到了現場還能把求助的話放大給店員看。</p>
       <div class="acts"><a class="btn soft" href="https://black-tea666888.github.io/nick-lixiang/kioskreach/" target="_blank" rel="noopener" data-i18n="visit">打開網站</a><button class="btn text" type="button" data-case="case-kr" data-i18n="case_btn">怎麼做的</button></div>
@@ -757,7 +757,7 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
       <div class="acts"><a class="btn soft" href="https://black-tea666888.github.io/Gridsight-/" target="_blank" rel="noopener" data-i18n="visit">打開網站</a><button class="btn text" type="button" data-case="case-gs" data-i18n="case_btn">怎麼做的</button></div>
     </article>
     <article class="card reveal" data-cat="sat">
-      <div class="thumb" aria-hidden="true" data-clip="ed" data-l><img src="media/work/earthdiff.webp" data-en="media/work/earthdiff-en.webp" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
+      <div class="thumb" aria-hidden="true" data-clip="ed" data-l><img src="media/work/earthdiff.webp" data-en="media/work/earthdiff-en.webp?v=2" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
       <h3>Earth Diff</h3>
       <p data-i18n="p6_d">用衛星照片看台灣和香港哪裡變了：新蓋的房子、消失的樹林、颱風過後的農田。</p>
       <div class="acts"><a class="btn soft" href="https://black-tea666888.github.io/earth-diff/" target="_blank" rel="noopener" data-i18n="visit">打開網站</a><button class="btn text" type="button" data-case="case-ed" data-i18n="case_btn">怎麼做的</button></div>
@@ -1053,7 +1053,7 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
     <div class="cbar"><h2 id="csTitle5">Earth Diff</h2><button class="x" type="button" aria-label="Close">×</button></div>
     <p class="sub" data-i18n="ed_s">從衛星看台灣和香港哪裡變了</p>
     <div class="shots">
-    <button class="shot" type="button"><img src="media/work/earthdiff.webp" data-en="media/work/earthdiff-en.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Earth Diff 首頁的 3D 地球" data-i18n-alt="shot_ed"><span class="shot-z" aria-hidden="true">⤢</span></button>
+    <button class="shot" type="button"><img src="media/work/earthdiff.webp" data-en="media/work/earthdiff-en.webp?v=2" width="1280" height="720" loading="lazy" decoding="async" alt="Earth Diff 首頁的 3D 地球" data-i18n-alt="shot_ed"><span class="shot-z" aria-hidden="true">⤢</span></button>
     <button class="shot" type="button"><img src="media/work/ed-rank.webp" data-en="media/work/ed-rank-en.webp" width="1280" height="720" loading="lazy" decoding="async" alt="全台鄉鎮變化排行" data-i18n-alt="shot_ed2"><span class="shot-z" aria-hidden="true">⤢</span></button>
     </div>
     <h3 data-i18n="fab_t">台灣的科技廠怎麼長出來的</h3>
@@ -1150,7 +1150,7 @@ document.querySelectorAll("section[id]").forEach(s=>so.observe(s));
 document.querySelectorAll(".card").forEach(c=>c.addEventListener("pointermove",e=>{const r=c.getBoundingClientRect();c.style.setProperty("--mx",e.clientX-r.left+"px");c.style.setProperty("--my",e.clientY-r.top+"px")}));
 document.getElementById("copyMail").onclick=async e=>{const d=cur==="en"?en:zh;try{await navigator.clipboard.writeText("lixiangsu6@gmail.com");e.target.textContent=d.cpd}catch(_){e.target.textContent="lixiangsu6@gmail.com"}clearTimeout(e.target._t);e.target._t=setTimeout(()=>{e.target.textContent=(cur==="en"?en:zh).cp},1600)};
 document.querySelectorAll(".tile").forEach(c=>c.addEventListener("pointermove",e=>{const r=c.getBoundingClientRect();c.style.setProperty("--mx",e.clientX-r.left+"px");c.style.setProperty("--my",e.clientY-r.top+"px")}));
-const openCase=(id,from)=>{const d=document.getElementById(id);if(!d||d.open)return;const pic=from&&from.closest(".card")&&from.closest(".card").querySelector(".thumb");if(pic&&morph.can()){pic.style.viewTransitionName="work";const v=morph.go(()=>{pic.style.viewTransitionName="";d.style.viewTransitionName="work";openCase(id)});v.finished.catch(()=>{}).then(()=>{d.style.viewTransitionName=""});return}d.querySelectorAll("img[loading=lazy]").forEach(i=>i.loading="eager");d.showModal?d.showModal():d.setAttribute("open","");if(location.hash!=="#"+id)history.replaceState(history.state,"","#"+id)};
+const openCase=(id,from)=>{const d=document.getElementById(id);if(!d||d.open)return;const pic=from&&from.closest(".card")&&from.closest(".card").querySelector(".thumb");if(pic&&morph.can()){pic.style.viewTransitionName="work";const v=morph.go(()=>{pic.style.viewTransitionName="";d.style.viewTransitionName="work";openCase(id)});v.finished.catch(()=>{}).then(()=>{d.style.viewTransitionName=""});return}d.querySelectorAll("img[loading=lazy]").forEach(i=>i.loading="eager");document.querySelectorAll("dialog.case[open]").forEach(o=>{if(o!==d){delete o.dataset.shut;o.close()}});d.showModal?d.showModal():d.setAttribute("open","");if(location.hash!=="#"+id)history.replaceState(history.state,"","#"+id)};
 document.querySelectorAll("[data-case]").forEach(b=>{b.onclick=()=>openCase(b.dataset.case,b);["pointerenter","touchstart","focus"].forEach(t=>b.addEventListener(t,()=>{const i=document.querySelector("#"+b.dataset.case+" .shot img");if(i)i.loading="eager"},{once:true,passive:true}))});
 document.querySelectorAll("dialog.case").forEach(d=>{d.addEventListener("close",()=>{if(location.hash==="#"+d.id)history.replaceState(history.state,"",location.pathname+location.search)});
   const x=d.querySelector(".x");if(x&&!d.querySelector(".cs-link")){const c=document.createElement("button");c.type="button";c.className="cs-link";c.setAttribute("aria-label","Copy link");c.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>';
@@ -1415,7 +1415,7 @@ if(matchMedia("(max-width:760px)").matches)document.querySelectorAll("#journey .
 /* the cards move: on a computer when the mouse is over one, on a phone when one is in the middle of the screen */
 (()=>{const net=navigator.connection||{};if(matchMedia("(prefers-reduced-motion:reduce)").matches||net.saveData||/2g|3g/.test(net.effectiveType||""))return;
   const T=[...document.querySelectorAll("#pgrid .thumb[data-clip]")];let now=null;
-  const url=t=>`media/clips/${t.dataset.clip}${"l" in t.dataset&&cur==="en"?"-en":""}.mp4`;
+  const url=t=>`media/clips/${t.dataset.clip}${"l" in t.dataset&&cur==="en"?"-en":""}.mp4?v=3`;
   const stop=()=>{if(!now)return;const v=now.querySelector("video");now=null;if(!v)return;v.classList.remove("on");clearTimeout(v._t);v._t=setTimeout(()=>{v.pause();try{v.currentTime=0}catch(e){}},380)};
   const play=t=>{if(now===t||document.hidden||document.querySelector("dialog[open]"))return;stop();now=t;let v=t.querySelector("video");if(!v){v=document.createElement("video");v.muted=v.defaultMuted=v.playsInline=v.loop=true;v.disableRemotePlayback=true;v.tabIndex=-1;v.setAttribute("playsinline","");v.addEventListener("playing",()=>{if(now===t)v.classList.add("on")});v.addEventListener("error",()=>v.classList.remove("on"));t.querySelector("img").after(v)}
     clearTimeout(v._t);const u=url(t);if(v.getAttribute("src")!==u){v.classList.remove("on");v.src=u}const p=v.play();p&&p.catch(()=>{if(now===t)now=null})};

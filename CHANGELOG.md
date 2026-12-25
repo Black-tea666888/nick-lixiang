@@ -2,9 +2,11 @@
 
 ## 2026-12-25
 - Project cards move: a short silent clip of the real site plays when the mouse is over a card, or when the card is in the middle of a phone screen.
+- The game card shows real play, and the KioskReach card shows its turning 3D kiosk.
 - New pictures for GridSight, Earth Diff, TW Strategy Lab, Skyline and smart parking, which are all 3D now.
 - Fixed: pressing the light and dark button twice quickly could crash the page.
 - Fixed: the page behind an open story kept scrolling.
+- Fixed: two stories could open on top of each other.
 - Fixed: the copy button stayed in the old language after switching.
 - The live Earth moves faster: it turns further with each drag, glides longer, rocks gently on its own, and day changes to night more quickly.
 
