@@ -370,6 +370,7 @@
   }
   function lobbyInit() {
     lobPal = (lobPal + 1 + Math.floor(Math.random() * (LOBBY_PAL.length - 1))) % LOBBY_PAL.length;
+    if (lob) { lob.pal = LOBBY_PAL[lobPal]; return; }   // 漂浮物件的小圖畫過一次就留著，再進來只換底色
     const kinds = ['card', 'die', 'tile', 'chip', 'orb', 'n2048', 'pawn', 'star'], items = [], n = Math.round(Math.min(34, 14 + (window.innerWidth * window.innerHeight) / 40000));
     for (let i = 0; i < n; i++) {
       const z = Math.random(), s = 26 + z * 46;

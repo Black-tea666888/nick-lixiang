@@ -1837,11 +1837,11 @@ p.note[id$="Code"]:empty, p.note[id$="NetNote"]:empty, p.note[id$="DuelNote"]:em
 @media (prefers-reduced-motion: reduce) { .hubLogo { animation: none; } }
 /* 進入畫面的遊戲按鈕：不用碰也會自動循環（光澤掃過＋輕微上下浮動），兩個按鈕錯開時間 */
 .hubCard { overflow: hidden; }
-.hubCard::after { content: ""; position: absolute; top: -10%; bottom: -10%; left: -60%; width: 40%; pointer-events: none; background: linear-gradient(100deg, transparent, rgba(255,255,255,.4), transparent); transform: skewX(-18deg); animation: hubShine 3.6s ease-in-out infinite; }
+.hubCard::after { content: ""; position: absolute; top: -10%; bottom: -10%; left: 0; width: 40%; pointer-events: none; background: linear-gradient(100deg, transparent, rgba(255,255,255,.4), transparent); transform: translateX(-160%) skewX(-18deg); animation: hubShine 3.6s ease-in-out infinite; }
 .hubCard .hubArt { animation: hubBob 2.8s ease-in-out infinite; }
 .hubCard.casual::after { animation-delay: 1.8s; }
 .hubCard.casual .hubArt { animation-delay: 1.4s; }
-@keyframes hubShine { 0%, 45% { left: -60%; } 100% { left: 130%; } }
+@keyframes hubShine { 0%, 45% { transform: translateX(-160%) skewX(-18deg); } 100% { transform: translateX(330%) skewX(-18deg); } }
 @keyframes hubBob { 0%, 100% { transform: translateY(-50%); } 50% { transform: translateY(calc(-50% - 3px)); } }
 @media (prefers-reduced-motion: reduce) { .hubCard::after, .hubCard .hubArt { animation: none; } }
 .hubMe { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--steel-d); border: 2px solid var(--ink); border-radius: 6px; box-shadow: 3px 3px 0 var(--ink); color: var(--chalk); text-align: left; }
@@ -3109,3 +3109,19 @@ body.hub3d #scrMenu:not(.casualLobby) { background: linear-gradient(180deg, rgba
 .eqArt:has(.itTh) { width: 100%; height: 62px; background: radial-gradient(ellipse at 50% 60%, rgba(255,255,255,.7), transparent 66%); border-radius: 0; border: 0; box-shadow: none; } .eqArt .itTh { width: 100%; height: 62px; } .gsSlot .itTh { width: 60px; height: 46px; }
 @media (orientation: portrait) { #resHero #heroCv { height: 108%; } #gearStage #heroCv { height: 116%; } }
 @media (orientation: landscape) and (max-height: 520px) { #gearStage #heroCv { height: 112%; } }
+
+/* 選單背景照：慢慢推鏡頭，換地圖時淡入 */
+#bgPhoto { position: fixed; inset: 0; overflow: hidden; background: #14181c; visibility: hidden; pointer-events: none; } body.bgOn #bgPhoto { visibility: visible; }
+#bgPhoto img { position: absolute; inset: -4%; width: 108%; height: 108%; object-fit: cover; animation: bgIn .6s ease-out, bgPan 46s ease-in-out infinite alternate; will-change: transform; } body:not(.bgOn) #bgPhoto img { animation: none; }
+#bgPhoto::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, rgba(12,16,20,.1), rgba(12,16,20,.5)); } @keyframes bgIn { from { opacity: 0; } } @keyframes bgPan { from { transform: scale(1.02) translate(-1.6%, -1%); } to { transform: scale(1.14) translate(1.6%, 1.4%); } }
+/* 對局按鍵不再即時模糊背景（每顆每一格都要重算，手機最吃力的一項），改用稍深的底色 */
+#run, #atk, #gun, #swap, #reload, #wsw, #uav, #air, #rescue, #locker, #smoke, #skill, #jump, #dash, #bomb, #tower, #veh, .panel, .mcard, .tile, .icon, .clanCard, .ccMsg { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+#run, #atk, #gun, #swap, #reload, #wsw, #uav, #air, #rescue, #locker, #smoke, #skill, #jump, #dash, #bomb, #tower, #veh { background-color: rgba(16,20,24,.44); }
+/* 冷卻圈 */
+#dash::before, #reload::before, #gun::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; pointer-events: none; opacity: 0; background: conic-gradient(var(--haz) var(--cdk, 0deg), rgba(255,255,255,.18) 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); }
+#dash.cdOn::before, #reload.cdOn::before, #gun.cdOn::before { opacity: 1; } #dash.cdOn > *, #reload.cdOn > * { opacity: .5; } .cdDone { animation: cdDone .34s ease-out; } @keyframes cdDone { 40% { transform: scale(1.13); border-color: var(--haz); } }
+/* 可以往下拖的面板：上緣有一條把手 */
+.modal:not(#askDlg):not(#confirm):not(#busy):not(#regionAsk):not(#tut):not(#msg):not(#reportModal):not(#joinModal) > .panel > h2:first-child::before, .moreMenu::before { content: ''; display: block; width: 42px; height: 5px; margin: -4px auto 10px; border-radius: 3px; background: rgba(20,24,28,.3); }
+:root { --kraft-a: rgba(220,189,141,.95); --kraft-la: rgba(234,213,177,.94); }
+@media (prefers-reduced-motion: reduce) { #bgPhoto img, .cdDone { animation: none; } }
+body.bgOn .screen:not(#scrHub):not(#scrLogin):not(#scrTier) { background: linear-gradient(rgba(16,24,34,.12), rgba(16,24,34,.34)) !important; }

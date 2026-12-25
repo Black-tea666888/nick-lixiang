@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v635', items: ['畫面更清晰：手機解析度調高、鋸齒消除、影子更細', '自動流暢：依手機速度即時微調，不再突然變糊', '怪物與隊友移動更順'] };
+const UPD = { v: 'v636', items: ['選單更跟手：換地圖、開頁面不再頓', '彈窗可以往下滑關掉，點旁邊也行', '選單背景換成所選地圖的實景', '換彈時按鍵外圈會倒數'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -78,7 +78,7 @@ function show(id) { { const q = $(id); if (q && q.classList.contains('hide')) he
 function pres(m, on) { if (RR.Cloud) RR.Cloud.presence(m, on); }
 function scrAnim(el) {
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  el.classList.remove('scrIn'); void el.offsetWidth; el.classList.add('scrIn');
+  el.classList.add('scrIn');   // 畫面剛從隱藏變成顯示，動畫本來就會從頭播，不必逼瀏覽器先排一次版
   const lv = function (e) { return e.id === 'scrHub' || e.id === 'scrLogin' ? 0 : e.id === 'scrMenu' ? 1 : 2; }, d = lv(el); el.classList.toggle('scrBack', d < (scrAnim.lv || 0)); scrAnim.lv = d;   // 往裡面走：畫面從深處迎上來；往回走：反過來
   clearTimeout(el._scrT); el._scrT = setTimeout(function () { el.classList.remove('scrIn', 'scrBack'); }, 760);
 }
@@ -1091,11 +1091,11 @@ function lvSelect(lv) {
   cv.classList.toggle('hide', !three); ic.classList.toggle('hide', three); ic.innerHTML = three ? '' : iconSvg(r[0] === 'bag' ? 'bag' : r[0]);
 }
 function lvsDraw(keepSel) {
-  const p = prog(), me = levelOf(p.xp), box = $('lvsCards'); box.textContent = '';
+  const p = prog(), me = levelOf(p.xp), box = $('lvsCards'), sig = me + ':' + (p.lvc || []).length, same = box._sig === sig && box.children.length > 0; if (!same) { box.textContent = ''; box._sig = sig; }
   $('lvsLv').textContent = me >= LV_MAX ? 'Lv.100 滿等' : 'Lv.' + me;
   $('lvsXp').textContent = me >= LV_MAX ? '' : '再 ' + (xpAt(me + 1) - p.xp) + ' 經驗升到 Lv.' + (me + 1);
   const n = lvClaimable(p); $('lvsAll').disabled = !n; $('lvsAll').textContent = n ? '全部領取（' + n + '）' : '全部領取';
-  for (let l = 2; l <= LV_MAX; l++) {
+  if (!same) for (let l = 2; l <= LV_MAX; l++) {
     const r = lvReward(l), got = lvGot(p, l), can = lvCanClaim(p, l);
     const c = document.createElement('button'); c.type = 'button'; c.dataset.lv = l;
     c.className = 'lvsCard t-' + r[0] + (got ? ' got' : can ? ' can' : ' lock') + (l % 10 === 0 ? ' big' : '');
@@ -1147,9 +1147,18 @@ function lvInfoOpen() {
   ['回收物有稀有度：地上的光圈灰色普通、綠色優良、藍色稀有、金色傳說，越稀有越值錢', '有些拾荒團要求最低等級才能加入', '滿級 Lv.100 拿到傳說背包'].forEach(line);
   $('lvInfo').classList.remove('hide');
 }
+/** 金幣數字：變多變少時滾過去，不是瞬間跳 */
+function coinRoll(to) {
+  const put = function (v) { ['coinTag', 'coinTag2', 'coinTag7'].forEach(function (i) { $(i).textContent = v; }); }, from = coinRoll.v; cancelAnimationFrame(coinRoll.r); clearTimeout(coinRoll.t);
+  if (from == null || from === to || document.hidden || Math.abs(to - from) < 2) { coinRoll.v = to; put(to); return; }
+  const t0 = performance.now(), D = Math.min(900, 350 + Math.abs(to - from));
+  const step = function (t) { const k = Math.max(0, Math.min(1, (t - t0) / D)), e = 1 - Math.pow(1 - k, 3); coinRoll.v = Math.round(from + (to - from) * e); put(coinRoll.v); if (k < 1) coinRoll.r = requestAnimationFrame(step); };
+  coinRoll.r = requestAnimationFrame(step); coinRoll.t = setTimeout(function () { cancelAnimationFrame(coinRoll.r); coinRoll.v = to; put(to); }, D + 120);
+  ['coinTag', 'coinTag2', 'coinTag7'].forEach(function (i) { const e = $(i); if (e.offsetParent && e.animate) e.animate([{ transform: 'none' }, { transform: 'translateY(-2px) scale(1.18)', offset: 0.3 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); });
+}
 function renderProg() {
   const p = prog(), lv = levelOf(p.xp), lo = xpAt(lv), hi = lv >= LV_MAX ? lo + 1 : xpAt(lv + 1);
-  $('lvTag').textContent = lv; lvDotDraw(); $('coinTag').textContent = p.coins; $('coinTag2').textContent = p.coins; $('coinTag7').textContent = p.coins;
+  $('lvTag').textContent = lv; lvDotDraw(); coinRoll(p.coins);
   $('bagTag').textContent = W.BAG_TIERS[W.bagTierOf(lv)].replace('背包', '');
   $('xpFill').style.width = (lv >= LV_MAX ? 100 : Math.min(100, (p.xp - lo) / (hi - lo) * 100)) + '%';
   const box = $('missions'); box.textContent = '';
@@ -2832,7 +2841,7 @@ function pcAStep(ts) {
 function pcAFxRun() { pcDraw(); if (pcA.fx && pcA.fx.t > 0) requestAnimationFrame(pcAFxRun); }
 function pcOpen() { show('scrPachi'); if (!pcS) pcNew(); else pcDraw(); }
 // 彈珠台閒置時也讓跑馬燈慢慢跑（約每秒 8 次重畫，只在彈珠台畫面開著、沒有球在跑時）
-setInterval(function () { const s = $('scrPachi'); if (s && !s.classList.contains('hide') && !pcRaf && !document.hidden) pcDraw(); }, 125);
+setInterval(function () { const s = $('scrPachi'); if (s && !s.classList.contains('hide') && pcS && !pcRaf && !document.hidden) pcDraw(); }, 125);
 function pcNew() {
   matchReset('pc');
   if (pcOnline()) { if (duo.host) duoNew(); else duoNote('請房主按「重新開始」。'); return; }
