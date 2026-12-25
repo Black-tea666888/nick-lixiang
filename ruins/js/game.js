@@ -2295,7 +2295,7 @@ function part(geo, m, x, y, z) { const o = new THREE.Mesh(geo, m); o.position.se
  * 每個角色都是真人，用頭盔、面罩、塗裝表現主題；以後新增角色也照這個身體做，只換 THEME 裡的裝備。
  * 隊伍色（或服裝顏色）用在防彈背心上。 */
 const SKIN = [0xc68e64, 0xe0b48e, 0x8d5a3b, 0xf0c8a8];   // 依隊伍位置換膚色
-/* ---------- 寫實士兵模型（models/Soldier.glb，three.js 範例裡的 Mixamo 角色，有待機／走路／跑步動畫） ----------
+/* ---------- 寫實士兵模型（models/Soldier-lite.glb：由 Soldier.glb 精簡面數而來，three.js 範例裡的 Mixamo 角色，有待機／走路／跑步動畫） ----------
  * 模型載入前先用程式畫的士兵（buildCharCode）；載好之後所有角色與預覽自動換成模型。
  * 每個角色用不同的塗裝顏色分辨，服裝（金色、霓虹…）會蓋過角色顏色。 */
 let SOLDIER = null, SOLDIER_K = 1, soldierLoading = false;
@@ -2310,7 +2310,7 @@ function loadSoldierSoon() {
 function loadSoldier() {
   if (SOLDIER || soldierLoading || !THREE.GLTFLoader || !THREE.SkeletonUtils) return;
   soldierLoading = true;
-  new THREE.GLTFLoader().load('models/Soldier.glb', function (gl) {
+  new THREE.GLTFLoader().load('models/Soldier-lite.glb', function (gl) {
     gl.scene.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(gl.scene), h = box.max.y - box.min.y;
     SOLDIER_K = h > 0.1 ? 1.8 / h : 1;
@@ -2365,6 +2365,11 @@ function charKit(c) {
   }
   return (KIT[c] = hd.length ? { head: mergeGeos(hd), glow: gl.length ? mergeGeos(gl) : null, back: bk.length ? mergeGeos(bk) : null, top: top } : null);
 }
+/** 士兵材質：模型自帶的是最耗效能的 PBR；這裡沒有環境反射，用 Phong 看起來幾乎一樣，手機省下一大半 */
+function soldierMat(m) {
+  if (!m.isMeshStandardMaterial) return m.clone();
+  const q = new THREE.MeshPhongMaterial({ map: m.map, normalMap: m.normalMap, color: m.color, specular: 0x101010, shininess: 14, skinning: true, side: m.side }); if (m.normalScale) q.normalScale.copy(m.normalScale); q.name = m.name; return q;
+}
 function buildSoldier(c, slot, h, o, pet) {
   const g = new THREE.Group(), m = THREE.SkeletonUtils.clone(SOLDIER.scene);
   m.scale.multiplyScalar(SOLDIER_K); m.rotation.y = Math.PI;   // 模型原本面向 -z，轉成面向 +z
@@ -2372,7 +2377,7 @@ function buildSoldier(c, slot, h, o, pet) {
   m.traverse(function (x) {
     if (!x.isMesh) return;
     x.frustumCulled = false; x.castShadow = true;
-    x.material = x.material.clone();
+    x.material = soldierMat(x.material);
     if (/visor/i.test(x.name)) { x.material.emissive = new THREE.Color(c === 1 || c === 7 ? 0x6ad8ff : 0x223344); x.material.emissiveIntensity = c === 1 || c === 7 ? 0.8 : 0.3; }
     else { x.material.color = tint.clone().lerp(new THREE.Color(0xffffff), 0.18); if (glowO) { x.material.emissive = tint.clone().multiplyScalar(0.25); } }
   });
@@ -4049,14 +4054,18 @@ function lerpAngle(a, b, k) {
   while (d < -Math.PI) d += Math.PI * 2;
   return a + d * k;
 }
+const camF = window.THREE ? new THREE.Vector3() : null;
 function interpolate(dt, now) {
-  const mv = RR.Smooth.step;
+  const mv = RR.Smooth.step; camera.getWorldDirection(camF);
   view.players.forEach(function (p) {
     if (p.id === myId) { p.x = me.x; p.z = me.z; p.yaw = me.yaw; return; }
     mv(p, dt); p.yaw = lerpAngle(p.yaw, p.tyaw, 1 - Math.exp(-dt * 13));
     if (p.avatar) {
       const dn = !p.alive && canRescue();
       p.avatar.visible = (p.alive || dn) && view.phase !== 'lobby' && !(specId === p.id && !me.alive && specD < 1.1);
+      if (p.avatar.visible && !(SHADOWS && baseLight && baseLight.open)) {   // 在背後的人不畫也不算動作（有太陽影子時例外，影子可能在前面）
+        const bx = p.x - camera.position.x, bz = p.z - camera.position.z; if (bx * camF.x + bz * camF.z < -2.2) p.avatar.visible = false;
+      }
       p.downT = dn ? Math.min(1, (p.downT || 0) + dt / 0.45) : Math.max(0, (p.downT || 0) - dt / 0.5);   // 倒下 0.45 秒、被救起時站起來 0.5 秒
       const dk = p.downT * p.downT; p.avatar.rotation.order = 'YXZ'; p.avatar.rotation.x = -1.5 * dk;
       p.avatar.position.set(p.x - Math.sin(p.yaw) * 0.8 * dk, 0.16 * dk, p.z - Math.cos(p.yaw) * 0.8 * dk); p.avatar.rotation.y = p.yaw + Math.PI; downMark(p, dn, now);
@@ -4066,7 +4075,7 @@ function interpolate(dt, now) {
       p.avatar.userData.weapon.rotation.x = 0.5 + (p.swingT > 0 ? Math.sin((1 - p.swingT / 0.28) * Math.PI) * 1.5 : 0);
       p.spd = (p.spd || 0) + ((p.tt < 1 ? p.v || 0 : 0) - (p.spd || 0)) * Math.min(1, dt * 10); const sp = p.spd < 0.15 ? 0 : Math.min(1, p.spd * 0.18); p.walk = (p.walk || 0) + dt * (5 + sp * 9) * (sp > 0.05 ? 1 : 0);
       const L = p.avatar.userData.limbs, sw = Math.sin(p.walk) * sp;
-      if (p.avatar.userData.mixer) { soldierAnim(p.avatar, sp > 0.6 ? 'Run' : sp > 0.05 ? 'Walk' : 'Idle'); p.avatar.userData.mixer.update(dt); }
+      if (p.avatar.userData.mixer && p.avatar.visible) { soldierAnim(p.avatar, sp > 0.6 ? 'Run' : sp > 0.05 ? 'Walk' : 'Idle'); p.avatar.userData.mixer.update(dt); }
       const melee = p.swingT > 0; p.avatar.userData.weapon.visible = melee; p.avatar.userData.gun.visible = !melee && !(p.downT > 0);
       p.kickT = Math.max(0, (p.kickT || 0) - dt * 7);
       if (melee) { if (p.avatar.userData.mixer) followHand(p.avatar); } else if (p.avatar.visible && !(p.downT > 0)) holdGun(p.avatar, p.kickT);
