@@ -1167,16 +1167,20 @@ function paintPick(ps){var w=$("pick"),c=here||[map.getCenter().lat,map.getCente
  if(!p&&!s){if(!ps.length&&!shops.length)return;w.className="none";w.appendChild(el("p",t("pk_none")));w.appendChild(btn(t("pk_use"),function(){show("card")}));w.hidden=false;return}
  var x=p||s,f=!p&&factOf(s),why=p?[t("f_"+p.fit)].concat(CHECKS.filter(function(k){return p.c[k]==="yes"&&(k==="staff"||pref.needs.some(function(n){return NEEDS[n].indexOf(k)>=0}))}).map(function(k){return t(k)})):[t("d_"+doorOf(s))].concat(f?f.f.filter(function(k){return pref.needs.some(function(n){return WANT[n]===k})}).map(function(k){return t("b_"+k)}):[]);
  w.className="";w.appendChild(el("p",t(p?"pk":"pk_maybe")+(here?" · "+far(dist(c[0],c[1],x.lat,x.lng)):""),"pkl"));w.appendChild(el("h2",x.name));w.appendChild(el("p",why.join(" · "),"pkw"));w.appendChild(el("p",(p?"✓ ":"")+t(p?"pk_yes":"pk_no"),"sm"));
- var a=el("div",null,"acts"),n=navLink(x);n.classList.add("pri");a.appendChild(n);a.appendChild(btn(t(p||f?"see":"report"),function(){if(p)detail(p.pid);else openShop(s)}));w.appendChild(a);w.hidden=false}
-function renderList(){var b=map.getBounds(),ps=group(all()).filter(function(p){return b.contains([p.lat,p.lng])});
+ var a=el("div",null,"acts"),n=navLink(x),go=btn(t(p||f?"see":"report"),function(){if(p)detail(p.pid);else openShop(s)});go.dataset.p=x.pid;n.classList.add("pri");a.append(n,go);w.appendChild(a);w.hidden=false}
+// Lists are drawn again often. Keep keyboard and screen reader users on the same store instead of at the top of the page.
+function rowOf(pid,box){return Array.from(document.querySelectorAll((box||"#v_map li")+" [data-p]")).find(function(x){return x.dataset.p===pid})}
+function keepRow(fn){var a=document.activeElement,k=a&&a.dataset&&a.dataset.p,box=k&&"#"+a.closest("[id]").id;fn();if(!k||a.isConnected)return;var x=rowOf(k,box)||rowOf(k);if(x)x.focus({preventScroll:true})}
+function renderList(){keepRow(drawList)}
+function drawList(){var b=map.getBounds(),ps=group(all()).filter(function(p){return b.contains([p.lat,p.lng])});
  ps.forEach(function(p){p.fit=fit(p,pref.needs)});var allps=ps;var total=ps.length;
  if(here)ps.forEach(function(p){p.m=dist(here[0],here[1],p.lat,p.lng)});
  $("onlyw").hidden=!pref.needs.length;if(pref.only&&pref.needs.length)ps=ps.filter(function(p){return p.fit==="ok"||p.fit==="staff"});
  ps.sort(function(a,z){return isFav(z.pid)-isFav(a.pid)||RANK[a.fit]-RANK[z.fit]||(here?a.m-z.m:z.ts-a.ts)});
- if(shopList.length)renderShops();var bare=!total&&!$("osmw").hidden;paintPick(allps);$("placesh").hidden=$("list").hidden=bare;var box=$("list");box.textContent="";layer.clearLayers();$("count").textContent=ps.length;
+ if(shopList.length)drawRows();var bare=!total&&!$("osmw").hidden;paintPick(allps);$("placesh").hidden=$("list").hidden=bare;var box=$("list");box.textContent="";layer.clearLayers();$("count").textContent=ps.length;
  if(!ps.length){var d=el("div",null,"empty");var fresh=!total&&!shopList.length;d.appendChild(el("p",t(total?"noneok":fresh?"start":"empty")));if(fresh)d.appendChild(btn(t("me"),function(){$("me").click()},"pri"));d.appendChild(btn(t("addone"),function(){if(!touched)resetForm();show("report")}));box.appendChild(d)}
  ps.slice(0,300).forEach(function(p){
-  var li=el("li"),x=btn(null,function(){detail(p.pid)},"place");
+  var li=el("li"),x=btn(null,function(){detail(p.pid)},"place");x.dataset.p=p.pid;
   x.appendChild(el("span",ICON[p.fit],"badge "+p.fit)).setAttribute("aria-hidden","true");
   var m=el("span",null,"pt");m.appendChild(el("strong",p.name));if(isFav(p.pid))m.appendChild(el("span","★ "+t("faved"),"sm"));m.appendChild(el("span",t("f_"+p.fit),"st "+p.fit));
   m.appendChild(el("span",(here?far(p.m)+" · ":"")+t("reports",{n:p.n})+" · "+t("last",{d:day(p.ts)}),"sm"));x.appendChild(m);li.appendChild(x);box.appendChild(li);
@@ -1211,11 +1215,12 @@ async function nearby(area){var q='[out:json][timeout:20];nwr["amenity"~"^(fast_
 var popped={},shopList=[],SK="kioskreach-shops",DR={yes:0,limited:1,unk:2,no:3};
 function shopShown(s){return!pref.only||!pref.needs.length||maySuit(s,pref.needs)}
 function doorOf(s){return/^(yes|limited|no)$/.test(s.door)?s.door:"unk"}
-function renderShops(){var have={};all().forEach(function(r){have[r.pid]=1});var c=here||[map.getCenter().lat,map.getCenter().lng],wheel=pref.needs.indexOf("wheel")>=0;
+function renderShops(){keepRow(drawRows)}
+function drawRows(){var have={};all().forEach(function(r){have[r.pid]=1});var c=here||[map.getCenter().lat,map.getCenter().lng],wheel=pref.needs.indexOf("wheel")>=0;
  var near0=shopList.filter(function(s){return!have[s.pid]&&map.getBounds().contains([s.lat,s.lng])}),l=near0.filter(shopShown);l.forEach(function(s){s.m=dist(c[0],c[1],s.lat,s.lng)});
  function r(s){return DR[doorOf(s)]}
  l.sort(function(a,b){return promised(b,pref.needs)-promised(a,pref.needs)||(wheel?r(a)-r(b):0)||a.m-b.m});$("osmw").hidden=!near0.length;var u=$("osm");u.textContent="";if(near0.length&&!l.length)u.appendChild(el("li",t("noneok"),"none"));
- l.slice(0,30).forEach(function(s){var li=el("li"),x=btn(null,function(){openShop(s)},"place"),m=el("span",null,"pt"),d=doorOf(s),f=factOf(s);m.appendChild(el("strong",s.name));
+ l.slice(0,30).forEach(function(s){var li=el("li"),x=btn(null,function(){openShop(s)},"place"),m=el("span",null,"pt"),d=doorOf(s),f=factOf(s);x.dataset.p=s.pid;m.appendChild(el("strong",s.name));
   m.appendChild(el("span",(here?far(s.m)+" · ":"")+t("d_"+d),"sm"));if(f)m.appendChild(el("span",f.f.map(function(k){return t("b_"+k)}).join(" · "),"bf"));x.appendChild(m);x.appendChild(el("span",t(f?"see":"report"),"go"));li.appendChild(x);u.appendChild(li)})}
 // Keep looked-up stores for 7 days so opening the map again shows them at once.
 function keepShops(){try{localStorage.setItem(SK,JSON.stringify({t:Date.now(),l:shopList.slice(-400)}))}catch(e){}}
@@ -1232,7 +1237,7 @@ async function tileShops(){if(map.getZoom()<11)return;try{
 async function autoShops(){if(map.getZoom()<14||navigator.onLine===false)return;var b=map.getBounds();if(shopList.filter(function(s){return!s.t&&b.contains([s.lat,s.lng])}).length>4)return;
  try{var l=await nearby("("+[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(function(x){return x.toFixed(4)}).join()+")");if(l.length){drawShops(l);renderList()}}catch(e){}}
 // A store nobody has reported yet: show what is known, then offer to report.
-function openShop(s){var f=factOf(s);if(!f)return startReport(s);var d=$("dlg"),b=$("dbody");b.textContent="";var h=el("h2",s.name);h.tabIndex=-1;b.appendChild(h);b.appendChild(el("p",t("noyet"),"sm"));b.appendChild(brandBox(f));
+function openShop(s){var f=factOf(s);if(!f)return startReport(s);sheet=s.pid;var d=$("dlg"),b=$("dbody");b.textContent="";var h=el("h2",s.name);h.tabIndex=-1;b.appendChild(h);b.appendChild(el("p",t("noyet"),"sm"));b.appendChild(brandBox(f));
  b.appendChild(el("p",t("d_"+doorOf(s)),"sm"));var a=el("div",null,"acts");a.appendChild(btn(t("report"),function(){d.close();startReport(s)},"pri"));a.appendChild(navLink(s));b.appendChild(a);openDlg(d);d.scrollTop=0;h.focus({preventScroll:true})}
 // With a 3D kiosk that acts out each feature when its button is tapped.
 function brandBox(f){var x=el("section",null,"brand"),u=el("ul"),k3=kiosk3d(),bs=[];x.appendChild(el("h3",t("br")));x.appendChild(k3.el);
@@ -1251,13 +1256,13 @@ function pins(){var z=map.getZoom(),b=map.getBounds().pad(.25),have={},want={},g
   if(k[0]==="s"){pinned[k]=L.marker([s.lat,s.lng],{icon:L.divIcon({className:"shop"+(factOf(s)?" has":"")+(popped[s.pid]?"":" pop"),iconSize:[28,28]}),title:s.name,alt:s.name}).on("click",function(){openShop(s)}).addTo(shops);popped[s.pid]=1;return}
   var bb=L.latLngBounds(c.map(function(x){return[x.lat,x.lng]})),n=t("clus",{n:c.length});
   pinned[k]=L.marker(c.at,{icon:L.divIcon({className:"clus",html:String(c.length),iconSize:[40,40]}),title:n,alt:n}).on("click",function(){map.setView(bb.getCenter(),Math.min(17,Math.max(z+2,map.getBoundsZoom(bb.pad(.2)))))}).addTo(shops)})}
-async function busy(b,fn){if(b.disabled)return;var o=b.textContent;b.disabled=true;document.body.classList.add("busy");b.textContent=t("loading");try{await fn()}catch(e){say(e&&e.geo?t("geo"):t("neterr"))}b.disabled=false;document.body.classList.remove("busy");b.textContent=t(b.dataset.t)||o}
+async function busy(b,fn){if(b.disabled)return;var o=b.textContent,had=document.activeElement===b;b.disabled=true;document.body.classList.add("busy");b.textContent=t("loading");try{await fn()}catch(e){say(e&&e.geo?t("geo"):t("neterr"))}b.disabled=false;document.body.classList.remove("busy");b.textContent=t(b.dataset.t)||o;/* a disabled button drops the focus */if(had&&document.activeElement===document.body)b.focus({preventScroll:true})}
 function where(){return new Promise(function(ok,no){if(!navigator.geolocation)return no({geo:1});navigator.geolocation.getCurrentPosition(function(p){ok(p.coords)},function(){no({geo:1})},{enableHighAccuracy:true,timeout:15000})})}
 $("load").onclick=function(){if(map.getZoom()<12)return say(t("zoom"));if(map.getZoom()<15)map.setView(map.getCenter(),15,{animate:false});busy(this,async function(){var b=map.getBounds(),l=await nearby("("+[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(function(x){return x.toFixed(5)}).join()+")");drawShops(l);say(l.length?t("found",{n:l.length}):t("nofound"))})};
 $("me").onclick=function(){busy(this,async function(){var c=await where();setHere(c);map.setView(here,17);renderList();var l=await nearby("(around:300,"+here[0].toFixed(4)+","+here[1].toFixed(4)+")");drawShops(l);say(l.length?t("found",{n:l.length}):t("nofound"))})};
 $("sf").onsubmit=function(e){e.preventDefault();var q=$("q").value.trim();if(!q)return;busy($("go"),async function(){
  noRes();var r=await find(q);if(!r.length)return say(t("nofound"));if(r.length===1)return goTo(r[0]);
- var u=$("res");r.forEach(function(x){var li=el("li"),b=btn(null,function(){goTo(x);$("q").value=x.n},"place"),m=el("span",null,"pt");m.append(el("strong",x.n),el("span",(here?far(dist(here[0],here[1],x.la,x.lo))+" · ":"")+x.d,"sm"));b.appendChild(m);li.appendChild(b);u.appendChild(li)});u.hidden=false;u.querySelector("button").focus({preventScroll:true})})};
+ var u=$("res");r.forEach(function(x){var li=el("li"),b=btn(null,function(){goTo(x);$("q").value=x.n;$("go").focus({preventScroll:true})},"place"),m=el("span",null,"pt");m.append(el("strong",x.n),el("span",(here?far(dist(here[0],here[1],x.la,x.lo))+" · ":"")+x.d,"sm"));b.appendChild(m);li.appendChild(b);u.appendChild(li)});u.hidden=false;u.querySelector("button").focus({preventScroll:true})})};
 
 /* report form */
 var rk=null;
@@ -1336,7 +1341,7 @@ $("form").onsubmit=async function(e){e.preventDefault();if($("save").disabled)re
  finally{$("save").disabled=false}};
 
 /* place detail */
-function detail(pid){var p=group(all()).find(function(x){return x.pid===pid});if(!p)return;var d=$("dlg"),b=$("dbody"),f=fit(p,pref.needs);b.textContent="";
+function detail(pid){var p=group(all()).find(function(x){return x.pid===pid});if(!p)return;sheet=pid;var d=$("dlg"),b=$("dbody"),f=fit(p,pref.needs);b.textContent="";
  var h=el("h2",p.name);h.tabIndex=-1;b.appendChild(h);var s=el("p",null,"verdict "+f);s.append(el("b",ICON[f]),el("span",t("f_"+f)));s.firstChild.setAttribute("aria-hidden","true");b.appendChild(s);
  b.appendChild(el("p",t("reports",{n:p.n})+" · "+t("last",{d:day(p.ts)}),"sm"));if(Date.now()-p.ts>31536e6)b.appendChild(el("p",t("old"),"warn"));
  var u=el("ul",null,"facts");var un=CHECKS.filter(function(k){return p.c[k]==="unk"});CHECKS.forEach(function(k){if(p.c[k]==="unk")return;var l=el("li",null,p.c[k]);l.append(el("span",t(k)),el("b",p.v[k][0]&&p.v[k][1]?t("yes")+" "+p.v[k][0]+" · "+t("no")+" "+p.v[k][1]:t(p.c[k])));u.appendChild(l)});
@@ -1404,17 +1409,21 @@ var DM=matchMedia("(prefers-color-scheme: dark)");if(DM.addEventListener)DM.addE
 $("theme").onchange=function(){pref.theme=this.value;savePref();look()};
 function net(){$("off").hidden=navigator.onLine!==false}addEventListener("online",net);addEventListener("offline",net);net();
 function look(){var h=document.documentElement;h.dataset.size=pref.size;h.classList.toggle("hc",pref.hc);h.classList.toggle("dark",!pref.hc&&(pref.theme==="dark"||(pref.theme!=="light"&&DM.matches)));if(map)setTimeout(function(){map.invalidateSize()},50)}
-var view=null,scrolls={};
+var view=null,scrolls={},sheet=null;
 // Pull a sheet down by its top to close it, as in phone apps.
 ["dlg","ldlg"].forEach(function(id){var d=$(id),y0=null,dy=0;d.querySelector(".grab").addEventListener("pointerdown",function(e){y0=e.clientY;dy=0;this.setPointerCapture(e.pointerId);d.style.transition="none"});
  d.querySelector(".grab").addEventListener("pointermove",function(e){if(y0==null)return;dy=Math.max(0,e.clientY-y0);d.style.transform="translateY("+dy+"px)"});
  ["pointerup","pointercancel"].forEach(function(n){d.querySelector(".grab").addEventListener(n,function(){if(y0==null)return;y0=null;d.style.transition="";d.style.transform="";if(dy>90)d.close()})})});
+// The row that opened a store sheet may have been drawn again meanwhile.
+$("dlg").addEventListener("close",function(){var a=document.activeElement,x=view==="map"&&(a===document.body||a.tagName==="H2"||this.contains(a))&&rowOf(sheet);if(x)x.focus({preventScroll:true})});
 function openDlg(d){if(d.open)return;d.showModal();history.pushState({v:view,dlg:d.id},"")}
 document.querySelectorAll("dialog").forEach(function(d){d.addEventListener("close",function(){if(history.state&&history.state.dlg===d.id)history.back()});
  d.addEventListener("click",function(e){if(e.target!==d)return;var r=d.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)d.close()})});
 addEventListener("popstate",function(e){var s=e.state;if(!s)return;document.querySelectorAll("dialog[open]").forEach(function(d){if(d.id!==s.dlg&&!(s.dlg&&d.id==="dlg"))d.close()});if(s.v&&s.v!==view)show(s.v,true)});
-function show(v,back){if(v!==view){if(view)scrolls[view]=scrollY;if(!back)history[view===null||(history.state&&history.state.dlg)?"replaceState":"pushState"]({v:v},"");view=v}
- document.querySelectorAll("main>section").forEach(function(s){s.hidden=s.id!=="v_"+v});document.querySelectorAll("nav button").forEach(function(b){if(b.dataset.v===v)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});window.scrollTo(0,v==="report"?0:scrolls[v]||0);if(v==="map"&&map)map.invalidateSize()}
+function show(v,back){var a=document.activeElement,from=a&&a.closest("main>section");if(v!==view){if(view)scrolls[view]=scrollY;if(!back)history[view===null||(history.state&&history.state.dlg)?"replaceState":"pushState"]({v:v},"");view=v}
+ document.querySelectorAll("main>section").forEach(function(s){s.hidden=s.id!=="v_"+v});document.querySelectorAll("nav button").forEach(function(b){if(b.dataset.v===v)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});window.scrollTo(0,v==="report"?0:scrolls[v]||0);if(v==="map"&&map)map.invalidateSize();
+ // The pressed button is now hidden: continue at the heading of the new page, not at the top.
+ if(from&&from.hidden){var h=Array.from(document.querySelectorAll("#v_"+v+" h2")).find(function(x){return x.offsetParent});if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}}
 document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){if(b.dataset.v===view)window.scrollTo({top:0});show(b.dataset.v)}});
 var NIC={wheel:"M10 4.500a1.500 1.500 0 1 0 0 .01M10 8v6h5l2.500 5M10 10.500h4M8 11.500a4.800 4.800 0 1 0 6 6.500",blind:"M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6zM5 20L19 4",lowv:"M3 18L8 6l5 12M4.700 14h6.600M15 18l3-7 3 7M16 15.800h4",senior:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.500 2"};
 function icon(d){var v=document.createElementNS("http://www.w3.org/2000/svg","svg"),p=document.createElementNS("http://www.w3.org/2000/svg","path");v.setAttribute("viewBox","0 0 24 24");v.setAttribute("class","ic");v.setAttribute("aria-hidden","true");p.setAttribute("d",d);v.appendChild(p);return v}
