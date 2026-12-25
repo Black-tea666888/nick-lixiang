@@ -31,6 +31,7 @@ with sync_playwright() as p:
     g.reload();g.wait_for_timeout(400);ok('start not repeated',not g.is_visible('#start'))
     g.click('nav [data-v=more]');g.click('#again');ok('start again',g.is_visible('#start'));g.click('#st2');ok('help tile',g.is_visible('#v_card'))
     g=new();g.click('#st3');ok('report tile',g.is_visible('#v_report'))
+    g=new();g.evaluate("()=>{const o=(i,b)=>({pid:'n9'+i,name:'S'+i,lat:24.15+i*4e-4,lng:120.685,door:'yes',b});localStorage['kioskreach-shops']=JSON.stringify({t:Date.now(),l:[o(1),o(2,'m')]});localStorage['kioskreach-view']='[24.151,120.685,17]'}");g.reload();g.wait_for_timeout(500);g.click('#needs button >> nth=0');g.wait_for_timeout(200);x=g.inner_text('#pick');ok('known kiosk feature first','S2' in x and '查看' in x,x);g.click('#pick .acts button');ok('opens the store',g.is_visible('dialog[open]'))
     for i,(l,w) in enumerate((('es-ES',320),('en-US',320),('ja-JP',360),('ko-KR',360),('zh-TW',1280))):
         g=new(l,w,'dark' if i%2 else 'light');g.evaluate("document.documentElement.dataset.size='2'" if w==320 else "0");g.wait_for_timeout(100)
         ok('no sideways scroll '+l,g.evaluate("document.documentElement.scrollWidth<=innerWidth"));g.screenshot(path='/tmp/s_%d.png'%i)
