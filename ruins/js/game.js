@@ -4167,6 +4167,12 @@ function buildPlist() {
   });
   plDirty = 3;
 }
+let rlT = 0; const cdV = {};
+/** 按鍵外圈的冷卻進度：k 從 1 倒數到 0，歸零時亮一下 */
+function cdRing(id, k) {
+  k = Math.round(k * 40) / 40; if (cdV[id] === k) return; const b = $(id), was = cdV[id] || 0; cdV[id] = k; if (!b) return;
+  b.classList.toggle('cdOn', k > 0); b.style.setProperty('--cdk', ((1 - k) * 360).toFixed(0) + 'deg'); if (!k && was > 0) { b.classList.remove('cdDone'); void b.offsetWidth; b.classList.add('cdDone'); }
+}
 let plDirty = 0;   // 名單變動後，把小地圖排到名單下面（多人時才不會蓋住隊友的名字）
 function tickHud() {
   if (plDirty > 0) { const r = $('plist').getBoundingClientRect(); if (r.height) { document.body.style.setProperty('--plb', Math.round(r.bottom + 4) + 'px'); plDirty--; } }
@@ -4176,6 +4182,9 @@ function tickHud() {
     p.row.className = 'prow' + (p.alive ? '' : ' dead') + (talking ? ' spk' : '');
   });
   const b = $('micBtn');
+  cdRing('dash', dashCd > 0 ? dashCd / 2.5 : 0);
+  if (me.reloading && !rlT) rlT = performance.now(); else if (!me.reloading) rlT = 0;
+  { const rq = W.GUNS && W.GUNS[settings.gun | 0], k = rlT && rq ? Math.max(0, 1 - (performance.now() - rlT) / 1000 / (rq.reload || 1.5)) : 0; cdRing('reload', k); cdRing('gun', k); }
   b.className = !Voice.hasMic() ? 'nomic' : Voice.isMuted() ? 'muted' : loudT > 0 ? 'loud' : spk ? 'spk' : '';
   b.textContent = !Voice.hasMic() ? '開麥克風' : Voice.isMuted() ? '麥克風 關' : loudT > 0 ? '太大聲！' : '麥克風 開';
 }
@@ -4377,10 +4386,11 @@ function frame(nowMs) {
   tickRaceCars(dt);
   if (view.mode === 'race') raceTickBoxes(dt);
   // 小遊戲與休閒大廳有自己的不透明背景，蓋住的 3D 廢墟就不用畫（省下整個畫面的 GPU，減少卡頓）
-  if (!active && (document.body.classList.contains('miniBgOn') || document.body.classList.contains('arOn'))) { hubOn = false; return; }
+  if (!active && (document.body.classList.contains('miniBgOn') || document.body.classList.contains('arOn'))) { hubOn = false; if (RR.BgPhoto) RR.BgPhoto.show(false); return; }
   if (!active && nowMs - bdT > 200) { bdCover = false; document.querySelectorAll('.screen:not(.hide)').forEach(function (e) { if (e.id !== 'scrHub' && e.id !== 'scrMenu' && /^rgb\(/.test(getComputedStyle(e).backgroundColor)) bdCover = true; }); if (hubDue()) bdT = nowMs; }   // 被裝備頁等不透明畫面蓋住就不畫
   hubOn = hubDue(); if (hubOn) { bdOdd = !bdOdd; if (bdOdd || !HUB || HUB.t < 3 || (RR.Depth && nowMs - RR.Depth.touched < 2500) || HUB.chars.some(function (q) { return q.hop > 0; })) hubFrame(Math.min(0.1, (nowMs - hubL) / 1000), now); else return; hubL = nowMs; }
-  else { if (active) bdOpq = []; else if (!backdropDue(nowMs)) return; if (LITE && SHADOWS) { renderer.shadowMap.autoUpdate = false; shOdd = !shOdd; if (shOdd) renderer.shadowMap.needsUpdate = true; } renderer.render(scene, camera); }   // 手機的影子每兩幀更新一次，省下的力氣拿去提高解析度
+  if (RR.BgPhoto) { const ph = !active && !hubOn && RR.BgPhoto.ready; RR.BgPhoto.show(ph); if (ph) return; }
+  if (!hubOn) { if (active) bdOpq = []; else if (!backdropDue(nowMs)) return; if (LITE && SHADOWS) { renderer.shadowMap.autoUpdate = false; shOdd = !shOdd; if (shOdd) renderer.shadowMap.needsUpdate = true; } renderer.render(scene, camera); }   // 手機的影子每兩幀更新一次，省下的力氣拿去提高解析度
   // 編過的著色器留著：短暫特效（煙、爆炸、火花）一消失 three 就會丟掉它的著色器，下次又重編，每用一次就頓一下
   const pg = renderer.info.programs; if (pg && pg.length !== progN) { pg.forEach(function (q) { if (!q.rrKeep) { q.rrKeep = true; q.usedTimes++; } }); progN = pg.length; }
 }
@@ -4465,7 +4475,7 @@ RR.Game = {
   setGun: function (i) { i = i | 0; if (settings.gun === i && gunMesh) return; settings.gun = i; if (camera) buildGunView(i); },
   setGunSkin: function (k) { k = k | 0; if (settings.gunSkin === k) return; settings.gunSkin = k; if (camera) buildGunView(settings.gun | 0); },
   /** 選單／大廳換地圖時，背景跟著換 */
-  showMap: function (i) { if (!ready || active) return; W.setMap(i); if (builtMap !== W.mapIndex) buildLevel(); },
+  showMap: function (i) { if (active) return; if (RR.BgPhoto) RR.BgPhoto.set(i); if (!ready) return; W.setMap(i); if (!RR.BgPhoto && builtMap !== W.mapIndex) buildLevel(); },   // 選單背景用照片，真的開局才建 3D 地圖
   /** 選單裡的造型預覽 */
   // 角色預覽：每張畫布各有一個（出戰角色、大廳），大小照畫布的 width／height；sway＝大廳用的輕微左右擺動
   // 拖曳轉動預覽角色（滑鼠或手指左右拖）
