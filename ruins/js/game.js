@@ -874,6 +874,45 @@ function floatText(text, bad, cls) {
   const el = document.createElement('span'); el.textContent = text; if (bad) el.className = 'bad'; if (cls) el.classList.add(cls);
   $('floats').appendChild(el); setTimeout(function () { el.remove(); }, 1350);
 }
+/* ---------- 打擊回饋：數字從目標身上跳出來、受擊方向、淘汰紀錄 ---------- */
+const pops = [];
+/** 在 3D 位置跳出數字；同一個目標 0.12 秒內的合併（霰彈一次好幾顆） */
+function popNum(key, x, z, n, cls, delay) {
+  const t = performance.now(), old = pops.filter(function (q) { return q.key === key && t - q.t < 120 + delay; })[0];
+  if (old) { old.n += n; old.el.firstChild.textContent = old.pre + old.n; return; }
+  if (pops.length > 13) { pops[0].el.remove(); pops.shift(); }
+  const el = document.createElement('span'), b = document.createElement('b'), pre = cls === 'kill' ? '+$' : ''; el.className = 'pop ' + cls; b.textContent = pre + n; el.appendChild(b); el.style.visibility = 'hidden'; $('pops').appendChild(el);
+  pops.push({ key: key, t: t, at: t + delay, n: n, pre: pre, el: el, x: x, y: cls === 'kill' ? 2.35 : cls === 'sh' ? 2.0 : 1.75, z: z, dx: (Math.random() - 0.5) * 46 });
+}
+const popV = { v: null };
+function popTick() {
+  if (!pops.length) return; const t = performance.now(), v = popV.v || (popV.v = new THREE.Vector3()), W0 = innerWidth, H0 = innerHeight;
+  for (let i = pops.length - 1; i >= 0; i--) {
+    const q = pops[i], a = (t - q.at) / 800; if (a >= 1) { q.el.remove(); pops.splice(i, 1); continue; } if (a < 0) continue;
+    v.set(q.x, q.y, q.z).project(camera); if (v.z > 1 || Math.abs(v.x) > 1.2) { q.el.style.visibility = 'hidden'; continue; }
+    const d = Math.hypot(q.x - camera.position.x, q.z - camera.position.z), s = Math.max(0.72, Math.min(1.25, 7 / (d + 2))) * (a < 0.12 ? 0.6 + a / 0.12 * 0.75 : a < 0.24 ? 1.35 - (a - 0.12) / 0.12 * 0.35 : 1);
+    q.el.style.visibility = ''; q.el.style.opacity = a > 0.65 ? ((1 - a) / 0.35).toFixed(2) : '1';
+    q.el.style.transform = 'translate3d(' + ((v.x + 1) / 2 * W0 + q.dx * a).toFixed(1) + 'px,' + Math.max(70, (1 - v.y) / 2 * H0 - 58 * (1 - (1 - a) * (1 - a))).toFixed(1) + 'px,0) translate(-50%,-50%) scale(' + s.toFixed(2) + ')';
+  }
+}
+let hurtX = 0, hurtZ = 0, hurtTm = 0;
+/** 被打：準星外圍一道紅弧指向攻擊者 */
+function hurtFrom(by) {
+  let x = null, z = null; const p = by && view.players.get(by);
+  if (p) { x = p.x; z = p.z; } else if (!by) { let bd = 81; view.monsters.forEach(function (m) { if (!m.group.visible) return; const d = Math.pow(m.x - me.x, 2) + Math.pow(m.z - me.z, 2); if (d < bd) { bd = d; x = m.x; z = m.z; } }); }
+  if (x === null) return; hurtX = x; hurtZ = z; hurtTm = 1.3;
+}
+function hurtTick(dt) {
+  const el = $('hurtDir'); if (hurtTm <= 0) return; hurtTm -= dt; if (hurtTm <= 0 || !me.alive) { hurtTm = 0; el.style.opacity = 0; return; }
+  const dx = hurtX - me.x, dz = hurtZ - me.z, sy = Math.sin(me.yaw), cy = Math.cos(me.yaw), a = Math.atan2(cy * dx - sy * dz, -sy * dx - cy * dz);
+  el.style.transform = 'rotate(' + a.toFixed(3) + 'rad)'; el.style.opacity = Math.min(1, hurtTm * 1.6).toFixed(2);
+}
+/** 淘汰紀錄：名字 骷髏 名字，不用整句話 */
+function feed(by, id) {
+  const box = $('feed'), r = document.createElement('div'), n = function (i, c) { const b = document.createElement('b'); b.textContent = nameOf(i); if (i === myId) b.className = 'me'; else if (c) b.className = c; r.appendChild(b); };
+  if (by) n(by); r.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-label="淘汰"><path d="M12 3a8 8 0 0 0-8 8c0 2.800 1.400 4.800 3.500 6v3h9v-3c2.100-1.200 3.500-3.200 3.500-6a8 8 0 0 0-8-8z"/><circle cx="9" cy="11.500" r="1.700"/><circle cx="15" cy="11.500" r="1.700"/></svg>'); n(id, 'out');
+  box.appendChild(r); while (box.children.length > 4) box.firstChild.remove(); setTimeout(function () { r.classList.add('bye'); setTimeout(function () { r.remove(); }, 320); }, 4200);
+}
 let ksN = 0, ksT = 0, uavT = 0, airCdT = 0;   // 連殺數、最後擊倒時間、無人機剩餘秒數、空襲冷卻
 let stepPh = 0, torchK = 1, torchWall = 1, torchRayN = 0, torchRay = null, TORCH_C = { x: 0, y: 0 }, wasChase = false, scareAt = 0, shakeT = 0, jumpQ = false, dashQ = false, dashT = 0, dashCd = 0, dashDir = [0, 0];
 me.y = 0; me.vy = 0;
@@ -3334,10 +3373,10 @@ function muzzleFlashLight(pos, strong) {
 }
 // 命中提示：準星閃一下紅色 X
 let hitMarkTO = 0;
-function hitMarker() {
+function hitMarker(kill) {
   const a = document.getElementById('aim'); if (!a) return;
-  a.classList.remove('hitm'); void a.offsetWidth; a.classList.add('hitm');
-  clearTimeout(hitMarkTO); hitMarkTO = setTimeout(function () { a.classList.remove('hitm'); }, 160);
+  a.classList.remove('hitm', 'killm'); void a.offsetWidth; a.classList.add('hitm'); if (kill) a.classList.add('killm');
+  clearTimeout(hitMarkTO); hitMarkTO = setTimeout(function () { a.classList.remove('hitm', 'killm'); }, kill ? 340 : 160);
 }
 function isTouchDev() { return ('ontouchstart' in window) || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); }
 // 畫質：等級決定影子、材質與可視距離；解析度由 smooth.js 依實際幀數微調（短邊像素），學到的值下次直接用
@@ -4182,6 +4221,7 @@ function tickHud() {
     p.row.className = 'prow' + (p.alive ? '' : ' dead') + (talking ? ' spk' : '');
   });
   const b = $('micBtn');
+  document.body.classList.toggle('lowHp', active && me.alive && me.hp > 0 && parseFloat(hpPct()) <= 35);
   cdRing('dash', dashCd > 0 ? dashCd / 2.5 : 0);
   if (me.reloading && !rlT) rlT = performance.now(); else if (!me.reloading) rlT = 0;
   { const rq = W.GUNS && W.GUNS[settings.gun | 0], k = rlT && rq ? Math.max(0, 1 - (performance.now() - rlT) / 1000 / (rq.reload || 1.5)) : 0; cdRing('reload', k); cdRing('gun', k); }
@@ -4351,7 +4391,7 @@ function frame(nowMs) {
   }
   if (hurtFlash > 0) { hurtFlash = Math.max(0, hurtFlash - dt * 1.6); if (me.alive) $('flash').style.opacity = (hurtFlash * 0.5).toFixed(2); }
   if (playing) {
-    let L;
+    let L; popTick(); hurtTick(dt);
     renderTT();
     document.body.classList.toggle('downed', !me.alive);
     if (me.alive) { updateMe(dt); L = me; $('spec').classList.add('hide'); }
@@ -4461,8 +4501,7 @@ RR.Game = {
       cartView.add(new THREE.Mesh(mergeGeos(P), litMat({ vertexColors: true, shininess: 50, emissive: 0x141414 })), new THREE.Mesh(mergeGeos(G), new THREE.MeshBasicMaterial({ vertexColors: true }))); }
     cartView.visible = false; camera.add(cartView);
     torch.position.set(0.25, -0.2, 0); camera.add(torch); camera.add(torch.target); torch.target.position.set(0, -0.6, -14);   // 照向準星遠處略低的地方；目標太近會讓光錐歪向一邊
-    buildLevel();
-    for (let i = 0; i < 6; i++) view.monsters.push(buildMonster(['fire', 'ice', 'poison', 'shadow'][i % 4], i + (view.day | 0) * 2));
+    // 地圖和怪物等真的開局（onDay）才建：開網頁時不必先算一次用不到的
     setViewWeapon(0);
     itemGeos = REAL_VARIANTS.map(function (n, k) { const out = []; for (let v = 0; v < n; v++) out.push(realGeo(k, v)); return out; });
     window.addEventListener('resize', resize); resize(); applyShadows();
@@ -4624,7 +4663,7 @@ RR.Game = {
     view.items.forEach(function (it) { if (it.kind === 23) dropObj(it.mesh); else scene.remove(it.mesh); if (it.fx) scene.remove(it.fx); });
     view.items = info.items.map(makeItem);
     view.traps = info.traps || []; buildTraps();
-    view.hpUp = info.hpUp || 0; view.kg = info.kg || 50; monRoll((info.day | 0) * 3 + (info.map | 0), Math.max(view.monsters.length, Math.min(12, info.monsters | 0))); view.mode = info.mode || 'coop'; document.body.classList.toggle('td', view.mode === 'td'); syncTowers([]); view.td = null;
+    view.hpUp = info.hpUp || 0; view.kg = info.kg || 50; monRoll((info.day | 0) * 3 + (info.map | 0), Math.max(6, view.monsters.length, Math.min(12, info.monsters | 0))); view.mode = info.mode || 'coop'; document.body.classList.toggle('td', view.mode === 'td'); syncTowers([]); view.td = null;
     buildRaceTrack(view.mode === 'race' ? (info.map || 0) : -1);
     if (view.mode === 'race') { me.spd = 0; me.boostT = 0; me.charge = 0; me.slideAng = 0; me.drifting = false; me.item = null; me.ckX = null; me.hp = 100; me.nitro = 0; me.nitroT = 0; me.pauseT = 0; me.hitCd = 0; }
     document.body.classList.toggle('timed', view.mode === 'escape' || view.mode === 'relic');   // 限時模式沒有廢料，不顯示背包
@@ -4896,13 +4935,12 @@ RR.Game = {
       Sfx.tone(e.on ? 300 : 220, 0.12, 'triangle', 0.1, e.on ? 450 : 160);
     } else if (e.t === 'brkill') {
       const vp = view.players.get(e.id); if (vp) vp.alive = false;
-      let left = 0; view.players.forEach(function (p) { if (p.id === myId ? (me.alive && e.id !== myId) : p.alive) left++; });
       if (e.id === myId) {
         me.alive = false; me.running = false; releaseTouch(); Sfx.noise(0.6, 0.4);
         $('flash').style.opacity = 0.85; setTimeout(function () { $('flash').style.opacity = 0; }, 900);
         toast((e.by ? '你被 ' + nameOf(e.by) + ' 淘汰' : '你倒在安全區外') + '，第 ' + e.rank + ' 名');
-      } else toast((e.by === myId ? '你淘汰了 ' + nameOf(e.id) : e.by ? nameOf(e.by) + ' 淘汰了 ' + nameOf(e.id) : nameOf(e.id) + ' 倒在安全區外') + '，剩 ' + left + ' 人');
-      if (e.by === myId) { floatText('淘汰 +1'); Sfx.tone(520, 0.2, 'triangle', 0.14, 880); }
+      } feed(e.by, e.id);
+      if (e.by === myId) { hitMarker(true); Sfx.tone(520, 0.2, 'triangle', 0.14, 880); }
     } else if (e.t === 'loot') {
       if (e.id === myId) { me.hp = e.hp; $('hpBar').style.width = Math.min(100, me.hp) + '%'; toast(e.k === 20 ? '急救箱：生命 +40' : e.k === 21 ? '護甲：生命上限 150' : e.k === 23 ? '空投：滿血護甲＋火力 ×1.5' : '火力強化：傷害 ×1.5'); Sfx.tone(660, 0.12, 'triangle', 0.12, 990); }
     } else if (e.t === 'escape') {
@@ -4938,11 +4976,11 @@ RR.Game = {
       if (e.kill && e.id === myId) addKill();
       // 命中回饋：藍字＝打掉護盾、紅字＝打到血；準星閃一下
       if (e.md && e.id === myId) {
-        if (e.md[0] > 0) floatText('護盾 -' + e.md[0], false, 'sh');
-        if (e.md[1] > 0) floatText('血 -' + e.md[1], true);
+        if (e.md[0] > 0) popNum(e.mi + 's', e.hx, e.hz, e.md[0], 'sh', 70);
+        if (e.md[1] > 0) popNum(e.mi + 'h', e.hx, e.hz, e.md[1], 'hp', 90);
         hitMarker();
       }
-      if (e.kill) { Sfx.tone(180, 0.35, 'sawtooth', 0.14, 60); floatText(e.id === myId ? '擊倒 +$' + (e.kg || view.kg || 50) : '擊倒', false, 'kill'); if (e.kg > (view.kg || 50) * 2) { shakeT = Math.max(shakeT, 0.9); goodGlow(); Sfx.noise(0.8, 0.3); Sfx.tone(90, 0.9, 'sawtooth', 0.2, 40); [523, 659, 784, 1046].forEach(function (f, i) { setTimeout(function () { Sfx.tone(f, 0.22, 'triangle', 0.14, f); }, 260 + i * 110); }); }   // 打倒魔王
+      if (e.kill) { Sfx.tone(180, 0.35, 'sawtooth', 0.14, 60); if (e.id === myId) { popNum('k' + e.mi, e.hx, e.hz, e.kg || view.kg || 50, 'kill', 130); hitMarker(true); } if (e.kg > (view.kg || 50) * 2) { shakeT = Math.max(shakeT, 0.9); goodGlow(); Sfx.noise(0.8, 0.3); Sfx.tone(90, 0.9, 'sawtooth', 0.2, 40); [523, 659, 784, 1046].forEach(function (f, i) { setTimeout(function () { Sfx.tone(f, 0.22, 'triangle', 0.14, f); }, 260 + i * 110); }); }   // 打倒魔王
         if (e.id === myId) killStreak(); }
       else if (e.mi >= 0 && e.id === myId && view.mode !== 'hunt' && !e.md) hitMarker();
     } else if (e.t === 'air') {
@@ -4962,7 +5000,7 @@ RR.Game = {
     } else if (e.t === 'swing') {
       if (e.id !== myId) { const p = view.players.get(e.id); if (p) { p.swingT = 0.28; if (Math.hypot(p.x - lastL.x, p.z - lastL.z) < 14) Sfx.noise(0.1, 0.05); } }
     } else if (e.t === 'hit') {
-      if (e.id === myId) { hurtFlash = 1; shakeT = 0.3; buzz([40, 30, 60]); Sfx.tone(160, 0.25, 'square', 0.2, 70); if (e.hp > 0) toast(e.by ? '被 ' + nameOf(e.by) + ' 打了！' : '被怪物打傷了，再被碰到就倒了！'); }
+      if (e.id === myId) { hurtFlash = 1; shakeT = 0.3; buzz([40, 30, 60]); Sfx.tone(160, 0.25, 'square', 0.2, 70); hurtFrom(e.by); }
       else if (e.by === myId) Sfx.tone(240, 0.12, 'square', 0.12, 120);
     } else if (e.t === 'killed') {
       const p = view.players.get(e.id); if (p) p.alive = false;
@@ -4971,7 +5009,7 @@ RR.Game = {
         Sfx.noise(0.6, 0.4); hurtFlash = 0;
         $('flash').style.opacity = 0.85; setTimeout(function () { $('flash').style.opacity = 0; }, 900);
         toast('你被 ' + nameOf(e.by) + ' 殺了');
-      } else toast(e.by === myId ? '你殺了 ' + nameOf(e.id) + '，廢料掉在原地' : nameOf(e.by) + ' 殺了 ' + nameOf(e.id));
+      } feed(e.by, e.id);
     } else if (e.t === 'chase') {
       if (e.id === myId) {
         Sfx.tone(110, 0.9, 'sawtooth', 0.12, 330);
