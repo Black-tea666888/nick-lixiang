@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26
+- New ending: the page starts at Earth and now ends on the Moon, with Earth rising over the hills. The ground is drawn by our own ray marcher.
+- The journey has one big moving picture that follows the line you are reading.
+
 ## 2026-12-25
 - The first screen has a dock: open any project, or fly to space, in one tap.
 - Every project button now says what it does ("Find a kiosk", "Test an idea") instead of "Open site".
