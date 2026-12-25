@@ -9,7 +9,9 @@ on:
     paths: ['kioskreach/dev/fetch_stores.py', '.github/workflows/kioskreach-data.yml']
 permissions:
   contents: write
-concurrency: kioskreach-data
+concurrency:
+  group: kioskreach-data
+  cancel-in-progress: true
 jobs:
   fetch:
     runs-on: ubuntu-latest

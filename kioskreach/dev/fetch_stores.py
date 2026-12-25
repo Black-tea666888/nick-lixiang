@@ -11,41 +11,40 @@ def ask(q):
     for i in range(8):
         try:
             r=urllib.request.Request(HOSTS[i%2],urllib.parse.urlencode({'data':q}).encode(),{'User-Agent':'KioskReach weekly store list (github.com/Black-tea666888/nick-lixiang)'})
-            d=json.loads(urllib.request.urlopen(r,timeout=150).read())
+            d=json.loads(urllib.request.urlopen(r,timeout=170).read())
             if 'timed out' in d.get('remark','') or 'out of memory' in d.get('remark',''):raise TooBig
             if d.get('remark'):raise RuntimeError(d['remark'])
             return d['elements']
         except TooBig:raise
         except Exception as e:print('retry',HOSTS[i%2],str(e)[:120],flush=True);time.sleep(15*(i//2+1))
     sys.exit('Overpass failed; old data kept')
-def grab(wd,box,depth=0):
+def grab(box,depth=0):
     """Query one box; split it in four when it is too big for the server."""
     s,w,n,e=box
     try:
-        x=ask('[out:json][timeout:100];nwr["brand:wikidata"="%s"]["amenity"](%s,%s,%s,%s);out tags center;'%(wd,s,w,n,e))
+        x=ask('[out:json][timeout:120][bbox:%s,%s,%s,%s];('%box+''.join('nwr["brand:wikidata"="%s"]["amenity"];'%q for q in BRANDS)+');out tags center;')
         print(box,len(x),flush=True);time.sleep(4);return x
     except TooBig:
         if depth>4:sys.exit('Box still too big; old data kept')
         print('split',box,flush=True);a,b=(s+n)/2,(w+e)/2
-        return sum((grab(wd,q,depth+1) for q in((s,w,a,b),(s,b,a,e),(a,w,n,b),(a,b,n,e))),[])
-KR=[(33,124,38.7,131)]
+        return sum((grab(q,depth+1) for q in((s,w,a,b),(s,b,a,e),(a,w,n,b),(a,b,n,e))),[])
+BRANDS={"Q38076":"m","Q524757":"k","Q249525":"l","Q177054":"b","Q1204169":"o"}
 WORLD=[(-56,-180,15,-30),(15,-180,33,-100),(15,-100,33,-60),(33,-180,72,-100),(33,-100,41,-85),(33,-85,41,-50),(41,-100,72,-50),
  (-40,-30,30,60),(30,-30,45,5),(45,-30,72,-1),(45,-1,50,10),(50,-1,72,10),(30,5,45,60),(45,10,72,60),(-50,60,20,180),(20,60,72,118),(20,118,30,130),(30,118,72,130),(20,130,35.3,138),(35.3,130,72,139.4),(20,138,35.3,180),(35.3,139.4,72,180)]
-SETS=[('m','Q38076',WORLD),('k','Q524757',WORLD),('l','Q249525',KR),('b','Q177054',WORLD),('o','Q1204169',[(20,118,46,146),(20,95,30,118),(-45,95,20,180)])]
-def rows(elements,b):
+def rows(elements,b=None):
     for e in elements:
         c=e.get('center',e);t=e.get('tags',{})
         if e['type'] not in('node','way') or 'lat' not in c:continue
         n=(t.get('name') or t.get('brand') or '')[:60];br=t.get('branch','')
         if br and br not in n:n=(n+' '+br)[:80]
-        if n:yield [e['type'][0]+str(e['id']),n,round(c['lat'],5),round(c['lon'],5),{'yes':'y','limited':'l','no':'n'}.get(t.get('wheelchair'),''),b]
+        if n:yield [e['type'][0]+str(e['id']),n,round(c['lat'],5),round(c['lon'],5),{'yes':'y','limited':'l','no':'n'}.get(t.get('wheelchair'),''),b or BRANDS.get(t.get('brand:wikidata'),'')]
 def main():
     tiles={};count={};seen=set()
-    for b,q,boxes in SETS:
-        for r in rows([e for x in boxes for e in grab(q,x)],b):
+    for x in WORLD:
+        for r in rows(grab(x)):
             if r[0] in seen:continue
             seen.add(r[0])
-            tiles.setdefault('%d_%d'%(math.floor(r[2]/5),math.floor(r[3]/5)),[]).append(r);count[b]=count.get(b,0)+1
+            tiles.setdefault('%d_%d'%(math.floor(r[2]/5),math.floor(r[3]/5)),[]).append(r);count[r[5]]=count.get(r[5],0)+1
     total=sum(count.values());print(count)
     try:old=json.load(open('../data/index.json'))['total']
     except Exception:old=0
