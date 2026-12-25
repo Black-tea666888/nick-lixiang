@@ -11,7 +11,7 @@ with sync_playwright() as p:
     g.wait_for_timeout(700);R('moves on by itself',vis()!=['有語音或耳機孔']);R('chip states read out','有' in g.get_attribute('#k_voice','aria-label'))
     g.locator('#checks .q:visible input').nth(2).focus();q=vis();g.keyboard.press('ArrowLeft');g.wait_for_timeout(700);R('keyboard does not jump ahead',vis()==q)
     g.click('#lay');R('full list',len(vis())==8);g.reload();g.click('nav [data-v=report]');R('choice kept',len(vis())==8);g.click('#lay')
-    m=g.locator('#kstage .k3m');a=m.get_attribute('style');bx=g.locator('#kstage .k3').bounding_box();g.mouse.move(bx['x']+60,bx['y']+100);g.mouse.down();g.mouse.move(bx['x']+120,bx['y']+100);g.mouse.up();R('drag turns it',m.get_attribute('style')!=a)
+    g.locator('#kstage').scroll_into_view_if_needed();g.wait_for_timeout(300);m=g.locator('#kstage .k3m');a=m.get_attribute('style');bx=g.locator('#kstage .k3').bounding_box();g.mouse.move(bx['x']+60,bx['y']+100);g.mouse.down();g.mouse.move(bx['x']+120,bx['y']+100);g.mouse.up();R('drag turns it',m.get_attribute('style')!=a)
     R('no overflow',g.evaluate('document.documentElement.scrollWidth')<=390);R('no errors',not er)
     for s in('1','2'):
         g.evaluate(f"document.documentElement.dataset.size={s}");R('no overflow at size '+s,g.evaluate('document.documentElement.scrollWidth')<=390)

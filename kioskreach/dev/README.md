@@ -20,6 +20,7 @@ Keep existing localStorage keys (`kioskreach-v1`, `kioskreach-pref`, `kioskreach
 Nick asked on 2026-12-23 that the map must not stay empty until people report. So one store lookup when the map opens (`autoShops`, cached 7 days) is intended: keep it. All other lookups need a tap.
 
 ## Upgrade log
+- 2026-12-25: only visible pins are drawn and crowded ones share a number, map buttons sit on the map, progress in the report, the 3D kiosk glides.
 - 2026-12-25: starts near your time zone, stores button zooms in by itself, saved copy after 3 s on weak signal, long share links, no stuck saves offline.
 - 2026-12-24: 3D kiosk you can turn and tap to report, one question at a time, height slider, features acted out in store sheets, pull-down sheets, kiosk-shaped pins.
 - 2026-12-24: a properly dark map in dark mode.

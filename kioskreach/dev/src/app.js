@@ -30,7 +30,7 @@ function initMap(){var v=read("kioskreach-view"),h=/^#at=(-?[\d.]+),(-?[\d.]+)$/
  map=L.map("map",{worldCopyJump:true}).setView(c,z);map.attributionControl.setPrefix("");
  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
  shops=L.layerGroup().addTo(map);layer=L.layerGroup().addTo(map);
- map.on("moveend",function(){var m=map.getCenter().wrap();try{localStorage.setItem("kioskreach-view",JSON.stringify([m.lat,m.lng,map.getZoom()]))}catch(e){}renderList();pull();tileShops()});
+ map.on("moveend",function(){var m=map.getCenter().wrap();try{localStorage.setItem("kioskreach-view",JSON.stringify([m.lat,m.lng,map.getZoom()]))}catch(e){}clearTimeout(map.kt);map.kt=setTimeout(function(){renderList();pins();pull();tileShops()},60)});
  map.on("click",function(e){var p=e.latlng.wrap();startReport({lat:p.lat,lng:p.lng})})}
 async function pull(){if(!cloud.on)return;var b=map.getBounds(),c=cellsIn(b.getSouth(),b.getWest(),b.getNorth(),b.getEast());if(!c)return say(t("zoom"));
  try{if(await cloudLoad(c))renderList()}catch(e){say(t("neterr"))}}
@@ -94,7 +94,7 @@ async function tileShops(){if(map.getZoom()<11)return;try{
  await Promise.all(ks.slice(0,4).map(async function(k){if(!tiles[k])tiles[k]=(await getJSON("data/"+k+".json")).map(function(r){return{pid:r[0],name:String(r[1]),lat:+r[2],lng:+r[3],door:{y:"yes",l:"limited",n:"no"}[r[4]],b:r[5],t:1}}).filter(function(s){return PID.test(s.pid)&&isFinite(s.lat)&&isFinite(s.lng)})}));
  b=map.getBounds();var c=map.getCenter(),have={};shopList.forEach(function(s){have[s.pid]=1});
  var l=[];ks.forEach(function(k){(tiles[k]||[]).forEach(function(s){if(!have[s.pid]&&b.contains([s.lat,s.lng]))l.push(s)})});
- if(l.length){l.sort(function(x,y){return dist(c.lat,c.lng,x.lat,x.lng)-dist(c.lat,c.lng,y.lat,y.lng)});drawShops(l.slice(0,150));renderList()}}catch(e){}}
+ if(l.length){l.sort(function(x,y){return dist(c.lat,c.lng,x.lat,x.lng)-dist(c.lat,c.lng,y.lat,y.lng)});drawShops(l.slice(0,500));renderList()}}catch(e){}}
 async function autoShops(){if(map.getZoom()<14||navigator.onLine===false)return;var b=map.getBounds();if(shopList.filter(function(s){return!s.t&&b.contains([s.lat,s.lng])}).length>4)return;
  try{var l=await nearby("("+[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(function(x){return x.toFixed(4)}).join()+")");if(l.length){drawShops(l);renderList()}}catch(e){}}
 // A store nobody has reported yet: show what is known, then offer to report.
@@ -106,9 +106,18 @@ function brandBox(f){var x=el("section",null,"brand"),u=el("ul"),k3=kiosk3d(),bs
  setTimeout(function(){if(k3.cur()==="all"&&!k3.moved()&&x.isConnected)bs[0].click()},700);if(f.tip)x.appendChild(el("p",t(f.tip)));
  var p=el("p",t(f.scope)+" ","sm"),a=el("a",t("srcl")+(f.d?" ("+f.d+")":""));a.href=f.u;a.target="_blank";a.rel="noopener";p.appendChild(a);x.appendChild(p);return x}
 function navLink(p){var g=el("a",t("nav"),"btn");g.href="https://www.google.com/maps/dir/?api=1&destination="+p.lat+","+p.lng;g.target="_blank";g.rel="noopener";return g}
-function drawShops(list){var seen={};list.forEach(function(s){seen[s.pid]=1});shopList=shopList.filter(function(s){return!seen[s.pid]}).concat(list);list=shopList.slice(-600);keepShops();renderShops();shops.clearLayers();var have={};all().forEach(function(r){have[r.pid]=1});
- list.forEach(function(s){shopData[s.pid]=s;if(have[s.pid])return;L.marker([s.lat,s.lng],{icon:L.divIcon({className:"shop"+(factOf(s)?" has":"")+(popped[s.pid]?"":" pop"),iconSize:[28,28]}),title:s.name,alt:s.name}).on("click",function(){openShop(s)}).addTo(shops);popped[s.pid]=1})}
-async function busy(b,fn){if(b.disabled)return;var o=b.textContent;b.disabled=true;b.textContent=t("loading");try{await fn()}catch(e){say(e&&e.geo?t("geo"):t("neterr"))}b.disabled=false;b.textContent=t(b.dataset.t)||o}
+function drawShops(list){var seen={};list.forEach(function(s){seen[s.pid]=1;shopData[s.pid]=s});shopList=shopList.filter(function(s){return!seen[s.pid]}).concat(list).slice(-1500);clearTimeout(keepShops.t);keepShops.t=setTimeout(keepShops,800);renderShops();pins()}
+// Only the pins in and just around the view exist, and only the ones that changed are touched. Crowded ones share a number.
+var pinned={};
+function pins(){var z=map.getZoom(),b=map.getBounds().pad(.25),have={},want={},groups=[];all().forEach(function(r){have[r.pid]=1});
+ shopList.forEach(function(s){if(have[s.pid]||!b.contains([s.lat,s.lng]))return;if(z>=16){want["s"+s.pid]=[s];return}var p=map.project([s.lat,s.lng],z),near=groups.find(function(q){return Math.abs(q.x-p.x)<50&&Math.abs(q.y-p.y)<50});if(near)near.l.push(s);else groups.push({x:p.x,y:p.y,l:[s]})});
+ groups.forEach(function(q){var c=q.l;if(c.length<3)c.forEach(function(s){want["s"+s.pid]=[s]});else{want["c"+z+"_"+c[0].pid+"_"+c.length]=c;c.at=map.unproject([q.x,q.y],z)}});
+ Object.keys(pinned).forEach(function(k){if(!want[k]){pinned[k].remove();delete pinned[k]}});
+ Object.keys(want).forEach(function(k){if(pinned[k])return;var c=want[k],s=c[0];
+  if(k[0]==="s"){pinned[k]=L.marker([s.lat,s.lng],{icon:L.divIcon({className:"shop"+(factOf(s)?" has":"")+(popped[s.pid]?"":" pop"),iconSize:[28,28]}),title:s.name,alt:s.name}).on("click",function(){openShop(s)}).addTo(shops);popped[s.pid]=1;return}
+  var bb=L.latLngBounds(c.map(function(x){return[x.lat,x.lng]})),n=t("clus",{n:c.length});
+  pinned[k]=L.marker(c.at,{icon:L.divIcon({className:"clus",html:String(c.length),iconSize:[40,40]}),title:n,alt:n}).on("click",function(){map.setView(bb.getCenter(),Math.min(17,Math.max(z+2,map.getBoundsZoom(bb.pad(.2)))))}).addTo(shops)})}
+async function busy(b,fn){if(b.disabled)return;var o=b.textContent;b.disabled=true;document.body.classList.add("busy");b.textContent=t("loading");try{await fn()}catch(e){say(e&&e.geo?t("geo"):t("neterr"))}b.disabled=false;document.body.classList.remove("busy");b.textContent=t(b.dataset.t)||o}
 function where(){return new Promise(function(ok,no){if(!navigator.geolocation)return no({geo:1});navigator.geolocation.getCurrentPosition(function(p){ok(p.coords)},function(){no({geo:1})},{enableHighAccuracy:true,timeout:15000})})}
 $("load").onclick=function(){if(map.getZoom()<12)return say(t("zoom"));if(map.getZoom()<15)map.setView(map.getCenter(),15,{animate:false});busy(this,async function(){var b=map.getBounds(),l=await nearby("("+[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(function(x){return x.toFixed(5)}).join()+")");drawShops(l);say(l.length?t("found",{n:l.length}):t("nofound"))})};
 $("me").onclick=function(){busy(this,async function(){var c=await where();setHere(c);map.setView(here,17);renderList();var l=await nearby("(around:300,"+here[0].toFixed(4)+","+here[1].toFixed(4)+")");drawShops(l);say(l.length?t("found",{n:l.length}):t("nofound"))})};
@@ -131,12 +140,12 @@ rk=kiosk3d(); var cq="low",asked={},chip={};
  rk.focus("low");
  $("lay").onclick=function(){pref.list=!pref.list;savePref();layQ()}})();
 function ansOf(){var c={};CHECKS.forEach(function(k){c[k]=document.querySelector('input[name="c_'+k+'"]:checked').value});return c}
-function syncK(){var c=ansOf();rk.paint(c);CHECKS.forEach(function(k){var b=chip[k];b.className="kchip "+c[k];b.firstChild.textContent={yes:"✓",no:"✕",unk:""}[c[k]];b.lastChild.textContent=t("p_"+k);b.setAttribute("aria-label",t("p_"+k)+" "+t(c[k]));if(k===cq)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current")})}
+function syncK(){var c=ansOf(),n=CHECKS.filter(function(k){return c[k]!=="unk"}).length;$("k3tip").textContent=n?t("ansn",{n:n}):t("drag");$("k3bar").style.transform="scaleX("+n/8+")";rk.paint(c);CHECKS.forEach(function(k){var b=chip[k];b.className="kchip "+c[k];b.firstChild.textContent={yes:"✓",no:"✕",unk:""}[c[k]];b.lastChild.textContent=t("p_"+k);b.setAttribute("aria-label",t("p_"+k)+" "+t(c[k]));if(k===cq)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current")})}
 function layQ(){$("checks").classList.toggle("one",!pref.list);$("lay").textContent=t(pref.list?"onebyone":"listall");CHECKS.forEach(function(k,i){$("checks").children[i].classList.toggle("cur",k===cq)});syncK()}
 function pickQ(k){var had=$("checks").contains(document.activeElement);cq=k;rk.focus(k);layQ();var f=$("checks").children[CHECKS.indexOf(k)];if(pref.list)return f.scrollIntoView({block:"center"});if(had)f.querySelector("input:checked").focus({preventScroll:true});
  // Tapping a part must bring its question into sight, not leave it behind the bottom bar.
  f.scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}
-function nextQ(){var i=CHECKS.indexOf(cq),n=CHECKS.slice(i+1).concat(CHECKS.slice(0,i)).find(function(k){return!asked[k]});if(n)pickQ(n);else rk.focus("all")}
+function nextQ(){var i=CHECKS.indexOf(cq),n=CHECKS.slice(i+1).concat(CHECKS.slice(0,i)).find(function(k){return!asked[k]});if(n)pickQ(n);else{rk.focus("all");$("save").scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}}
 function resetK(){asked={};cq="low";rk.focus("low");rk.height(REACH);$("hr").value=REACH;layQ()}
 $("hr").oninput=function(){$("h").value=this.value;$("h").onchange()};
 function setDraft(s){draft={lat:s.lat,lng:s.lng,pid:s.pid||null};if(s.name)$("name").value=s.name;showPos();
@@ -275,7 +284,7 @@ function show(v,back){if(v!==view){if(view)scrolls[view]=scrollY;if(!back)histor
 document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){if(b.dataset.v===view)window.scrollTo({top:0});show(b.dataset.v)}});
 function paintNeeds(){var b=$("needs");b.textContent="";Object.keys(NEEDS).forEach(function(n){var x=btn(t(n),function(){var i=pref.needs.indexOf(n);if(i<0)pref.needs.push(n);else pref.needs.splice(i,1);savePref();x.setAttribute("aria-pressed",i<0);renderList()});x.setAttribute("aria-pressed",pref.needs.indexOf(n)>=0);b.appendChild(x)})}
 function paint(){layQ();document.documentElement.lang=BCP[pref.lang];document.querySelectorAll("[data-t]").forEach(function(e){e.textContent=t(e.dataset.t)});document.querySelectorAll("[data-a]").forEach(function(e){e.setAttribute("aria-label",t(e.dataset.a))});
- $("q").placeholder=t("search");$("lang").value=pref.lang;$("size").value=pref.size;$("theme").value=pref.theme;if($("theme").selectedIndex<0)$("theme").value=pref.theme="auto";$("hc").checked=pref.hc;$("only").checked=pref.only;$("hmsg").textContent="";showPos();paintNeeds();paintCards();paintMore();renderList()}
+ $("q").placeholder=t("search");$("lang").value=pref.lang;$("size").value=pref.size;$("theme").value=pref.theme;if($("theme").selectedIndex<0)$("theme").value=pref.theme="auto";$("hc").checked=pref.hc;$("only").checked=pref.only;Object.keys(pinned).forEach(function(k){pinned[k].remove()});pinned={};pins();$("hmsg").textContent="";showPos();paintNeeds();paintCards();paintMore();renderList()}
 $("only").onchange=function(){pref.only=this.checked;savePref();renderList()};
 function openShare(e){var at=e&&/^#at=(-?[\d.]+),(-?[\d.]+)$/.exec(location.hash);if(at&&Math.abs(+at[1])<=90&&Math.abs(+at[2])<=180){show("map");map.setView([+at[1],+at[2]],17);return}
  var h=/^#s=([\w-]{20,40000})$/.exec(location.hash);if(!h)return;history.replaceState(history.state,"",location.pathname+location.search);

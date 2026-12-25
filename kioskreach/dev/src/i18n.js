@@ -190,6 +190,8 @@ p_staff|店員|Staff|店員|직원|Personal
 listall|改成一次列出全部|List all questions|すべて一覧で表示|한꺼번에 모두 보기|Ver todas las preguntas
 onebyone|改成一題一題來|One question at a time|1問ずつ表示|한 문제씩 보기|Una pregunta cada vez
 drag|可以拖動轉一轉|Drag to turn it|ドラッグで回せます|끌어서 돌려 보세요|Arrastra para girarlo
+clus|這裡有 {n} 家店，點一下放大|{n} stores here, tap to zoom in|ここに{n}店。タップで拡大|여기 매장 {n}곳, 눌러서 확대|{n} tiendas aquí, toca para acercar
+ansn|已答 {n} / 8|{n} of 8 answered|{n} / 8 回答済み|{n} / 8 답변 완료|{n} de 8 respondidas
 skip|跳到內容|Skip to content|本文へ|본문으로|Ir al contenido
 kept|位置選好了，答案還在。|Location set. Your answers are kept.|位置を選びました。回答は残っています。|위치를 정했습니다. 답변은 그대로 있습니다.|Ubicación elegida. Tus respuestas siguen aquí.
 fresh|這是另一家店，已換成新的回報。|Different store, so this is a new report.|別の店なので、新しい報告にしました。|다른 매장이라 새 제보로 바꿨습니다.|Es otra tienda: informe nuevo.

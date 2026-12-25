@@ -88,3 +88,8 @@ main>section:not([hidden]){animation:enter .26s ease-out}@keyframes enter{from{t
 @media(max-width:599px){[data-size="1"] #kstage,[data-size="2"] #kstage{grid-template-columns:minmax(0,1fr)}[data-size="1"] .kc,[data-size="2"] .kc{grid-template-columns:repeat(2,minmax(0,1fr))}[data-size="1"] #kstage .k3,[data-size="2"] #kstage .k3{order:-1}}
 #v_report{overflow-x:clip}
 #checks .q{scroll-margin:1rem 0 calc(5rem + env(safe-area-inset-bottom))}
+.clus{display:grid;place-items:center;border-radius:50%;background:#17191C;color:#FFC72C;border:3px solid #FFC72C;font:800 1rem/1 system-ui;box-shadow:0 0 0 1.5px #17191C,0 5px 6px rgba(0,0,0,.4)}
+.k3prog{height:6px;border-radius:9px;background:var(--soft);overflow:hidden;margin-top:.6rem}.k3prog i{display:block;height:100%;background:var(--ok);transform:scaleX(0);transform-origin:0 50%;transition:transform .35s cubic-bezier(.2,.9,.3,1)}[dir=rtl] .k3prog i{transform-origin:100% 50%}
+.kchip.yes,.kchip.no{animation:tick .3s cubic-bezier(.3,1.7,.5,1)}@keyframes tick{from{transform:scale(.86)}}
+.mapw:before{content:"";position:absolute;z-index:2;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,transparent,#FFC72C 40%,#17191C 60%,transparent) 0 0/45% 100% no-repeat;opacity:0;pointer-events:none}.busy .mapw:before{opacity:1;animation:sweep 1s linear infinite}@keyframes sweep{from{background-position:-80% 0}to{background-position:180% 0}}
+@media(max-width:59.99rem){[data-size="0"] #map{height:54vh}[data-size="0"] .mb{position:absolute;z-index:2;left:0;right:0;bottom:1.9rem;padding:0 .75rem;pointer-events:none}[data-size="0"] .mb button{pointer-events:auto;box-shadow:0 4px 10px rgba(0,0,0,.35)}}
