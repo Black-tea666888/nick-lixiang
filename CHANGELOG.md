@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2026-12-25
+- The first screen has a dock: open any project, or fly to space, in one tap.
+- Every project button now says what it does ("Find a kiosk", "Test an idea") instead of "Open site".
+- Phones have a bar at the bottom: home, projects, ask AI, space and contact.
+- Search has its name next to the icon on computers.
 - Project cards move: a short silent clip of the real site plays when the mouse is over a card, or when the card is in the middle of a phone screen.
 - The game card shows real play, and the KioskReach card shows its turning 3D kiosk.
 - New pictures for GridSight, Earth Diff, TW Strategy Lab, Skyline and smart parking, which are all 3D now.

@@ -642,6 +642,27 @@ body:has(dialog[open]){overflow:hidden;padding-right:var(--sbw,0px)}
 #pgrid .thumb video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%;opacity:0;transition:opacity .35s;pointer-events:none}#pgrid .thumb video.on{opacity:1}
 @media(min-width:761px){#pgrid>.card:first-child:nth-last-child(odd) .thumb video{object-position:50% 42%}}
 @media print{#pgrid .thumb video{display:none}}
+/* the dock: open any project straight from the first screen */
+.dock{position:absolute;z-index:4;left:50%;bottom:68px;translate:-50% 0;display:flex;gap:4px;padding:12px;border-radius:28px;background:rgba(10,13,20,.72);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.dock a{display:flex;flex-direction:column;align-items:center;gap:8px;width:88px;padding:6px 2px;border-radius:18px;color:#fff;text-decoration:none;font-size:14px;font-weight:600;line-height:1.25;text-align:center;-webkit-tap-highlight-color:transparent}
+.dock img{width:60px;height:60px;border-radius:16px;display:block;transition:transform .28s cubic-bezier(.2,1.5,.4,1)}
+@media(hover:hover){.dock a:hover img{transform:translateY(-6px) scale(1.14)}.dock a:hover+a img,.dock a:has(+a:hover) img{transform:translateY(-2px) scale(1.05)}}
+.dock a:active img{transform:scale(.92)}.dock a:focus-visible{outline:3px solid #5eead4;outline-offset:-2px}
+@media(max-width:800px){.dock{left:14px;right:14px;translate:none;display:grid;grid-template-columns:repeat(4,1fr);gap:4px 0;padding:10px 6px;border-radius:26px}.dock a{width:auto;gap:6px;font-size:13px;padding:5px 0}.dock img{width:54px;height:54px}}
+@media(max-height:500px) and (max-width:980px){header{display:block;padding-bottom:64px}.dock{position:relative;left:auto;right:auto;bottom:auto;translate:none;width:max-content;max-width:calc(100% - 28px);margin:22px auto 0;padding:8px}.dock a{width:78px}.dock img{width:46px;height:46px}.station{display:none}}
+/* phone: the main things sit under the thumb */
+.mbar{display:none}
+@media(max-width:760px) and (min-height:501px){.mbar{position:fixed;z-index:68;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 90%,transparent);border-top:1px solid var(--line);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.mbar a,.mbar button{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;border-radius:14px;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .2s,transform .12s}
+.mbar a.on{color:var(--text)}.mbar a.on svg{stroke-width:2.500}.mbar a:active,.mbar button:active{transform:scale(.92)}.mbar a:focus-visible,.mbar button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.ask-fab,.totop{display:none!important}body{padding-bottom:calc(65px + env(safe-area-inset-bottom))}.dock{bottom:96px}.tw{bottom:58px}
+header{min-height:max(100svh,770px)}}
+@media(max-width:760px) and (min-height:501px) and (max-height:760px){header{min-height:max(100svh,656px);padding-top:88px}.dock{bottom:75px}.tw,header .station{display:none}}
+@media(max-width:760px) and (min-height:501px){.station{top:78px;left:auto;right:20px;width:62px}}
+@media(min-width:761px) and (max-width:1200px){.station{top:17%;left:4%}}
+@media print{.dock,.mbar{display:none!important}}
+/* search says what it is */
+@media(min-width:1081px){.kbtn .vh{position:static;width:auto;height:auto;clip:auto;clip-path:none;overflow:visible;margin:0;white-space:nowrap}#cmdBtn{display:flex;align-items:center;gap:8px;width:auto;padding:0 16px;border-radius:999px;background:color-mix(in srgb,var(--text) 10%,transparent);font-size:15px}.onhero.atop #cmdBtn{background:rgba(255,255,255,.12)}}
 /* real screens on the cards, light follows the pointer along the edge */
 .thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 20%;transition:transform .6s cubic-bezier(.2,.8,.2,1)}.card:hover .thumb img{transform:scale(1.04)}
 .thumb{height:210px}.card:hover{transform:none}
@@ -708,9 +729,19 @@ body:has(dialog[open]){overflow:hidden;padding-right:var(--sbw,0px)}
     </div>
   </div>
 </div>
+  <div role="navigation" class="dock" aria-label="直接打開作品" data-i18n-aria="dock_a">
+    <a href="https://black-tea666888.github.io/nick-lixiang/ruins/" target="_blank" rel="noopener"><img src="media/dock/ruins.webp" width="88" height="88" alt="" decoding="async"><span data-i18n="d_ruins">玩遊戲</span></a>
+    <a href="https://black-tea666888.github.io/nick-lixiang/kioskreach/" target="_blank" rel="noopener"><img src="media/dock/kr.webp" width="88" height="88" alt="" decoding="async"><span data-i18n="d_kr">查點餐機</span></a>
+    <a href="https://black-tea666888.github.io/Gridsight-/" target="_blank" rel="noopener"><img src="media/dock/gs.webp" width="88" height="88" alt="" decoding="async"><span data-i18n="d_gs">看發電廠</span></a>
+    <a href="https://black-tea666888.github.io/earth-diff/" target="_blank" rel="noopener"><img src="media/dock/ed.webp" width="88" height="88" alt="" decoding="async"><span data-i18n="d_ed">看地表變化</span></a>
+    <a href="https://black-tea666888.github.io/tw-strategy-lab/" target="_blank" rel="noopener"><img src="media/dock/tsl.webp" width="88" height="88" alt="" decoding="async"><span data-i18n="d_tsl">測投資</span></a>
+    <a href="https://black-tea666888.github.io/skyline-daily-boost/" target="_blank" rel="noopener"><img src="media/dock/sky.webp" width="88" height="88" alt="" decoding="async"><span data-i18n="d_sky">看城市</span></a>
+    <a href="https://smart-parking-8df51.web.app/user/" target="_blank" rel="noopener"><img src="media/dock/park.webp" width="88" height="88" alt="" decoding="async"><span data-i18n="d_park">找車位</span></a>
+    <a href="#space"><img src="media/dock/space.webp" width="88" height="88" alt="" decoding="async"><span data-i18n="d_space">逛太空</span></a>
+  </div>
 </header>
 <script>/* English visitors: translate nav + hero before first paint (no text jump) */
-window.__hero={"skip": "Skip to content", "nav_about": "About", "nav_projects": "Projects", "nav_journey": "Journey", "nav_skills": "Skills", "nav_now": "Now", "nav_space": "Space", "nav_contact": "Contact", "ck_btn": "Search", "tag": "CS student · Taiwan", "hi": "Hi, I'm", "lead_a": "Currently focused on", "lead_b": ".", "lead": "Games, apps, websites: when I get an idea, I build it until people can really use it.", "cta1": "See my projects", "st_p": "projects", "st_l": "live sites", "st_r": "GitHub repos"};
+window.__hero={"b_ruins": "Play now", "d_ruins": "Play", "b_kr": "Find a kiosk", "d_kr": "Kiosks", "b_gs": "See power plants", "d_gs": "Power", "b_ed": "See what changed", "d_ed": "Land", "b_tsl": "Test an idea", "d_tsl": "Invest", "b_sky": "See today's city", "d_sky": "Cities", "b_park": "Find a free spot", "d_park": "Parking", "d_space": "Space", "dock_a": "Open a project", "m_home": "Home", "m_work": "Projects", "m_space": "Space", "m_ask": "Ask AI", "m_ct": "Contact", "skip": "Skip to content", "nav_about": "About", "nav_projects": "Projects", "nav_journey": "Journey", "nav_skills": "Skills", "nav_now": "Now", "nav_space": "Space", "nav_contact": "Contact", "ck_btn": "Search", "tag": "CS student · Taiwan", "hi": "Hi, I'm", "lead_a": "Currently focused on", "lead_b": ".", "lead": "Games, apps, websites: when I get an idea, I build it until people can really use it.", "cta1": "See my projects", "st_p": "projects", "st_l": "live sites", "st_r": "GitHub repos"};
 try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0&&!/^zh/i.test(navigator.language||""))){document.documentElement.lang="en";document.querySelectorAll("[data-i18n]").forEach(function(e){var v=__hero[e.dataset.i18n];if(v){e.dataset.zh=e.textContent;e.textContent=v}});document.getElementById("role").textContent="multiplayer web games"}}catch(e){}</script>
 
 <main id="main">
@@ -742,43 +773,43 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
       <div class="thumb" aria-hidden="true" data-clip="ruins"><img src="media/work/ruins-play.webp?v=2" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
       <h3 data-i18n="p4_t">廢墟回收隊</h3>
       <p data-i18n="p4_d">打開網頁就能跟朋友一起玩的 3D 恐怖遊戲，1 到 4 人闖廢墟撿廢料。還有賽車、象棋、麻將等二十多種玩法。</p>
-      <div class="acts"><a class="btn soft" href="https://black-tea666888.github.io/nick-lixiang/ruins/" target="_blank" rel="noopener" data-i18n="play">開始玩</a><button class="btn text" type="button" data-case="case-ruins" data-i18n="case_btn">怎麼做的</button></div>
+      <div class="acts"><a class="btn primary" href="https://black-tea666888.github.io/nick-lixiang/ruins/" target="_blank" rel="noopener" data-i18n="b_ruins">開始玩</a><button class="btn text" type="button" data-case="case-ruins" data-i18n="case_btn">怎麼做的</button></div>
     </article>
     <article class="card reveal" data-cat="web">
       <div class="thumb" aria-hidden="true" data-clip="kr" data-l><img src="media/work/kioskreach-turn.webp" data-en="media/work/kioskreach-turn-en.webp" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
       <h3 data-i18n="p8_t">點得到 KioskReach</h3>
       <p data-i18n="p8_d">坐輪椅碰得到點餐機嗎？看不清楚怎麼點？先在地圖上查附近的店，到了現場還能把求助的話放大給店員看。</p>
-      <div class="acts"><a class="btn soft" href="https://black-tea666888.github.io/nick-lixiang/kioskreach/" target="_blank" rel="noopener" data-i18n="visit">打開網站</a><button class="btn text" type="button" data-case="case-kr" data-i18n="case_btn">怎麼做的</button></div>
+      <div class="acts"><a class="btn primary" href="https://black-tea666888.github.io/nick-lixiang/kioskreach/" target="_blank" rel="noopener" data-i18n="b_kr">查附近點餐機</a><button class="btn text" type="button" data-case="case-kr" data-i18n="case_btn">怎麼做的</button></div>
     </article>
     <article class="card reveal" data-cat="sat">
       <div class="thumb" aria-hidden="true" data-clip="gs" data-l><img src="media/work/gridsight.webp?v=5" data-en="media/work/gridsight-en.webp?v=5" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
       <h3>GridSight</h3>
       <p data-i18n="p7_d">電從哪裡來？晶片在哪裡做？打開地圖，全世界的發電廠、風機、太陽能板和科技廠像星星一樣亮起來，點一下就知道是什麼。</p>
-      <div class="acts"><a class="btn soft" href="https://black-tea666888.github.io/Gridsight-/" target="_blank" rel="noopener" data-i18n="visit">打開網站</a><button class="btn text" type="button" data-case="case-gs" data-i18n="case_btn">怎麼做的</button></div>
+      <div class="acts"><a class="btn primary" href="https://black-tea666888.github.io/Gridsight-/" target="_blank" rel="noopener" data-i18n="b_gs">看全球發電廠</a><button class="btn text" type="button" data-case="case-gs" data-i18n="case_btn">怎麼做的</button></div>
     </article>
     <article class="card reveal" data-cat="sat">
       <div class="thumb" aria-hidden="true" data-clip="ed" data-l><img src="media/work/earthdiff.webp" data-en="media/work/earthdiff-en.webp?v=2" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
       <h3>Earth Diff</h3>
       <p data-i18n="p6_d">用衛星照片看台灣和香港哪裡變了：新蓋的房子、消失的樹林、颱風過後的農田。</p>
-      <div class="acts"><a class="btn soft" href="https://black-tea666888.github.io/earth-diff/" target="_blank" rel="noopener" data-i18n="visit">打開網站</a><button class="btn text" type="button" data-case="case-ed" data-i18n="case_btn">怎麼做的</button></div>
+      <div class="acts"><a class="btn primary" href="https://black-tea666888.github.io/earth-diff/" target="_blank" rel="noopener" data-i18n="b_ed">看哪裡變了</a><button class="btn text" type="button" data-case="case-ed" data-i18n="case_btn">怎麼做的</button></div>
     </article>
     <article class="card reveal" data-cat="finance web">
       <div class="thumb" aria-hidden="true" data-clip="tsl" data-l><img src="media/work/tsl.webp?v=3" data-en="media/work/tsl-en.webp?v=3" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
       <h3>TW Strategy Lab</h3>
       <p data-i18n="p5_d">有個買賣股票的想法，先在這裡試試看。它會打分數，告訴你是方法真的好，還是剛好運氣好。內建模擬資料，也能匯入自己的股價。</p>
-      <div class="acts"><a class="btn soft" href="https://black-tea666888.github.io/tw-strategy-lab/" target="_blank" rel="noopener" data-i18n="visit">打開網站</a><button class="btn text" type="button" data-case="case-tsl" data-i18n="case_btn">怎麼做的</button></div>
+      <div class="acts"><a class="btn primary" href="https://black-tea666888.github.io/tw-strategy-lab/" target="_blank" rel="noopener" data-i18n="b_tsl">測試投資想法</a><button class="btn text" type="button" data-case="case-tsl" data-i18n="case_btn">怎麼做的</button></div>
     </article>
     <article class="card reveal" data-cat="web">
       <div class="thumb" aria-hidden="true" data-clip="sky" data-l><img src="media/work/skyline.webp?v=4" data-en="media/work/skyline-en.webp?v=4" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
       <h3>Skyline Daily Boost</h3>
       <p data-i18n="p2_d">每天打開，認識一座城市、讀一句鼓勵，順便學點新東西。</p>
-      <div class="acts"><a class="btn soft" href="https://black-tea666888.github.io/skyline-daily-boost/" target="_blank" rel="noopener" data-i18n="visit">打開網站</a><button class="btn text" type="button" data-case="case-skyline" data-i18n="case_btn">怎麼做的</button></div>
+      <div class="acts"><a class="btn primary" href="https://black-tea666888.github.io/skyline-daily-boost/" target="_blank" rel="noopener" data-i18n="b_sky">看今天的城市</a><button class="btn text" type="button" data-case="case-skyline" data-i18n="case_btn">怎麼做的</button></div>
     </article>
     <article class="card reveal" data-cat="app hw">
       <div class="thumb" aria-hidden="true" data-clip="park"><img src="media/work/parking3d.webp" width="1280" height="720" alt="" loading="lazy" decoding="async"></div>
       <h3 data-i18n="p1_t">雲端載重智慧車位偵測</h3>
       <p data-i18n="p1_d">手機打開就知道停車場還剩哪幾格。有車停進來，畫面馬上跟著變。</p>
-      <div class="acts"><a class="btn soft" href="https://smart-parking-8df51.web.app/user/" target="_blank" rel="noopener" data-i18n="visit">打開網站</a><button class="btn text" type="button" data-case="case" data-i18n="case_btn">怎麼做的</button></div>
+      <div class="acts"><a class="btn primary" href="https://smart-parking-8df51.web.app/user/" target="_blank" rel="noopener" data-i18n="b_park">查停車空位</a><button class="btn text" type="button" data-case="case" data-i18n="case_btn">怎麼做的</button></div>
     </article>
   </div>
 </div></section>
@@ -907,6 +938,7 @@ try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0
 </dl></div></dialog>
 <div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="Search"><div class="cmdk-box"><div class="cmdk-in"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="cmdIn" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="cmdList" aria-autocomplete="list"></div><ul class="cmdk-list" id="cmdList" role="listbox"></ul></div></div>
 <button class="totop" id="toTop" type="button" aria-label="Back to top"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+<div role="navigation" class="mbar" id="mbar" aria-label="Quick menu"><a href="#top" data-s="top about"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.500 1.500H15v-6H9v6H5.500A1.500 1.500 0 0 1 4 19z"/></svg><span data-i18n="m_home">首頁</span></a><a href="#projects" data-s="projects"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg><span data-i18n="m_work">作品</span></a><button type="button" id="mAsk"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.500a7.500 7.500 0 0 1-11 6.600L4 19.500l1.400-4.600A7.500 7.500 0 1 1 20 11.500z"/></svg><span data-i18n="m_ask">問 AI</span></button><a href="#space" data-s="space"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M7.600 14.300C4.600 16.300 2.700 18 3.200 18.900c.8 1.400 5.900-.5 11.200-3.600s8.700-6.500 7.900-7.900c-.5-.9-2.900-.4-6.200 1"/></svg><span data-i18n="m_space">太空</span></a><a href="#contact" data-s="contact"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="5.500" width="17" height="13" rx="2.500"/><path d="M4.500 7.500l7.500 5.500 7.500-5.500"/></svg><span data-i18n="m_ct">聯絡</span></a></div>
 <button class="ask-fab" id="askFab" type="button" aria-expanded="false" aria-controls="askBox"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 19.5l1.4-4.6A7.5 7.5 0 1 1 20 11.5Z"/></svg> <span data-i18n="ask_fab">問問 Lixiang</span></button>
 <div class="ask" id="askBox" role="dialog" aria-label="Ask Lixiang" hidden>
   <div class="ask-h"><div><b data-i18n="ask_t">Lixiang 的 AI 助理</b><small data-i18n="ask_s">由 Gemini 回答 · 可能有誤 · 請勿輸入個資</small></div><div class="ask-hb"><button class="ask-clr" id="askClr" type="button" data-i18n="ask_clr" hidden>清除</button><button class="ask-x" id="askX" type="button" aria-label="Close">×</button></div></div>
@@ -1423,6 +1455,10 @@ if(matchMedia("(max-width:760px)").matches)document.querySelectorAll("#journey .
   else if("IntersectionObserver" in window){const seen=new Set;let w=0,rest=0,last=null;const io=new IntersectionObserver(es=>{es.forEach(e=>e.isIntersecting?seen.add(e.target):seen.delete(e.target));if(now&&!seen.has(now))stop();clearTimeout(w);w=setTimeout(()=>{const t=[...seen].pop();if(t&&t!==now&&t!==last){last=t;play(t);clearTimeout(rest);rest=setTimeout(stop,14000)}if(!t)last=null},160)},{rootMargin:"-42% 0px -42% 0px"});T.forEach(t=>io.observe(t));document.addEventListener("close",()=>{const t=[...seen].pop();if(t)play(t)},true)}
   document.addEventListener("visibilitychange",()=>{if(document.hidden)stop()});document.addEventListener("click",()=>setTimeout(()=>{if(document.querySelector("dialog[open]"))stop()},60));
   document.getElementById("lang")?.addEventListener("click",stop)})();
+/* phone bar: jump, ask, and show where you are */
+(()=>{const bar=document.getElementById("mbar"),A=[...bar.querySelectorAll("a")];const shut=()=>{if(nav.classList.contains("open"))burger.click()};A.forEach(a=>a.addEventListener("click",shut));
+  document.getElementById("mAsk").addEventListener("click",()=>{shut();document.getElementById("askFab").click()});
+  if("IntersectionObserver" in window){const o=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)A.forEach(a=>{const on=a.dataset.s.split(" ").includes(e.target.id);a.classList.toggle("on",on);on?a.setAttribute("aria-current","true"):a.removeAttribute("aria-current")})}),{rootMargin:"-45% 0px -50% 0px"});document.querySelectorAll("#top,main>section[id]").forEach(x=>o.observe(x))}})();
 /* journey previews, mouse only */
 (()=>{if(!matchMedia("(hover:hover) and (pointer:fine)").matches)return;const box=document.createElement("div");box.className="peek";box.setAttribute("aria-hidden","true");document.body.append(box);
   const still=matchMedia("(prefers-reduced-motion:reduce)").matches,M={};let x=0,y=0,X=0,Y=0,raf=0,on=false;
