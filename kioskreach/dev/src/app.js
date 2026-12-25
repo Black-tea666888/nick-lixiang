@@ -40,7 +40,7 @@ function renderList(){var b=map.getBounds(),ps=group(all()).filter(function(p){r
  if(here)ps.forEach(function(p){p.m=dist(here[0],here[1],p.lat,p.lng)});
  $("onlyw").hidden=!pref.needs.length;if(pref.only&&pref.needs.length)ps=ps.filter(function(p){return p.fit==="ok"||p.fit==="staff"});
  ps.sort(function(a,z){return isFav(z.pid)-isFav(a.pid)||RANK[a.fit]-RANK[z.fit]||(here?a.m-z.m:z.ts-a.ts)});
- if(shopList.length)renderShops();var bare=!total&&!$("osmw").hidden;$("placesh").hidden=$("list").hidden=bare;if(bare)$("onlyw").hidden=true;var box=$("list");box.textContent="";layer.clearLayers();$("count").textContent=ps.length;
+ if(shopList.length)renderShops();var bare=!total&&!$("osmw").hidden;$("placesh").hidden=$("list").hidden=bare;var box=$("list");box.textContent="";layer.clearLayers();$("count").textContent=ps.length;
  if(!ps.length){var d=el("div",null,"empty");var fresh=!total&&!shopList.length;d.appendChild(el("p",t(total?"noneok":fresh?"start":"empty")));if(fresh)d.appendChild(btn(t("me"),function(){$("me").click()},"pri"));d.appendChild(btn(t("addone"),function(){if(!touched)resetForm();show("report")}));box.appendChild(d)}
  ps.slice(0,300).forEach(function(p){
   var li=el("li"),x=btn(null,function(){detail(p.pid)},"place");
@@ -76,11 +76,12 @@ async function nearby(area){var q='[out:json][timeout:20];nwr["amenity"~"^(fast_
  return(j.elements||[]).map(function(e){var c=e.center||e,g=e.tags||{};if(typeof c.lat!=="number"||e.type==="relation")return null;
   return{pid:(e.type==="way"?"w":"n")+e.id,name:nameOf(g),lat:c.lat,lng:c.lon,door:g.wheelchair,b:BRANDS[g["brand:wikidata"]]}}).filter(Boolean)}
 var popped={},shopList=[],SK="kioskreach-shops",DR={yes:0,limited:1,unk:2,no:3};
+function shopShown(s){return!pref.only||!pref.needs.length||maySuit(s,pref.needs)}
 function doorOf(s){return/^(yes|limited|no)$/.test(s.door)?s.door:"unk"}
 function renderShops(){var have={};all().forEach(function(r){have[r.pid]=1});var c=here||[map.getCenter().lat,map.getCenter().lng],wheel=pref.needs.indexOf("wheel")>=0;
- var l=shopList.filter(function(s){return!have[s.pid]&&map.getBounds().contains([s.lat,s.lng])});l.forEach(function(s){s.m=dist(c[0],c[1],s.lat,s.lng)});
+ var near0=shopList.filter(function(s){return!have[s.pid]&&map.getBounds().contains([s.lat,s.lng])}),l=near0.filter(shopShown);l.forEach(function(s){s.m=dist(c[0],c[1],s.lat,s.lng)});
  function r(s){return DR[doorOf(s)]}
- l.sort(function(a,b){return promised(b,pref.needs)-promised(a,pref.needs)||(wheel?r(a)-r(b):0)||a.m-b.m});$("osmw").hidden=!l.length;var u=$("osm");u.textContent="";
+ l.sort(function(a,b){return promised(b,pref.needs)-promised(a,pref.needs)||(wheel?r(a)-r(b):0)||a.m-b.m});$("osmw").hidden=!near0.length;var u=$("osm");u.textContent="";if(near0.length&&!l.length)u.appendChild(el("li",t("noneok"),"none"));
  l.slice(0,30).forEach(function(s){var li=el("li"),x=btn(null,function(){openShop(s)},"place"),m=el("span",null,"pt"),d=doorOf(s),f=factOf(s);m.appendChild(el("strong",s.name));
   m.appendChild(el("span",(here?far(s.m)+" · ":"")+t("d_"+d),"sm"));if(f)m.appendChild(el("span",f.f.map(function(k){return t("b_"+k)}).join(" · "),"bf"));x.appendChild(m);x.appendChild(el("span",t(f?"see":"report"),"go"));li.appendChild(x);u.appendChild(li)})}
 // Keep looked-up stores for 7 days so opening the map again shows them at once.
@@ -110,7 +111,7 @@ function drawShops(list){var seen={};list.forEach(function(s){seen[s.pid]=1;shop
 // Only the pins in and just around the view exist, and only the ones that changed are touched. Crowded ones share a number.
 var pinned={};
 function pins(){var z=map.getZoom(),b=map.getBounds().pad(.25),have={},want={},groups=[];all().forEach(function(r){have[r.pid]=1});
- shopList.forEach(function(s){if(have[s.pid]||!b.contains([s.lat,s.lng]))return;if(z>=16){want["s"+s.pid]=[s];return}var p=map.project([s.lat,s.lng],z),near=groups.find(function(q){return Math.abs(q.x-p.x)<50&&Math.abs(q.y-p.y)<50});if(near)near.l.push(s);else groups.push({x:p.x,y:p.y,l:[s]})});
+ shopList.forEach(function(s){if(have[s.pid]||!shopShown(s)||!b.contains([s.lat,s.lng]))return;if(z>=16){want["s"+s.pid]=[s];return}var p=map.project([s.lat,s.lng],z),near=groups.find(function(q){return Math.abs(q.x-p.x)<50&&Math.abs(q.y-p.y)<50});if(near)near.l.push(s);else groups.push({x:p.x,y:p.y,l:[s]})});
  groups.forEach(function(q){var c=q.l;if(c.length<3)c.forEach(function(s){want["s"+s.pid]=[s]});else{want["c"+z+"_"+c[0].pid+"_"+c.length]=c;c.at=map.unproject([q.x,q.y],z)}});
  Object.keys(pinned).forEach(function(k){if(!want[k]){pinned[k].remove();delete pinned[k]}});
  Object.keys(want).forEach(function(k){if(pinned[k])return;var c=want[k],s=c[0];
@@ -282,10 +283,10 @@ addEventListener("popstate",function(e){var s=e.state;if(!s)return;document.quer
 function show(v,back){if(v!==view){if(view)scrolls[view]=scrollY;if(!back)history[view===null||(history.state&&history.state.dlg)?"replaceState":"pushState"]({v:v},"");view=v}
  document.querySelectorAll("main>section").forEach(function(s){s.hidden=s.id!=="v_"+v});document.querySelectorAll("nav button").forEach(function(b){if(b.dataset.v===v)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});window.scrollTo(0,v==="report"?0:scrolls[v]||0);if(v==="map"&&map)map.invalidateSize()}
 document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){if(b.dataset.v===view)window.scrollTo({top:0});show(b.dataset.v)}});
-function paintNeeds(){var b=$("needs");b.textContent="";Object.keys(NEEDS).forEach(function(n){var x=btn(t(n),function(){var i=pref.needs.indexOf(n);if(i<0)pref.needs.push(n);else pref.needs.splice(i,1);savePref();x.setAttribute("aria-pressed",i<0);renderList()});x.setAttribute("aria-pressed",pref.needs.indexOf(n)>=0);b.appendChild(x)})}
+function paintNeeds(){var b=$("needs");b.textContent="";Object.keys(NEEDS).forEach(function(n){var x=btn(t(n),function(){var i=pref.needs.indexOf(n);if(i<0)pref.needs.push(n);else pref.needs.splice(i,1);savePref();x.setAttribute("aria-pressed",i<0);renderList();pins()});x.setAttribute("aria-pressed",pref.needs.indexOf(n)>=0);b.appendChild(x)})}
 function paint(){layQ();document.documentElement.lang=BCP[pref.lang];document.querySelectorAll("[data-t]").forEach(function(e){e.textContent=t(e.dataset.t)});document.querySelectorAll("[data-a]").forEach(function(e){e.setAttribute("aria-label",t(e.dataset.a))});
  $("q").placeholder=t("search");$("lang").value=pref.lang;$("size").value=pref.size;$("theme").value=pref.theme;if($("theme").selectedIndex<0)$("theme").value=pref.theme="auto";$("hc").checked=pref.hc;$("only").checked=pref.only;Object.keys(pinned).forEach(function(k){pinned[k].remove()});pinned={};pins();$("hmsg").textContent="";showPos();paintNeeds();paintCards();paintMore();renderList()}
-$("only").onchange=function(){pref.only=this.checked;savePref();renderList()};
+$("only").onchange=function(){pref.only=this.checked;savePref();renderList();pins()};
 function openShare(e){var at=e&&/^#at=(-?[\d.]+),(-?[\d.]+)$/.exec(location.hash);if(at&&Math.abs(+at[1])<=90&&Math.abs(+at[2])<=180){show("map");map.setView([+at[1],+at[2]],17);return}
  var h=/^#s=([\w-]{20,40000})$/.exec(location.hash);if(!h)return;history.replaceState(history.state,"",location.pathname+location.search);
  var rs=unpackShare(h[1]);if(!rs.length)return say(t("badlink"));

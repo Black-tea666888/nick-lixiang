@@ -93,3 +93,4 @@ main>section:not([hidden]){animation:enter .26s ease-out}@keyframes enter{from{t
 .kchip.yes,.kchip.no{animation:tick .3s cubic-bezier(.3,1.7,.5,1)}@keyframes tick{from{transform:scale(.86)}}
 .mapw:before{content:"";position:absolute;z-index:2;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,transparent,#FFC72C 40%,#17191C 60%,transparent) 0 0/45% 100% no-repeat;opacity:0;pointer-events:none}.busy .mapw:before{opacity:1;animation:sweep 1s linear infinite}@keyframes sweep{from{background-position:-80% 0}to{background-position:180% 0}}
 @media(max-width:59.99rem){[data-size="0"] #map{height:54vh}[data-size="0"] .mb{position:absolute;z-index:2;left:0;right:0;bottom:1.9rem;padding:0 .75rem;pointer-events:none}[data-size="0"] .mb button{pointer-events:auto;box-shadow:0 4px 10px rgba(0,0,0,.35)}}
+#osm .none{padding:.9rem 0}

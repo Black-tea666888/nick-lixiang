@@ -758,6 +758,7 @@ main>section:not([hidden]){animation:enter .26s ease-out}@keyframes enter{from{t
 .kchip.yes,.kchip.no{animation:tick .3s cubic-bezier(.3,1.7,.5,1)}@keyframes tick{from{transform:scale(.86)}}
 .mapw:before{content:"";position:absolute;z-index:2;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,transparent,#FFC72C 40%,#17191C 60%,transparent) 0 0/45% 100% no-repeat;opacity:0;pointer-events:none}.busy .mapw:before{opacity:1;animation:sweep 1s linear infinite}@keyframes sweep{from{background-position:-80% 0}to{background-position:180% 0}}
 @media(max-width:59.99rem){[data-size="0"] #map{height:54vh}[data-size="0"] .mb{position:absolute;z-index:2;left:0;right:0;bottom:1.9rem;padding:0 .75rem;pointer-events:none}[data-size="0"] .mb button{pointer-events:auto;box-shadow:0 4px 10px rgba(0,0,0,.35)}}
+#osm .none{padding:.9rem 0}
 </style></head><body>
 <a class="skip" href="#main" data-t="skip"></a>
 <header><div class="in"><h1><span class="logo" aria-hidden="true"></span><span>點得到 <i lang="en">KioskReach</i></span></h1><p data-t="tag"></p></div></header>
@@ -897,7 +898,7 @@ ab1|資料由使用者回報，可能過時，出發前請再確認。|Reports c
 ab2|找店和搜尋時，地圖範圍或關鍵字會送到公共查詢服務（Overpass、Nominatim、Photon）。打開地圖時會查一次目前範圍。|Finding stores and searching send the map area or your words to public services (Overpass, Nominatim, Photon). The area shown is looked up once when the map opens.|店の表示や検索では、地図範囲や語句が公共サービス（Overpass、Nominatim、Photon）に送られます。地図を開くと表示範囲を1回調べます。|매장 찾기와 검색 시 지도 범위나 검색어가 공용 서비스(Overpass, Nominatim, Photon)로 전송됩니다. 지도를 열면 표시 범위를 한 번 조회합니다.|Al buscar tiendas o lugares, la zona del mapa o tus palabras se envían a servicios públicos (Overpass, Nominatim, Photon). Al abrir el mapa se consulta una vez la zona visible.
 ab3|122 公分採用美國 ADA 無障礙標準的無阻礙伸手高度上限（48 英吋），各國規定可能不同。|122 cm is the unobstructed high-reach limit in the US ADA Standards (48 in). Local rules may differ.|122 cmは米国ADA基準の上限（48インチ）です。国により異なります。|122 cm는 미국 ADA 기준의 최대 높이(48인치)입니다. 국가마다 다를 수 있습니다.|122 cm es el límite de alcance de las normas ADA de EE. UU. (48 pulgadas). Puede variar según el país.
 door|店面輪椅通行（OpenStreetMap）|Store entrance, wheelchair (OpenStreetMap)|店の車いす対応（OpenStreetMap）|매장 휠체어 출입 (OpenStreetMap)|Entrada en silla de ruedas (OpenStreetMap)
-only|只看適合我的|Only show what works for me|使える店だけ表示|나에게 맞는 곳만 보기|Ver solo lo apto para mí
+only|只看可能適合我的|Only show what may work for me|使えそうな店だけ表示|나에게 맞을 만한 곳만 보기|Ver solo lo que puede servirme
 noneok|這裡還沒有確定適合你的店。|No confirmed match for you here yet.|条件に合う店はまだありません。|아직 맞는 매장이 없습니다.|Aún no hay ninguna tienda apta confirmada aquí.
 got|已加入別人分享的回報。|Shared report added.|共有された報告を追加しました。|공유받은 제보를 추가했습니다.|Informe compartido añadido.
 badlink|分享連結不完整。|The share link is incomplete.|共有リンクが不完全です。|공유 링크가 올바르지 않습니다.|El enlace está incompleto.
@@ -1049,6 +1050,8 @@ var BOX=[["TW",21.8,119.3,25.35,122.1],["KR",33,125.8,38.3,129.6],["JP",30,129.7
 function country(la,lo){for(var i=0;i<BOX.length;i++){var b=BOX[i];if(la>=b[1]&&la<=b[3]&&lo>=b[2]&&lo<=b[4])return b[0]}return"*"}
 function factOf(s){if(!s||!s.b)return null;var c=country(s.lat,s.lng);return FACTS.find(function(f){return f.b===s.b&&f.c===c})||FACTS.find(function(f){return f.b===s.b&&f.c==="*"})||null}
 var WANT={wheel:"low",blind:"voice",lowv:"big"};
+// For stores without reports. Needs that public data says nothing about (extra time) do not filter.
+function maySuit(s,needs){var f=factOf(s);return needs.every(function(n){return n==="wheel"?s.door==="yes"||s.door==="limited":WANT[n]?!!f&&f.f.indexOf(WANT[n])>=0:true})}
 function promised(s,needs){var f=factOf(s);return!!f&&needs.some(function(n){return WANT[n]&&f.f.indexOf(WANT[n])>=0})}
 
 // A small CSS 3D kiosk. Decorative for screen readers (aria-hidden): every action also has a real button next to it.
@@ -1138,7 +1141,7 @@ function renderList(){var b=map.getBounds(),ps=group(all()).filter(function(p){r
  if(here)ps.forEach(function(p){p.m=dist(here[0],here[1],p.lat,p.lng)});
  $("onlyw").hidden=!pref.needs.length;if(pref.only&&pref.needs.length)ps=ps.filter(function(p){return p.fit==="ok"||p.fit==="staff"});
  ps.sort(function(a,z){return isFav(z.pid)-isFav(a.pid)||RANK[a.fit]-RANK[z.fit]||(here?a.m-z.m:z.ts-a.ts)});
- if(shopList.length)renderShops();var bare=!total&&!$("osmw").hidden;$("placesh").hidden=$("list").hidden=bare;if(bare)$("onlyw").hidden=true;var box=$("list");box.textContent="";layer.clearLayers();$("count").textContent=ps.length;
+ if(shopList.length)renderShops();var bare=!total&&!$("osmw").hidden;$("placesh").hidden=$("list").hidden=bare;var box=$("list");box.textContent="";layer.clearLayers();$("count").textContent=ps.length;
  if(!ps.length){var d=el("div",null,"empty");var fresh=!total&&!shopList.length;d.appendChild(el("p",t(total?"noneok":fresh?"start":"empty")));if(fresh)d.appendChild(btn(t("me"),function(){$("me").click()},"pri"));d.appendChild(btn(t("addone"),function(){if(!touched)resetForm();show("report")}));box.appendChild(d)}
  ps.slice(0,300).forEach(function(p){
   var li=el("li"),x=btn(null,function(){detail(p.pid)},"place");
@@ -1174,11 +1177,12 @@ async function nearby(area){var q='[out:json][timeout:20];nwr["amenity"~"^(fast_
  return(j.elements||[]).map(function(e){var c=e.center||e,g=e.tags||{};if(typeof c.lat!=="number"||e.type==="relation")return null;
   return{pid:(e.type==="way"?"w":"n")+e.id,name:nameOf(g),lat:c.lat,lng:c.lon,door:g.wheelchair,b:BRANDS[g["brand:wikidata"]]}}).filter(Boolean)}
 var popped={},shopList=[],SK="kioskreach-shops",DR={yes:0,limited:1,unk:2,no:3};
+function shopShown(s){return!pref.only||!pref.needs.length||maySuit(s,pref.needs)}
 function doorOf(s){return/^(yes|limited|no)$/.test(s.door)?s.door:"unk"}
 function renderShops(){var have={};all().forEach(function(r){have[r.pid]=1});var c=here||[map.getCenter().lat,map.getCenter().lng],wheel=pref.needs.indexOf("wheel")>=0;
- var l=shopList.filter(function(s){return!have[s.pid]&&map.getBounds().contains([s.lat,s.lng])});l.forEach(function(s){s.m=dist(c[0],c[1],s.lat,s.lng)});
+ var near0=shopList.filter(function(s){return!have[s.pid]&&map.getBounds().contains([s.lat,s.lng])}),l=near0.filter(shopShown);l.forEach(function(s){s.m=dist(c[0],c[1],s.lat,s.lng)});
  function r(s){return DR[doorOf(s)]}
- l.sort(function(a,b){return promised(b,pref.needs)-promised(a,pref.needs)||(wheel?r(a)-r(b):0)||a.m-b.m});$("osmw").hidden=!l.length;var u=$("osm");u.textContent="";
+ l.sort(function(a,b){return promised(b,pref.needs)-promised(a,pref.needs)||(wheel?r(a)-r(b):0)||a.m-b.m});$("osmw").hidden=!near0.length;var u=$("osm");u.textContent="";if(near0.length&&!l.length)u.appendChild(el("li",t("noneok"),"none"));
  l.slice(0,30).forEach(function(s){var li=el("li"),x=btn(null,function(){openShop(s)},"place"),m=el("span",null,"pt"),d=doorOf(s),f=factOf(s);m.appendChild(el("strong",s.name));
   m.appendChild(el("span",(here?far(s.m)+" · ":"")+t("d_"+d),"sm"));if(f)m.appendChild(el("span",f.f.map(function(k){return t("b_"+k)}).join(" · "),"bf"));x.appendChild(m);x.appendChild(el("span",t(f?"see":"report"),"go"));li.appendChild(x);u.appendChild(li)})}
 // Keep looked-up stores for 7 days so opening the map again shows them at once.
@@ -1208,7 +1212,7 @@ function drawShops(list){var seen={};list.forEach(function(s){seen[s.pid]=1;shop
 // Only the pins in and just around the view exist, and only the ones that changed are touched. Crowded ones share a number.
 var pinned={};
 function pins(){var z=map.getZoom(),b=map.getBounds().pad(.25),have={},want={},groups=[];all().forEach(function(r){have[r.pid]=1});
- shopList.forEach(function(s){if(have[s.pid]||!b.contains([s.lat,s.lng]))return;if(z>=16){want["s"+s.pid]=[s];return}var p=map.project([s.lat,s.lng],z),near=groups.find(function(q){return Math.abs(q.x-p.x)<50&&Math.abs(q.y-p.y)<50});if(near)near.l.push(s);else groups.push({x:p.x,y:p.y,l:[s]})});
+ shopList.forEach(function(s){if(have[s.pid]||!shopShown(s)||!b.contains([s.lat,s.lng]))return;if(z>=16){want["s"+s.pid]=[s];return}var p=map.project([s.lat,s.lng],z),near=groups.find(function(q){return Math.abs(q.x-p.x)<50&&Math.abs(q.y-p.y)<50});if(near)near.l.push(s);else groups.push({x:p.x,y:p.y,l:[s]})});
  groups.forEach(function(q){var c=q.l;if(c.length<3)c.forEach(function(s){want["s"+s.pid]=[s]});else{want["c"+z+"_"+c[0].pid+"_"+c.length]=c;c.at=map.unproject([q.x,q.y],z)}});
  Object.keys(pinned).forEach(function(k){if(!want[k]){pinned[k].remove();delete pinned[k]}});
  Object.keys(want).forEach(function(k){if(pinned[k])return;var c=want[k],s=c[0];
@@ -1380,10 +1384,10 @@ addEventListener("popstate",function(e){var s=e.state;if(!s)return;document.quer
 function show(v,back){if(v!==view){if(view)scrolls[view]=scrollY;if(!back)history[view===null||(history.state&&history.state.dlg)?"replaceState":"pushState"]({v:v},"");view=v}
  document.querySelectorAll("main>section").forEach(function(s){s.hidden=s.id!=="v_"+v});document.querySelectorAll("nav button").forEach(function(b){if(b.dataset.v===v)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});window.scrollTo(0,v==="report"?0:scrolls[v]||0);if(v==="map"&&map)map.invalidateSize()}
 document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){if(b.dataset.v===view)window.scrollTo({top:0});show(b.dataset.v)}});
-function paintNeeds(){var b=$("needs");b.textContent="";Object.keys(NEEDS).forEach(function(n){var x=btn(t(n),function(){var i=pref.needs.indexOf(n);if(i<0)pref.needs.push(n);else pref.needs.splice(i,1);savePref();x.setAttribute("aria-pressed",i<0);renderList()});x.setAttribute("aria-pressed",pref.needs.indexOf(n)>=0);b.appendChild(x)})}
+function paintNeeds(){var b=$("needs");b.textContent="";Object.keys(NEEDS).forEach(function(n){var x=btn(t(n),function(){var i=pref.needs.indexOf(n);if(i<0)pref.needs.push(n);else pref.needs.splice(i,1);savePref();x.setAttribute("aria-pressed",i<0);renderList();pins()});x.setAttribute("aria-pressed",pref.needs.indexOf(n)>=0);b.appendChild(x)})}
 function paint(){layQ();document.documentElement.lang=BCP[pref.lang];document.querySelectorAll("[data-t]").forEach(function(e){e.textContent=t(e.dataset.t)});document.querySelectorAll("[data-a]").forEach(function(e){e.setAttribute("aria-label",t(e.dataset.a))});
  $("q").placeholder=t("search");$("lang").value=pref.lang;$("size").value=pref.size;$("theme").value=pref.theme;if($("theme").selectedIndex<0)$("theme").value=pref.theme="auto";$("hc").checked=pref.hc;$("only").checked=pref.only;Object.keys(pinned).forEach(function(k){pinned[k].remove()});pinned={};pins();$("hmsg").textContent="";showPos();paintNeeds();paintCards();paintMore();renderList()}
-$("only").onchange=function(){pref.only=this.checked;savePref();renderList()};
+$("only").onchange=function(){pref.only=this.checked;savePref();renderList();pins()};
 function openShare(e){var at=e&&/^#at=(-?[\d.]+),(-?[\d.]+)$/.exec(location.hash);if(at&&Math.abs(+at[1])<=90&&Math.abs(+at[2])<=180){show("map");map.setView([+at[1],+at[2]],17);return}
  var h=/^#s=([\w-]{20,40000})$/.exec(location.hash);if(!h)return;history.replaceState(history.state,"",location.pathname+location.search);
  var rs=unpackShare(h[1]);if(!rs.length)return say(t("badlink"));

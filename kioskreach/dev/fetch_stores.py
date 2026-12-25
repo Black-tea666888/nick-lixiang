@@ -2,7 +2,7 @@
 Writes ../data/<lat>_<lng>.json, 5 degree tiles of [id, name, lat, lng, wheelchair, brand]."""
 import json,math,os,shutil,socket,sys,time,urllib.parse,urllib.request
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-HOSTS=['https://overpass.private.coffee/api/interpreter','https://overpass-api.de/api/interpreter']
+HOSTS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter']
 # GitHub runners have no IPv6 route.
 _g=socket.getaddrinfo
 socket.getaddrinfo=lambda h,p,f=0,*a,**k:_g(h,p,socket.AF_INET,*a,**k)
@@ -31,7 +31,7 @@ def grab(wd,box,depth=0):
 KR=[(33,124,38.7,131)]
 WORLD=[(-56,-180,15,-30),(15,-180,33,-100),(15,-100,33,-60),(33,-180,72,-100),(33,-100,41,-85),(33,-85,41,-50),(41,-100,72,-50),
  (-40,-30,30,60),(30,-30,45,5),(45,-30,72,-1),(45,-1,50,10),(50,-1,72,10),(30,5,45,60),(45,10,72,60),(-50,60,20,180),(20,60,72,118),(20,118,30,130),(30,118,72,130),(20,130,35.3,138),(35.3,130,72,139.4),(20,138,35.3,180),(35.3,139.4,72,180)]
-SETS=[('m','Q38076',WORLD),('k','Q524757',KR),('l','Q249525',KR)]
+SETS=[('m','Q38076',WORLD),('k','Q524757',WORLD),('l','Q249525',KR),('b','Q177054',WORLD),('o','Q1204169',[(20,118,46,146),(20,95,30,118),(-45,95,20,180)])]
 def rows(elements,b):
     for e in elements:
         c=e.get('center',e);t=e.get('tags',{})

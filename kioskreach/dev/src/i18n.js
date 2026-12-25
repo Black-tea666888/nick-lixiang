@@ -108,7 +108,7 @@ ab1|資料由使用者回報，可能過時，出發前請再確認。|Reports c
 ab2|找店和搜尋時，地圖範圍或關鍵字會送到公共查詢服務（Overpass、Nominatim、Photon）。打開地圖時會查一次目前範圍。|Finding stores and searching send the map area or your words to public services (Overpass, Nominatim, Photon). The area shown is looked up once when the map opens.|店の表示や検索では、地図範囲や語句が公共サービス（Overpass、Nominatim、Photon）に送られます。地図を開くと表示範囲を1回調べます。|매장 찾기와 검색 시 지도 범위나 검색어가 공용 서비스(Overpass, Nominatim, Photon)로 전송됩니다. 지도를 열면 표시 범위를 한 번 조회합니다.|Al buscar tiendas o lugares, la zona del mapa o tus palabras se envían a servicios públicos (Overpass, Nominatim, Photon). Al abrir el mapa se consulta una vez la zona visible.
 ab3|122 公分採用美國 ADA 無障礙標準的無阻礙伸手高度上限（48 英吋），各國規定可能不同。|122 cm is the unobstructed high-reach limit in the US ADA Standards (48 in). Local rules may differ.|122 cmは米国ADA基準の上限（48インチ）です。国により異なります。|122 cm는 미국 ADA 기준의 최대 높이(48인치)입니다. 국가마다 다를 수 있습니다.|122 cm es el límite de alcance de las normas ADA de EE. UU. (48 pulgadas). Puede variar según el país.
 door|店面輪椅通行（OpenStreetMap）|Store entrance, wheelchair (OpenStreetMap)|店の車いす対応（OpenStreetMap）|매장 휠체어 출입 (OpenStreetMap)|Entrada en silla de ruedas (OpenStreetMap)
-only|只看適合我的|Only show what works for me|使える店だけ表示|나에게 맞는 곳만 보기|Ver solo lo apto para mí
+only|只看可能適合我的|Only show what may work for me|使えそうな店だけ表示|나에게 맞을 만한 곳만 보기|Ver solo lo que puede servirme
 noneok|這裡還沒有確定適合你的店。|No confirmed match for you here yet.|条件に合う店はまだありません。|아직 맞는 매장이 없습니다.|Aún no hay ninguna tienda apta confirmada aquí.
 got|已加入別人分享的回報。|Shared report added.|共有された報告を追加しました。|공유받은 제보를 추가했습니다.|Informe compartido añadido.
 badlink|分享連結不完整。|The share link is incomplete.|共有リンクが不完全です。|공유 링크가 올바르지 않습니다.|El enlace está incompleto.

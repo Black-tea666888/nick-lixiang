@@ -15,4 +15,8 @@ with sync_playwright() as p:
         g.locator('.clus').first.click();g.wait_for_timeout(700)
     R('ends at single stores',n('.shop')>0);R('names for screen readers','放大' in (g.locator('.clus').first.get_attribute('title') if n('.clus') else '放大'))
     m=g.locator('#map').bounding_box();a=g.locator('.leaflet-control-attribution').bounding_box();u=g.locator('#load').bounding_box();R('buttons do not cover the map credit',u['y']+u['height']<=a['y']+1 and u['y']>m['y'])
+    g.evaluate("()=>{const o=(i,d,b)=>({pid:'n9'+i,name:'S'+i,lat:24.15+i*4e-4,lng:120.685,door:d,b});localStorage['kioskreach-shops']=JSON.stringify({t:Date.now(),l:[o(1,'yes'),o(2,'no','m'),o(3,undefined),o(4,'limited')]});localStorage['kioskreach-view']='[24.151,120.685,17]'}");g.reload();g.wait_for_timeout(600)
+    names=lambda:sorted(g.locator('#osm strong').all_inner_texts());R('all stores listed',len(names())==4)
+    g.click('#needs button >> nth=0');g.check('#only');R('filter keeps doors a wheelchair can use',names()==['S1','S4'] and n('.shop')==2)
+    g.click('#needs button >> nth=0');g.click('#needs button >> nth=1');R('says so when none fit',names()==[] and '還沒有確定' in g.inner_text('#osm'));g.uncheck('#only');g.click('#needs button >> nth=1');R('all back',len(names())==4 and n('.shop')==4)
     g.click('nav [data-v=report]');R('progress starts empty','轉一轉' in g.inner_text('#k3tip'));g.click('#k_pay');g.check('input[name=c_pay][value=yes]');R('progress counts','1 / 8' in g.inner_text('#k3tip'));R('no errors',not er)

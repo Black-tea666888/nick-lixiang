@@ -16,4 +16,6 @@ var BOX=[["TW",21.8,119.3,25.35,122.1],["KR",33,125.8,38.3,129.6],["JP",30,129.7
 function country(la,lo){for(var i=0;i<BOX.length;i++){var b=BOX[i];if(la>=b[1]&&la<=b[3]&&lo>=b[2]&&lo<=b[4])return b[0]}return"*"}
 function factOf(s){if(!s||!s.b)return null;var c=country(s.lat,s.lng);return FACTS.find(function(f){return f.b===s.b&&f.c===c})||FACTS.find(function(f){return f.b===s.b&&f.c==="*"})||null}
 var WANT={wheel:"low",blind:"voice",lowv:"big"};
+// For stores without reports. Needs that public data says nothing about (extra time) do not filter.
+function maySuit(s,needs){var f=factOf(s);return needs.every(function(n){return n==="wheel"?s.door==="yes"||s.door==="limited":WANT[n]?!!f&&f.f.indexOf(WANT[n])>=0:true})}
 function promised(s,needs){var f=factOf(s);return!!f&&needs.some(function(n){return WANT[n]&&f.f.indexOf(WANT[n])>=0})}
