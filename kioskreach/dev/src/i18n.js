@@ -192,6 +192,21 @@ onebyone|改成一題一題來|One question at a time|1問ずつ表示|한 문�
 drag|可以拖動轉一轉|Drag to turn it|ドラッグで回せます|끌어서 돌려 보세요|Arrastra para girarlo
 clus|這裡有 {n} 家店，點一下放大|{n} stores here, tap to zoom in|ここに{n}店。タップで拡大|여기 매장 {n}곳, 눌러서 확대|{n} tiendas aquí, toca para acercar
 ansn|已答 {n} / 8|{n} of 8 answered|{n} / 8 回答済み|{n} / 8 답변 완료|{n} de 8 respondidas
+st_h|你想做什麼？|What would you like to do?|何をしますか？|무엇을 하시겠어요?|¿Qué quieres hacer?
+st_find|找我能用的店|Find a store I can use|使える店を探す|내가 쓸 수 있는 매장 찾기|Buscar una tienda que pueda usar
+st_find2|點一下你的需求，直接推薦附近一家|Tap what you need and get one nearby suggestion|必要なことを選ぶと、近くの1店をすすめます|필요한 것을 누르면 가까운 한 곳을 추천합니다|Toca lo que necesitas y te sugerimos una cercana
+st_help|我在店裡，需要幫忙|I'm in a store and need help|店内で手助けがほしい|매장에서 도움이 필요해요|Estoy en una tienda y necesito ayuda
+st_help2|把一句話放大給店員看，或唸出來|Show staff a sentence in large text, or play it aloud|文を大きく見せるか、読み上げます|문장을 크게 보여주거나 소리로 들려줍니다|Muestra una frase en grande o reprodúcela
+st_rep|回報一台點餐機|Report a kiosk|端末を報告する|키오스크 제보하기|Informar de un quiosco
+st_rep2|點 3D 機器上的部位，約一分鐘|Tap the parts of a 3D kiosk, about a minute|3Dの端末をタップ、約1分|3D 기기의 부위를 눌러 약 1분|Toca las partes de un quiosco 3D, un minuto
+st_first|先點你需要什麼，可以選好幾個。|Tap what you need. You can pick several.|必要なことを選んでください。複数選べます。|필요한 것을 누르세요. 여러 개 고를 수 있습니다.|Toca lo que necesitas. Puedes elegir varias.
+st_again|再看一次開始畫面|Show the start screen again|最初の画面をもう一度見る|시작 화면 다시 보기|Ver otra vez el inicio
+pk|推薦這家|Our suggestion|おすすめ|추천 매장|Sugerencia
+pk_maybe|可能適合|May work|使えるかも|맞을 수 있음|Puede servir
+pk_yes|有人在現場確認過|Someone checked it in person|現地で確認済み|현장에서 확인됨|Alguien lo comprobó en persona
+pk_no|公開資料，還沒有人在現場確認|From public data, not checked in person yet|公開データ、現地では未確認|공개 자료, 현장 확인 전|Datos públicos, sin comprobar en persona
+pk_none|這個範圍還找不到適合的店。可以移動地圖，或到店裡用求助卡請店員幫忙。|No match in this area yet. Move the map, or use the help card to ask staff.|この範囲にはまだ合う店がありません。地図を動かすか、お願いカードで店員に頼んでください。|이 지역에는 아직 맞는 매장이 없습니다. 지도를 옮기거나 도움 카드로 직원에게 부탁하세요.|Aún no hay ninguna apta en esta zona. Mueve el mapa o usa la tarjeta para pedir ayuda.
+pk_use|打開求助卡|Open the help card|お願いカードを開く|도움 카드 열기|Abrir la tarjeta
 skip|跳到內容|Skip to content|本文へ|본문으로|Ir al contenido
 kept|位置選好了，答案還在。|Location set. Your answers are kept.|位置を選びました。回答は残っています。|위치를 정했습니다. 답변은 그대로 있습니다.|Ubicación elegida. Tus respuestas siguen aquí.
 fresh|這是另一家店，已換成新的回報。|Different store, so this is a new report.|別の店なので、新しい報告にしました。|다른 매장이라 새 제보로 바꿨습니다.|Es otra tienda: informe nuevo.

@@ -35,12 +35,21 @@ function initMap(){var v=read("kioskreach-view"),h=/^#at=(-?[\d.]+),(-?[\d.]+)$/
 async function pull(){if(!cloud.on)return;var b=map.getBounds(),c=cellsIn(b.getSouth(),b.getWest(),b.getNorth(),b.getEast());if(!c)return say(t("zoom"));
  try{if(await cloudLoad(c))renderList()}catch(e){say(t("neterr"))}}
 function isFav(p){return pref.favs.indexOf(p)>=0?1:0}
+// One clear suggestion for the chosen needs: checked in person first, then staff, then public data. Never presented as certain.
+function paintPick(ps){var w=$("pick"),c=here||[map.getCenter().lat,map.getCenter().lng],b=map.getBounds(),have={};w.textContent="";w.hidden=true;if(!pref.needs.length)return;
+ all().forEach(function(r){have[r.pid]=1});function near(l){return l.slice().sort(function(x,y){return dist(c[0],c[1],x.lat,x.lng)-dist(c[0],c[1],y.lat,y.lng)})[0]}
+ var p=near(ps.filter(function(x){return x.fit==="ok"}))||near(ps.filter(function(x){return x.fit==="staff"})),shops=shopList.filter(function(s){return!have[s.pid]&&b.contains([s.lat,s.lng])}),s=null;
+ if(!p&&pref.needs.some(function(n){return WANT[n]}))s=near(shops.filter(function(x){return maySuit(x,pref.needs)}));
+ if(!p&&!s){if(!ps.length&&!shops.length)return;w.className="none";w.appendChild(el("p",t("pk_none")));w.appendChild(btn(t("pk_use"),function(){show("card")}));w.hidden=false;return}
+ var x=p||s,f=!p&&factOf(s),why=p?[t("f_"+p.fit)].concat(CHECKS.filter(function(k){return p.c[k]==="yes"&&(k==="staff"||pref.needs.some(function(n){return NEEDS[n].indexOf(k)>=0}))}).map(function(k){return t(k)})):[t("d_"+doorOf(s))].concat(f?f.f.filter(function(k){return pref.needs.some(function(n){return WANT[n]===k})}).map(function(k){return t("b_"+k)}):[]);
+ w.className="";w.appendChild(el("p",t(p?"pk":"pk_maybe")+(here?" · "+far(dist(c[0],c[1],x.lat,x.lng)):""),"pkl"));w.appendChild(el("h2",x.name));w.appendChild(el("p",why.join(" · "),"pkw"));w.appendChild(el("p",(p?"✓ ":"")+t(p?"pk_yes":"pk_no"),"sm"));
+ var a=el("div",null,"acts"),n=navLink(x);n.classList.add("pri");a.appendChild(n);a.appendChild(btn(t(p||f?"see":"report"),function(){if(p)detail(p.pid);else openShop(s)}));w.appendChild(a);w.hidden=false}
 function renderList(){var b=map.getBounds(),ps=group(all()).filter(function(p){return b.contains([p.lat,p.lng])});
- ps.forEach(function(p){p.fit=fit(p,pref.needs)});var total=ps.length;
+ ps.forEach(function(p){p.fit=fit(p,pref.needs)});var allps=ps;var total=ps.length;
  if(here)ps.forEach(function(p){p.m=dist(here[0],here[1],p.lat,p.lng)});
  $("onlyw").hidden=!pref.needs.length;if(pref.only&&pref.needs.length)ps=ps.filter(function(p){return p.fit==="ok"||p.fit==="staff"});
  ps.sort(function(a,z){return isFav(z.pid)-isFav(a.pid)||RANK[a.fit]-RANK[z.fit]||(here?a.m-z.m:z.ts-a.ts)});
- if(shopList.length)renderShops();var bare=!total&&!$("osmw").hidden;$("placesh").hidden=$("list").hidden=bare;var box=$("list");box.textContent="";layer.clearLayers();$("count").textContent=ps.length;
+ if(shopList.length)renderShops();var bare=!total&&!$("osmw").hidden;paintPick(allps);$("placesh").hidden=$("list").hidden=bare;var box=$("list");box.textContent="";layer.clearLayers();$("count").textContent=ps.length;
  if(!ps.length){var d=el("div",null,"empty");var fresh=!total&&!shopList.length;d.appendChild(el("p",t(total?"noneok":fresh?"start":"empty")));if(fresh)d.appendChild(btn(t("me"),function(){$("me").click()},"pri"));d.appendChild(btn(t("addone"),function(){if(!touched)resetForm();show("report")}));box.appendChild(d)}
  ps.slice(0,300).forEach(function(p){
   var li=el("li"),x=btn(null,function(){detail(p.pid)},"place");
@@ -283,8 +292,16 @@ addEventListener("popstate",function(e){var s=e.state;if(!s)return;document.quer
 function show(v,back){if(v!==view){if(view)scrolls[view]=scrollY;if(!back)history[view===null||(history.state&&history.state.dlg)?"replaceState":"pushState"]({v:v},"");view=v}
  document.querySelectorAll("main>section").forEach(function(s){s.hidden=s.id!=="v_"+v});document.querySelectorAll("nav button").forEach(function(b){if(b.dataset.v===v)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});window.scrollTo(0,v==="report"?0:scrolls[v]||0);if(v==="map"&&map)map.invalidateSize()}
 document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){if(b.dataset.v===view)window.scrollTo({top:0});show(b.dataset.v)}});
-function paintNeeds(){var b=$("needs");b.textContent="";Object.keys(NEEDS).forEach(function(n){var x=btn(t(n),function(){var i=pref.needs.indexOf(n);if(i<0)pref.needs.push(n);else pref.needs.splice(i,1);savePref();x.setAttribute("aria-pressed",i<0);renderList();pins()});x.setAttribute("aria-pressed",pref.needs.indexOf(n)>=0);b.appendChild(x)})}
-function paint(){layQ();document.documentElement.lang=BCP[pref.lang];document.querySelectorAll("[data-t]").forEach(function(e){e.textContent=t(e.dataset.t)});document.querySelectorAll("[data-a]").forEach(function(e){e.setAttribute("aria-label",t(e.dataset.a))});
+var NIC={wheel:"M10 4.500a1.500 1.500 0 1 0 0 .01M10 8v6h5l2.500 5M10 10.500h4M8 11.500a4.800 4.800 0 1 0 6 6.500",blind:"M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6zM5 20L19 4",lowv:"M3 18L8 6l5 12M4.700 14h6.600M15 18l3-7 3 7M16 15.800h4",senior:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.500 2"};
+function icon(d){var v=document.createElementNS("http://www.w3.org/2000/svg","svg"),p=document.createElementNS("http://www.w3.org/2000/svg","path");v.setAttribute("viewBox","0 0 24 24");v.setAttribute("class","ic");v.setAttribute("aria-hidden","true");p.setAttribute("d",d);v.appendChild(p);return v}
+/* start panel */
+var finding=false;
+function startSeen(){pref.seen=true;savePref();$("start").hidden=true;if(map)map.invalidateSize()}
+$("st1").onclick=function(){startSeen();finding=true;window.scrollTo(0,0);$("needs").classList.add("call");$("needs").querySelector("button").focus({preventScroll:true});say(t("st_first"))};
+$("st2").onclick=function(){startSeen();show("card")};$("st3").onclick=function(){startSeen();resetForm();show("report")};
+$("again").onclick=function(){pref.seen=false;savePref();$("start").hidden=false;show("map");window.scrollTo(0,0)};
+function paintNeeds(){var b=$("needs");b.textContent="";Object.keys(NEEDS).forEach(function(n){var x=btn(t(n),function(){var i=pref.needs.indexOf(n);if(i<0)pref.needs.push(n);else pref.needs.splice(i,1);savePref();x.setAttribute("aria-pressed",i<0);b.classList.remove("call");renderList();pins();if(finding&&i<0){finding=false;say.k++;try{$("toast").hidePopover()}catch(e){}$("toast").style.display="";if(!here)$("me").click()}});x.setAttribute("aria-pressed",pref.needs.indexOf(n)>=0);x.insertBefore(icon(NIC[n]),x.firstChild);b.appendChild(x)})}
+function paint(){$("start").hidden=!!pref.seen;layQ();document.documentElement.lang=BCP[pref.lang];document.querySelectorAll("[data-t]").forEach(function(e){e.textContent=t(e.dataset.t)});document.querySelectorAll("[data-a]").forEach(function(e){e.setAttribute("aria-label",t(e.dataset.a))});
  $("q").placeholder=t("search");$("lang").value=pref.lang;$("size").value=pref.size;$("theme").value=pref.theme;if($("theme").selectedIndex<0)$("theme").value=pref.theme="auto";$("hc").checked=pref.hc;$("only").checked=pref.only;Object.keys(pinned).forEach(function(k){pinned[k].remove()});pinned={};pins();$("hmsg").textContent="";showPos();paintNeeds();paintCards();paintMore();renderList()}
 $("only").onchange=function(){pref.only=this.checked;savePref();renderList();pins()};
 function openShare(e){var at=e&&/^#at=(-?[\d.]+),(-?[\d.]+)$/.exec(location.hash);if(at&&Math.abs(+at[1])<=90&&Math.abs(+at[2])<=180){show("map");map.setView([+at[1],+at[2]],17);return}

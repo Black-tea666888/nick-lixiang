@@ -759,13 +759,20 @@ main>section:not([hidden]){animation:enter .26s ease-out}@keyframes enter{from{t
 .mapw:before{content:"";position:absolute;z-index:2;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,transparent,#FFC72C 40%,#17191C 60%,transparent) 0 0/45% 100% no-repeat;opacity:0;pointer-events:none}.busy .mapw:before{opacity:1;animation:sweep 1s linear infinite}@keyframes sweep{from{background-position:-80% 0}to{background-position:180% 0}}
 @media(max-width:59.99rem){[data-size="0"] #map{height:54vh}[data-size="0"] .mb{position:absolute;z-index:2;left:0;right:0;bottom:1.9rem;padding:0 .75rem;pointer-events:none}[data-size="0"] .mb button{pointer-events:auto;box-shadow:0 4px 10px rgba(0,0,0,.35)}}
 #osm .none{padding:.9rem 0}
+.ic{width:1.5rem;height:1.5rem;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}nav .ic path{vector-effect:non-scaling-stroke}[data-v=more] .ic{stroke-width:4}
+nav button{flex-direction:column;gap:.1rem;line-height:1.2}@media(min-width:60rem){nav button{flex-direction:row;gap:.5rem}}
+.needs button{gap:.5rem;justify-content:flex-start;text-align:left;padding:.4rem .7rem}.needs [aria-pressed=true]:before{content:none}.needs [aria-pressed=true]{background:#FFC72C;color:#17191C;border-color:#17191C}.needs [aria-pressed=true]:after{content:"✓";margin-left:auto;font-weight:800}.dark .needs [aria-pressed=true],.hc .needs [aria-pressed=true]{border-color:#FFC72C}
+.needs.call button{animation:call 1.1s ease-in-out infinite alternate}@keyframes call{to{background:#FFE9A8;color:#17191C}}
+#start{padding:.9rem 1rem .4rem;display:grid;gap:.7rem}#start h2{margin:0;font-size:1.35rem}#start button{justify-content:flex-start;text-align:left;gap:.9rem;padding:.8rem 1rem;box-shadow:0 4px 0 var(--ink)}#start button:active{transform:translateY(4px);box-shadow:none}#start .ic{width:2.2rem;height:2.2rem}#start span{display:grid;min-width:0}#start b{font-size:1.12rem;line-height:1.3}#start small{font-size:.94rem;font-weight:400;line-height:1.4}#st1{background:#FFC72C;color:#17191C}
+#pick{border:3px solid var(--ink);border-radius:.8rem;padding:.9rem 1rem;margin:1rem 0 .4rem;box-shadow:0 5px 0 var(--ink)}#pick h2{margin:.1rem 0;font-size:1.3rem;overflow-wrap:anywhere}#pick p{margin:.15rem 0}.pkl{display:inline-block;background:#FFC72C;color:#17191C;font-weight:700;border-radius:.3rem;padding:.05rem .5rem}.pkw{font-weight:600}#pick .acts{margin:.8rem 0 .2rem}#pick.none{border-width:1px;box-shadow:none}#pick.none button{margin-top:.6rem}
+@media(min-width:60rem){#v_map{grid-template-rows:auto auto 1fr}#start{grid-column:1/3;grid-template-columns:repeat(3,1fr);padding-top:1.2rem}#start h2{grid-column:1/4}#start{grid-row:1}.tools{grid-column:1;grid-row:2}.side{grid-column:1;grid-row:3}.mapw{grid-column:2;grid-row:2/4}}
 </style></head><body>
 <a class="skip" href="#main" data-t="skip"></a>
 <header><div class="in"><h1><span class="logo" aria-hidden="true"></span><span>點得到 <i lang="en">KioskReach</i></span></h1><p data-t="tag"></p></div></header>
-<nav data-a="more"><button type="button" data-v="map" data-t="map"></button><button type="button" data-v="report" data-t="report"></button><button type="button" data-v="card" data-t="card"></button><button type="button" data-v="more" data-t="more"></button></nav>
+<nav data-a="more"><button type="button" data-v="map"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.800 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z"/></svg><span data-t="map"></span></button><button type="button" data-v="report"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16H7zM10 8h4M10 11.500h4M9 20h6"/></svg><span data-t="report"></span></button><button type="button" data-v="card"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-8l-4 4v-4H4zM8 9h8M8 12h5"/></svg><span data-t="card"></span></button><button type="button" data-v="more"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span data-t="more"></span></button></nav>
 <main id="main" tabindex="-1"><p id="off" role="status" data-t="offline" hidden></p>
-<section id="v_map"><div class="tools"><form id="sf" role="search"><label class="vh" for="q" data-t="search"></label><input id="q" type="search" enterkeyhint="search" autocomplete="off"><button id="go" data-t="go"></button></form>
-<ul id="res" data-a="pick" hidden></ul><h2 class="lab" data-t="need"></h2><div id="needs" class="needs"></div></div>
+<section id="v_map"><div id="start" hidden><h2 data-t="st_h"></h2><button type="button" id="st1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.800 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z"/></svg><span><b data-t="st_find"></b><small data-t="st_find2"></small></span></button><button type="button" id="st2"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-8l-4 4v-4H4zM8 9h8M8 12h5"/></svg><span><b data-t="st_help"></b><small data-t="st_help2"></small></span></button><button type="button" id="st3"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16H7zM10 8h4M10 11.500h4M9 20h6"/></svg><span><b data-t="st_rep"></b><small data-t="st_rep2"></small></span></button></div><div class="tools"><form id="sf" role="search"><label class="vh" for="q" data-t="search"></label><input id="q" type="search" enterkeyhint="search" autocomplete="off"><button id="go" data-t="go"></button></form>
+<ul id="res" data-a="pick" hidden></ul><h2 class="lab" data-t="need"></h2><div id="needs" class="needs"></div><div id="pick" role="status" hidden></div></div>
 <div class="mapw"><div id="map"></div><div class="mb"><button type="button" id="me" data-t="me"></button><button type="button" id="load" data-t="load"></button></div></div>
 <div class="side"><h2 id="placesh"><span data-t="places"></span> <span id="count"></span></h2><label class="chk" id="onlyw" hidden><input type="checkbox" id="only"><span data-t="only"></span></label><ul id="list"></ul><div id="osmw" hidden><h2 data-t="osm"></h2><p class="sm">© OpenStreetMap</p><ul id="osm"></ul></div></div></section>
 <section id="v_report" hidden><form id="form"><h2 data-t="s1"></h2><div class="row"><button type="button" id="nearme" class="pri" data-t="nearme"></button><button type="button" id="usemap" data-t="usemap"></button></div>
@@ -777,6 +784,7 @@ main>section:not([hidden]){animation:enter .26s ease-out}@keyframes enter{from{t
 <div class="two"><div><label for="oh" data-t="how"></label><select id="oh"><option value="" data-t="nosay"></option><option value="o_in" data-t="o_in"></option><option value="o_out" data-t="o_out"></option></select></div><div><label for="op" data-t="paym"></label><select id="op"><option value="" data-t="nosay"></option><option value="o_cash" data-t="o_cash"></option><option value="o_card" data-t="o_card"></option><option value="o_phone" data-t="o_phone"></option></select></div></div><button class="pri wide" data-t="ordb"></button></form><form id="ownf"><label for="own" data-t="own"></label><textarea id="own" rows="3" maxlength="200"></textarea><button class="pri wide" data-t="ownb"></button></form></section>
 <section id="v_more" hidden><h2 data-t="disp"></h2><label for="lang" data-t="lang"></label><select id="lang"></select><label for="size" data-t="size"></label><select id="size"><option value="0" data-t="z0"></option><option value="1" data-t="z1"></option><option value="2" data-t="z2"></option></select><label for="theme" data-t="theme"></label><select id="theme"><option value="auto" data-t="th_auto"></option><option value="light" data-t="th_light"></option><option value="dark" data-t="th_dark"></option></select><label class="chk"><input type="checkbox" id="hc"><span data-t="hc"></span></label>
 <h2 data-t="data"></h2><p class="mode"></p><div class="row"><button type="button" id="upload" class="pri" hidden></button><button type="button" id="shareall" data-t="shareall"></button><button type="button" id="expj" data-t="expj"></button><button type="button" id="expc" data-t="expc"></button><button type="button" id="impb" data-t="imp"></button></div><input type="file" id="imp" accept=".json,application/json" hidden>
+<button type="button" id="again" class="wide" data-t="st_again"></button>
 <h2 data-t="sign"></h2><p data-t="signh"></p><button type="button" id="signb" data-t="sign"></button>
 <h2 data-t="about"></h2><p data-t="ab1"></p><p data-t="ab2"></p><p data-t="ab3"></p></section></main>
 <dialog id="dlg"><span class="grab" aria-hidden="true"></span><div id="dbody"></div><button type="button" class="wide" data-close data-t="close"></button></dialog>
@@ -982,6 +990,21 @@ onebyone|改成一題一題來|One question at a time|1問ずつ表示|한 문�
 drag|可以拖動轉一轉|Drag to turn it|ドラッグで回せます|끌어서 돌려 보세요|Arrastra para girarlo
 clus|這裡有 {n} 家店，點一下放大|{n} stores here, tap to zoom in|ここに{n}店。タップで拡大|여기 매장 {n}곳, 눌러서 확대|{n} tiendas aquí, toca para acercar
 ansn|已答 {n} / 8|{n} of 8 answered|{n} / 8 回答済み|{n} / 8 답변 완료|{n} de 8 respondidas
+st_h|你想做什麼？|What would you like to do?|何をしますか？|무엇을 하시겠어요?|¿Qué quieres hacer?
+st_find|找我能用的店|Find a store I can use|使える店を探す|내가 쓸 수 있는 매장 찾기|Buscar una tienda que pueda usar
+st_find2|點一下你的需求，直接推薦附近一家|Tap what you need and get one nearby suggestion|必要なことを選ぶと、近くの1店をすすめます|필요한 것을 누르면 가까운 한 곳을 추천합니다|Toca lo que necesitas y te sugerimos una cercana
+st_help|我在店裡，需要幫忙|I'm in a store and need help|店内で手助けがほしい|매장에서 도움이 필요해요|Estoy en una tienda y necesito ayuda
+st_help2|把一句話放大給店員看，或唸出來|Show staff a sentence in large text, or play it aloud|文を大きく見せるか、読み上げます|문장을 크게 보여주거나 소리로 들려줍니다|Muestra una frase en grande o reprodúcela
+st_rep|回報一台點餐機|Report a kiosk|端末を報告する|키오스크 제보하기|Informar de un quiosco
+st_rep2|點 3D 機器上的部位，約一分鐘|Tap the parts of a 3D kiosk, about a minute|3Dの端末をタップ、約1分|3D 기기의 부위를 눌러 약 1분|Toca las partes de un quiosco 3D, un minuto
+st_first|先點你需要什麼，可以選好幾個。|Tap what you need. You can pick several.|必要なことを選んでください。複数選べます。|필요한 것을 누르세요. 여러 개 고를 수 있습니다.|Toca lo que necesitas. Puedes elegir varias.
+st_again|再看一次開始畫面|Show the start screen again|最初の画面をもう一度見る|시작 화면 다시 보기|Ver otra vez el inicio
+pk|推薦這家|Our suggestion|おすすめ|추천 매장|Sugerencia
+pk_maybe|可能適合|May work|使えるかも|맞을 수 있음|Puede servir
+pk_yes|有人在現場確認過|Someone checked it in person|現地で確認済み|현장에서 확인됨|Alguien lo comprobó en persona
+pk_no|公開資料，還沒有人在現場確認|From public data, not checked in person yet|公開データ、現地では未確認|공개 자료, 현장 확인 전|Datos públicos, sin comprobar en persona
+pk_none|這個範圍還找不到適合的店。可以移動地圖，或到店裡用求助卡請店員幫忙。|No match in this area yet. Move the map, or use the help card to ask staff.|この範囲にはまだ合う店がありません。地図を動かすか、お願いカードで店員に頼んでください。|이 지역에는 아직 맞는 매장이 없습니다. 지도를 옮기거나 도움 카드로 직원에게 부탁하세요.|Aún no hay ninguna apta en esta zona. Mueve el mapa o usa la tarjeta para pedir ayuda.
+pk_use|打開求助卡|Open the help card|お願いカードを開く|도움 카드 열기|Abrir la tarjeta
 skip|跳到內容|Skip to content|本文へ|본문으로|Ir al contenido
 kept|位置選好了，答案還在。|Location set. Your answers are kept.|位置を選びました。回答は残っています。|위치를 정했습니다. 답변은 그대로 있습니다.|Ubicación elegida. Tus respuestas siguen aquí.
 fresh|這是另一家店，已換成新的回報。|Different store, so this is a new report.|別の店なので、新しい報告にしました。|다른 매장이라 새 제보로 바꿨습니다.|Es otra tienda: informe nuevo.
@@ -1136,12 +1159,21 @@ function initMap(){var v=read("kioskreach-view"),h=/^#at=(-?[\d.]+),(-?[\d.]+)$/
 async function pull(){if(!cloud.on)return;var b=map.getBounds(),c=cellsIn(b.getSouth(),b.getWest(),b.getNorth(),b.getEast());if(!c)return say(t("zoom"));
  try{if(await cloudLoad(c))renderList()}catch(e){say(t("neterr"))}}
 function isFav(p){return pref.favs.indexOf(p)>=0?1:0}
+// One clear suggestion for the chosen needs: checked in person first, then staff, then public data. Never presented as certain.
+function paintPick(ps){var w=$("pick"),c=here||[map.getCenter().lat,map.getCenter().lng],b=map.getBounds(),have={};w.textContent="";w.hidden=true;if(!pref.needs.length)return;
+ all().forEach(function(r){have[r.pid]=1});function near(l){return l.slice().sort(function(x,y){return dist(c[0],c[1],x.lat,x.lng)-dist(c[0],c[1],y.lat,y.lng)})[0]}
+ var p=near(ps.filter(function(x){return x.fit==="ok"}))||near(ps.filter(function(x){return x.fit==="staff"})),shops=shopList.filter(function(s){return!have[s.pid]&&b.contains([s.lat,s.lng])}),s=null;
+ if(!p&&pref.needs.some(function(n){return WANT[n]}))s=near(shops.filter(function(x){return maySuit(x,pref.needs)}));
+ if(!p&&!s){if(!ps.length&&!shops.length)return;w.className="none";w.appendChild(el("p",t("pk_none")));w.appendChild(btn(t("pk_use"),function(){show("card")}));w.hidden=false;return}
+ var x=p||s,f=!p&&factOf(s),why=p?[t("f_"+p.fit)].concat(CHECKS.filter(function(k){return p.c[k]==="yes"&&(k==="staff"||pref.needs.some(function(n){return NEEDS[n].indexOf(k)>=0}))}).map(function(k){return t(k)})):[t("d_"+doorOf(s))].concat(f?f.f.filter(function(k){return pref.needs.some(function(n){return WANT[n]===k})}).map(function(k){return t("b_"+k)}):[]);
+ w.className="";w.appendChild(el("p",t(p?"pk":"pk_maybe")+(here?" · "+far(dist(c[0],c[1],x.lat,x.lng)):""),"pkl"));w.appendChild(el("h2",x.name));w.appendChild(el("p",why.join(" · "),"pkw"));w.appendChild(el("p",(p?"✓ ":"")+t(p?"pk_yes":"pk_no"),"sm"));
+ var a=el("div",null,"acts"),n=navLink(x);n.classList.add("pri");a.appendChild(n);a.appendChild(btn(t(p||f?"see":"report"),function(){if(p)detail(p.pid);else openShop(s)}));w.appendChild(a);w.hidden=false}
 function renderList(){var b=map.getBounds(),ps=group(all()).filter(function(p){return b.contains([p.lat,p.lng])});
- ps.forEach(function(p){p.fit=fit(p,pref.needs)});var total=ps.length;
+ ps.forEach(function(p){p.fit=fit(p,pref.needs)});var allps=ps;var total=ps.length;
  if(here)ps.forEach(function(p){p.m=dist(here[0],here[1],p.lat,p.lng)});
  $("onlyw").hidden=!pref.needs.length;if(pref.only&&pref.needs.length)ps=ps.filter(function(p){return p.fit==="ok"||p.fit==="staff"});
  ps.sort(function(a,z){return isFav(z.pid)-isFav(a.pid)||RANK[a.fit]-RANK[z.fit]||(here?a.m-z.m:z.ts-a.ts)});
- if(shopList.length)renderShops();var bare=!total&&!$("osmw").hidden;$("placesh").hidden=$("list").hidden=bare;var box=$("list");box.textContent="";layer.clearLayers();$("count").textContent=ps.length;
+ if(shopList.length)renderShops();var bare=!total&&!$("osmw").hidden;paintPick(allps);$("placesh").hidden=$("list").hidden=bare;var box=$("list");box.textContent="";layer.clearLayers();$("count").textContent=ps.length;
  if(!ps.length){var d=el("div",null,"empty");var fresh=!total&&!shopList.length;d.appendChild(el("p",t(total?"noneok":fresh?"start":"empty")));if(fresh)d.appendChild(btn(t("me"),function(){$("me").click()},"pri"));d.appendChild(btn(t("addone"),function(){if(!touched)resetForm();show("report")}));box.appendChild(d)}
  ps.slice(0,300).forEach(function(p){
   var li=el("li"),x=btn(null,function(){detail(p.pid)},"place");
@@ -1384,8 +1416,16 @@ addEventListener("popstate",function(e){var s=e.state;if(!s)return;document.quer
 function show(v,back){if(v!==view){if(view)scrolls[view]=scrollY;if(!back)history[view===null||(history.state&&history.state.dlg)?"replaceState":"pushState"]({v:v},"");view=v}
  document.querySelectorAll("main>section").forEach(function(s){s.hidden=s.id!=="v_"+v});document.querySelectorAll("nav button").forEach(function(b){if(b.dataset.v===v)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});window.scrollTo(0,v==="report"?0:scrolls[v]||0);if(v==="map"&&map)map.invalidateSize()}
 document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){if(b.dataset.v===view)window.scrollTo({top:0});show(b.dataset.v)}});
-function paintNeeds(){var b=$("needs");b.textContent="";Object.keys(NEEDS).forEach(function(n){var x=btn(t(n),function(){var i=pref.needs.indexOf(n);if(i<0)pref.needs.push(n);else pref.needs.splice(i,1);savePref();x.setAttribute("aria-pressed",i<0);renderList();pins()});x.setAttribute("aria-pressed",pref.needs.indexOf(n)>=0);b.appendChild(x)})}
-function paint(){layQ();document.documentElement.lang=BCP[pref.lang];document.querySelectorAll("[data-t]").forEach(function(e){e.textContent=t(e.dataset.t)});document.querySelectorAll("[data-a]").forEach(function(e){e.setAttribute("aria-label",t(e.dataset.a))});
+var NIC={wheel:"M10 4.500a1.500 1.500 0 1 0 0 .01M10 8v6h5l2.500 5M10 10.500h4M8 11.500a4.800 4.800 0 1 0 6 6.500",blind:"M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6zM5 20L19 4",lowv:"M3 18L8 6l5 12M4.700 14h6.600M15 18l3-7 3 7M16 15.800h4",senior:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.500 2"};
+function icon(d){var v=document.createElementNS("http://www.w3.org/2000/svg","svg"),p=document.createElementNS("http://www.w3.org/2000/svg","path");v.setAttribute("viewBox","0 0 24 24");v.setAttribute("class","ic");v.setAttribute("aria-hidden","true");p.setAttribute("d",d);v.appendChild(p);return v}
+/* start panel */
+var finding=false;
+function startSeen(){pref.seen=true;savePref();$("start").hidden=true;if(map)map.invalidateSize()}
+$("st1").onclick=function(){startSeen();finding=true;window.scrollTo(0,0);$("needs").classList.add("call");$("needs").querySelector("button").focus({preventScroll:true});say(t("st_first"))};
+$("st2").onclick=function(){startSeen();show("card")};$("st3").onclick=function(){startSeen();resetForm();show("report")};
+$("again").onclick=function(){pref.seen=false;savePref();$("start").hidden=false;show("map");window.scrollTo(0,0)};
+function paintNeeds(){var b=$("needs");b.textContent="";Object.keys(NEEDS).forEach(function(n){var x=btn(t(n),function(){var i=pref.needs.indexOf(n);if(i<0)pref.needs.push(n);else pref.needs.splice(i,1);savePref();x.setAttribute("aria-pressed",i<0);b.classList.remove("call");renderList();pins();if(finding&&i<0){finding=false;say.k++;try{$("toast").hidePopover()}catch(e){}$("toast").style.display="";if(!here)$("me").click()}});x.setAttribute("aria-pressed",pref.needs.indexOf(n)>=0);x.insertBefore(icon(NIC[n]),x.firstChild);b.appendChild(x)})}
+function paint(){$("start").hidden=!!pref.seen;layQ();document.documentElement.lang=BCP[pref.lang];document.querySelectorAll("[data-t]").forEach(function(e){e.textContent=t(e.dataset.t)});document.querySelectorAll("[data-a]").forEach(function(e){e.setAttribute("aria-label",t(e.dataset.a))});
  $("q").placeholder=t("search");$("lang").value=pref.lang;$("size").value=pref.size;$("theme").value=pref.theme;if($("theme").selectedIndex<0)$("theme").value=pref.theme="auto";$("hc").checked=pref.hc;$("only").checked=pref.only;Object.keys(pinned).forEach(function(k){pinned[k].remove()});pinned={};pins();$("hmsg").textContent="";showPos();paintNeeds();paintCards();paintMore();renderList()}
 $("only").onchange=function(){pref.only=this.checked;savePref();renderList();pins()};
 function openShare(e){var at=e&&/^#at=(-?[\d.]+),(-?[\d.]+)$/.exec(location.hash);if(at&&Math.abs(+at[1])<=90&&Math.abs(+at[2])<=180){show("map");map.setView([+at[1],+at[2]],17);return}
