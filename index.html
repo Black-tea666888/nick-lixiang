@@ -614,7 +614,7 @@ nav.onhero:not(.atop){--navbg:#05060a;background:#05060a!important}#space{scroll
 @media(max-width:760px){.tw{left:14px;translate:none;padding:0 10px;font-size:14px;bottom:26px}}@media(prefers-reduced-motion:reduce){.earth picture{transition:none}}@media print{.tw{display:none!important}}
 @media(min-width:981px) and (max-height:800px){.hero h1{font-size:clamp(44px,5.4vw,76px);margin-bottom:16px}.hero .lead{margin-bottom:22px}header{min-height:max(100svh,560px);padding-top:clamp(92px,15vh,120px)}.earth{top:max(50%,330px)}.tw{bottom:12px}}
 /* the live Earth fades in over the still one; it can be turned by hand */
-.earth .live{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.4s ease}.earth.islive .live{opacity:1}header.canturn{touch-action:pan-y}header.grab{cursor:grab}header.turning,header.turning *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}@media print{.earth .live{display:none}}
+@supports not (animation-timeline:scroll()){.earth .live{animation:none}}.earth .live{position:absolute;inset:0;width:100%;height:100%;opacity:0;border-radius:0;background:none;box-shadow:none;transition:opacity 1.4s ease}.earth.islive .live{opacity:1}header.canturn{touch-action:pan-y}header.grab{cursor:grab}header.turning,header.turning *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}@media print{.earth .live{display:none}}
 /* depth: pictures lean toward the pointer; on phones they rise into place as you scroll */
 .lean{will-change:transform;transform-style:flat}.lean::before{content:"";position:absolute;z-index:1;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s;background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.2),transparent 46%)}.lean.on::before{opacity:1}.lean.on img,.card:hover .lean.on img{transition:none}
 @media(hover:none){@supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference){#pgrid .thumb,#about .photo,.vthumb{animation:rise3d linear both;animation-timeline:view();animation-range:entry 0% cover 34%}}@keyframes rise3d{from{transform:perspective(900px) rotateX(20deg) scale(.9)}to{transform:none}}}}
@@ -642,25 +642,15 @@ body:has(dialog[open]){overflow:hidden;padding-right:var(--sbw,0px)}
 #pgrid .thumb video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%;opacity:0;transition:opacity .35s;pointer-events:none}#pgrid .thumb video.on{opacity:1}
 @media(min-width:761px){#pgrid>.card:first-child:nth-last-child(odd) .thumb video{object-position:50% 42%}}
 @media print{#pgrid .thumb video{display:none}}
-/* the dock: open any project straight from the first screen */
-.dock{position:absolute;z-index:4;left:50%;bottom:68px;translate:-50% 0;display:flex;gap:4px;padding:12px;border-radius:28px;background:rgba(10,13,20,.72);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
-.dock a{display:flex;flex-direction:column;align-items:center;gap:8px;width:88px;padding:6px 2px;border-radius:18px;color:#fff;text-decoration:none;font-size:14px;font-weight:600;line-height:1.25;text-align:center;-webkit-tap-highlight-color:transparent}
-.dock img{width:60px;height:60px;border-radius:16px;display:block;transition:transform .28s cubic-bezier(.2,1.5,.4,1)}
-@media(hover:hover){.dock a:hover img{transform:translateY(-6px) scale(1.14)}.dock a:hover+a img,.dock a:has(+a:hover) img{transform:translateY(-2px) scale(1.05)}}
-.dock a:active img{transform:scale(.92)}.dock a:focus-visible{outline:3px solid #5eead4;outline-offset:-2px}
-@media(max-width:800px){.dock{left:14px;right:14px;translate:none;display:grid;grid-template-columns:repeat(4,1fr);gap:4px 0;padding:10px 6px;border-radius:26px}.dock a{width:auto;gap:6px;font-size:13px;padding:5px 0}.dock img{width:54px;height:54px}}
-@media(max-height:500px) and (max-width:980px){header{display:block;padding-bottom:64px}.dock{position:relative;left:auto;right:auto;bottom:auto;translate:none;width:max-content;max-width:calc(100% - 28px);margin:22px auto 0;padding:8px}.dock a{width:78px}.dock img{width:46px;height:46px}.station{display:none}}
 /* phone: the main things sit under the thumb */
 .mbar{display:none}
 @media(max-width:760px) and (min-height:501px){.mbar{position:fixed;z-index:68;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 90%,transparent);border-top:1px solid var(--line);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 .mbar a,.mbar button{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;border-radius:14px;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .2s,transform .12s}
 .mbar a.on{color:var(--text)}.mbar a.on svg{stroke-width:2.500}.mbar a:active,.mbar button:active{transform:scale(.92)}.mbar a:focus-visible,.mbar button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
-.ask-fab,.totop{display:none!important}body{padding-bottom:calc(65px + env(safe-area-inset-bottom))}.dock{bottom:96px}.tw{bottom:58px}
-header{min-height:max(100svh,770px)}}
-@media(max-width:760px) and (min-height:501px) and (max-height:760px){header{min-height:max(100svh,656px);padding-top:88px}.dock{bottom:75px}.tw,header .station{display:none}}
-@media(max-width:760px) and (min-height:501px){.station{top:78px;left:auto;right:20px;width:62px}}
-@media(min-width:761px) and (max-width:1200px){.station{top:17%;left:4%}}
-@media print{.dock,.mbar{display:none!important}}
+.ask-fab,.totop{display:none!important}body{padding-bottom:calc(65px + env(safe-area-inset-bottom))}.tw{bottom:82px}}
+@media(max-width:760px) and (min-height:761px){.station{top:78px;left:auto;right:20px;width:62px}}
+@media(max-width:760px) and (min-height:501px) and (max-height:760px){.station{left:auto;right:9%;width:66px}}
+@media print{.mbar{display:none!important}}
 /* search says what it is */
 @media(min-width:1081px){.kbtn .vh{position:static;width:auto;height:auto;clip:auto;clip-path:none;overflow:visible;margin:0;white-space:nowrap}#cmdBtn{display:flex;align-items:center;gap:8px;width:auto;padding:0 16px;border-radius:999px;background:color-mix(in srgb,var(--text) 10%,transparent);font-size:15px}.onhero.atop #cmdBtn{background:rgba(255,255,255,.12)}}
 /* the ending: the page starts at Earth and ends on the Moon, looking back */
@@ -748,19 +738,9 @@ header{min-height:max(100svh,770px)}}
     </div>
   </div>
 </div>
-  <div role="navigation" class="dock" aria-label="直接打開作品" data-i18n-aria="dock_a">
-    <a href="https://black-tea666888.github.io/nick-lixiang/ruins/" target="_blank" rel="noopener"><img src="media/dock/ruins.webp" width="88" height="88" alt="" decoding="async"><span data-i18n="d_ruins">玩遊戲</span></a>
-    <a href="https://black-tea666888.github.io/nick-lixiang/kioskreach/" target="_blank" rel="noopener"><img src="media/dock/kr.webp" width="88" height="88" alt="" decoding="async"><span data-i18n="d_kr">查點餐機</span></a>
-    <a href="https://black-tea666888.github.io/Gridsight-/" target="_blank" rel="noopener"><img src="media/dock/gs.webp" width="88" height="88" alt="" decoding="async"><span data-i18n="d_gs">看發電廠</span></a>
-    <a href="https://black-tea666888.github.io/earth-diff/" target="_blank" rel="noopener"><img src="media/dock/ed.webp" width="88" height="88" alt="" decoding="async"><span data-i18n="d_ed">看地表變化</span></a>
-    <a href="https://black-tea666888.github.io/tw-strategy-lab/" target="_blank" rel="noopener"><img src="media/dock/tsl.webp" width="88" height="88" alt="" decoding="async"><span data-i18n="d_tsl">測投資</span></a>
-    <a href="https://black-tea666888.github.io/skyline-daily-boost/" target="_blank" rel="noopener"><img src="media/dock/sky.webp" width="88" height="88" alt="" decoding="async"><span data-i18n="d_sky">看城市</span></a>
-    <a href="https://smart-parking-8df51.web.app/user/" target="_blank" rel="noopener"><img src="media/dock/park.webp" width="88" height="88" alt="" decoding="async"><span data-i18n="d_park">找車位</span></a>
-    <a href="#space"><img src="media/dock/space.webp" width="88" height="88" alt="" decoding="async"><span data-i18n="d_space">逛太空</span></a>
-  </div>
 </header>
 <script>/* English visitors: translate nav + hero before first paint (no text jump) */
-window.__hero={"b_ruins": "Play now", "d_ruins": "Play", "b_kr": "Find a kiosk", "d_kr": "Kiosks", "b_gs": "See power plants", "d_gs": "Power", "b_ed": "See what changed", "d_ed": "Land", "b_tsl": "Test an idea", "d_tsl": "Invest", "b_sky": "See today's city", "d_sky": "Cities", "b_park": "Find a free spot", "d_park": "Parking", "d_space": "Space", "dock_a": "Open a project", "m_home": "Home", "m_work": "Projects", "m_space": "Space", "m_ask": "Ask AI", "m_ct": "Contact", "skip": "Skip to content", "nav_about": "About", "nav_projects": "Projects", "nav_journey": "Journey", "nav_skills": "Skills", "nav_now": "Now", "nav_space": "Space", "nav_contact": "Contact", "ck_btn": "Search", "tag": "CS student · Taiwan", "hi": "Hi, I'm", "lead_a": "Currently focused on", "lead_b": ".", "lead": "Games, apps, websites: when I get an idea, I build it until people can really use it.", "cta1": "See my projects", "st_p": "projects", "st_l": "live sites", "st_r": "GitHub repos"};
+window.__hero={"b_ruins": "Play now", "b_kr": "Find a kiosk", "b_gs": "See power plants", "b_ed": "See what changed", "b_tsl": "Test an idea", "b_sky": "See today's city", "b_park": "Find a free spot", "m_home": "Home", "m_work": "Projects", "m_space": "Space", "m_ask": "Ask AI", "m_ct": "Contact", "skip": "Skip to content", "nav_about": "About", "nav_projects": "Projects", "nav_journey": "Journey", "nav_skills": "Skills", "nav_now": "Now", "nav_space": "Space", "nav_contact": "Contact", "ck_btn": "Search", "tag": "CS student · Taiwan", "hi": "Hi, I'm", "lead_a": "Currently focused on", "lead_b": ".", "lead": "Games, apps, websites: when I get an idea, I build it until people can really use it.", "cta1": "See my projects", "st_p": "projects", "st_l": "live sites", "st_r": "GitHub repos"};
 try{var l0=null;try{l0=localStorage.getItem("lang")}catch(e){}if(l0==="en"||(!l0&&!/^zh/i.test(navigator.language||""))){document.documentElement.lang="en";document.querySelectorAll("[data-i18n]").forEach(function(e){var v=__hero[e.dataset.i18n];if(v){e.dataset.zh=e.textContent;e.textContent=v}});document.getElementById("role").textContent="multiplayer web games"}}catch(e){}</script>
 
 <main id="main">
@@ -1457,7 +1437,7 @@ document.querySelectorAll(".ba").forEach(f=>{const r=f.querySelector("input");le
 /* journey pictures for phones, taken from the project cards */
 if(matchMedia("(max-width:760px)").matches)document.querySelectorAll("#journey .tl-item.go").forEach(r=>{const c=document.querySelector(`#pgrid [data-case="${r.querySelector("[data-case]").dataset.case}"]`)?.closest(".card")?.querySelector(".thumb img");if(!c)return;const i=new Image;i.className="tl-pic";i.alt="";i.width=1280;i.height=720;i.loading="lazy";i.decoding="async";if(c.dataset.en){i.dataset.en=c.dataset.en;i.dataset.zh=c.dataset.zh||c.getAttribute("src")}i.src=c.getAttribute("src");r.append(i)});
 /* live Earth: only after everything else has loaded, and never for people who ask for less motion or less data */
-(()=>{if(matchMedia("(prefers-reduced-motion:reduce)").matches||navigator.connection?.saveData||/(^|-)2g/.test(navigator.connection?.effectiveType||""))return;const go=()=>(window.requestIdleCallback||setTimeout)(()=>import("./earth-live.js?v=2").catch(()=>{}),{timeout:2500});const w=()=>setTimeout(go,900);document.readyState==="complete"?w():addEventListener("load",w,{once:true})})();
+(()=>{if(matchMedia("(prefers-reduced-motion:reduce)").matches||navigator.connection?.saveData||/(^|-)2g/.test(navigator.connection?.effectiveType||""))return;const go=()=>(window.requestIdleCallback||setTimeout)(()=>import("./earth-live.js?v=3").catch(()=>{}),{timeout:2500});const w=()=>setTimeout(go,900);document.readyState==="complete"?w():addEventListener("load",w,{once:true})})();
 /* width of the scrollbar, so nothing jumps when it goes away */
 (()=>{const f=()=>{if(!document.querySelector("dialog[open]"))document.documentElement.style.setProperty("--sbw",Math.max(0,innerWidth-document.documentElement.clientWidth)+"px")};f();addEventListener("resize",f)})();
 /* depth: lean toward the pointer with a soft spring */
@@ -1488,7 +1468,7 @@ if(matchMedia("(max-width:760px)").matches)document.querySelectorAll("#journey .
   const L10=()=>cur==="en";
   const build=()=>{L=R.map(r=>{const d=document.createElement("div"),b=r.querySelector("[data-case]"),th=b&&document.querySelector(`#pgrid [data-case="${b.dataset.case}"]`)?.closest(".card")?.querySelector(".thumb");d._c=b;d._t=th;
       if(th||r.querySelector('[data-i18n="t1_t"]')){const i=new Image;i.alt="";i.decoding="async";d.append(i);d._i=i}else d.innerHTML='<span class="droid"><svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"><rect x="32" y="8" width="56" height="104" rx="12"/><path d="M54 18h12"/><path d="M50 50L38.500 61 50 72M70 50l11.500 11L70 72M64 45l-8 32"/></svg></span>';st.append(d);return d})};
-  const fill=d=>{if(!d||!d._i)return;const u=d._t?d._t.querySelector("img").getAttribute("src"):`media/work/site${L10()?"-en":""}.webp`;if(d._i.getAttribute("src")!==u)d._i.src=u};
+  const fill=d=>{if(!d||!d._i)return;const u=d._t?d._t.querySelector("img").getAttribute("src"):`media/work/site${L10()?"-en":""}.webp?v=2`;if(d._i.getAttribute("src")!==u)d._i.src=u};
   const run=()=>{const d=L&&L[now];L&&L.forEach(x=>{if(x!==d&&x._v){x._v.pause();x._v.classList.remove("go")}});if(!d||!clips||!d._t?.dataset.clip)return;if(!seen||document.hidden||document.querySelector("dialog[open]")){d._v?.pause();return}
     let v=d._v;if(!v){v=d._v=document.createElement("video");v.muted=v.defaultMuted=v.playsInline=v.loop=true;v.disableRemotePlayback=true;v.tabIndex=-1;v.addEventListener("playing",()=>v.classList.add("go"));d.append(v)}const u=`media/clips/${d._t.dataset.clip}${"l" in d._t.dataset&&L10()?"-en":""}.mp4?v=3`;if(v.getAttribute("src")!==u){v.classList.remove("go");v.src=u}v.play()?.catch(()=>{})};
   const show=k=>{if(k===now||!L)return;const old=now;st.classList.toggle("up",k<old);L.forEach(d=>d.classList.remove("was"));if(old>=0){L[old].classList.add("was");L[old].classList.remove("on")}now=k;[k,k+1,k-1].forEach(q=>fill(L[q]));void st.offsetWidth;L[k].classList.add("on");R.forEach((r,q)=>r.classList.toggle("now",q===k));clearTimeout(t);t=setTimeout(run,420)};

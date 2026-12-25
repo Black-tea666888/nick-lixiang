@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-26
+- Removed the project dock from the first screen, so the Earth is in full view.
+- Fixed: a thin green line around the live Earth, which was also cut into an oval.
 - New ending: the page starts at Earth and now ends on the Moon, with Earth rising over the hills. The ground is drawn by our own ray marcher.
 - The journey has one big moving picture that follows the line you are reading.
 

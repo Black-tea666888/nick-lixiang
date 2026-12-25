@@ -19,7 +19,7 @@ void main(){float K=uSpan/uRes.x;vec2 f=vec2(gl_FragCoord.x-uRes.x*.5,uRes.y-gl_
  vec3 n1=normalize(cam-d*b),L=vec3(0.);float ang=dot(n1,uSun),alt=max(sqrt(max(D*D-b*b,0.))-1.,0.);
  float litD=ss(-.5,.8,ang)*.8+.35,litN=ss(-.6,.5,ang)*.55+.12;
  {float a=exp(-alt/.0062),e=exp(-alt/.0165);vec3 h=litD*vec3(.62*a*a+.06*e,.945*a*a+.3*a+.1*e,1.4*a+.36*e);
-  float a2=exp(-alt/.007),e2=exp(-alt/.028),gx=min(abs(alt-.0165)/.0024,8.),g=exp(-gx*gx);vec3 k=litN*vec3(.10*a2+.012*e2,.34*a2+.05*e2,.85*a2+.16*e2)+vec3(.012,.055,.036)*g;L=mix(h,k,uN)*(1.-cover);}
+  float a2=exp(-alt/.007),e2=exp(-alt/.028),gx=min(abs(alt-.0145)/.0062,8.),g=exp(-gx*gx);vec3 k=litN*vec3(.10*a2+.012*e2,.34*a2+.05*e2,.85*a2+.16*e2)+vec3(.006,.026,.018)*g*uN*uN;L=mix(h,k,uN)*(1.-cover);}
  if(cover>0.){float t=-b-sqrt(max(q,0.));vec3 p=normalize(cam+d*t);float mu=clamp(-dot(d,p),0.,1.);
   vec2 uv=vec2(atan(p.y,p.x)/(2.*PI)+.5,.5-asin(clamp(p.z,-1.,1.))/PI),dx=dFdx(uv),dy=dFdy(uv);dx.x-=round(dx.x);dy.x-=round(dy.x);dx=clamp(dx,-.02,.02);dy=clamp(dy,-.02,.02);
   vec3 alb=pow(textureGrad(uDay,uv,dx,dy).rgb,vec3(2.2));float sea=map(1.,uv,dx,dy);vec2 cu=uv+vec2(uT*.0012,0.);float ca=map(2.,cu,dx,dy),cs=map(2.,cu+vec2(.0016,-.0022),dx,dy);
