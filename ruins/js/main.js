@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v638', items: ['首頁和生存戰更順、更省電', '角色模型瘦身，外觀不變'] };
+const UPD = { v: 'v639', items: ['下方多了導覽列：首頁、主玩法、休閒、裝備、抽獎、市集一按就到', '首頁大按鈕直接接著玩', '有免費獎勵會亮紅點', '每日任務進度直接看得到'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3749,6 +3749,37 @@ function mjYouDraw() {
 function mjRon() { window.RR.Mj.ron(mjS); mjEnd(); }
 function mjPass() { if (mjTurn !== 'ron') return; mjYouDraw(); }
 
+/* ---------- 固定導覽列：六個主要頁面一按就到，不必先退回上一頁 ---------- */
+const TAB_SCR = { scrHub: 'home', scrMenu: 'main', scrWheel: 'wheel', scrShop: 'shop', scrGear: 'gear', scrPick: 'main' };
+/** 現在在哪一頁；不該出現導覽列的時候（對局中、房間裡、小遊戲中）回傳 null */
+function tabNow() {
+  if (document.body.classList.contains('playing') || !$('loadVeil').classList.contains('hide')) return null;
+  const vis = SCREENS.filter(function (s) { return !$(s).classList.contains('hide'); })[0]; if (!TAB_SCR[vis] || ((vis === 'scrPick' || vis === 'scrWheel') && pickFrom)) return null;
+  if (!$('scrGear').classList.contains('hide')) return 'gear'; return vis === 'scrMenu' && hubCat === 'casual' ? 'casual' : TAB_SCR[vis];
+}
+function tabDots() {
+  const p = prog(), dot = function (k, v) { const e = document.querySelector('#tabBar [data-tab="' + k + '"] .tDot'); if (e) e.classList.toggle('hide', !v); };
+  dot('wheel', p.freeDay !== today()); dot('shop', FREE.some(function (f) { return !freeLeft(p, f); }));
+  const n = p.done.filter(Boolean).length; $('misN').textContent = n + '/' + MISSIONS.length; $('misFill').style.transform = 'scaleX(' + n / MISSIONS.length + ')'; $('misTile').classList.toggle('all', n >= MISSIONS.length);
+}
+function tabSync() {
+  const t = tabNow(), bar = $('tabBar'); bar.classList.toggle('hide', !t); document.body.classList.toggle('hasTab', !!t); if (!t) return;
+  bar.querySelectorAll('button').forEach(function (b) { const on = b.dataset.tab === t; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); tabDots();
+}
+function tabGo(k) {
+  if (wheelBusy || k === tabNow()) return; $('moreMenu').classList.add('hide'); $('scrGear').classList.add('hide'); pickFrom = null;
+  if (k === 'home') { hubCat = null; show('scrHub'); } else if (k === 'main' || k === 'casual') hubEnter(k); else if (k === 'gear') $('gearOpen').click(); else if (k === 'wheel') $('wheelOpen').click(); else { show('scrShop'); shopDraw(); }
+}
+function tabInit() {
+  $('tabBar').addEventListener('click', function (e) { const b = e.target.closest('button'); if (b) tabGo(b.dataset.tab); });
+  $('misTile').addEventListener('click', function () { $('misBtn').click(); }); $('quickGo').addEventListener('click', function () { playNow(quickMode()); });
+  let q = 0; const ob = new MutationObserver(function () { if (!q) q = requestAnimationFrame(function () { q = 0; tabSync(); }); });
+  SCREENS.concat(['scrGear', 'loadVeil']).forEach(function (s) { const e = $(s); if (e) ob.observe(e, { attributes: true, attributeFilter: ['class'] }); }); ob.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  setInterval(function () { if (!document.hidden && document.body.classList.contains('hasTab')) tabDots(); }, 20000); tabSync();
+}
+/** 首頁的大按鈕：上次玩的，沒玩過就是單人拾荒 */
+function quickMode() { return recentGet()[0] || 'solo'; }
+function playNow(m) { const cat = HUB_CATS.main.indexOf(m) >= 0 ? 'main' : 'casual'; lsSet('rr_mode', m); hubEnter(cat); $('goBtn').click(); if (miniVisible()) miniHome = 'hub'; }
 const HUB_CATS = { main: ['coop', 'solo', 'hunt', 'td', 'br', 'escape', 'relic'], casual: ['ar', 'card', 'race', 'chess', 'xq', 'rummi', 'gomoku', 'bj', 'g2048', 'orb', 'mj', 'c4', 'flight', 'pachi', 'kangle', 'plat', 'marble', 'whack', 'mine'] };
 let hubCat = null;
 let miniHome = null;   // 從大廳「最近玩過」直接開的小遊戲：按返回回到大廳，不是休閒選單
@@ -3766,14 +3797,16 @@ function recentGet() { try { const a = JSON.parse(ls('rr_recent') || '[]'); retu
 function recentAdd(m) { const a = recentGet().filter(function (x) { return x !== m; }); a.unshift(m); lsSet('rr_recent', JSON.stringify(a.slice(0, 4))); }
 function hubRecentDraw() {
   const box = $('hubRecent'), row = $('hubRecentRow'); if (!box) return;
-  const a = recentGet(); box.classList.toggle('hide', !a.length); row.textContent = '';
+  const q = quickMode(), src = HUB_CATS.main.indexOf(q) >= 0 ? 'img/mode-' + q + '.webp' : 'img/cas-' + q + '-s.webp';
+  $('qgS').textContent = recentGet().length ? '繼續玩' : '馬上開玩'; $('qgN').textContent = LOBBY_MODE[q]; if ($('qgImg').getAttribute('src') !== src) $('qgImg').src = src;
+  const a = recentGet().slice(1); box.classList.toggle('hide', !a.length); row.textContent = '';
   a.forEach(function (m) {
     const card = $('modeStrip').querySelector('.mcard[data-mode="' + m + '"]'), ic = card && card.querySelector('svg');
     const b = document.createElement('button'); b.type = 'button'; b.className = 'hrChip'; b.style.setProperty('--cp', CAS_COL[m] || ({ coop: '#7a5f12', solo: '#3a4a5a', hunt: '#7a2b2b', td: '#2b4a7a', br: '#5a3a2b' })[m] || '#3a3f46');
     const i = document.createElement('i'); if (ic) i.appendChild(ic.cloneNode(true)); b.appendChild(i);
     const t = document.createElement('span'); t.textContent = LOBBY_MODE[m]; b.appendChild(t);
     b.setAttribute('aria-label', '再玩一次：' + LOBBY_MODE[m]);
-    b.addEventListener('click', function () { const cat = HUB_CATS.main.indexOf(m) >= 0 ? 'main' : 'casual'; lsSet('rr_mode', m); hubEnter(cat); $('goBtn').click(); if (miniVisible()) miniHome = 'hub'; });
+    b.addEventListener('click', function () { playNow(m); });
     row.appendChild(b);
   });
 }
@@ -4978,6 +5011,7 @@ function bind() {
   $('casSfx').addEventListener('input', function () { $('setSfx').value = $('casSfx').value; Sfx.setVolume(parseFloat($('casSfx').value)); lsSet('rr_sfx', $('casSfx').value); });
   $('casMusic').addEventListener('input', function () { $('setMusic').value = $('casMusic').value; RR.Music.setVolume(parseFloat($('casMusic').value)); lsSet('rr_music', $('casMusic').value); });
   $('casFps').addEventListener('change', function () { $('setFps').checked = $('casFps').checked; lsSet('rr_fps', $('casFps').checked ? '1' : '0'); Game.settings.showFps = $('casFps').checked; });
+  tabInit();
   $('hubMain').addEventListener('click', function () { hubEnter('main'); });
   $('hubCas').addEventListener('click', function () { hubEnter('casual'); });
   $('lbHub').addEventListener('click', function () { hubCat = null; show('scrHub'); });   // 回到分類後，之後各頁按返回也回到大廳

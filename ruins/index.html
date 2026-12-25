@@ -22,7 +22,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="廢墟回收隊">
 <style>html:not(.css) body{visibility:hidden}</style>
-<link rel="stylesheet" href="css/style.css?v=638" onload="document.documentElement.classList.add('css')">
+<link rel="stylesheet" href="css/style.css?v=639" onload="document.documentElement.classList.add('css')">
 <script>setTimeout(function(){document.documentElement.classList.add('css')},4000)</script>
 </head>
 <body>
@@ -148,6 +148,7 @@
     <div class="hubBrand" id="hubBrand"><b class="hubLogo">廢墟回收隊</b></div>
     <div class="hubMe" id="hubMe"><i class="hubAv" id="hubAv"></i><b id="hubName">玩家</b><span id="hubLv">Lv.1</span><span class="hubCoin" id="hubCoin">0</span></div>
     <h2 class="hubTitle">選擇玩法</h2>
+    <button class="quickGo" id="quickGo" type="button"><i class="qgArt" aria-hidden="true"><img id="qgImg" alt=""></i><span class="qgT"><small id="qgS">馬上開玩</small><b id="qgN">單人拾荒</b></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></button>
     <button class="mcard hubCard" id="hubMain" type="button"><i class="hubArt" aria-hidden="true"><img src="img/mode-hunt.webp" alt=""></i><b>主玩法</b><span>多人回收、清剿、死守、生存戰</span></button>
     <button class="mcard hubCard casual" id="hubCas" type="button"><i class="hubArt mix" aria-hidden="true"><img src="img/cas-race-s.webp" alt=""><img src="img/cas-chess-s.webp" alt=""><img src="img/cas-marble-s.webp" alt=""></i><b>休閒模式</b><span>AR 抓怪、怪物卡牌、賽車</span></button>
     <div class="hubRecent hide" id="hubRecent" role="group" aria-label="最近玩過"><span class="hrLbl">最近玩過</span><div class="hrRow" id="hubRecentRow"></div></div>
@@ -156,6 +157,7 @@
   <div class="installTip hide" id="installTip" role="status"><span class="itIco" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.2"/><path d="M12 7.5v7M9 11.5l3 3 3-3M10.5 18.5h3"/></svg></span><p><b>把廢墟隊裝進手機</b>開起來像原生 App，有事也會跳通知</p><button class="itBtn" id="installTipBtn" type="button">安裝</button><button class="itX" id="installTipX" type="button">略過</button></div>
 </div>
 </div>
+<nav id="tabBar" class="hide" aria-label="主選單"><button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg><span>首頁</span><i class="tDot hide" aria-label="有免費獎勵"></i></button><button type="button" data-tab="main"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.500"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg><span>主玩法</span><i class="tDot hide" aria-label="有免費獎勵"></i></button><button type="button" data-tab="casual"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.300"/><circle cx="15" cy="15" r="1.300"/><circle cx="15" cy="9" r="1.300"/><circle cx="9" cy="15" r="1.300"/></svg><span>休閒</span><i class="tDot hide" aria-label="有免費獎勵"></i></button><button type="button" data-tab="gear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>裝備</span><i class="tDot hide" aria-label="有免費獎勵"></i></button><button type="button" data-tab="wheel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17M3.500 12h17M6 6l12 12M18 6L6 18"/></svg><span>抽獎</span><i class="tDot hide" aria-label="有免費獎勵"></i></button><button type="button" data-tab="shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1 11H5z"/><path d="M3 9l2-5h14l2 5M9 13v3M15 13v3"/></svg><span>市集</span><i class="tDot hide" aria-label="有免費獎勵"></i></button></nav>
 <div class="modal hide" id="roomM"><div class="panel small tut"><h2>自訂房：選擇遊戲</h2><p class="note" id="roomNote">選一個遊戲建立線上房間，把代碼給朋友就能一起玩。</p><div class="col" id="roomList"></div><div class="row"><button class="btn primary" id="roomX" type="button">關閉</button></div></div></div>
 <div class="modal hide" id="casSetM"><div class="panel small tut"><h2>休閒設定</h2>
 <label class="field">音效音量<input id="casSfx" type="range" min="0" max="1" step="0.05"></label>
@@ -190,6 +192,7 @@
     <nav class="lbSide" aria-label="功能">
       <button class="tile big" id="pickBtn" type="button"><span class="tag">出戰角色</span><b id="pickSum"></b></button>
       <button class="tile" id="gearOpen" type="button" aria-label="裝備與寶石"><svg class="tIc" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><b>裝備</b><span>配件、寶石升級</span></button>
+      <button class="tile" id="misTile" type="button" aria-label="每日任務"><b class="misN" id="misN">0/3</b><i class="misBar"><i id="misFill"></i></i><b>每日任務</b></button>
       <button class="tile hot" id="wheelOpen" type="button" aria-label="回收抽獎機"><svg class="tIc" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16M6.5 6.5l11 11M17.5 6.5l-11 11"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg><b>抽獎</b><span>每天免費一次</span></button>
       <button class="tile" id="shopOpen" type="button" aria-label="市集"><svg class="tIc" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1 11H5z"/><path d="M3 9l2-5h14l2 5M9 13v3M15 13v3"/></svg><b>市集</b><span id="shopSub">每日精選、免費補給</span></button>
       <button class="tile" id="exOpen" type="button" aria-label="交易所"><svg class="tIc" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><b>交易所</b><span>世界頻道、玩家掛單</span></button>
@@ -1056,43 +1059,43 @@
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/firebase-app-compat.js"></script>
 <script src="vendor/firebase-auth-compat.js"></script>
-<script src="js/config.js?v=638"></script>
-<script src="js/race_tracks.js?v=638"></script>
-<script src="js/race_arenas.js?v=638"></script>
-<script src="js/sim.js?v=638"></script>
-<script src="js/audio.js?v=638"></script>
-<script src="js/auth.js?v=638"></script>
-<script src="js/cloud.js?v=638"></script>
-<script src="js/net.js?v=638"></script>
-<script src="js/smooth.js?v=638"></script>
-<script src="js/bgphoto.js?v=638"></script>
-<script src="js/game.js?v=638"></script>
-<script src="js/minigames.js?v=638"></script>
-<script src="js/ar.js?v=638"></script>
-<script src="js/padnav.js?v=638"></script>
-<script src="js/cards.js?v=638"></script>
-<script src="js/chess.js?v=638"></script>
-<script src="js/chess_art.js?v=638"></script>
-<script src="js/xiangqi.js?v=638"></script>
-<script src="js/rummi.js?v=638"></script>
-<script src="js/gomoku.js?v=638"></script>
-<script src="js/blackjack.js?v=638"></script>
-<script src="js/g2048.js?v=638"></script>
-<script src="js/orb.js?v=638"></script>
-<script src="js/minesweeper.js?v=638"></script>
-<script src="js/mahjong.js?v=638"></script>
-<script src="js/connect4.js?v=638"></script>
-<script src="js/flight.js?v=638"></script>
-<script src="js/pachinko.js?v=638"></script>
-<script src="js/carrom.js?v=638"></script>
-<script src="js/platform.js?v=638"></script>
-<script src="js/marble.js?v=638"></script>
-<script src="js/modeprev.js?v=638"></script>
-<script src="js/depth.js?v=638"></script>
-<script src="js/sheet.js?v=638"></script>
-<script src="js/minibg.js?v=638"></script>
-<script src="js/fx.js?v=638"></script>
-<script src="js/main.js?v=638"></script>
+<script src="js/config.js?v=639"></script>
+<script src="js/race_tracks.js?v=639"></script>
+<script src="js/race_arenas.js?v=639"></script>
+<script src="js/sim.js?v=639"></script>
+<script src="js/audio.js?v=639"></script>
+<script src="js/auth.js?v=639"></script>
+<script src="js/cloud.js?v=639"></script>
+<script src="js/net.js?v=639"></script>
+<script src="js/smooth.js?v=639"></script>
+<script src="js/bgphoto.js?v=639"></script>
+<script src="js/game.js?v=639"></script>
+<script src="js/minigames.js?v=639"></script>
+<script src="js/ar.js?v=639"></script>
+<script src="js/padnav.js?v=639"></script>
+<script src="js/cards.js?v=639"></script>
+<script src="js/chess.js?v=639"></script>
+<script src="js/chess_art.js?v=639"></script>
+<script src="js/xiangqi.js?v=639"></script>
+<script src="js/rummi.js?v=639"></script>
+<script src="js/gomoku.js?v=639"></script>
+<script src="js/blackjack.js?v=639"></script>
+<script src="js/g2048.js?v=639"></script>
+<script src="js/orb.js?v=639"></script>
+<script src="js/minesweeper.js?v=639"></script>
+<script src="js/mahjong.js?v=639"></script>
+<script src="js/connect4.js?v=639"></script>
+<script src="js/flight.js?v=639"></script>
+<script src="js/pachinko.js?v=639"></script>
+<script src="js/carrom.js?v=639"></script>
+<script src="js/platform.js?v=639"></script>
+<script src="js/marble.js?v=639"></script>
+<script src="js/modeprev.js?v=639"></script>
+<script src="js/depth.js?v=639"></script>
+<script src="js/sheet.js?v=639"></script>
+<script src="js/minibg.js?v=639"></script>
+<script src="js/fx.js?v=639"></script>
+<script src="js/main.js?v=639"></script>
 <div id="clearFx" class="hide" aria-live="polite"><b></b><span></span></div>
 </body>
 </html>

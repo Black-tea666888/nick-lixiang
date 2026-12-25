@@ -40,7 +40,7 @@
   function centre(el) { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r }; }
   /** 依方向找最近的按鈕：主軸距離 + 2 倍側向偏移 */
   function move(dir) {
-    const list = items(root()); if (!list.length) return;
+    const rt = root(), tb = document.getElementById('tabBar'); let list = items(rt); if (rt && rt.classList.contains('screen') && shown(tb)) list = list.concat(items(tb)); if (!list.length) return;   // 底部導覽列也選得到
     if (!cur || list.indexOf(cur) < 0) { mark(list[0]); return; }
     const a = centre(cur); let best = null, bs = 1e9;
     list.forEach(function (el) {
@@ -60,6 +60,7 @@
   function back() {
     const r = root(); if (!r) return;
     if (r.classList.contains('fselOv')) { r.remove(); return; }
+    if (r.id === 'scrMenu') { const h = document.querySelector('#tabBar [data-tab="home"]'); if (h) { h.click(); return; } }
     if (r.id === 'hudMenu') { const mb = document.getElementById('hudMore'); if (mb) mb.click(); return; }
     if (r.id === 'moreMenu') { r.classList.add('hide'); return; }
     const all = items(r);
