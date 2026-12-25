@@ -771,6 +771,8 @@ function raceDrive(f, steer, dt, driftKey) {
   if (me.boostT > 0) me.boostT = Math.max(0, me.boostT - dt);
 }
 function tickFx(dt) {
+  if (skyDome && skyDome.userData.sky) { skyDome.userData.sky.uTm.value += dt; skyDome.userData.sky.uQ.value = quality === 'low' ? 0 : 1; }
+  if (RR.Pfx) { RR.Pfx.less(quality === 'low' ? 0.55 : 0); monAura(dt); RR.Pfx.tick(dt, canvas.height); }
   if (dust) {
     const p = dust.geometry.attributes.position.array, v = dust.userData.vel, cx = camera.position.x, cz = camera.position.z;
     for (let i = 0; i < p.length; i += 3) {
@@ -1247,11 +1249,31 @@ function plantTrees(geos, spots, cellInst) {
   spots.forEach(function (s, i) { const m = M4(s[0], s[1], s[2], 0, s[3], 0, s[4], s[4], s[4]); a.setMatrixAt(i, m); b.setMatrixAt(i, m); if (s[5] != null) { (cellInst[s[5]] = cellInst[s[5]] || []).push([a, i], [b, i]); } });
   a.instanceMatrix.needsUpdate = b.instanceMatrix.needsUpdate = true; return [a, b];
 }
-function makeSky(top, hor) {
-  const g = new THREE.SphereGeometry(420, 24, 14), p = g.attributes.position, col = new Float32Array(p.count * 3), ct = new THREE.Color(top), ch = new THREE.Color(hor), c = new THREE.Color();
-  for (let i = 0; i < p.count; i++) { const t = Math.max(0, Math.min(1, p.getY(i) / 420)); c.copy(ch).lerp(ct, Math.pow(t, 0.55)); col.set([c.r, c.g, c.b], i * 3); }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
+/** 天空：漸層＋太陽光暈＋慢慢飄的雲；晚上換成會閃的星星和月亮。最後才畫，被牆擋住的部分不用算 */
+function makeSky(top, hor, o) {
+  o = o || {}; const night = o.night ? 1 : 0, u = {
+    uT: { value: new THREE.Color(top) }, uB: { value: new THREE.Color(hor) }, uS: { value: new THREE.Color(o.sun || 0xfff2d8) }, uD: { value: new THREE.Vector3(18, night ? 17 : 13, 12).normalize() }, uN: { value: night }, uC: { value: o.cloud == null ? 0.5 : o.cloud }, uTm: { value: 0 }, uQ: { value: 1 } };
+  const m = new THREE.ShaderMaterial({ uniforms: u, side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform vec3 uT, uB, uS, uD; uniform float uN, uC, uTm, uQ; varying vec3 vP;
+float h2(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
+float fb(vec2 p){ return ns(p) * 0.55 + ns(p * 2.13 + 7.1) * 0.28 + ns(p * 4.37 + 3.3) * 0.17; }
+void main(){
+  vec3 d = normalize(vP); float h = clamp(d.y, 0.0, 1.0); vec3 c = mix(uB, uT, pow(h, 0.5)) * 1.12; float s = max(dot(d, uD), 0.0);
+  if (uN > 0.5) {
+    vec3 aa = abs(d); vec2 g = (aa.y > max(aa.x, aa.z) ? d.xz / aa.y : aa.x > aa.z ? d.zy / aa.x + 5.0 : d.xy / aa.z + 11.0) * 30.0, id = floor(g); float r = h2(id); vec2 q = fract(g) - 0.5 - (vec2(h2(id + 3.7), h2(id + 9.1)) - 0.5) * 0.6;
+    float st = smoothstep(0.13, 0.0, length(q)) * step(0.8, r) * (0.55 + 0.45 * sin(uTm * (1.0 + r * 3.0) + r * 40.0)) * smoothstep(0.03, 0.2, h); c += vec3(0.85, 0.92, 1.0) * st;
+    float md = smoothstep(0.99895, 0.9991, s); c = mix(c, vec3(1.0, 0.97, 0.86) * (0.86 + 0.14 * ns(d.xy * 60.0)), md); c += vec3(0.55, 0.62, 0.9) * (pow(s, 220.0) * 0.55 + pow(s, 18.0) * 0.2) * (1.0 - md);
+  } else c += uS * (smoothstep(0.9979, 0.9990, s) * 4.0 + pow(s, 260.0) * 1.1 + pow(s, 40.0) * 0.4 + pow(s, 7.0) * 0.16);
+  if (uQ > 0.5 && d.y > 0.015) {
+    vec2 uv = d.xz / (d.y + 0.16) * 1.15 + vec2(uTm * 0.012, uTm * 0.004); float n = fb(uv), k = smoothstep(0.64 - uC * 0.36, 0.84 - uC * 0.3, n) * smoothstep(0.015, 0.2, d.y);
+    float lt = clamp((n - fb(uv + uD.xz * 0.16)) * 3.2 + 0.62, 0.0, 1.0); vec3 hi = uN > 0.5 ? vec3(0.34, 0.36, 0.55) : mix(vec3(1.0), uS, 0.45) * (1.55 + pow(s, 6.0) * 0.9), lo = mix(uB, uT, 0.45) * (uN > 0.5 ? 0.9 : 1.02); c = mix(c, mix(lo, hi, lt), k * (uN > 0.5 ? 0.5 : 0.86));
+  }
+  c = max(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 1.45), 0.0); gl_FragColor = vec4(c, 1.0);
+  #include <tonemapping_fragment>
+}` });
+  const q = new THREE.Mesh(new THREE.SphereGeometry(420, 32, 18), m); q.userData.sky = u; return q;
 }
 // 牆面：依地圖畫不同的材質，再加上「底部變暗、頂部微亮」讓牆像是站在地上
 function makeWallTex(style, base) {
@@ -1608,7 +1630,7 @@ function buildLevel() {
   if (camera) { camera.far = open ? 600 : 80; camera.updateProjectionMatrix(); }
   // 遠景用：不吃霧，但顏色先往地平線色混，看起來像隔著空氣
   const hazeMat = function (c, k) { return litMat({ color: new THREE.Color(c).lerp(new THREE.Color(skyC), k == null ? 0.5 : k), fog: false }); };
-  if (open && sk) { skyDome = makeSky(sk[0], sk[1]); skyDome.position.set(W.COLS * CS / 2, 0, W.ROWS * CS / 2); skyDome.renderOrder = -1; level.add(skyDome); }
+  if (open && sk) { skyDome = makeSky(sk[0], sk[1], { night: T.style === 'market' && !raceLvl, sun: sun ? sun.color.getHex() : 0, cloud: T.style === 'snow' ? 0.8 : T.style === 'beach' ? 0.42 : 0.58 }); skyDome.position.set(W.COLS * CS / 2, 0, W.ROWS * CS / 2); skyDome.renderOrder = 2; level.add(skyDome); }
   // 戶外沒設定手電筒亮度時用 0.2：白天開 2.2 的手電筒，靠近淺色牆會整片反白
   torchBase = T.torch != null ? T.torch : open ? 0.2 : moody ? 2.6 : 2.2;
   baseLight = { fog: scene.fog.density, fogC: skyC, amb: ambient ? ambient.intensity : 1, hemi: hemi ? hemi.intensity : 0.4, sun: sun ? sun.intensity : 0, torch: torchBase, open: open };
@@ -1977,7 +1999,7 @@ function monRoll(seed, n) {
 }
 function buildMonster(kind, v) {
   const col = MON_COL[kind] || MON_COL.fire, sh = monShape(v = (v | 0) % 8);
-  const g = new THREE.Group(); g.rotation.order = 'YXZ';
+  const g = new THREE.Group(); g.rotation.order = 'YXZ'; g.userData.el = MON_COL[kind] ? kind : 'fire';
   const skinM = RR.Game && RR.Game.settings ? RR.Game.settings.monSkin | 0 : 0;   // 怪物造型：0 預設（黑）、1 骸骨白、2 霓虹
   const deep = new THREE.Color(col[1]);
   const dark = litMat({ vertexColors: true, color: skinM === 1 ? 0xe8e2d0 : skinM === 2 ? 0x101018 : new THREE.Color(0x0b0b0e).lerp(deep, 0.025), shininess: 30, emissive: deep.clone().multiplyScalar(skinM === 2 ? 0.7 : skinM === 1 ? 0.02 : 0.06) });
@@ -2888,6 +2910,7 @@ function showBoom(x, z) {
   const m = part(new THREE.SphereGeometry(0.6, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffa24a, transparent: true, opacity: 0.9, fog: false }), x, 0.8, z);
   const rock = part(new THREE.DodecahedronGeometry(0.55, 0), litMat({ color: 0x5a4a40, emissive: 0x301808 }), x, 0.4, z);
   scene.add(m, rock);
+  if (RR.Pfx) { const P = RR.Pfx; P.emit(x, 1, z, 0, 0, 0, 0xffe0a0, 6, 0.22); P.burst(x, 0.8, z, 30, 6.5, 5, [0xffb03a, 0xff6a1a, 0xfff0b0], 0.55, 0.9, { g: 8, drag: 1.2 }); P.burst(x, 0.9, z, 12, 2.2, 2.4, [0x2a2420, 0x4a4038, 0x6a5e52], 1.3, 1.8, { mix: 1, grow: 1.7, a: 0.8, drag: 1.5 }); muzzleFlashLight(new THREE.Vector3(x, 1.6, z), true, 0xffa040); }
   const t0 = Date.now(), id = setInterval(function () {
     const k = (Date.now() - t0) / 500; m.scale.setScalar(1 + k * 3.5); m.material.opacity = Math.max(0, 0.9 - k);
     if (k >= 1) { clearInterval(id); scene.remove(m); m.geometry.dispose(); m.material.dispose(); setTimeout(function () { scene.remove(rock); rock.geometry.dispose(); rock.material.dispose(); }, 8000); }
@@ -3227,52 +3250,44 @@ function ejectShell() {
 // 擊中點：火花＋小煙塵
 // 撿起廢料：一圈金色光點往上飄散（稀有物品顏色依稀有度）
 function pickupFx(it, mine) {
-  if (!scene) return;
+  if (!scene || !RR.Pfx) return;
   const rar = W.KINDS[it.kind].rar | 0, col = [0xffd34a, 0x7ad7ff, 0xc88bff, 0xffa63a][Math.min(3, rar)] || 0xffd34a;
-  const n = mine ? 14 : 7, bits = [], mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), geo = new THREE.BoxGeometry(0.05, 0.05, 0.05);
-  for (let k = 0; k < n; k++) {
-    const a = k / n * Math.PI * 2, m = new THREE.Mesh(geo, mat);
-    m.position.set(it.x, 0.5, it.z); m.userData.v = new THREE.Vector3(Math.cos(a) * 1.4, 1.8 + Math.random() * 1.2, Math.sin(a) * 1.4); scene.add(m); bits.push(m);
-  }
-  const t0 = performance.now(), id = setInterval(function () {
-    const t = (performance.now() - t0) / 1000;
-    bits.forEach(function (m) { m.position.addScaledVector(m.userData.v, 0.016); m.userData.v.multiplyScalar(0.94); m.rotation.y += 0.2; });
-    mat.opacity = Math.max(0, 1 - t / 0.6);
-    if (t > 0.6) { clearInterval(id); bits.forEach(function (m) { scene.remove(m); }); geo.dispose(); mat.dispose(); }
-  }, 16);
+  RR.Pfx.burst(it.x, 0.5, it.z, mine ? 18 : 8, 1.5, 2.6, [col, 0xffffff, col], 0.17, 0.7, { g: 4.5, drag: 1.2 });
+  for (let k = 0; k < (mine ? 10 : 4); k++) { const a = k / 10 * 6.283; RR.Pfx.emit(it.x + Math.cos(a) * 0.4, 0.15, it.z + Math.sin(a) * 0.4, -Math.sin(a) * 1.3, 1.9, Math.cos(a) * 1.3, col, 0.22, 0.75, { drag: 0.6 }); }   // 一圈光往上轉
 }
-function impactFx(to, hitMon) {
-  const n = hitMon ? 8 : 5, bits = [];
-  for (let k = 0; k < n; k++) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.03), new THREE.MeshBasicMaterial({ color: hitMon ? 0xff7a2a : 0xffe2a0, fog: false }));
-    m.position.copy(to); m.userData.v = new THREE.Vector3((Math.random() - 0.5) * 4, Math.random() * 3, (Math.random() - 0.5) * 4); scene.add(m); bits.push(m);
-  }
-  const dust = new THREE.Sprite(new THREE.SpriteMaterial({ map: getPuffTex(), color: hitMon ? 0x8a4a3a : 0xbdb6a8, transparent: true, opacity: 0.7, depthWrite: false }));
-  dust.position.copy(to); dust.scale.setScalar(0.3); scene.add(dust);
-  const t0 = Date.now(); let last = t0;
-  const id = setInterval(function () {
-    const now = Date.now(), dt = (now - last) / 1000, t = (now - t0) / 1000; last = now;
-    bits.forEach(function (m) { m.userData.v.y -= 9 * dt; m.position.addScaledVector(m.userData.v, dt); m.material.opacity = 1; m.scale.setScalar(Math.max(0.01, 1 - t * 3)); });
-    dust.scale.setScalar(0.3 + t * 1.6); dust.material.opacity = Math.max(0, 0.7 - t * 1.6);
-    if (t > 0.45) { clearInterval(id); bits.forEach(function (m) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }); scene.remove(dust); dust.material.dispose(); }
-  }, 16);
+/** 怪物的元素色：打中、擊倒、身上飄的火星都用同一組 */
+const EL_FX = { fire: [0xff7a1e, 0xffc23a, 0xff3a10], ice: [0x7fe0ff, 0xd8f6ff, 0x3aa8ff], poison: [0x8dff5a, 0xd8ff8a, 0x3ad83a], shadow: [0xb070ff, 0xe0c0ff, 0x7a3aff] };
+function elOf(mi) { const m = view.monsters[mi]; return m && EL_FX[m.group.userData.el] || EL_FX.shadow; }
+function impactFx(to, hitMon, mi) {
+  if (!RR.Pfx) return; const B = RR.Pfx.burst;
+  if (hitMon) { const c = mi >= 0 ? elOf(mi) : [0xffb070, 0xff6a3a, 0xffe0b0]; RR.Pfx.emit(to.x, to.y, to.z, 0, 0, 0, c[1], 1.1, 0.13); B(to.x, to.y, to.z, 13, 3.4, 2.6, c, 0.2, 0.42, { g: 8, drag: 1.5 }); B(to.x, to.y, to.z, 3, 0.5, 0.6, [0x2a2430], 0.34, 0.5, { mix: 1, grow: 1.6, a: 0.6 }); }
+  else { RR.Pfx.emit(to.x, to.y, to.z, 0, 0, 0, 0xffe2a0, 0.5, 0.1); B(to.x, to.y, to.z, 9, 3.2, 2.4, [0xffe2a0, 0xffb04a], 0.11, 0.4, { g: 9.5, drag: 0.8 }); B(to.x, to.y, to.z, 4, 0.5, 0.7, [0xb8b0a2, 0x9a948a], 0.3, 0.75, { mix: 1, grow: 2.2, a: 0.6, drag: 2 }); }
 }
-// 怪物被擊倒：地上一圈紫光擴散＋幾顆光點往上飄（像魂散掉），0.9 秒消失
-function deathFx(x, z) {
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.32, 32), new THREE.MeshBasicMaterial({ color: 0xb48cff, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+// 怪物被擊倒：元素色爆開、地上一圈光擴散、黑煙散掉、光點慢慢往上飄，旁邊的牆跟著亮一下
+function deathFx(x, z, mi) {
+  const c = mi >= 0 ? elOf(mi) : EL_FX.shadow, P = RR.Pfx;
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.32, 32), new THREE.MeshBasicMaterial({ color: c[0], transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.set(x, 0.06, z); scene.add(ring);
-  const motes = [];
-  for (let k = 0; k < 10; k++) {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: getPuffTex(), color: k % 2 ? 0xd9c2ff : 0x8fe3ff, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
-    const a = k / 10 * Math.PI * 2; s.position.set(x + Math.cos(a) * 0.35, 0.5 + Math.random() * 0.6, z + Math.sin(a) * 0.35); s.scale.setScalar(0.18); s.userData.vy = 1.2 + Math.random() * 1.2; scene.add(s); motes.push(s);
+  if (P) {
+    P.emit(x, 1.1, z, 0, 0, 0, c[1], 3.4, 0.2); P.burst(x, 1.1, z, 28, 4.6, 3.8, c, 0.34, 0.85, { g: 7, drag: 1.4 }); P.burst(x, 0.9, z, 8, 1.3, 1.1, [0x18141c, 0x2c2632], 0.75, 1.1, { mix: 1, grow: 1.5, a: 0.75, drag: 1.6 });
+    for (let k = 0; k < 14; k++) { const a = Math.random() * 6.283, r = Math.random() * 0.6; P.emit(x + Math.cos(a) * r, 0.2 + Math.random() * 1.3, z + Math.sin(a) * r, 0, 0.7 + Math.random() * 1.1, 0, c[k % 3], 0.24, 1.2 + Math.random() * 0.7, { drag: 0.3 }); }
   }
-  const t0 = Date.now(); let last = t0;
-  const id = setInterval(function () {
-    const now = Date.now(), dt = (now - last) / 1000, t = (now - t0) / 1000; last = now;
-    ring.scale.setScalar(1 + t * 7); ring.material.opacity = Math.max(0, 0.9 - t * 1.1);
-    motes.forEach(function (s) { s.position.y += s.userData.vy * dt; s.material.opacity = Math.max(0, 0.9 - t * 1.1); });
-    if (t > 0.9) { clearInterval(id); scene.remove(ring); ring.geometry.dispose(); ring.material.dispose(); motes.forEach(function (s) { scene.remove(s); s.material.dispose(); }); }
-  }, 16);
+  muzzleFlashLight(new THREE.Vector3(x, 1.4, z), true, c[0]);
+  const t0 = Date.now(), id = setInterval(function () { const t = (Date.now() - t0) / 1000; ring.scale.setScalar(1 + t * 9); ring.material.opacity = Math.max(0, 0.9 - t * 1.6); if (t > 0.58) { clearInterval(id); scene.remove(ring); ring.geometry.dispose(); ring.material.dispose(); } }, 16);
+}
+let auraT = 0;
+/** 附近怪物身上持續飄出的東西：火星往上、寒氣往下、毒泡慢慢浮、暗影四散 */
+function monAura(dt) {
+  if (!active || (auraT += dt) < 0.05) return; auraT = 0;
+  for (let i = 0; i < view.monsters.length; i++) {
+    const m = view.monsters[i]; if (!m.group.visible) continue; const d = Math.hypot(m.x - me.x, m.z - me.z); if (d > 16 || Math.random() > (m.chase ? 0.62 : 0.4) * (d > 9 ? 0.5 : 1)) continue;
+    const el = m.group.userData.el, c = EL_FX[el], s = m.sc || 1, a = Math.random() * 6.283, r = 0.36 * s, x = m.x + Math.cos(a) * r, z = m.z + Math.sin(a) * r, y = m.group.position.y + (0.3 + Math.random() * 1.35) * s, col = c[(Math.random() * 3) | 0], w = (Math.random() - 0.5) * 0.4;
+    if (el === 'fire') RR.Pfx.emit(x, y, z, w, 0.9 + Math.random() * 0.8, w, col, 0.17 * s, 0.8, { drag: 0.4 });
+    else if (el === 'ice') RR.Pfx.emit(x, y, z, w, -0.35, -w, Math.random() < 0.5 ? 0xcfeeff : col, Math.random() < 0.4 ? 0.46 : 0.14, 0.95, { grow: 0.8, a: 0.55 });
+    else if (el === 'poison') RR.Pfx.emit(x, y * 0.7, z, w * 0.4, 0.45, w * 0.4, col, 0.2 * s, 1, { a: 0.8 });
+    else RR.Pfx.emit(x, y, z, Math.cos(a) * 0.5, 0.25, Math.sin(a) * 0.5, col, 0.3 * s, 0.75, { grow: 0.9, a: 0.6 });
+  }
+  if (rain && view.weather === 1 && baseLight && baseLight.open) for (let k = 0; k < 3; k++) { const a = Math.random() * 6.283, r = 1 + Math.random() * 6, x = me.x + Math.cos(a) * r, z = me.z + Math.sin(a) * r; RR.Pfx.burst(x, 0.05, z, 2, 0.5, 1.1, [0xbcd4ea], 0.045, 0.28, { g: 7, a: 0.6 }); }   // 雨滴落地
 }
 // 地圖小物件：木箱、鐵桶、置物櫃。都是「零件清單」，由 addChunks 依 16 公尺一塊合併（看不到的區塊不畫）
 function addChunks(list, mat) {
@@ -3352,8 +3367,8 @@ function showShot(e) {
     tr.material.opacity = k < 0.7 ? 1 : Math.max(0, (1 - k) / 0.3);
     if (k >= 1) { clearInterval(id); scene.remove(tr); tr.geometry.dispose(); tr.material.dispose(); }
   }, 16);
-  impactFx(to, e.mi >= 0 || !!e.pk);
-  if (e.kill) deathFx(e.hx, e.hz);
+  impactFx(to, e.mi >= 0 || !!e.pk, e.mi);
+  if (e.kill) deathFx(e.hx, e.hz, e.mi);
   if (e.q) return;   // 霰彈的其他顆：只畫彈道
   const snd = GUN_SND[e.g | 0] || GUN_SND[0], d = Math.hypot(e.x - me.x, e.z - me.z), v = mine ? snd[1] : Math.max(0.03, snd[1] - d * 0.006);
   Sfx.noise(snd[0], v); Sfx.tone(snd[2], 0.07, 'square', v * 0.6, snd[3]);
@@ -3371,10 +3386,10 @@ function showShot(e) {
 function buzz(ms) { try { if (navigator.vibrate && isTouchDev()) navigator.vibrate(ms); } catch (e) {} }
 // 開槍閃光：一盞跟著槍口的點光源，只亮一瞬間，暗的走廊會被照一下
 let muzzleLight = null, muzzleT = 0;
-function muzzleFlashLight(pos, strong) {
+function muzzleFlashLight(pos, strong, col) {
   if (!scene) return;
   if (!muzzleLight) { muzzleLight = new THREE.PointLight(0xffc870, 0, 9, 2); scene.add(muzzleLight); }
-  muzzleLight.position.copy(pos); muzzleT = strong ? 0.09 : 0.06; muzzleLight.intensity = strong ? 4.5 : 3;
+  muzzleLight.color.setHex(col || 0xffc870); muzzleLight.position.copy(pos); muzzleT = col ? 0.16 : strong ? 0.09 : 0.06; muzzleLight.intensity = strong ? 4.5 : 3;
 }
 // 命中提示：準星閃一下紅色 X
 let hitMarkTO = 0;
@@ -4489,7 +4504,7 @@ RR.Game = {
     try { maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()); } catch (e) {}
     scene = new THREE.Scene(); scene.background = new THREE.Color(0x000000);
     scene.fog = new THREE.FogExp2(0x0a0f0d, 0.04);
-    camera = new THREE.PerspectiveCamera(75, 1, 0.1, 80); camera.rotation.order = 'YXZ'; scene.add(camera);
+    camera = new THREE.PerspectiveCamera(75, 1, 0.1, 80); camera.rotation.order = 'YXZ'; scene.add(camera); if (RR.Pfx) RR.Pfx.init(scene, LITE ? 320 : 640);
     ambient = new THREE.AmbientLight(0x4a5568, 0.95); scene.add(ambient);
     hemi = new THREE.HemisphereLight(0xcfd8e6, 0x3a3f3a, 0.45); scene.add(hemi);
     sun = new THREE.DirectionalLight(0xfff2d8, 0); sun.position.set(30, 60, 20); scene.add(sun);
@@ -4971,7 +4986,7 @@ RR.Game = {
     } else if (e.t === 'nobomb') {
       if (e.id === myId) toast('炸藥沒有炸開東西');
     } else if (e.t === 'tshot') {
-      showTowerShot(e); if (e.kill) { floatText('+$' + (view.kg || 50)); deathFx(e.hx, e.hz); }
+      showTowerShot(e); if (e.kill) { floatText('+$' + (view.kg || 50)); deathFx(e.hx, e.hz, e.mi); }
     } else if (e.t === 'boss') {
       shakeT = Math.max(shakeT, 0.8); hurtFlash = Math.max(hurtFlash, 0.35); Sfx.tone(70, 1.4, 'sawtooth', 0.24, 38); Sfx.noise(0.9, 0.2); setTimeout(function () { Sfx.tone(58, 1, 'sawtooth', 0.2, 30); }, 500);
     } else if (e.t === 'leak') {

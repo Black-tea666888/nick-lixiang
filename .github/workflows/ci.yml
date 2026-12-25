@@ -28,6 +28,8 @@ jobs:
         run: node ruins/test/airdrop.test.js
       - name: 動態解析度與移動補間測試
         run: node ruins/test/smooth.test.js
+      - name: 粒子效果測試
+        run: node ruins/test/pfx.test.js
       - name: 推車測試
         run: node ruins/test/cart.test.js
       - name: 逃離出口測試
