@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-26
+- "What I do" is now four small 3D things to touch: a parking app, websites, a phone and computer kept in sync, and a distance sensor. "Keeping me busy" is shorter.
 - Removed the project dock from the first screen, so the Earth is in full view.
 - Fixed: a thin green line around the live Earth, which was also cut into an oval.
 - New ending: the page starts at Earth and now ends on the Moon, with Earth rising over the hills. The ground is drawn by our own ray marcher.
