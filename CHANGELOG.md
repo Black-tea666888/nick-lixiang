@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-26
+- A 3D postcard next to the contact form: it writes itself while you type, gets a postmark when you send, and flies off once the message has really arrived.
+- Fixed: the Earth could show through the ground on the last screen.
 - A bowling lane you can play: tap to roll, or push the ball. Our own pin physics, loaded only when it is near.
 - GridSight has its new look on the card, in the journey and in its story.
 - "What I do" is now four small 3D things to touch: a parking app, websites, a phone and computer kept in sync, and a distance sensor. "Keeping me busy" is shorter.
