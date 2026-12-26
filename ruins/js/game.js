@@ -3491,10 +3491,11 @@ function fpsWatch(raw, on) {
 /* ---------- 手機按鈕：位置與大小可自訂（直式、橫式各存一份） ---------- */
 const BTN = { reload: [154, 392, 46], wsw: [334, 62, 46], locker: [334, 140, 52], swap: [244, 378, 52], uav: [334, 218, 52], air: [334, 296, 52], scope: [58, 348, 58], bomb: [154, 314, 58], tower: [244, 296, 58], veh: [244, 218, 46], run: [64, 84, 76], atk: [154, 66, 64], gun: [154, 150, 58], rescue: [154, 232, 58], jump: [58, 184, 58], dash: [58, 266, 58], skill: [244, 62, 58], smoke: [244, 140, 58] };   // [離右邊, 離底部, 直徑]
 // 橫式：畫面矮，改成 4 欄 × 3 列，避免按鍵疊到上方的資訊和按鈕
-const BTN_L = { run: [62, 56, 76], atk: [142, 56, 64], gun: [222, 56, 58], swap: [302, 56, 52], uav: [382, 56, 52],
-  jump: [62, 136, 58], dash: [142, 136, 58], rescue: [222, 136, 58], scope: [302, 136, 58], air: [382, 136, 52],
-  skill: [62, 216, 58], smoke: [142, 216, 58], bomb: [222, 216, 58], tower: [302, 216, 58], veh: [382, 216, 46],
-  reload: [462, 136, 46], wsw: [462, 56, 46], locker: [462, 216, 52] };   // 橫式：三排、每排五顆（與螢幕右下角的道具列一樣排成一橫列）
+// 開槍在拇指正下方、最大顆；常用的（跳、跑、技能）繞著它，道具在內側一欄，武器卡在最下面中間
+const BTN_L = { gun: [82, 82, 96], jump: [172, 54, 62], run: [58, 182, 64], atk: [170, 130, 58], scope: [138, 200, 56], skill: [58, 256, 60],
+  swap: [240, 44, 50], smoke: [240, 110, 54], bomb: [240, 174, 54], rescue: [204, 246, 58], tower: [306, 110, 58], veh: [306, 176, 50],
+  uav: [132, 266, 50], air: [306, 238, 50], dash: [172, 54, 62], reload: [306, 44, 46], locker: [370, 110, 52], wsw: [332, 38, 44] };
+const BTN_W = { wsw: 2.3 };   // 武器卡是橫的：寬是高的幾倍
 function btnMap() { return window.innerWidth > window.innerHeight ? BTN_L : BTN; }
 // 按鍵區太高、畫面放不下時自動縮小（上方留 84px 給資訊列）
 function fitScale(map) {
@@ -3512,9 +3513,9 @@ function layoutButtons() {
     const el = $(id), d = map[id], size = d[2] * k, sv = saved[id];
     let cx = sv ? sv[0] * Wv : Wv - d[0] * k, cy = sv ? sv[1] * Hv : Hv - d[1] * k;
     if (isLefty()) cx = Wv - cx;
-    cx = Math.max(size / 2, Math.min(Wv - size / 2, cx)); cy = Math.max(size / 2, Math.min(Hv - size / 2, cy));
-    el.style.width = el.style.height = size + 'px'; el.style.fontSize = Math.round(size * 0.29) + 'px';
-    el.style.left = (cx - size / 2) + 'px'; el.style.top = (cy - size / 2) + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto';
+    const wd = size * (BTN_W[id] || 1); cx = Math.max(wd / 2, Math.min(Wv - wd / 2, cx)); cy = Math.max(size / 2, Math.min(Hv - size / 2, cy));
+    el.style.width = wd + 'px'; el.style.height = size + 'px'; el.style.fontSize = Math.round(size * 0.29) + 'px';
+    el.style.left = (cx - wd / 2) + 'px'; el.style.top = (cy - size / 2) + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto';
   });
 }
 function setEditing(on) {
@@ -3531,15 +3532,15 @@ function initLayout() {
     }, true);
     el.addEventListener('pointermove', function (e) {
       if (!editing || !dragBtn || dragBtn.id !== id) return;
-      const size = el.offsetWidth;
-      el.style.left = Math.max(0, Math.min(window.innerWidth - size, e.clientX - size / 2)) + 'px';
+      const size = el.offsetHeight, wd = el.offsetWidth;
+      el.style.left = Math.max(0, Math.min(window.innerWidth - wd, e.clientX - wd / 2)) + 'px';
       el.style.top = Math.max(0, Math.min(window.innerHeight - size, e.clientY - size / 2)) + 'px';
     });
     const drop = function (e) {
       if (!dragBtn || dragBtn.id !== id) return;
       dragBtn = null;
-      const size = el.offsetWidth, saved = loadLayout();
-      const cxN = parseFloat(el.style.left) + size / 2, cxS = isLefty() ? window.innerWidth - cxN : cxN;
+      const size = el.offsetHeight, saved = loadLayout();
+      const cxN = parseFloat(el.style.left) + el.offsetWidth / 2, cxS = isLefty() ? window.innerWidth - cxN : cxN;
       saved[id] = [cxS / window.innerWidth, (parseFloat(el.style.top) + size / 2) / window.innerHeight];
       try { localStorage.setItem(layoutKey(), JSON.stringify(saved)); } catch (err) {}
     };
@@ -3611,7 +3612,19 @@ const ICONS = {
 function setIcon(id, name) {
   const el = $(id); if (!el || el.dataset.icon === name) return;
   el.dataset.icon = name;
-  el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[name] || RACE_IC[name]) + '</svg>';
+  el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[name] || RACE_IC[name]) + '</svg>' + (BTN_TIP[id] ? '<span class="bl" aria-hidden="true">' + BTN_TIP[id] + '</span>' : '');
+}
+/** 前五局在按鍵下面標字，熟了就收起來，只留圖示和顏色 */
+const BTN_TIP = { jump: '跳', run: '跑', skill: '技能', smoke: '煙霧', bomb: '炸彈', swap: '近戰', scope: '瞄準', rescue: '救人', atk: '打', tower: '砲塔', veh: '開車', uav: '偵察', air: '空襲', locker: '躲', wsw: '換槍' };
+let ammoK = '';
+/** 開槍鍵上的子彈數、武器卡上的槍圖：有變才更新 */
+function ammoHud() {
+  const gi = settings.gun | 0, G = W.GUNS[gi] || W.GUNS[0], mel = wpnMode === 'melee', cap = G.clip[view.mode === 'hunt' || view.mode === 'br' || view.mode === 'td' ? 1 : 0], n = Math.max(0, me.ammo | 0), k = [gi, mel, n, cap, !!me.reloading].join(); if (k === ammoK) return; ammoK = k;
+  const g = $('gun'), w = $('wsw'); g.dataset.am = mel ? '' : me.reloading ? '' : String(n); g.classList.toggle('low', !mel && !me.reloading && n > 0 && n <= Math.max(1, Math.ceil(cap * 0.25)));
+  let p = w.querySelector('.wPic'); if (!p) { w.textContent = ''; w.dataset.icon = 'wsw'; p = document.createElement('i'); p.className = 'wPic'; w.appendChild(p); w.appendChild(document.createElement('b')).className = 'wAm'; const l = document.createElement('span'); l.className = 'bl'; l.textContent = BTN_TIP.wsw; w.appendChild(l); }
+  if (w._gi !== gi) { if (w._gi !== undefined) { w.classList.remove('swp'); void w.offsetWidth; w.classList.add('swp'); } w._gi = gi; }
+  p.style.backgroundPosition = (gi / (W.GUNS.length - 1) * 100).toFixed(3) + '% 0'; w.querySelector('.wAm').textContent = n + '/' + Math.max(cap, n); w.classList.toggle('mel', mel); w.setAttribute('aria-label', '換武器，現在是' + G.name);
+  setIcon('swap', mel ? 'gun' : 'knife'); const bl = $('swap').querySelector('.bl'); if (bl) bl.textContent = mel ? '拿槍' : '近戰';
 }
 function initIcons() {
   ['run', 'atk', 'gun', 'swap', 'uav', 'air', 'tower', 'bomb', 'veh', 'jump', 'dash', 'rescue', 'locker', 'smoke', 'scope', 'skill', 'reload', 'wsw'].forEach(function (id) {
@@ -4258,6 +4271,7 @@ function updateHud() {
   else { $('money').textContent = '$' + view.money; $('quota').textContent = '$' + view.quota; }
   $('bag').textContent = me.bagN;
   const gb = $('gun'); setIcon('gun', wpnMode === 'melee' ? 'knife' : me.reloading ? 'reload' : 'gun'); gb.classList.toggle('cd', !!me.reloading || !(me.ammo > 0)); gb.classList.toggle('hide', !!me.riding);
+  ammoHud();
   // 近戰模式下「槍」鍵已經是近戰攻擊，攻擊鍵隱藏避免兩顆一樣
   $('atk').classList.toggle('hide', wpnMode === 'melee');
   const qf = $('qfill'), pct = view.mode === 'td' && view.td ? view.td[0] : view.ec ? Math.min(100, view.ec[0] / Math.max(1, view.ec[1]) * 100) : view.quota ? Math.min(100, view.money / view.quota * 100) : 0;
@@ -4733,7 +4747,7 @@ RR.Game = {
     buildPlist();
   },
   onDay: function (info) {
-    skEnd = 0; smEnd = 0; me.bombs = 2;
+    skEnd = 0; smEnd = 0; me.bombs = 2; ammoK = ''; { const n = +(qGet('rr_btips') || 0); document.body.classList.toggle('btnTips', n < 5); if (n < 5) qSet('rr_btips', String(n + 1)); }
     W.setMap(info.map || 0); W.restoreMap();
     view.base = info.base | 0;
     if (builtMap !== W.mapIndex || builtBase !== view.base || Object.keys(brokenVis).length) buildLevel();   // 前一天炸開的牆恢復原狀
