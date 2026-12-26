@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-26
+- A bowling lane you can play: tap to roll, or push the ball. Our own pin physics, loaded only when it is near.
+- GridSight has its new look on the card, in the journey and in its story.
 - "What I do" is now four small 3D things to touch: a parking app, websites, a phone and computer kept in sync, and a distance sensor. "Keeping me busy" is shorter.
 - Removed the project dock from the first screen, so the Earth is in full view.
 - Fixed: a thin green line around the live Earth, which was also cut into an oval.
