@@ -112,3 +112,4 @@ nav button[aria-current] .ic{animation:hop .4s cubic-bezier(.3,1.6,.5,1)}@keyfra
 @media(min-width:60rem){.hero{margin:0;border-radius:0 0 1rem 1rem;grid-template-columns:1fr 1fr}#start .hero h2{padding-left:2rem}.hero .k3{height:250px;--u:1.35px}#start .hero+button{margin-top:0}#start{padding-top:0}}
 @media(max-width:599px){[data-size="1"] #pick>.k3,[data-size="2"] #pick>.k3,[data-size="2"] #hk{display:none}[data-size="2"] .hero{grid-template-columns:minmax(0,1fr)}}@media(max-width:349px){#pick>.k3{width:6rem}}
 .k3ok:after{width:calc(24*var(--u));height:calc(11*var(--u));transform:rotate(-45deg) translate(8%,-25%)}.hero .k3staff,#pick>.k3 .k3staff{display:none}.say{justify-content:flex-start}.dark #start #st1,.hc #start #st1{border-color:#17191C}
+#pknext{margin-top:.7rem}

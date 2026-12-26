@@ -20,6 +20,7 @@ Keep existing localStorage keys (`kioskreach-v1`, `kioskreach-pref`, `kioskreach
 Nick asked on 2026-12-23 that the map must not stay empty until people report. So one store lookup when the map opens (`autoShops`, cached 7 days) is intended: keep it. All other lookups need a tap.
 
 ## Upgrade log
+- 2026-12-26: "Show another" on the suggestion; a full entrance beats a partial one; a store with a first good report stays in the suggestions instead of dropping out (`test/choices.py`).
 - 2026-12-26: the 3D kiosk opens the home page with a short scene and acts out the known feature on the suggestion card; the suggested store glows on the map with a line from you; icons on the help card. Every motion ends within 5 seconds and is off with reduced motion (`test/visual.py`).
 - 2026-12-25: start panel with the three main jobs, one clear suggestion under the chosen needs (checked in person first, public data marked as such), icons in the bottom bar (`test/start.py`).
 - 2026-12-25: KFC, Burger King and MOS Burger worldwide in the store list; "only show what may work" also filters stores without reports.

@@ -37,18 +37,25 @@ async function pull(){if(!cloud.on)return;var b=map.getBounds(),c=cellsIn(b.getS
 function isFav(p){return pref.favs.indexOf(p)>=0?1:0}
 // One clear suggestion for the chosen needs: checked in person first, then staff, then public data. Never presented as certain.
 function paintPick(ps){var w=$("pick"),c=here||[map.getCenter().lat,map.getCenter().lng],b=map.getBounds(),have={};w.textContent="";w.hidden=true;if(!pref.needs.length)return trail();
- all().forEach(function(r){have[r.pid]=1});function near(l){return l.slice().sort(function(x,y){return dist(c[0],c[1],x.lat,x.lng)-dist(c[0],c[1],y.lat,y.lng)})[0]}
- var p=near(ps.filter(function(x){return x.fit==="ok"}))||near(ps.filter(function(x){return x.fit==="staff"})),shops=shopList.filter(function(s){return!have[s.pid]&&b.contains([s.lat,s.lng])}),s=null;
- if(!p&&pref.needs.some(function(n){return WANT[n]})){var may=shops.filter(function(x){return maySuit(x,pref.needs)});s=near(may.filter(function(x){var f=factOf(x);return f&&pref.needs.every(function(n){return!WANT[n]||f.f.indexOf(WANT[n])>=0})}))||near(may)}/* a known kiosk feature beats a slightly nearer door */
- if(!p&&!s){trail();if(!ps.length&&!shops.length)return;w.className="none";w.appendChild(el("p",t("pk_none")));w.appendChild(btn(t("pk_use"),function(){show("card")}));w.hidden=false;return}
- var x=p||s,f=!p&&factOf(s),why=p?[t("f_"+p.fit)].concat(CHECKS.filter(function(k){return p.c[k]==="yes"&&(k==="staff"||pref.needs.some(function(n){return NEEDS[n].indexOf(k)>=0}))}).map(function(k){return t(k)})):[t("d_"+doorOf(s))].concat(f?f.f.filter(function(k){return pref.needs.some(function(n){return WANT[n]===k})}).map(function(k){return t("b_"+k)}):[]);
- w.className="";w.appendChild(el("p",t(p?"pk":"pk_maybe")+(here?" · "+far(dist(c[0],c[1],x.lat,x.lng)):""),"pkl"));w.appendChild(el("h2",x.name));w.appendChild(el("p",why.join(" · "),"pkw"));w.appendChild(el("p",(p?"✓ ":"")+t(p?"pk_yes":"pk_no"),"sm"));
+ all().forEach(function(r){have[r.pid]=1});function near(l){return l.slice().sort(function(x,y){return dist(c[0],c[1],x.lat,x.lng)-dist(c[0],c[1],y.lat,y.lng)})}
+ // Best first: checked in person, then staff help, then stores where public data fits. A full entrance beats a partial one, a known kiosk feature beats a bare door.
+ // A store with a first few good answers stays in, unless one of them says no.
+ var wheel=pref.needs.indexOf("wheel")>=0,part={},may=[];
+ if(pref.needs.some(function(n){return WANT[n]})){ps.forEach(function(q){var d=shopData[q.pid];if(d&&q.fit!=="ok"&&q.fit!=="staff"&&q.fit!=="bad"&&maySuit(d,pref.needs)){part[q.pid]=q;may.push(d)}});may=may.concat(shopList.filter(function(x){return!have[x.pid]&&b.contains([x.lat,x.lng])&&maySuit(x,pref.needs)}))}
+ function known(x){var f=factOf(x);return!!f&&pref.needs.every(function(n){return!WANT[n]||f.f.indexOf(WANT[n])>=0})}
+ function tier(x){return(known(x)?0:2)+(wheel&&doorOf(x)!=="yes"?1:0)}
+ var picks=near(ps.filter(function(x){return x.fit==="ok"})).concat(near(ps.filter(function(x){return x.fit==="staff"})));[0,1,2,3].forEach(function(n){picks=picks.concat(near(may.filter(function(x){return tier(x)===n})))});picks=picks.slice(0,8);
+ var nk=pref.needs.join();if(nk!==pickN){pickN=nk;pickAt=null}var at=Math.max(0,picks.findIndex(function(x){return x.pid===pickAt})),x=picks[at],p=x&&(part[x.pid]||(x.fit?x:null)),s=x&&!x.fit?x:null,shops=shopList.filter(function(q){return!have[q.pid]&&b.contains([q.lat,q.lng])});
+ if(!x){trail();if(!ps.length&&!shops.length)return;w.className="none";w.appendChild(el("p",t("pk_none")));w.appendChild(btn(t("pk_use"),function(){show("card")}));w.hidden=false;return}
+ var pt=!!(p&&s),f=s&&factOf(s),yes=p?CHECKS.filter(function(k){return p.c[k]==="yes"&&(k==="staff"||pref.needs.some(function(n){return NEEDS[n].indexOf(k)>=0}))}):[],why=(s?[t("d_"+doorOf(s))]:[t("f_"+p.fit)]).concat(yes.map(function(k){return t(k)}),f?f.f.filter(function(k){return yes.indexOf(k)<0&&pref.needs.some(function(n){return WANT[n]===k})}).map(function(k){return t("b_"+k)}):[]);
+ w.className="";w.appendChild(el("p",t(s?"pk_maybe":"pk")+(here?" · "+far(dist(c[0],c[1],x.lat,x.lng)):""),"pkl"));w.appendChild(el("h2",x.name));w.appendChild(el("p",why.join(" · "),"pkw"));w.appendChild(el("p",(p?"✓ ":"")+t(pt?"pk_part":p?"pk_yes":"pk_no"),"sm"));
  var a=el("div",null,"acts"),n=navLink(x),go=btn(t(p||f?"see":"report"),function(){if(p)detail(p.pid);else openShop(s)});go.dataset.p=x.pid;n.classList.add("pri");a.append(n,go);w.appendChild(a);w.hidden=false;
+ if(picks.length>1){var nx=btn(t("pk_next")+" "+(at+1)+" / "+picks.length,function(){pickAt=picks[(at+1)%picks.length].pid;paintPick(ps);$("pknext").focus({preventScroll:true})},"wide");nx.id="pknext";w.appendChild(nx)}
  // The small kiosk only acts out what is known about this store.
- var acts=["low","voice","big"].filter(function(k){return pref.needs.some(function(n){return WANT[n]===k})&&(p?p.c[k]==="yes":f&&f.f.indexOf(k)>=0)}),key=x.pid+acts[0];
+ var acts=["low","voice","big"].filter(function(k){return pref.needs.some(function(n){return WANT[n]===k})&&(p&&p.c[k]==="yes"||f&&f.f.indexOf(k)>=0)}),key=x.pid+acts[0];
  if(pickK.key!==key){pickK={key:key,k:acts.length?kiosk3d():null};w.classList.remove("in");void w.offsetWidth;w.classList.add("in");if(pickK.k)setTimeout(pickK.k.demo,450,acts[0])}else w.classList.add("in");
  if(pickK.k)w.insertBefore(pickK.k.el,w.firstChild);trail(x)}
-var pickK={},trailL=null,trailK="";
+var pickAt=null,pickN="",pickK={},trailL=null,trailK="";
 // Marks the suggested store on the map, with a straight line from where you are. Not a route: directions open in the maps app.
 function trail(x){var k=x?[x.pid,here,map.getZoom()<13].join():"";if(k===trailK)return;trailK=k;if(trailL)trailL.remove();trailL=null;if(!x)return;var at=[x.lat,x.lng],g=[L.marker(at,{icon:L.divIcon({className:"halo",iconSize:[58,58]}),interactive:false,keyboard:false,zIndexOffset:-500})];
  if(here&&dist(here[0],here[1],x.lat,x.lng)<5000)g.unshift(L.polyline([here,at],{className:"tr0",interactive:false}),L.polyline([here,at],{className:"tr1",interactive:false}));trailL=L.layerGroup(g).addTo(map)}

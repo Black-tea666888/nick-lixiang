@@ -206,6 +206,8 @@ pk_maybe|可能適合|May work|使えるかも|맞을 수 있음|Puede servir
 pk_yes|有人在現場確認過|Someone checked it in person|現地で確認済み|현장에서 확인됨|Alguien lo comprobó en persona
 pk_no|公開資料，還沒有人在現場確認|From public data, not checked in person yet|公開データ、現地では未確認|공개 자료, 현장 확인 전|Datos públicos, sin comprobar en persona
 pk_none|這個範圍還找不到適合的店。可以移動地圖，或到店裡用求助卡請店員幫忙。|No match in this area yet. Move the map, or use the help card to ask staff.|この範囲にはまだ合う店がありません。地図を動かすか、お願いカードで店員に頼んでください。|이 지역에는 아직 맞는 매장이 없습니다. 지도를 옮기거나 도움 카드로 직원에게 부탁하세요.|Aún no hay ninguna apta en esta zona. Mueve el mapa o usa la tarjeta para pedir ayuda.
+pk_part|有人確認過一部分，其他來自公開資料|Partly checked in person, the rest is public data|一部は現地で確認済み、残りは公開データ|일부는 현장에서 확인됨, 나머지는 공개 자료|Comprobado en parte, el resto son datos públicos
+pk_next|換一家|Show another|別の店を見る|다른 매장 보기|Ver otra
 pk_use|打開求助卡|Open the help card|お願いカードを開く|도움 카드 열기|Abrir la tarjeta
 skip|跳到內容|Skip to content|本文へ|본문으로|Ir al contenido
 kept|位置選好了，答案還在。|Location set. Your answers are kept.|位置を選びました。回答は残っています。|위치를 정했습니다. 답변은 그대로 있습니다.|Ubicación elegida. Tus respuestas siguen aquí.
