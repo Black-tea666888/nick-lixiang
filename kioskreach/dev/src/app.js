@@ -48,7 +48,7 @@ function paintPick(ps){var w=$("pick"),c=here||[map.getCenter().lat,map.getCente
  var nk=pref.needs.join();if(nk!==pickN){pickN=nk;pickAt=null}var at=Math.max(0,picks.findIndex(function(x){return x.pid===pickAt})),x=picks[at],p=x&&(part[x.pid]||(x.fit?x:null)),s=x&&!x.fit?x:null,shops=shopList.filter(function(q){return!have[q.pid]&&b.contains([q.lat,q.lng])});
  if(!x){trail();if(!ps.length&&!shops.length)return;w.className="none";w.appendChild(el("p",t("pk_none")));
   var fa=farFit(c,have);if(fa){w.appendChild(el("p",t("pk_far",{d:far(fa.d)}),"pkw"));w.appendChild(btn(t("pk_go"),function(){map.setView([fa.s.lat,fa.s.lng],16)},"pri"))}
-  w.appendChild(el("p",t("pk_say"),"sm"));pref.needs.map(function(n){return NC[n]}).filter(function(k,i,l){return l.indexOf(k)===i}).forEach(function(k){var q=btn(null,function(){sayCard(k)},"say");q.append(icon(CIC[k]),el("span",t(k)));w.appendChild(q)});w.hidden=false;return}
+  w.appendChild(el("p",t("pk_say"),"sm"));pref.needs.map(function(n){return NC[n]}).filter(function(k,i,l){return l.indexOf(k)===i}).forEach(function(k){w.appendChild(sayBtn(k))});w.hidden=false;return}
  var pt=!!(p&&s),f=s&&factOf(s),yes=p?CHECKS.filter(function(k){return p.c[k]==="yes"&&(k==="staff"||pref.needs.some(function(n){return NEEDS[n].indexOf(k)>=0}))}):[],why=(s?[t("d_"+doorOf(s))]:[t("f_"+p.fit)]).concat(yes.map(function(k){return t(k)}),f?f.f.filter(function(k){return yes.indexOf(k)<0&&pref.needs.some(function(n){return WANT[n]===k})}).map(function(k){return t("b_"+k)}):[]);
  w.className="";w.appendChild(el("p",t(s?"pk_maybe":"pk")+(here?" · "+far(dist(c[0],c[1],x.lat,x.lng)):""),"pkl"));w.appendChild(el("h2",x.name));w.appendChild(el("p",why.join(" · "),"pkw"));w.appendChild(el("p",(p?"✓ ":"")+t(pt?"pk_part":p?"pk_yes":"pk_no"),"sm"));
  var a=el("div",null,"acts"),n=navLink(x),go=btn(t(p||f?"see":"report"),function(){if(p)detail(p.pid);else openShop(s)});go.dataset.p=x.pid;n.classList.add("pri");a.append(n,go);w.appendChild(a);w.hidden=false;
@@ -272,10 +272,14 @@ $("lcopy").onclick=function(){copy($("ltxt").value)};
 document.querySelectorAll("[data-close]").forEach(function(b){b.onclick=function(){b.closest("dialog").close()}});
 
 /* help card */
-var cardLang=pref.lang;
+// Remembered for travellers. null means: same as the app language.
+var cardLang=LANGS.indexOf(pref.cl)<0?pref.lang:pref.cl;
+function keepCl(){pref.cl=cardLang===pref.lang?null:cardLang;savePref()}
+// Shows my words, and under them what staff will see when that is another language.
+function sayBtn(k){var x=btn(null,function(){sayCard(k)},"say");x.appendChild(icon(CIC[k]));var tx=el("span",null,"sx");x.appendChild(tx);tx.appendChild(el("span",t(k)));if(cardLang!==pref.lang){var o=el("small",t(k,null,cardLang));o.lang=BCP[cardLang];tx.appendChild(o)}return x}
 function paintCards(){var s=$("cl");s.textContent="";LANGS.forEach(function(l){s.appendChild(el("option",LNAME[l])).value=l});s.value=cardLang;
- var b=$("cards");b.textContent="";["c1","c2","c3","c4","c5"].forEach(function(k){var x=btn(null,function(){sayCard(k)},"say");x.appendChild(icon(CIC[k]));var tx=el("span",null,"sx");x.appendChild(tx);tx.appendChild(el("span",t(k)));if(cardLang!==pref.lang){var o=el("small",t(k,null,cardLang));o.lang=BCP[cardLang];tx.appendChild(o)}b.appendChild(x)})}
-$("cl").onchange=function(){cardLang=this.value;paintCards()};
+ var b=$("cards");b.textContent="";["c1","c2","c3","c4","c5"].forEach(function(k){b.appendChild(sayBtn(k))})}
+$("cl").onchange=function(){cardLang=this.value;keepCl();paintCards();renderList()};
 $("speak").onclick=function(){var y=window.speechSynthesis;if(!y)return say(t("nospeak"));var lg=BCP[said?pref.lang:cardLang],pre=lg.slice(0,2),v=y.getVoices(),m=v.filter(function(x){return x.lang.slice(0,2)===pre});
  if(v.length&&!m.length)return say(t("nospeak"));y.cancel();var u=new SpeechSynthesisUtterance(said?t(said):bigText);u.lang=lg;u.rate=.9;var best=m.find(function(x){return x.lang.replace("_","-")===lg})||m[0];if(best)u.voice=best;y.speak(u)};
 function big(s,multi){openBig(s,multi)}
@@ -289,8 +293,8 @@ function paintBig(){var d=$("cdlg"),r=$("rep");d.classList.toggle("reply",!!said
 function fitBig(){var d=$("cdlg"),b=$("big");if(!d.open)return;var lo=24,hi=Math.min(150,innerHeight*.4,Math.max(60,innerWidth*.19)),m;function ok(){return d.scrollHeight<=d.clientHeight+1&&b.scrollWidth<=b.clientWidth+1}while(hi-lo>1){m=(lo+hi)/2;b.style.fontSize=m+"px";if(ok())lo=m;else hi=m}b.style.fontSize=Math.floor(lo)+"px"}
 addEventListener("resize",fitBig)
 var OK="kioskreach-order",o0=read(OK);
-if(o0&&typeof o0==="object"){$("oi").value=String(o0.i||"").slice(0,400);["oh","op"].forEach(function(k){$(k).value=o0[k]||"";if($(k).selectedIndex<0)$(k).value=""})}
-$("ordf").onchange=$("ordf").oninput=function(){try{localStorage.setItem(OK,JSON.stringify({i:$("oi").value,oh:$("oh").value,op:$("op").value}))}catch(e){}};
+if(o0&&typeof o0==="object"){$("oi").value=String(o0.i||"").slice(0,400);$("own").value=String(o0.w||"").slice(0,200);["oh","op"].forEach(function(k){$(k).value=o0[k]||"";if($(k).selectedIndex<0)$(k).value=""})}
+$("ownf").oninput=$("ordf").onchange=$("ordf").oninput=function(){try{localStorage.setItem(OK,JSON.stringify({i:$("oi").value,oh:$("oh").value,op:$("op").value,w:$("own").value}))}catch(e){}};
 $("ordf").onsubmit=function(e){e.preventDefault();var l=$("oi").value.split("\n").map(function(x){return x.trim()}).filter(Boolean);if(!l.length)return $("oi").focus();
  big([t("o_lead",null,cardLang)].concat(l,[$("oh").value,$("op").value].filter(Boolean).map(function(k){return t(k,null,cardLang)})).join("\n"),true)};
 $("signb").onclick=function(){var s=$("sign");s.textContent="";[pref.lang].concat(LANGS.filter(function(l){return l!==pref.lang})).forEach(function(l,i){var p=el(i?"p":"h1",t("sg",null,l));p.lang=BCP[l];s.appendChild(p)});s.appendChild(el("small","點得到 KioskReach"));window.print()};
@@ -308,7 +312,7 @@ function unpub(){return mine.filter(function(r){return!r.pub&&r.id.indexOf(pref.
 $("upload").onclick=function(){busy(this,async function(){try{for(var r of unpub()){await cloudPut(r);r.pub=true}say(t("saved"))}finally{store(mine);setTimeout(paintMore,0)}})};
 function paintMore(){var n=unpub().length;$("upload").hidden=!cloud.on||!n;$("upload").textContent=t("upload",{n:n});document.querySelectorAll(".mode").forEach(function(e){e.textContent=t(cloud.on?"cloud":"local")})}
 LANGS.forEach(function(l){$("lang").appendChild(el("option",LNAME[l])).value=l});
-$("lang").onchange=function(){if(cardLang===pref.lang)cardLang=this.value;pref.lang=this.value;savePref();paint()};
+$("lang").onchange=function(){if(cardLang===pref.lang)cardLang=this.value;pref.lang=this.value;keepCl();paint()};
 $("size").onchange=function(){pref.size=+this.value;savePref();look()};$("hc").onchange=function(){pref.hc=this.checked;savePref();look()};
 var DM=matchMedia("(prefers-color-scheme: dark)");if(DM.addEventListener)DM.addEventListener("change",look);
 $("theme").onchange=function(){pref.theme=this.value;savePref();look()};

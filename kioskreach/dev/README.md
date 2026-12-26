@@ -20,6 +20,7 @@ Keep existing localStorage keys (`kioskreach-v1`, `kioskreach-pref`, `kioskreach
 Nick asked on 2026-12-23 that the map must not stay empty until people report. So one store lookup when the map opens (`autoShops`, cached 7 days) is intended: keep it. All other lookups need a tap.
 
 ## Upgrade log
+- 2026-12-27: the help card remembers the staff language and your own sentence; the sentence offered on the map also shows what staff will see (`test/remember.py`).
 - 2026-12-26: the big card fills the screen and staff can answer with one tap in the reader's language; when nothing fits nearby, the suggestion names the nearest store that may work and offers the right sentence to show (`test/reply.py`).
 - 2026-12-26: "Show another" on the suggestion; a full entrance beats a partial one; a store with a first good report stays in the suggestions instead of dropping out (`test/choices.py`).
 - 2026-12-26: the 3D kiosk opens the home page with a short scene and acts out the known feature on the suggestion card; the suggested store glows on the map with a line from you; icons on the help card. Every motion ends within 5 seconds and is off with reduced motion (`test/visual.py`).
