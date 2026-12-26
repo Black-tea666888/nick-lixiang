@@ -772,7 +772,7 @@ function raceDrive(f, steer, dt, driftKey) {
 }
 function tickFx(dt) {
   if (skyDome && skyDome.userData.sky) { skyDome.userData.sky.uTm.value += dt; skyDome.userData.sky.uQ.value = quality === 'low' ? 0 : 1; }
-  if (RR.Pfx) { RR.Pfx.less(quality === 'low' ? 0.55 : 0); monAura(dt); RR.Pfx.tick(dt, canvas.height); }
+  if (RR.Pfx) { RR.Pfx.less(quality === 'low' ? 0.55 : 0); monAura(dt); tracerTick(dt); RR.Pfx.tick(dt, canvas.height); }
   if (dust) {
     const p = dust.geometry.attributes.position.array, v = dust.userData.vel, cx = camera.position.x, cz = camera.position.z;
     for (let i = 0; i < p.length; i += 3) {
@@ -3258,8 +3258,9 @@ function pickupFx(it, mine) {
 /** 怪物的元素色：打中、擊倒、身上飄的火星都用同一組 */
 const EL_FX = { fire: [0xff7a1e, 0xffc23a, 0xff3a10], ice: [0x7fe0ff, 0xd8f6ff, 0x3aa8ff], poison: [0x8dff5a, 0xd8ff8a, 0x3ad83a], shadow: [0xb070ff, 0xe0c0ff, 0x7a3aff] };
 function elOf(mi) { const m = view.monsters[mi]; return m && EL_FX[m.group.userData.el] || EL_FX.shadow; }
-function impactFx(to, hitMon, mi) {
+function impactFx(to, hitMon, mi, cols) {
   if (!RR.Pfx) return; const B = RR.Pfx.burst;
+  if (cols) { RR.Pfx.emit(to.x, to.y, to.z, 0, 0, 0, cols[1], 0.9, 0.12); B(to.x, to.y, to.z, 10, 3, 2.6, cols, 0.18, 0.5, { g: 7, drag: 1.2 }); if (!hitMon) return; }   // 特殊槍：用自己的顏色濺開
   if (hitMon) { const c = mi >= 0 ? elOf(mi) : [0xffb070, 0xff6a3a, 0xffe0b0]; RR.Pfx.emit(to.x, to.y, to.z, 0, 0, 0, c[1], 1.1, 0.13); B(to.x, to.y, to.z, 13, 3.4, 2.6, c, 0.2, 0.42, { g: 8, drag: 1.5 }); B(to.x, to.y, to.z, 3, 0.5, 0.6, [0x2a2430], 0.34, 0.5, { mix: 1, grow: 1.6, a: 0.6 }); }
   else { RR.Pfx.emit(to.x, to.y, to.z, 0, 0, 0, 0xffe2a0, 0.5, 0.1); B(to.x, to.y, to.z, 9, 3.2, 2.4, [0xffe2a0, 0xffb04a], 0.11, 0.4, { g: 9.5, drag: 0.8 }); B(to.x, to.y, to.z, 4, 0.5, 0.7, [0xb8b0a2, 0x9a948a], 0.3, 0.75, { mix: 1, grow: 2.2, a: 0.6, drag: 2 }); }
 }
@@ -3343,7 +3344,69 @@ function corpseTick(dt) {
     if (c.t > 1.9) { scene.remove(c.o); corpses.splice(i, 1); }
   }
 }
-const GUN_SND = [[0.09, 0.22, 520, 140], [0.22, 0.32, 220, 60], [0.07, 0.2, 620, 180], [0.05, 0.15, 720, 220], [0.32, 0.36, 160, 40]];
+/* 每種槍的樣子。k：b 子彈、s 狙擊（氣流尾巴）、l 雷射、f 火焰、m 魔法、c 巨炮、w 液體、a 箭與魚、p 可愛彈
+   w 粗細、fl 槍口火光大小、kk 後座、sm 槍口冒煙、sp 槍口火星、c 固定顏色、hit 打中時的顏色、snd [噪音長, 音量, 起音, 落音, 波形, 噪音比例] */
+const GUN_FX = [
+  { k: 'b', w: 0.03, fl: 1, kk: 1, sp: 3, snd: [0.09, 0.22, 520, 140] },
+  { k: 'b', w: 0.022, fl: 1.7, kk: 1.7, sp: 12, sm: 3, big: 1, snd: [0.22, 0.32, 220, 60] },
+  { k: 'b', w: 0.028, fl: 1, kk: 0.9, sp: 3, snd: [0.07, 0.2, 620, 180] },
+  { k: 'b', w: 0.024, fl: 0.8, kk: 0.6, sp: 2, snd: [0.05, 0.15, 720, 220] },
+  { k: 's', w: 0.045, fl: 1.6, kk: 1.9, sp: 6, sm: 3, big: 1, snd: [0.32, 0.36, 160, 40] },
+  { k: 's', w: 0.075, fl: 2.1, kk: 2.5, sp: 12, sm: 5, big: 1, ring: 1, snd: [0.42, 0.4, 110, 28] },
+  { k: 'b', w: 0.034, fl: 1.2, kk: 0.8, sp: 4, sm: 1, snd: [0.07, 0.21, 430, 130] },
+  { k: 'a', w: 0.05, fl: 0, kk: 0.9, c: 0xd8b27a, snd: [0.05, 0.16, 300, 700, 'triangle', 0.35] },
+  { k: 'b', w: 0.03, fl: 1.1, kk: 1, sp: 4, snd: [0.08, 0.21, 580, 150] },
+  { k: 'b', w: 0.024, fl: 2.1, kk: 2.2, sp: 18, sm: 5, big: 1, snd: [0.28, 0.36, 170, 45] },
+  { k: 'b', w: 0.02, fl: 0.7, kk: 0.45, sp: 1, snd: [0.04, 0.13, 860, 300] },
+  { k: 'b', w: 0.045, fl: 1.5, kk: 1.2, sp: 6, sm: 2, snd: [0.12, 0.27, 260, 80] },
+  { k: 'l', w: 0.05, fl: 1.1, kk: 0.5, c: 0x4fe0ff, hit: [0x4fe0ff, 0xe8fcff, 0x2a8cff], snd: [0.05, 0.2, 1500, 260, 'sawtooth', 0.12] },
+  { k: 'f', fl: 1.3, kk: 0.7, sm: 1, c: 0xff8a2a, hit: [0xff8a1e, 0xffd23a, 0xff4a10], snd: [0.24, 0.2, 170, 90, 'sawtooth', 1.1] },
+  { k: 'm', w: 0.2, fl: 1.1, kk: 0.5, c: 0xc07aff, hit: [0xc07aff, 0xffd6ff, 0x7aa8ff], snd: [0.05, 0.17, 760, 1500, 'triangle', 0.15] },
+  { k: 'c', w: 0.42, fl: 2.2, kk: 2.4, sm: 6, big: 1, ring: 1, c: 0x9fe8ff, hit: [0x9fe8ff, 0xffffff, 0x5ab8ff], snd: [0.4, 0.38, 120, 30] },
+  { k: 'b', w: 0.032, fl: 1.4, kk: 0.9, sp: 7, c: 0xff6a3a, hit: [0xff6a3a, 0xffc04a, 0xff3a1a], snd: [0.09, 0.22, 380, 120] },
+  { k: 'b', w: 0.03, fl: 1.1, kk: 0.8, sp: 4, snd: [0.07, 0.2, 560, 170] },
+  { k: 'w', fl: 0, kk: 0.6, n: 7, c: 0xd08a3a, c2: 0xcdeeff, hit: [0xd08a3a, 0xf0c080, 0xcdeeff], snd: [0.12, 0.15, 420, 180, 'sine', 0.8] },
+  { k: 'w', fl: 0, kk: 0.15, n: 5, c: 0x5ab8ff, c2: 0xd6f0ff, hit: [0x5ab8ff, 0xd6f0ff, 0xffffff], snd: [0.07, 0.09, 900, 700, 'sine', 1] },
+  { k: 'a', w: 0.13, fl: 0, kk: 1.2, c: 0x7ac8e0, fish: 1, snd: [0.08, 0.2, 240, 520, 'sine', 0.6] },
+  { k: 'p', w: 0.15, fl: 0.8, kk: 0.6, c: 0xffa0c8, hit: [0xffa0c8, 0xffffff, 0xffd86a], snd: [0.03, 0.16, 900, 1300, 'triangle', 0.15] },
+  { k: 'p', w: 0.2, fl: 0.9, kk: 0.9, c: 0xe0a060, hit: [0xe0a060, 0xffffff, 0xffd86a], snd: [0.05, 0.2, 340, 200, 'square', 0.25] },
+  { k: 'a', w: 0.09, fl: 0, kk: 1.1, c: 0x8fd45a, hit: [0x8fd45a, 0xf4ffe0, 0x4a9a30], snd: [0.07, 0.2, 260, 620, 'triangle', 0.5] }
+];
+/* 飛行中的彈道：固定 26 條輪流用，連射時不會一直建新物件 */
+const TRC = []; let trcI = 0, trcGeo = null;
+function tracer(from, to, col, w, seg, fly, o) {
+  if (!trcGeo) { trcGeo = [new THREE.BoxGeometry(1, 1, 1), new THREE.SphereGeometry(0.5, 10, 8)]; for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(trcGeo[0], new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); m.visible = false; m.frustumCulled = false; scene.add(m); TRC.push({ m: m, t: 9, fly: 1, from: new THREE.Vector3(), dir: new THREE.Vector3() }); } }
+  const q = TRC[trcI = (trcI + 1) % TRC.length]; q.from.copy(from); q.dir.copy(to).sub(from); q.len = Math.max(0.01, q.dir.length()); q.dir.divideScalar(q.len); q.t = 0; q.fly = fly / 1000; q.seg = seg; q.w = w; q.o = o || {}; q.at = 0; q.col = col;
+  q.m.geometry = trcGeo[q.o.ball ? 1 : 0]; q.m.material.color.setHex(col); q.m.material.blending = q.o.solid ? THREE.NormalBlending : THREE.AdditiveBlending; q.m.position.copy(from); q.m.lookAt(to); q.m.visible = true; tracerStep(q, 0);
+}
+function tracerStep(q, dt) {
+  q.t += dt; const k = Math.min(1, q.t / q.fly), o = q.o, m = q.m, P = RR.Pfx;
+  if (o.beam) { if (k >= 1) { m.visible = false; return; } m.position.copy(q.from).addScaledVector(q.dir, q.len / 2); m.scale.set(q.w * (1 - k), q.w * (1 - k), q.len); m.material.opacity = 1 - k * 0.6; return; }
+  const head = k * q.len, tail = Math.max(0, head - q.seg); m.position.copy(q.from).addScaledVector(q.dir, o.ball ? head : (head + tail) / 2); if (o.ball) m.scale.setScalar(q.w * (1 + 0.15 * Math.sin(q.t * 60))); else m.scale.set(q.w, q.w * (o.flat || 1), Math.max(0.01, head - tail));
+  m.material.opacity = k < 0.7 || o.solid ? 1 : Math.max(0, (1 - k) / 0.3);
+  if (o.trail && P) for (; q.at < head; q.at += o.gap || 0.5) { const x = q.from.x + q.dir.x * q.at, y = q.from.y + q.dir.y * q.at, z = q.from.z + q.dir.z * q.at; o.trail(x, y, z, q); }
+  if (k >= 1) m.visible = false;
+}
+function tracerTick(dt) { for (let i = 0; i < TRC.length; i++) if (TRC[i].m.visible) tracerStep(TRC[i], dt); }
+/** 開火：槍口的火光、火星、煙，加上這把槍自己的彈道 */
+function fireFx(F, from, to, col, mine, extra) {
+  const P = RR.Pfx, d = to.clone().sub(from), L = Math.max(0.01, d.length()); d.divideScalar(L); const rnd = function (s) { return (Math.random() - 0.5) * s; }, S = mine ? 0.45 : 1;
+  if (P && !extra) {
+    for (let k = 0; k < (F.sp || 0); k++) { const v = 5 + Math.random() * 7; P.emit(from.x, from.y, from.z, d.x * v + rnd(3.2), d.y * v + rnd(3.2), d.z * v + rnd(3.2), k % 3 ? 0xffc050 : 0xfff0c0, 0.06 * S + 0.02, 0.16 + Math.random() * 0.14, { drag: 5 }); }
+    for (let k = 0; k < (F.sm || 0); k++) P.emit(from.x + d.x * 0.1, from.y, from.z + d.z * 0.1, d.x * (0.5 + Math.random()) + rnd(0.3), 0.35 + Math.random() * 0.3, d.z * (0.5 + Math.random()) + rnd(0.3), 0xb4b0a8, 0.16 * S + 0.05, 0.7 + Math.random() * 0.4, { mix: 1, grow: 2.4, a: 0.4, drag: 1.8 });
+    if (!mine && F.fl) P.emit(from.x, from.y, from.z, 0, 0, 0, F.c || 0xffd080, 0.55 * F.fl, 0.08);
+    if (F.ring) for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, ux = -d.z, uz = d.x, c = Math.cos(a) * 3.2, s = Math.sin(a) * 3.2; P.emit(from.x + d.x * 0.5, from.y, from.z + d.z * 0.5, ux * c, s, uz * c, F.c || 0xffe6b0, 0.12 * S + 0.03, 0.22, { drag: 4 }); }
+  }
+  if (F.k === 's') tracer(from, to, col, F.w, 3.5, 90, { gap: 0.75, trail: function (x, y, z) { P.emit(x, y, z, rnd(0.12), 0.05, rnd(0.12), 0xdfe6ee, 0.1, 0.7, { mix: 1, grow: 2.2, a: 0.32 }); } });
+  else if (F.k === 'l') { tracer(from, to, col, F.w * 1.5, 0, 210, { beam: 1 }); tracer(from, to, 0xffffff, F.w * 0.5, 0, 170, { beam: 1 }); if (P) for (let a = 0.8; a < Math.min(L, 26); a += 1.1) P.emit(from.x + d.x * a, from.y + d.y * a, from.z + d.z * a, rnd(0.8), rnd(0.8), rnd(0.8), col, 0.1, 0.3, { drag: 2 }); }
+  else if (F.k === 'f') { if (P) for (let k = 0; k < 12; k++) { const T = 0.18 + Math.random() * 0.24, v = Math.min(L, 14) / T * (0.5 + Math.random() * 0.5); P.emit(from.x + d.x * 0.3, from.y, from.z + d.z * 0.3, d.x * v + rnd(2.4), d.y * v + rnd(1.6) + 0.5, d.z * v + rnd(2.4), [0xff7a1e, 0xffc23a, 0xff4a10][k % 3], 0.22 + 0.14 * S, T * 1.25, { grow: 3.4, a: 0.9 }); } }
+  else if (F.k === 'm') tracer(from, to, col, F.w, 0, 170, { ball: 1, gap: 0.42, trail: function (x, y, z, q) { const a = q.at * 5; P.emit(x - d.z * Math.cos(a) * 0.16, y + Math.sin(a) * 0.16, z + d.x * Math.cos(a) * 0.16, 0, 0.1, 0, q.at % 0.84 < 0.42 ? col : 0xfff0ff, 0.13, 0.45, {}); } });
+  else if (F.k === 'c') tracer(from, to, col, F.w, 0, 210, { ball: 1, gap: 0.45, trail: function (x, y, z, q) { const a = q.at * 3; P.emit(x - d.z * Math.cos(a) * 0.35, y + Math.sin(a) * 0.35, z + d.x * Math.cos(a) * 0.35, 0, 0, 0, 0xe6f8ff, 0.24, 0.5, { mix: 1, grow: 1.4, a: 0.5 }); } });
+  else if (F.k === 'w') { if (P) for (let k = 0; k < F.n; k++) { const T = 0.2 + Math.random() * 0.06, v = L / T; P.emit(from.x, from.y, from.z, d.x * v + rnd(1.4), d.y * v + 1 + rnd(1), d.z * v + rnd(1.4), k % 3 ? F.c : F.c2, 0.17 + 0.1 * Math.random(), T, { mix: k % 3 ? 1 : 0, g: 9 }); } }
+  else if (F.k === 'a') { tracer(from, to, col, F.w, F.fish ? 0.5 : 0.85, 190, { solid: 1, flat: F.fish ? 1.7 : 1, gap: 0.7, trail: function (x, y, z) { P.emit(x, y, z, 0, 0, 0, F.fish ? 0xbfeaff : 0xffffff, F.fish ? 0.12 : 0.05, 0.3, F.fish ? { g: 3 } : { a: 0.5 }); } }); }
+  else if (F.k === 'p') tracer(from, to, col, F.w, 0, 170, { ball: 1, gap: 0.6, trail: function (x, y, z) { P.emit(x, y, z, rnd(0.4), 0.3, rnd(0.4), Math.random() < 0.5 ? 0xffffff : col, 0.12, 0.45, {}); } });
+  else tracer(from, to, col, F.w, 0.9, 110);
+}
 function showShot(e) {
   const mine = e.id === myId, sy = Math.sin(me.yaw), cy = Math.cos(me.yaw);
   let from;
@@ -3355,29 +3418,19 @@ function showShot(e) {
     if (gn) { q.kickT = 1; q.avatar.updateMatrixWorld(true); from.set(0, 0, gn.userData.len / 2); gn.localToWorld(from); }   // 隊友：槍後座，彈道從他的槍口出發
   }
   const to = new THREE.Vector3(e.hx, e.mi >= 0 ? 1.4 : 1.2 + Math.random() * 0.4, e.hz);
-  // 彈道：一條很細、很快消失的亮線（用細長方塊，手機上也看得到粗細）
-  // 子彈：一小段亮光從槍口「飛」到目標（不是一條瞬間出現又消失的線），飛行中看得出是從槍口射出
-  const len = Math.max(0.01, from.distanceTo(to)), col = mine ? FX_COL[RR.Game.settings.fx | 0] || 0xfff1b0 : 0xfff1b0;
-  const dir = to.clone().sub(from).normalize(), SEG = 0.9, FLY = 110;
-  const tr = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, SEG), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
-  scene.add(tr);
-  const t0 = Date.now(), id = setInterval(function () {
-    const k = Math.min(1, (Date.now() - t0) / FLY), head = k * len, tail = Math.max(0, head - SEG), mid = (head + tail) / 2;
-    tr.position.copy(from).addScaledVector(dir, mid); tr.lookAt(to); tr.scale.z = Math.max(0.01, head - tail) / SEG;
-    tr.material.opacity = k < 0.7 ? 1 : Math.max(0, (1 - k) / 0.3);
-    if (k >= 1) { clearInterval(id); scene.remove(tr); tr.geometry.dispose(); tr.material.dispose(); }
-  }, 16);
-  impactFx(to, e.mi >= 0 || !!e.pk, e.mi);
+  const F = GUN_FX[e.g | 0] || GUN_FX[0], col = F.c || (mine ? FX_COL[RR.Game.settings.fx | 0] || 0xfff1b0 : 0xfff1b0);
+  fireFx(F, from, to, col, mine, !!e.q);
+  impactFx(to, e.mi >= 0 || !!e.pk, e.mi, F.hit);
   if (e.kill) deathFx(e.hx, e.hz, e.mi);
   if (e.q) return;   // 霰彈的其他顆：只畫彈道
-  const snd = GUN_SND[e.g | 0] || GUN_SND[0], d = Math.hypot(e.x - me.x, e.z - me.z), v = mine ? snd[1] : Math.max(0.03, snd[1] - d * 0.006);
-  Sfx.noise(snd[0], v); Sfx.tone(snd[2], 0.07, 'square', v * 0.6, snd[3]);
+  const snd = F.snd, d = Math.hypot(e.x - me.x, e.z - me.z), v = mine ? snd[1] : Math.max(0.03, snd[1] - d * 0.006);
+  Sfx.noise(snd[0], v * (snd[5] || 1)); Sfx.tone(snd[2], snd[4] ? 0.13 : 0.07, snd[4] || 'square', v * 0.6, snd[3]);
   if (mine) {
-    shakeT = Math.max(shakeT, (e.g | 0) === 4 || (e.g | 0) === 1 ? 0.14 : 0.06); me.ammo = e.ammo;
-    if (gunMesh) { gunMesh.userData.kick = (e.g | 0) === 4 || (e.g | 0) === 1 ? 1.6 : 1; const fl = gunMesh.userData.flash; fl.visible = true; fl.rotation.z = Math.random() * 6.3; fl.scale.setScalar((e.g | 0) === 1 || (e.g | 0) === 4 ? 1.5 : 1); setTimeout(function () { fl.visible = false; }, 45); }
-    ejectShell();
-    const big = (e.g | 0) === 4 || (e.g | 0) === 1;
-    muzzleFlashLight(from, big); buzz(big ? 22 : 10);
+    shakeT = Math.max(shakeT, F.big ? 0.14 : F.kk < 0.5 ? 0 : 0.06); me.ammo = e.ammo;
+    if (gunMesh) { gunMesh.userData.kick = F.kk; const fl = gunMesh.userData.flash; fl.visible = F.fl > 0; if (fl.material) fl.material.color.setHex(F.c || 0xffffff); fl.rotation.z = Math.random() * 6.3; fl.scale.setScalar(F.fl * (0.85 + Math.random() * 0.3)); setTimeout(function () { fl.visible = false; }, 45); }
+    if (F.k === 'b' || F.k === 's') ejectShell();
+    const big = !!F.big;
+    if (F.fl) { muzzleFlashLight(from, big, F.c); if (F.c) muzzleT = 0.07; } buzz(big ? 22 : 10);
     if (e.mi >= 0) hitMarker();
   }
   if (e.mi >= 0 && view.monsters[e.mi]) { view.monsters[e.mi].hitT = 0.18; view.monsters[e.mi].hitA = Math.atan2(e.hx - e.x, e.hz - e.z); }
