@@ -22,7 +22,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="廢墟回收隊">
 <style>html:not(.css) body{visibility:hidden}</style>
-<link rel="stylesheet" href="css/style.css?v=640" onload="document.documentElement.classList.add('css')">
+<link rel="stylesheet" href="css/style.css?v=641" onload="document.documentElement.classList.add('css')">
 <script>setTimeout(function(){document.documentElement.classList.add('css')},4000)</script>
 </head>
 <body>
@@ -982,6 +982,7 @@
     <h1 id="resTitle"></h1>
     <div id="resStars"></div>
     <p id="resText"></p>
+    <div id="resXp" class="hide"><b id="rxLv">1</b><i class="rxBar"><i id="rxFill"></i></i><span id="rxN">+0</span></div>
     <p id="resGain" class="gain"></p>
     <div id="resStats" class="hide"></div>
     <div class="col">
@@ -1059,44 +1060,44 @@
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/firebase-app-compat.js"></script>
 <script src="vendor/firebase-auth-compat.js"></script>
-<script src="js/config.js?v=640"></script>
-<script src="js/race_tracks.js?v=640"></script>
-<script src="js/race_arenas.js?v=640"></script>
-<script src="js/sim.js?v=640"></script>
-<script src="js/audio.js?v=640"></script>
-<script src="js/auth.js?v=640"></script>
-<script src="js/cloud.js?v=640"></script>
-<script src="js/net.js?v=640"></script>
-<script src="js/smooth.js?v=640"></script>
-<script src="js/bgphoto.js?v=640"></script>
-<script src="js/pfx.js?v=640"></script>
-<script src="js/game.js?v=640"></script>
-<script src="js/minigames.js?v=640"></script>
-<script src="js/ar.js?v=640"></script>
-<script src="js/padnav.js?v=640"></script>
-<script src="js/cards.js?v=640"></script>
-<script src="js/chess.js?v=640"></script>
-<script src="js/chess_art.js?v=640"></script>
-<script src="js/xiangqi.js?v=640"></script>
-<script src="js/rummi.js?v=640"></script>
-<script src="js/gomoku.js?v=640"></script>
-<script src="js/blackjack.js?v=640"></script>
-<script src="js/g2048.js?v=640"></script>
-<script src="js/orb.js?v=640"></script>
-<script src="js/minesweeper.js?v=640"></script>
-<script src="js/mahjong.js?v=640"></script>
-<script src="js/connect4.js?v=640"></script>
-<script src="js/flight.js?v=640"></script>
-<script src="js/pachinko.js?v=640"></script>
-<script src="js/carrom.js?v=640"></script>
-<script src="js/platform.js?v=640"></script>
-<script src="js/marble.js?v=640"></script>
-<script src="js/modeprev.js?v=640"></script>
-<script src="js/depth.js?v=640"></script>
-<script src="js/sheet.js?v=640"></script>
-<script src="js/minibg.js?v=640"></script>
-<script src="js/fx.js?v=640"></script>
-<script src="js/main.js?v=640"></script>
+<script src="js/config.js?v=641"></script>
+<script src="js/race_tracks.js?v=641"></script>
+<script src="js/race_arenas.js?v=641"></script>
+<script src="js/sim.js?v=641"></script>
+<script src="js/audio.js?v=641"></script>
+<script src="js/auth.js?v=641"></script>
+<script src="js/cloud.js?v=641"></script>
+<script src="js/net.js?v=641"></script>
+<script src="js/smooth.js?v=641"></script>
+<script src="js/bgphoto.js?v=641"></script>
+<script src="js/pfx.js?v=641"></script>
+<script src="js/game.js?v=641"></script>
+<script src="js/minigames.js?v=641"></script>
+<script src="js/ar.js?v=641"></script>
+<script src="js/padnav.js?v=641"></script>
+<script src="js/cards.js?v=641"></script>
+<script src="js/chess.js?v=641"></script>
+<script src="js/chess_art.js?v=641"></script>
+<script src="js/xiangqi.js?v=641"></script>
+<script src="js/rummi.js?v=641"></script>
+<script src="js/gomoku.js?v=641"></script>
+<script src="js/blackjack.js?v=641"></script>
+<script src="js/g2048.js?v=641"></script>
+<script src="js/orb.js?v=641"></script>
+<script src="js/minesweeper.js?v=641"></script>
+<script src="js/mahjong.js?v=641"></script>
+<script src="js/connect4.js?v=641"></script>
+<script src="js/flight.js?v=641"></script>
+<script src="js/pachinko.js?v=641"></script>
+<script src="js/carrom.js?v=641"></script>
+<script src="js/platform.js?v=641"></script>
+<script src="js/marble.js?v=641"></script>
+<script src="js/modeprev.js?v=641"></script>
+<script src="js/depth.js?v=641"></script>
+<script src="js/sheet.js?v=641"></script>
+<script src="js/minibg.js?v=641"></script>
+<script src="js/fx.js?v=641"></script>
+<script src="js/main.js?v=641"></script>
 <div id="clearFx" class="hide" aria-live="polite"><b></b><span></span></div>
 </body>
 </html>

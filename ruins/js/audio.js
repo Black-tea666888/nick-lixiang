@@ -20,6 +20,7 @@ function ctx() {
 }
 
 let stepBuf = null;
+const noiseBuf = {};
 const Sfx = {
   // 腳步聲：低通濾波的短雜音＋一點高頻摩擦，每步音高隨機一點，聽起來不會像機器
   step: function (vol) {
@@ -55,8 +56,8 @@ const Sfx = {
   noise: function (dur, vol) {
     if (!ac) return;
     try {
-      const len = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const ck = Math.round(dur * 100); let buf = noiseBuf[ck];   // 同樣長度的噪音做一次就重複用，連射時不用每發重算
+      if (!buf || buf.sampleRate !== ac.sampleRate) { const len = Math.max(1, Math.floor(ac.sampleRate * dur)), d = (buf = noiseBuf[ck] = ac.createBuffer(1, len, ac.sampleRate)).getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len); }
       const s = ac.createBufferSource(), g = ac.createGain(); g.gain.value = vol;
       s.buffer = buf; s.connect(g); g.connect(sfxGain); s.start();
     } catch (e) {}

@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v640', items: ['戶外天空活起來：雲會飄、太陽有光暈，夜市有星星和月亮', '打中、擊倒、爆炸的火花更大，顏色跟著怪物屬性', '怪物身上會飄火星、寒氣、毒泡、暗影'] };
+const UPD = { v: 'v641', items: ['24 把槍各有自己的火光、彈道和聲音', '過關時星星落下、金幣滾動、經驗條往前跑，跑滿當場升級'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -1184,7 +1184,7 @@ function starsOf(e) {
 function progOnResult(e, stars) {
   const p = prog(), fm = (S.gmode || 'coop') === featMode() ? 1.5 : 1;
   const coins = Math.round((e.win ? Math.floor(e.money / 10) + stars * 10 : Math.floor(e.money / 20)) * fm), xp = coins + 10;
-  const lv0 = levelOf(p.xp);
+  const lv0 = levelOf(p.xp); S.xpFrom = p.xp;
   p.coins += coins; p.xp += xp;
   const bagUp = W.bagTierOf(levelOf(p.xp)) > W.bagTierOf(lv0) ? W.BAG_TIERS[W.bagTierOf(levelOf(p.xp))] : '';
   if (e.win) p.m[0] += 1;
@@ -4250,7 +4250,7 @@ function statsLink(el, uid, name) {
 function gainSet(txt) {
   const el = $('resGain'); el.textContent = ''; el.classList.add('chips');
   String(txt || '').split(/[，,]\s*/).forEach(function (part) {
-    part = part.trim().replace(/[。.]$/, ''); if (!part) return;
+    part = part.trim().replace(/[。.]$/, ''); if (!part || /^(經驗 \+|升到)/.test(part)) return;   // 經驗和升級由經驗條表現
     const m = part.match(/^([^：:]+)[：:](.+)$/), items = m && m[2].indexOf('、') >= 0 ? m[2].split('、') : [m ? m[2] : part];
     items.forEach(function (it) {
       const c = document.createElement('span'); c.className = 'gch' + (/成就|任務|新紀錄|升級|升到/.test(part) ? ' hl' : '');
@@ -4856,6 +4856,29 @@ function resHero(win) {
 }
 function resStat(icon, txt, label) { const sm = document.createElement('small'); sm.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + icon + '</svg>'; sm.appendChild(document.createTextNode(txt)); sm.setAttribute('aria-label', label); return sm; }
 const RS_SKULL = '<path d="M12 3a8 8 0 0 0-8 8c0 2.700 1.300 4.700 3 6v3h10v-3c1.700-1.300 3-3.300 3-6a8 8 0 0 0-8-8zM10 20v-2M14 20v-2"/><circle cx="9" cy="11.500" r="1.600"/><circle cx="15" cy="11.500" r="1.600"/>', RS_COIN = '<circle cx="12" cy="12" r="8.500"/><path d="M14.500 9c-.5-1-1.400-1.400-2.500-1.400-1.500 0-2.500.8-2.500 2 0 2.900 5 1.600 5 4.600 0 1.300-1.100 2.200-2.500 2.200-1.300 0-2.200-.5-2.700-1.600M12 6v12"/>';
+/* 結算演出：星星一顆顆落下 → 金幣滾動 → 經驗條往前跑，跑滿就升級 */
+let rpTO = [], rpRaf = 0;
+function resParty(win, stars) {
+  rpTO.forEach(clearTimeout); rpTO = []; cancelAnimationFrame(rpRaf); const on = function () { return !$('scrResult').classList.contains('hide'); }, at = function (ms, fn) { rpTO.push(setTimeout(function () { if (on()) fn(); }, ms)); };
+  const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, FX = RR.FX, gold = ['#ffe066', '#ffc21a', '#ffffff'];
+  $('resStars').querySelectorAll('span').forEach(function (s, k) { at(250 + k * 180, function () { Sfx.tone(520 * Math.pow(1.26, k), 0.16, 'triangle', 0.14, 780 * Math.pow(1.26, k)); if (FX) FX.burstEl(s, { n: 12, size: 4, speed: 260, life: 0.55, color: gold }); }); });
+  if (win && stars >= 3) at(820, function () { if (FX) FX.confetti(); });
+  const chip = $('resGain').querySelector('.coinIc'), tx = chip && chip.nextSibling, cn = tx ? parseInt(String(tx.textContent).replace(/[^0-9]/g, ''), 10) || 0 : 0;
+  const x1 = prog().xp, x0 = Math.min(x1, S.xpFrom == null ? x1 : S.xpFrom), box = $('resXp'); box.classList.toggle('hide', x1 <= x0); if (x1 <= x0) return;
+  let lv = levelOf(x0); const T0 = 750, D = Math.min(2200, 900 + (levelOf(x1) - lv) * 450);
+  const draw = function (x) {
+    const l = levelOf(x), a = xpAt(l), b = l >= LV_MAX ? a + 1 : xpAt(l + 1); $('rxLv').textContent = l; $('rxFill').style.transform = 'scaleX(' + Math.max(0, Math.min(1, l >= LV_MAX ? 1 : (x - a) / (b - a))).toFixed(3) + ')'; $('rxN').textContent = '+' + Math.round(x - x0);
+    if (l > lv) { lv = l; const e = $('rxLv'); e.classList.remove('up'); void e.offsetWidth; e.classList.add('up'); [523, 659, 784, 1047].forEach(function (f, i) { setTimeout(function () { Sfx.tone(f, 0.16, 'triangle', 0.13, f * 1.02); }, i * 75); }); if (FX) FX.burstEl(e, { n: 26, size: 5, speed: 380, life: 0.8, color: gold }); }
+  };
+  if (still) { draw(x1); return; }
+  draw(x0); if (tx && cn) tx.textContent = '+0'; const t0 = performance.now(); let tick = 0;
+  const step = function (t) {
+    if (!on()) { draw(x1); if (tx && cn) tx.textContent = '+' + cn; return; }
+    const k = Math.max(0, Math.min(1, (t - t0 - T0) / D)), e = 1 - Math.pow(1 - k, 2.2); draw(x0 + (x1 - x0) * e); if (tx && cn) tx.textContent = '+' + Math.round(cn * Math.min(1, e * 1.25));
+    if (k > 0 && k < 1 && t - tick > 70) { tick = t; Sfx.tone(700 + k * 500, 0.03, 'square', 0.025, 760 + k * 500); } if (k < 1) rpRaf = requestAnimationFrame(step);
+  };
+  rpRaf = requestAnimationFrame(step);
+}
 function showResultBR(e) {
   const host = S.mode === 'host', solo = S.mode === 'solo';
   const mine = (e.stats || []).filter(function (p) { return p.id === S.myId; })[0] || { rank: e.stats ? e.stats.length : 1, kills: 0 };
@@ -4864,7 +4887,7 @@ function showResultBR(e) {
   const stars = win ? 3 : mine.rank <= 3 ? 2 : 1, sb = $('resStars'); sb.textContent = '';
   for (let k = 0; k < 3; k++) { const x = document.createElement(k < stars ? 'span' : 'i'); x.textContent = '★'; sb.appendChild(x); }
   $('resText').textContent = '淘汰 ' + (mine.kills || 0) + ' 人';
-  const p = prog(), coins = 15 + (mine.kills || 0) * 15 + (win ? 60 : mine.rank <= 3 ? 20 : 0); p.coins += coins; p.xp += coins + 10; if (win) p.m[0] += 1; progSave(p);
+  const p = prog(), coins = 15 + (mine.kills || 0) * 15 + (win ? 60 : mine.rank <= 3 ? 20 : 0); S.xpFrom = p.xp; p.coins += coins; p.xp += coins + 10; if (win) p.m[0] += 1; progSave(p);
   gainSet('金幣 +' + coins + '，經驗 +' + (coins + 10) + afterMatch('br', win, 1, null, coins, { score: (mine.kills || 0) * 100 + (n - mine.rank + 1) * 50, kills: mine.kills || 0, deaths: win ? 0 : 1, rank: mine.rank, mvp: win, n: n }));
   resHero(win); const st = $('resStats'); st.textContent = '';
   (e.stats || []).slice().sort(function (a, b) { return a.rank - b.rank; }).forEach(function (q) {
@@ -4876,7 +4899,7 @@ function showResultBR(e) {
   });
   st.classList.remove('hide');
   $('resNext').classList.add('hide'); $('resRetry').classList.toggle('hide', !solo); $('resLobby').classList.toggle('hide', !host); $('resWait').classList.toggle('hide', host || solo);
-  setTimeout(function () { if (S.mode && Game.state().phase !== 'play') show('scrResult'); }, 900);
+  setTimeout(function () { if (S.mode && Game.state().phase !== 'play') { show('scrResult'); resParty(win, stars); } }, 900);
 }
 function showResult(e) {
   if (S.gmode === 'br') { showResultBR(e); return; }
@@ -4937,7 +4960,7 @@ function showResult(e) {
   $('resRetry').classList.toggle('hide', !(!e.win && solo));
   $('resLobby').classList.toggle('hide', !(!e.win && host));
   $('resWait').classList.toggle('hide', host || solo);
-  setTimeout(function () { if (S.mode && Game.state().phase !== 'play') show('scrResult'); }, e.win ? 400 : 1000);
+  setTimeout(function () { if (S.mode && Game.state().phase !== 'play') { show('scrResult'); resParty(!!e.win, stars); } }, e.win ? 400 : 1000);
 }
 
 /* ---------- 綁定 ---------- */
