@@ -778,6 +778,13 @@ nav button[aria-current] .ic{animation:hop .4s cubic-bezier(.3,1.6,.5,1)}@keyfra
 @media(max-width:599px){[data-size="1"] #pick>.k3,[data-size="2"] #pick>.k3,[data-size="2"] #hk{display:none}[data-size="2"] .hero{grid-template-columns:minmax(0,1fr)}}@media(max-width:349px){#pick>.k3{width:6rem}}
 .k3ok:after{width:calc(24*var(--u));height:calc(11*var(--u));transform:rotate(-45deg) translate(8%,-25%)}.hero .k3staff,#pick>.k3 .k3staff{display:none}.say{justify-content:flex-start}.dark #start #st1,.hc #start #st1{border-color:#17191C}
 #pknext{margin-top:.7rem}
+.place:focus-visible{outline-offset:-4px}.place{padding-inline:.3rem}
+.needs button{position:relative}.needs [aria-pressed=true]:after{position:absolute;top:-.55rem;right:-.35rem;margin:0;width:1.5rem;height:1.5rem;line-height:1.5rem;text-align:center;font-size:.95rem;border-radius:50%;background:#17191C;color:#FFC72C}.dark .needs [aria-pressed=true]:after,.hc .needs [aria-pressed=true]:after{background:#FFC72C;color:#17191C;box-shadow:0 0 0 2px #17191C}
+#cdlg #big{line-height:1.22;min-width:0}#cdlg #big:lang(en),#cdlg #big:lang(es){line-height:1.12}#rep p{margin:0 0 .4rem;font-weight:700}.rps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin-bottom:.8rem}#cdlg .rps button{background:#17191C;color:#fff;padding:.6rem .5rem;line-height:1.3;font-weight:700}#cdlg #rep .wide{margin-bottom:.8rem}
+#cdlg.reply{background:#0B6B3A;color:#fff}#bigh{margin:0;font-size:1.3rem;font-weight:700}@media(max-width:349px),(max-height:30rem) and (max-width:349px){.rps{grid-template-columns:minmax(0,1fr)}}@media(max-height:30rem){#rep p{display:none}#cdlg button{min-height:3rem}}
+#pick.none .say{width:100%;padding:.6rem .8rem;margin-top:.5rem;background:var(--bg)}#pick.none .pri{margin:.4rem 0 .5rem}
+#cdlg :lang(ko){word-break:keep-all}#cdlg :lang(ja){word-break:auto-phrase}@media(max-width:599px){[data-size="1"] .rps,[data-size="2"] .rps{grid-template-columns:minmax(0,1fr)}[data-size="2"] #cdlg .rps button,[data-size="2"] #cdlg .row button{min-height:0;padding:.45rem}}
+@media(max-width:599px) and (min-height:30.1rem){.rps{grid-template-columns:minmax(0,1fr)}#cdlg .rps button{min-height:3rem}}
 </style></head><body>
 <a class="skip" href="#main" data-t="skip"></a>
 <header><div class="in"><h1><span class="logo" aria-hidden="true"></span><span>點得到 <i lang="en">KioskReach</i></span></h1><p data-t="tag"></p></div></header>
@@ -801,7 +808,7 @@ nav button[aria-current] .ic{animation:hop .4s cubic-bezier(.3,1.6,.5,1)}@keyfra
 <h2 data-t="about"></h2><p data-t="ab1"></p><p data-t="ab2"></p><p data-t="ab3"></p></section></main>
 <dialog id="dlg"><span class="grab" aria-hidden="true"></span><div id="dbody"></div><button type="button" class="wide" data-close data-t="close"></button></dialog>
 <dialog id="ldlg"><span class="grab" aria-hidden="true"></span><h2 data-t="letter"></h2><textarea id="ltxt" rows="10" data-a="letter"></textarea><div class="row"><button type="button" id="lcopy" class="pri" data-t="copy"></button><button type="button" data-close data-t="close"></button></div></dialog>
-<dialog id="cdlg"><p id="big"></p><div class="row"><button type="button" id="speak" data-t="speak"></button><button type="button" data-close data-t="close"></button></div></dialog>
+<dialog id="cdlg"><p id="bigh" hidden></p><p id="big" aria-live="polite"></p><div id="rep"></div><div class="row"><button type="button" id="speak" data-t="speak"></button><button type="button" data-close data-t="close"></button></div></dialog>
 <div id="sign" aria-hidden="true"></div><div id="toast" role="status" popover="manual"></div>
 <script src="firebase-config.js"></script><script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
@@ -1019,6 +1026,15 @@ pk_none|這個範圍還找不到適合的店。可以移動地圖，或到店裡
 pk_part|有人確認過一部分，其他來自公開資料|Partly checked in person, the rest is public data|一部は現地で確認済み、残りは公開データ|일부는 현장에서 확인됨, 나머지는 공개 자료|Comprobado en parte, el resto son datos públicos
 pk_next|換一家|Show another|別の店を見る|다른 매장 보기|Ver otra
 pk_use|打開求助卡|Open the help card|お願いカードを開く|도움 카드 열기|Abrir la tarjeta
+rp_h|店員請按一個回覆|Staff: tap a reply|店員の方：返事を押してください|직원분: 답을 눌러 주세요|Personal: toque una respuesta
+rp1|好，我來幫你。|OK, I'll help you.|はい、お手伝いします。|네, 도와드리겠습니다.|Sí, le ayudo.
+rp2|請稍等一下。|One moment, please.|少々お待ちください。|잠시만 기다려 주세요.|Un momento, por favor.
+rp3|請到櫃台點餐。|Please order at the counter.|カウンターでご注文ください。|카운터에서 주문해 주세요.|Pida en el mostrador, por favor.
+rp_s|店員回覆|Staff reply|店員の返事|직원 답변|Respuesta del personal
+rp_b|回到我的話|Back to my words|自分の文に戻る|내 문장으로 돌아가기|Volver a mi frase
+pk_say|到店裡，直接給店員看這句|In the store, show staff this|店内で、この文を店員に見せる|매장에서 직원에게 이 문장을 보여주세요|En la tienda, muestra esta frase
+pk_far|最近一家可能適合的在 {d} 外|The nearest store that may work is {d} away|使えるかもしれない一番近い店は {d} 先です|맞을 수 있는 가장 가까운 매장은 {d} 거리에 있습니다|La más cercana que puede servir está a {d}
+pk_go|帶我去看|Show me|地図で見る|지도에서 보기|Verla en el mapa
 skip|跳到內容|Skip to content|本文へ|본문으로|Ir al contenido
 kept|位置選好了，答案還在。|Location set. Your answers are kept.|位置を選びました。回答は残っています。|위치를 정했습니다. 답변은 그대로 있습니다.|Ubicación elegida. Tus respuestas siguen aquí.
 fresh|這是另一家店，已換成新的回報。|Different store, so this is a new report.|別の店なので、新しい報告にしました。|다른 매장이라 새 제보로 바꿨습니다.|Es otra tienda: informe nuevo.
@@ -1188,7 +1204,9 @@ function paintPick(ps){var w=$("pick"),c=here||[map.getCenter().lat,map.getCente
  function tier(x){return(known(x)?0:2)+(wheel&&doorOf(x)!=="yes"?1:0)}
  var picks=near(ps.filter(function(x){return x.fit==="ok"})).concat(near(ps.filter(function(x){return x.fit==="staff"})));[0,1,2,3].forEach(function(n){picks=picks.concat(near(may.filter(function(x){return tier(x)===n})))});picks=picks.slice(0,8);
  var nk=pref.needs.join();if(nk!==pickN){pickN=nk;pickAt=null}var at=Math.max(0,picks.findIndex(function(x){return x.pid===pickAt})),x=picks[at],p=x&&(part[x.pid]||(x.fit?x:null)),s=x&&!x.fit?x:null,shops=shopList.filter(function(q){return!have[q.pid]&&b.contains([q.lat,q.lng])});
- if(!x){trail();if(!ps.length&&!shops.length)return;w.className="none";w.appendChild(el("p",t("pk_none")));w.appendChild(btn(t("pk_use"),function(){show("card")}));w.hidden=false;return}
+ if(!x){trail();if(!ps.length&&!shops.length)return;w.className="none";w.appendChild(el("p",t("pk_none")));
+  var fa=farFit(c,have);if(fa){w.appendChild(el("p",t("pk_far",{d:far(fa.d)}),"pkw"));w.appendChild(btn(t("pk_go"),function(){map.setView([fa.s.lat,fa.s.lng],16)},"pri"))}
+  w.appendChild(el("p",t("pk_say"),"sm"));pref.needs.map(function(n){return NC[n]}).filter(function(k,i,l){return l.indexOf(k)===i}).forEach(function(k){var q=btn(null,function(){sayCard(k)},"say");q.append(icon(CIC[k]),el("span",t(k)));w.appendChild(q)});w.hidden=false;return}
  var pt=!!(p&&s),f=s&&factOf(s),yes=p?CHECKS.filter(function(k){return p.c[k]==="yes"&&(k==="staff"||pref.needs.some(function(n){return NEEDS[n].indexOf(k)>=0}))}):[],why=(s?[t("d_"+doorOf(s))]:[t("f_"+p.fit)]).concat(yes.map(function(k){return t(k)}),f?f.f.filter(function(k){return yes.indexOf(k)<0&&pref.needs.some(function(n){return WANT[n]===k})}).map(function(k){return t("b_"+k)}):[]);
  w.className="";w.appendChild(el("p",t(s?"pk_maybe":"pk")+(here?" · "+far(dist(c[0],c[1],x.lat,x.lng)):""),"pkl"));w.appendChild(el("h2",x.name));w.appendChild(el("p",why.join(" · "),"pkw"));w.appendChild(el("p",(p?"✓ ":"")+t(pt?"pk_part":p?"pk_yes":"pk_no"),"sm"));
  var a=el("div",null,"acts"),n=navLink(x),go=btn(t(p||f?"see":"report"),function(){if(p)detail(p.pid);else openShop(s)});go.dataset.p=x.pid;n.classList.add("pri");a.append(n,go);w.appendChild(a);w.hidden=false;
@@ -1197,6 +1215,9 @@ function paintPick(ps){var w=$("pick"),c=here||[map.getCenter().lat,map.getCente
  var acts=["low","voice","big"].filter(function(k){return pref.needs.some(function(n){return WANT[n]===k})&&(p&&p.c[k]==="yes"||f&&f.f.indexOf(k)>=0)}),key=x.pid+acts[0];
  if(pickK.key!==key){pickK={key:key,k:acts.length?kiosk3d():null};w.classList.remove("in");void w.offsetWidth;w.classList.add("in");if(pickK.k)setTimeout(pickK.k.demo,450,acts[0])}else w.classList.add("in");
  if(pickK.k)w.insertBefore(pickK.k.el,w.firstChild);trail(x)}
+var NC={wheel:"c2",blind:"c3",lowv:"c3",senior:"c4"};
+// Nothing fits on the screen: look further in the store list that is already loaded.
+function farFit(c,have){if(!pref.needs.some(function(n){return WANT[n]}))return null;var r=null;Object.keys(tiles).forEach(function(k){tiles[k].forEach(function(s){if(have[s.pid]||!maySuit(s,pref.needs))return;var d=dist(c[0],c[1],s.lat,s.lng);if(d<1e5&&(!r||d<r.d))r={s:s,d:d}})});return r}
 var pickAt=null,pickN="",pickK={},trailL=null,trailK="";
 // Marks the suggested store on the map, with a straight line from where you are. Not a route: directions open in the maps app.
 function trail(x){var k=x?[x.pid,here,map.getZoom()<13].join():"";if(k===trailK)return;trailK=k;if(trailL)trailL.remove();trailL=null;if(!x)return;var at=[x.lat,x.lng],g=[L.marker(at,{icon:L.divIcon({className:"halo",iconSize:[58,58]}),interactive:false,keyboard:false,zIndexOffset:-500})];
@@ -1266,7 +1287,7 @@ async function tileShops(){if(map.getZoom()<11)return;try{
  await Promise.all(ks.slice(0,4).map(async function(k){if(!tiles[k])tiles[k]=(await getJSON("data/"+k+".json")).map(function(r){return{pid:r[0],name:String(r[1]),lat:+r[2],lng:+r[3],door:{y:"yes",l:"limited",n:"no"}[r[4]],b:r[5],t:1}}).filter(function(s){return PID.test(s.pid)&&isFinite(s.lat)&&isFinite(s.lng)})}));
  b=map.getBounds();var c=map.getCenter(),have={};shopList.forEach(function(s){have[s.pid]=1});
  var l=[];ks.forEach(function(k){(tiles[k]||[]).forEach(function(s){if(!have[s.pid]&&b.contains([s.lat,s.lng]))l.push(s)})});
- if(l.length){l.sort(function(x,y){return dist(c.lat,c.lng,x.lat,x.lng)-dist(c.lat,c.lng,y.lat,y.lng)});drawShops(l.slice(0,500));renderList()}}catch(e){}}
+ if(l.length){l.sort(function(x,y){return dist(c.lat,c.lng,x.lat,x.lng)-dist(c.lat,c.lng,y.lat,y.lng)});drawShops(l.slice(0,500));renderList()}else if($("pick").className==="none")renderList()}catch(e){}}
 async function autoShops(){if(map.getZoom()<14||navigator.onLine===false)return;var b=map.getBounds();if(shopList.filter(function(s){return!s.t&&b.contains([s.lat,s.lng])}).length>4)return;
  try{var l=await nearby("("+[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(function(x){return x.toFixed(4)}).join()+")");if(l.length){drawShops(l);renderList()}}catch(e){}}
 // A store nobody has reported yet: show what is known, then offer to report.
@@ -1409,13 +1430,22 @@ $("lcopy").onclick=function(){copy($("ltxt").value)};
 document.querySelectorAll("[data-close]").forEach(function(b){b.onclick=function(){b.closest("dialog").close()}});
 
 /* help card */
-var cardLang=pref.lang,cur="c1",ownText="";
+var cardLang=pref.lang;
 function paintCards(){var s=$("cl");s.textContent="";LANGS.forEach(function(l){s.appendChild(el("option",LNAME[l])).value=l});s.value=cardLang;
- var b=$("cards");b.textContent="";["c1","c2","c3","c4","c5"].forEach(function(k){var x=btn(null,function(){cur=k;$("cdlg").classList.remove("multi");$("big").textContent=t(k,null,cardLang);$("big").lang=BCP[cardLang];openDlg($("cdlg"))},"say");x.appendChild(icon(CIC[k]));var tx=el("span",null,"sx");x.appendChild(tx);tx.appendChild(el("span",t(k)));if(cardLang!==pref.lang){var o=el("small",t(k,null,cardLang));o.lang=BCP[cardLang];tx.appendChild(o)}b.appendChild(x)})}
+ var b=$("cards");b.textContent="";["c1","c2","c3","c4","c5"].forEach(function(k){var x=btn(null,function(){sayCard(k)},"say");x.appendChild(icon(CIC[k]));var tx=el("span",null,"sx");x.appendChild(tx);tx.appendChild(el("span",t(k)));if(cardLang!==pref.lang){var o=el("small",t(k,null,cardLang));o.lang=BCP[cardLang];tx.appendChild(o)}b.appendChild(x)})}
 $("cl").onchange=function(){cardLang=this.value;paintCards()};
-$("speak").onclick=function(){var y=window.speechSynthesis;if(!y)return say(t("nospeak"));var pre=BCP[cardLang].slice(0,2),v=y.getVoices(),m=v.filter(function(x){return x.lang.slice(0,2)===pre});
- if(v.length&&!m.length)return say(t("nospeak"));y.cancel();var u=new SpeechSynthesisUtterance(cur?t(cur,null,cardLang):ownText);u.lang=BCP[cardLang];u.rate=.9;var best=m.find(function(x){return x.lang.replace("_","-")===BCP[cardLang]})||m[0];if(best)u.voice=best;y.speak(u)};
-function big(s,multi){cur=null;ownText=s;$("cdlg").classList.toggle("multi",!!multi);$("big").textContent=s;$("big").lang=BCP[cardLang];openDlg($("cdlg"))}
+$("speak").onclick=function(){var y=window.speechSynthesis;if(!y)return say(t("nospeak"));var lg=BCP[said?pref.lang:cardLang],pre=lg.slice(0,2),v=y.getVoices(),m=v.filter(function(x){return x.lang.slice(0,2)===pre});
+ if(v.length&&!m.length)return say(t("nospeak"));y.cancel();var u=new SpeechSynthesisUtterance(said?t(said):bigText);u.lang=lg;u.rate=.9;var best=m.find(function(x){return x.lang.replace("_","-")===lg})||m[0];if(best)u.voice=best;y.speak(u)};
+function big(s,multi){openBig(s,multi)}
+function sayCard(k){openBig(t(k,null,cardLang))}
+/* The big card: words as large as the screen allows, the screen stays on, and staff can answer with one tap in the reader's own language. */
+var said=null,bigText="",wake=null;
+function openBig(s,multi){said=null;bigText=s;$("cdlg").classList.toggle("multi",!!multi);paintBig();openDlg($("cdlg"));fitBig();if(navigator.wakeLock)navigator.wakeLock.request("screen").then(function(w){if($("cdlg").open)wake=w;else w.release()}).catch(function(){})}
+function paintBig(){var d=$("cdlg"),r=$("rep");d.classList.toggle("reply",!!said);$("bigh").hidden=!said;$("bigh").textContent=t("rp_s");$("big").textContent=said?t(said):bigText;$("big").lang=BCP[said?pref.lang:cardLang];r.textContent="";
+ if(said){r.appendChild(btn(t("rp_b"),function(){said=null;paintBig();fitBig();$("rep").querySelector("button").focus({preventScroll:true})},"wide"));return}
+ r.lang=BCP[cardLang];r.appendChild(el("p",t("rp_h",null,cardLang)));var w=el("div",null,"rps");r.appendChild(w);["rp1","rp2","rp3"].forEach(function(k){w.appendChild(btn(t(k,null,cardLang),function(){said=k;if(window.speechSynthesis)speechSynthesis.cancel();if(navigator.vibrate)navigator.vibrate([40,60,40]);paintBig();fitBig();$("rep").querySelector("button").focus({preventScroll:true});if(pref.needs.indexOf("blind")>=0&&window.speechSynthesis)$("speak").click()}))})}
+function fitBig(){var d=$("cdlg"),b=$("big");if(!d.open)return;var lo=24,hi=Math.min(150,innerHeight*.4,Math.max(60,innerWidth*.19)),m;function ok(){return d.scrollHeight<=d.clientHeight+1&&b.scrollWidth<=b.clientWidth+1}while(hi-lo>1){m=(lo+hi)/2;b.style.fontSize=m+"px";if(ok())lo=m;else hi=m}b.style.fontSize=Math.floor(lo)+"px"}
+addEventListener("resize",fitBig)
 var OK="kioskreach-order",o0=read(OK);
 if(o0&&typeof o0==="object"){$("oi").value=String(o0.i||"").slice(0,400);["oh","op"].forEach(function(k){$(k).value=o0[k]||"";if($(k).selectedIndex<0)$(k).value=""})}
 $("ordf").onchange=$("ordf").oninput=function(){try{localStorage.setItem(OK,JSON.stringify({i:$("oi").value,oh:$("oh").value,op:$("op").value}))}catch(e){}};
@@ -1423,7 +1453,7 @@ $("ordf").onsubmit=function(e){e.preventDefault();var l=$("oi").value.split("\n"
  big([t("o_lead",null,cardLang)].concat(l,[$("oh").value,$("op").value].filter(Boolean).map(function(k){return t(k,null,cardLang)})).join("\n"),true)};
 $("signb").onclick=function(){var s=$("sign");s.textContent="";[pref.lang].concat(LANGS.filter(function(l){return l!==pref.lang})).forEach(function(l,i){var p=el(i?"p":"h1",t("sg",null,l));p.lang=BCP[l];s.appendChild(p)});s.appendChild(el("small","點得到 KioskReach"));window.print()};
 $("ownf").onsubmit=function(e){e.preventDefault();var s=$("own").value.trim();if(s)big(s)};
-$("cdlg").addEventListener("close",function(){if(window.speechSynthesis)speechSynthesis.cancel()});
+$("cdlg").addEventListener("close",function(){if(wake){wake.release().catch(function(){});wake=null}if(window.speechSynthesis)speechSynthesis.cancel()});
 
 /* settings and data */
 function file(name,type,s){var a=el("a");a.href=URL.createObjectURL(new Blob([s],{type:type}));a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)}

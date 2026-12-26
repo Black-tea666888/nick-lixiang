@@ -27,7 +27,8 @@ with sync_playwright() as p:
     g.wait_for_timeout(600);v=axe();ok('axe pick',not v,v);g.screenshot(path='/tmp/s1.png')
     g.click('#pick .acts button');ok('unknown brand: report button opens the form',g.is_visible('#v_report') and g.input_value('#name')=='中店');g.click('nav [data-v=map]');g.wait_for_timeout(300)
     g.click('#needs button >> nth=0');ok('gone without needs',not g.is_visible('#pick'))
-    g.click('#needs button >> nth=1');g.wait_for_timeout(200);ok('nothing promised for blind use','求助卡' in g.inner_text('#pick'),g.inner_text('#pick'));g.click('#pick button');ok('card opens',g.is_visible('#v_card'))
+    g.click('#needs button >> nth=1');g.wait_for_timeout(200);ok('nothing promised for blind use','求助卡' in g.inner_text('#pick'),g.inner_text('#pick'));g.click('#pick .say');ok('the right sentence opens',g.is_visible('#cdlg') and '看不清楚' in g.inner_text('#big'));g.click('#cdlg [data-close]')
+    g.wait_for_timeout(400) # closing a dialog goes back in the history first
     g.reload();g.wait_for_timeout(400);ok('start not repeated',not g.is_visible('#start'))
     g.click('nav [data-v=more]');g.click('#again');ok('start again',g.is_visible('#start'));g.click('#st2');ok('help tile',g.is_visible('#v_card'))
     g=new();g.click('#st3');ok('report tile',g.is_visible('#v_report'))
