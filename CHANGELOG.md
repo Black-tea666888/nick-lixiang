@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-27
+- Smoother: the bowling lane is now set up in small pieces, so scrolling past it no longer stops the page (longest frame on a slow phone: 983 ms to 83 ms).
+
 ## 2026-12-26
 - A 3D postcard next to the contact form: it writes itself while you type, gets a postmark when you send, and flies off once the message has really arrived.
 - Fixed: the Earth could show through the ground on the last screen.
