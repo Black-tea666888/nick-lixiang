@@ -217,6 +217,7 @@ rp_s|店員回覆|Staff reply|店員の返事|직원 답변|Respuesta del person
 rp_b|回到我的話|Back to my words|自分の文に戻る|내 문장으로 돌아가기|Volver a mi frase
 pk_say|到店裡，直接給店員看這句|In the store, show staff this|店内で、この文を店員に見せる|매장에서 직원에게 이 문장을 보여주세요|En la tienda, muestra esta frase
 pk_far|最近一家可能適合的在 {d} 外|The nearest store that may work is {d} away|使えるかもしれない一番近い店は {d} 先です|맞을 수 있는 가장 가까운 매장은 {d} 거리에 있습니다|La más cercana que puede servir está a {d}
+pk_farm|離地圖中間最近、可能適合的店在 {d} 外|The store nearest to the middle of the map that may work is {d} away|地図の中心から一番近い、使えるかもしれない店は {d} 先です|지도 가운데에서 가장 가까운, 맞을 수 있는 매장은 {d} 거리에 있습니다|La más cercana al centro del mapa que puede servir está a {d}
 pk_go|帶我去看|Show me|地図で見る|지도에서 보기|Verla en el mapa
 skip|跳到內容|Skip to content|本文へ|본문으로|Ir al contenido
 kept|位置選好了，答案還在。|Location set. Your answers are kept.|位置を選びました。回答は残っています。|위치를 정했습니다. 답변은 그대로 있습니다.|Ubicación elegida. Tus respuestas siguen aquí.
