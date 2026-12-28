@@ -234,6 +234,7 @@ own_x|上面沒有你要的話，就自己寫|If none of the sentences above fit
 data_x|分享、備份或匯入你的回報|Share, back up or import your reports|報告の共有、保存、読み込み|제보 공유, 백업, 가져오기|Comparte, guarda o importa tus informes
 about_x|資料從哪裡來、會送出什麼|Where data comes from and what is sent|データの出どころと送信内容|자료 출처와 전송 내용|De dónde salen los datos y qué se envía
 skip|跳到內容|Skip to content|本文へ|본문으로|Ir al contenido
+typename|位置選好了，請打店名。|Location set. Type the store name.|位置を選びました。店名を入力してください。|위치를 정했습니다. 매장 이름을 입력하세요.|Ubicación elegida. Escribe el nombre de la tienda.
 kept|位置選好了，答案還在。|Location set. Your answers are kept.|位置を選びました。回答は残っています。|위치를 정했습니다. 답변은 그대로 있습니다.|Ubicación elegida. Tus respuestas siguen aquí.
 fresh|這是另一家店，已換成新的回報。|Different store, so this is a new report.|別の店なので、新しい報告にしました。|다른 매장이라 새 제보로 바꿨습니다.|Es otra tienda: informe nuevo.
 `;

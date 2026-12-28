@@ -161,7 +161,13 @@ function pins(){var z=map.getZoom(),b=map.getBounds().pad(.25),have={},want={},g
 async function busy(b,fn){if(b.disabled)return;var o=b.textContent,had=document.activeElement===b;b.disabled=true;document.body.classList.add("busy");b.textContent=t("loading");try{await fn()}catch(e){say(e&&e.geo?t("geo"):t("neterr"))}b.disabled=false;document.body.classList.remove("busy");b.textContent=t(b.dataset.t)||o;/* a disabled button drops the focus */if(had&&document.activeElement===document.body)b.focus({preventScroll:true})}
 function where(){return new Promise(function(ok,no){if(!navigator.geolocation)return no({geo:1});navigator.geolocation.getCurrentPosition(function(p){ok(p.coords)},function(){no({geo:1})},{enableHighAccuracy:true,timeout:15000})})}
 $("load").onclick=function(){if(map.getZoom()<12)return say(t("zoom"));if(map.getZoom()<15)map.setView(map.getCenter(),15,{animate:false});busy(this,async function(){var b=map.getBounds(),l=await nearby("("+[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(function(x){return x.toFixed(5)}).join()+")");drawShops(l);say(l.length?t("found",{n:l.length}):t("nofound"))})};
-$("me").onclick=function(){busy(this,async function(){var c=await where();setHere(c);map.setView(here,17);renderList();var l=await nearby("(around:300,"+here[0].toFixed(4)+","+here[1].toFixed(4)+")");drawShops(l);say(l.length?t("found",{n:l.length}):t("nofound"))})};
+// Stores around a point. The public lookup is often busy, so the store list shipped with the site is read too: when that has stores here, wait 6 seconds at most and do not fail.
+async function around(la,lo,m,dg){function known(){return shopList.filter(function(s){return dist(la,lo,s.lat,s.lng)<=m})}
+ var live=nearby("(around:"+m+","+la.toFixed(dg)+","+lo.toFixed(dg)+")").then(function(l){drawShops(l);return l});live.catch(function(){});
+ await Promise.race([tileShops(),live.catch(function(){return new Promise(function(){})})]);
+ var add=[],have={};shopList.forEach(function(s){have[s.pid]=1});Object.keys(tiles).forEach(function(k){tiles[k].forEach(function(s){if(!have[s.pid]&&dist(la,lo,s.lat,s.lng)<=m)add.push(s)})});if(add.length)drawShops(add);
+ try{await(known().length?Promise.race([live,new Promise(function(k){setTimeout(k,6000)})]):live)}catch(e){if(!known().length)throw e}return known()}
+$("me").onclick=function(){busy(this,async function(){var c=await where();setHere(c);map.setView(here,17);renderList();var l=await around(here[0],here[1],300,4);say(l.length?t("found",{n:l.length}):t("nofound"))})};
 $("sf").onsubmit=function(e){e.preventDefault();var q=$("q").value.trim();if(!q)return;busy($("go"),async function(){
  noRes();var r=await find(q);if(!r.length)return say(t("nofound"));if(r.length===1)return goTo(r[0]);
  var u=$("res");r.forEach(function(x){var li=el("li"),b=btn(null,function(){goTo(x);$("q").value=x.n;$("go").focus({preventScroll:true})},"place"),m=el("span",null,"pt");m.append(el("strong",x.n),el("span",(here?far(dist(here[0],here[1],x.la,x.lo))+" · ":"")+x.d,"sm"));b.appendChild(m);li.appendChild(b);u.appendChild(li)});u.hidden=false;u.querySelector("button").focus({preventScroll:true})})};
@@ -213,9 +219,11 @@ function startReport(s){var keep=sameDraft(s),was=touched&&!keep?snap():null,pic
  show("report");if(!$("name").value)$("name").focus();
  if(keep){saveDraft();say(t("kept"))}
  else if(was)say(t("fresh"),t("undo"),function(){resetForm();fillForm(was);$("photo").files=pic;saveDraft()})}
-$("nearme").onclick=function(){busy(this,async function(){var c=await where();setHere(c);var l=await nearby("(around:200,"+c.latitude.toFixed(5)+","+c.longitude.toFixed(5)+")");
- map.setView([c.latitude,c.longitude],18);drawShops(l);setDraft({lat:c.latitude,lng:c.longitude});
- if(!l.length)return say(t("nofound"));
+$("nearme").onclick=function(){busy(this,async function(){var c=await where(),l=[];setHere(c);map.setView([c.latitude,c.longitude],18);
+ // The place is kept first: a failed store lookup must never cost someone their report.
+ setDraft({lat:c.latitude,lng:c.longitude});
+ try{l=await around(c.latitude,c.longitude,200,5)}catch(e){}
+ if(!l.length){$("near").hidden=true;if($("name").value)return say(t("kept"));say(t("typename"));return setTimeout(function(){$("name").focus()},0)}
  l.sort(function(a,b){return dist(c.latitude,c.longitude,a.lat,a.lng)-dist(c.latitude,c.longitude,b.lat,b.lng)});
  var s=$("nearsel");s.textContent="";s.appendChild(el("option",t("pickstore"))).value="";l.slice(0,40).forEach(function(x){s.appendChild(el("option",x.name+" · "+Math.round(dist(c.latitude,c.longitude,x.lat,x.lng))+" m")).value=x.pid});
  $("near").hidden=false;s.focus()})};

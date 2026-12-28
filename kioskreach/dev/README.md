@@ -20,6 +20,7 @@ Keep existing localStorage keys (`kioskreach-v1`, `kioskreach-pref`, `kioskreach
 Nick asked on 2026-12-23 that the map must not stay empty until people report. So one store lookup when the map opens (`autoShops`, cached 7 days) is intended: keep it. All other lookups need a tap.
 
 ## Upgrade log
+- 2026-12-29: "find stores near me" and "my location" no longer depend on the public lookup alone: the place is always kept, the shipped store list steps in when the lookup is down or slow, and with no list you just type the name (`test/busy.py`).
 - 2026-12-28: what is not needed now can be put away and always leaves a labelled handle: needs, suggestion, long store list, help card forms, sections under More, a bigger map, and a bottom menu that steps aside while reading down (never for large text, blind or slow-pace needs, or "Always show") (`test/fold.py`).
 - 2026-12-28: when you look at another city, the suggestion, distances and order follow the place on the map instead of where you are, and the nearest store that may work is named there too (`test/elsewhere.py`).
 - 2026-12-27: the help card remembers the staff language and your own sentence; the sentence offered on the map also shows what staff will see (`test/remember.py`).
