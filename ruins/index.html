@@ -22,7 +22,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="廢墟回收隊">
 <style>html:not(.css) body{visibility:hidden}</style>
-<link rel="stylesheet" href="css/style.css?v=642" onload="document.documentElement.classList.add('css')">
+<link rel="stylesheet" href="css/style.css?v=643" onload="document.documentElement.classList.add('css')">
 <script>setTimeout(function(){document.documentElement.classList.add('css')},4000)</script>
 </head>
 <body>
@@ -43,6 +43,7 @@
   <div id="fxRow"></div>
   <div id="plist"></div>
   <canvas id="mini" aria-label="小地圖"></canvas>
+  <button id="mapTab" type="button" class="hide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg><span>收起</span></button>
   <div id="hudBtns">
     <button id="hudMore" type="button" aria-label="選單" aria-expanded="false">≡</button>
     <button id="micBtn" type="button">麥克風</button>
@@ -52,13 +53,15 @@
       <button id="hudResume" type="button">繼續遊戲</button>
       <button id="miniBtn" type="button">小遊戲</button>
       <button id="hudGear" type="button">背包</button>
-      <button id="hudHelp" type="button">說明</button>
+      <button id="hudTips" type="button">畫面說明</button>
+      <button id="hudHelp" type="button">玩法</button>
       <button id="hudReload" type="button">卡住了？重新整理</button><button id="leaveBtn" type="button">離開</button>
     </div>
   </div>
   <div id="spec" class="hide"><i id="specSos"></i><b id="specName"></b><span aria-label="點畫面切換">⇄</span></div>
   <div id="floats"></div>
   <div id="pops" aria-hidden="true"></div>
+  <div id="coach" class="hide" role="status"><i id="coachO" aria-hidden="true"></i><b id="coachT"></b><button id="coachN" type="button">下一個 ›</button></div>
   <div id="hurtDir" aria-hidden="true"></div>
   <div id="feed" aria-live="off"></div>
   <div id="lowHp" aria-hidden="true"></div>
@@ -79,6 +82,7 @@
   <button id="gun" type="button">槍</button>
   <button id="swap" type="button" aria-label="切換槍與近戰">↻</button>
   <button id="reload" type="button" aria-label="換彈">換彈</button>
+  <button id="gadTab" type="button" class="hide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14v10H5zM5 13h14M10 13v2h4v-2M9 9V6h6v3"/></svg><span class="bl">道具</span></button>
   <button id="wsw" type="button" aria-label="換武器">換武器</button>
   <button id="uav" type="button" class="hide" aria-label="無人機偵察">偵</button>
   <button id="air" type="button" class="hide" aria-label="空中掃射">空</button>
@@ -1060,44 +1064,45 @@
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/firebase-app-compat.js"></script>
 <script src="vendor/firebase-auth-compat.js"></script>
-<script src="js/config.js?v=642"></script>
-<script src="js/race_tracks.js?v=642"></script>
-<script src="js/race_arenas.js?v=642"></script>
-<script src="js/sim.js?v=642"></script>
-<script src="js/audio.js?v=642"></script>
-<script src="js/auth.js?v=642"></script>
-<script src="js/cloud.js?v=642"></script>
-<script src="js/net.js?v=642"></script>
-<script src="js/smooth.js?v=642"></script>
-<script src="js/bgphoto.js?v=642"></script>
-<script src="js/pfx.js?v=642"></script>
-<script src="js/game.js?v=642"></script>
-<script src="js/minigames.js?v=642"></script>
-<script src="js/ar.js?v=642"></script>
-<script src="js/padnav.js?v=642"></script>
-<script src="js/cards.js?v=642"></script>
-<script src="js/chess.js?v=642"></script>
-<script src="js/chess_art.js?v=642"></script>
-<script src="js/xiangqi.js?v=642"></script>
-<script src="js/rummi.js?v=642"></script>
-<script src="js/gomoku.js?v=642"></script>
-<script src="js/blackjack.js?v=642"></script>
-<script src="js/g2048.js?v=642"></script>
-<script src="js/orb.js?v=642"></script>
-<script src="js/minesweeper.js?v=642"></script>
-<script src="js/mahjong.js?v=642"></script>
-<script src="js/connect4.js?v=642"></script>
-<script src="js/flight.js?v=642"></script>
-<script src="js/pachinko.js?v=642"></script>
-<script src="js/carrom.js?v=642"></script>
-<script src="js/platform.js?v=642"></script>
-<script src="js/marble.js?v=642"></script>
-<script src="js/modeprev.js?v=642"></script>
-<script src="js/depth.js?v=642"></script>
-<script src="js/sheet.js?v=642"></script>
-<script src="js/minibg.js?v=642"></script>
-<script src="js/fx.js?v=642"></script>
-<script src="js/main.js?v=642"></script>
+<script src="js/config.js?v=643"></script>
+<script src="js/race_tracks.js?v=643"></script>
+<script src="js/race_arenas.js?v=643"></script>
+<script src="js/sim.js?v=643"></script>
+<script src="js/audio.js?v=643"></script>
+<script src="js/auth.js?v=643"></script>
+<script src="js/cloud.js?v=643"></script>
+<script src="js/net.js?v=643"></script>
+<script src="js/smooth.js?v=643"></script>
+<script src="js/bgphoto.js?v=643"></script>
+<script src="js/pfx.js?v=643"></script>
+<script src="js/game.js?v=643"></script>
+<script src="js/minigames.js?v=643"></script>
+<script src="js/ar.js?v=643"></script>
+<script src="js/padnav.js?v=643"></script>
+<script src="js/cards.js?v=643"></script>
+<script src="js/chess.js?v=643"></script>
+<script src="js/chess_art.js?v=643"></script>
+<script src="js/xiangqi.js?v=643"></script>
+<script src="js/rummi.js?v=643"></script>
+<script src="js/gomoku.js?v=643"></script>
+<script src="js/blackjack.js?v=643"></script>
+<script src="js/g2048.js?v=643"></script>
+<script src="js/orb.js?v=643"></script>
+<script src="js/minesweeper.js?v=643"></script>
+<script src="js/mahjong.js?v=643"></script>
+<script src="js/connect4.js?v=643"></script>
+<script src="js/flight.js?v=643"></script>
+<script src="js/pachinko.js?v=643"></script>
+<script src="js/carrom.js?v=643"></script>
+<script src="js/platform.js?v=643"></script>
+<script src="js/marble.js?v=643"></script>
+<script src="js/modeprev.js?v=643"></script>
+<script src="js/depth.js?v=643"></script>
+<script src="js/sheet.js?v=643"></script>
+<script src="js/fold.js?v=643"></script>
+<script src="js/minibg.js?v=643"></script>
+<script src="js/fx.js?v=643"></script>
+<script src="js/main.js?v=643"></script>
 <div id="clearFx" class="hide" aria-live="polite"><b></b><span></span></div>
 </body>
 </html>
