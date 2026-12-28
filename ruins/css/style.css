@@ -3206,3 +3206,7 @@ body.mapOff #mapTab { border-radius: 9px; min-height: 32px; border: 2px solid va
 @media (prefers-reduced-motion: reduce) { #hurtDir.warn::before { animation: none; } }
 #floats span.dodge { left: 50%; right: auto; top: 58px; margin-left: -76px; width: 152px; padding: 5px 0; box-sizing: border-box; border-radius: 9px; background: rgba(18,20,22,.86); color: #ffd21e; font-size: 21px; text-shadow: none; }
 #floats span.dodged { top: -46px; color: #8bf06a; font-size: 25px; }
+/* 選地圖：地圖格超過一個畫面時在格子區內捲動，「確定」與返回鍵固定可按 */
+#scrMap .panel.lobby { display: flex; flex-direction: column; max-height: calc(100dvh - 24px); }
+#scrMap .panel.lobby > .col { flex: 0 0 auto; }
+#scrMap .mapGrid { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; grid-auto-rows: max-content; overscroll-behavior: contain; padding: 2px 4px 4px 2px; }
