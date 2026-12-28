@@ -4482,7 +4482,7 @@ function hubTap(px, py) {
   if (!best || best.hop > 0) return false; best.hop = 1; Sfx.tone(520 + Math.random() * 260, 0.09, 'square', 0.05); setTimeout(function () { Sfx.noise(0.08, 0.12); }, 620); return true;
 }
 let progN = 0, bdT = 0, bdSee = true, bdOdd = false, bdOpq = [];
-let bdCover = false;
+let bdCover = false, bdFreeT = 0;
 function pvSeen(c) {
   if (c.id === 'lobbyChar' && HUB && document.body.classList.contains('hub3d')) return false;   // 選單的角色已經在 3D 場景裡   // 被不透明畫面蓋住的角色預覽也不用畫；結果記 0.2 秒，不必每幀問版面
   const t = performance.now(); if (c._seeT > t) return c._see;
@@ -4555,7 +4555,10 @@ function frame(nowMs) {
   if (view.mode === 'race') raceTickBoxes(dt);
   // 小遊戲與休閒大廳有自己的不透明背景，蓋住的 3D 廢墟就不用畫（省下整個畫面的 GPU，減少卡頓）
   if (!active && (document.body.classList.contains('miniBgOn') || document.body.classList.contains('arOn'))) { hubOn = false; if (RR.BgPhoto) RR.BgPhoto.show(false); return; }
-  if (!active && nowMs - bdT > 200) { bdCover = false; document.querySelectorAll('.screen:not(.hide)').forEach(function (e) { if (e.id !== 'scrHub' && e.id !== 'scrMenu' && /^rgb\(/.test(getComputedStyle(e).backgroundColor)) bdCover = true; }); if (hubDue()) bdT = nowMs; }   // 被裝備頁等不透明畫面蓋住就不畫
+  if (!active && nowMs - bdT > 200) { let cv = false; document.querySelectorAll('.screen:not(.hide)').forEach(function (e) { if (e.id !== 'scrHub' && e.id !== 'scrMenu' && /^rgb\(/.test(getComputedStyle(e).backgroundColor)) cv = true; }); if (cv) { bdCover = true; bdFreeT = nowMs; } else if (nowMs - bdFreeT > 1000) bdCover = false; if (hubDue()) bdT = nowMs; }   // 被裝備頁等不透明畫面蓋住就不畫；遮蓋要連續 1 秒都沒有才解除，免得每幾幀在 3D 首頁和廢墟之間切換（一閃一閃）
+  // 社群等不透明面板蓋住首頁時：背景改成固定深藍色、停掉 3D 首頁和背景動畫，不再每幾秒閃一次
+  if (!active && bdCover) { document.body.classList.add('hubFrozen'); if (RR.BgPhoto) RR.BgPhoto.show(false); return; }
+  document.body.classList.remove('hubFrozen');
   hubOn = hubDue(); if (hubOn) { bdOdd = !bdOdd; if (bdOdd || !HUB || HUB.t < 3 || (RR.Depth && nowMs - RR.Depth.touched < 2500) || HUB.chars.some(function (q) { return q.hop > 0; })) hubFrame(Math.min(0.1, (nowMs - hubL) / 1000), now); else return; hubL = nowMs; }
   if (RR.BgPhoto) { const ph = !active && !hubOn && RR.BgPhoto.ready; RR.BgPhoto.show(ph); if (ph) return; }
   if (!hubOn) { if (active) bdOpq = []; else if (!backdropDue(nowMs)) return; if (LITE && SHADOWS) { renderer.shadowMap.autoUpdate = false; shOdd = !shOdd; if (shOdd) renderer.shadowMap.needsUpdate = true; } renderer.render(scene, camera); }   // 手機的影子每兩幀更新一次，省下的力氣拿去提高解析度

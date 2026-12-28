@@ -3210,3 +3210,7 @@ body.mapOff #mapTab { border-radius: 9px; min-height: 32px; border: 2px solid va
 #scrMap .panel.lobby { display: flex; flex-direction: column; max-height: calc(100dvh - 24px); }
 #scrMap .panel.lobby > .col { flex: 0 0 auto; }
 #scrMap .mapGrid { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; grid-auto-rows: max-content; overscroll-behavior: contain; padding: 2px 4px 4px 2px; }
+/* 社群等不透明面板蓋住首頁：背景固定、不跑任何動畫（避免一閃一閃） */
+body.hubFrozen #scrHub { background-color: #1b2a44 !important; background-image: none !important; }
+body.hubFrozen #scrHub::before, body.hubFrozen #scrHub .hubLogo, body.hubFrozen #scrHub .hubCard::after { animation: none !important; display: none !important; }
+body.hubFrozen #bgPhoto { display: none !important; }
