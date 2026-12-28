@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-28
+- More room to see: the top menu and the phone's bottom bar slide away while you scroll down. A small "Menu" tab stays and says how to bring them back.
+- Space on a phone: the zoom buttons are folded behind "Controls", which also explains the gestures. The bowling title hides while the ball rolls.
+- Fixed: tapping the Moon or the space station next to the Earth often did nothing.
 - Space no longer starts as a black box with a spinner: the Earth and its facts are there at once, and the 3D one takes over in the same place, without the text jumping.
 
 ## 2026-12-27

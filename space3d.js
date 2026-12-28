@@ -306,7 +306,10 @@ float f2(vec2 p){return .55*n2(p)+.3*n2(p*2.1+7.)+.15*n2(p*4.3+3.);}`;
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
   const label = document.createElement('div'); label.className = 'gl-label'; box.appendChild(label);
   const pick = (e) => { const r = renderer.domElement.getBoundingClientRect(); ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ptr, camera); const real = [sun, ...Object.values(planets).map((q) => q.mesh), extras.moon, extras.iss, ...small].filter((o) => o && o.visible !== false);
-    const rh = ray.intersectObjects(real, true).find((h) => h.object.visible !== false && !(h.object.material && h.object.material.visible === false));
+    // the dots for satellites must not catch the tap; a small moon or station in front counts with its larger tap area
+    const all = ray.intersectObjects(real, true).filter((h) => h.object.visible !== false && !h.object.isPoints), rh = all.find((h) => !(h.object.material && h.object.material.visible === false));
+    const idOf = (o) => { while (o && !(o.userData && o.userData.id)) o = o.parent; return o && o.userData.id; };
+    if (sel && (!rh || idOf(rh.object) === sel.userData.id)) { const nearBy = all.find((h) => ['moon', 'iss'].includes(idOf(h.object)) && idOf(h.object) !== sel.userData.id && (!rh || h.distance < rh.distance)); if (nearBy) return extras[idOf(nearBy.object)]; }
     if (rh) { let o = rh.object; while (o && !(o.userData && o.userData.id)) o = o.parent; if (o) return o.userData.mesh || o; }
     const hs = ray.intersectObjects(bodies, false).sort((a, b) => a.object.geometry.parameters.radius - b.object.geometry.parameters.radius);
     if (hs[0]) return hs[0].object.userData.mesh || hs[0].object;
@@ -388,10 +391,16 @@ float f2(vec2 p){return .55*n2(p)+.3*n2(p*2.1+7.)+.15*n2(p*4.3+3.);}`;
   const hero = box.closest('.space-hero') || box;
   let deep = false; function setDeep(v) { if (v === deep) return; deep = v; hero.classList.toggle('deep', v); }
   const zc = document.createElement('div'); zc.className = 'zctl';
-  zc.innerHTML = '<button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="reset" aria-label="Reset zoom">⟲</button>';
+  zc.innerHTML = '<button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="reset" aria-label="Reset zoom">⟲</button><button type="button" class="zhelp" aria-expanded="false"></button><p class="ztip"></p>';
+  // on a phone the buttons are folded behind one that says what it is; it folds itself again
+  const zh1 = zc.querySelector('.zhelp'), zt = zc.querySelector('.ztip'); queueMicrotask(() => box.appendChild(zt)); let zT = 0;
+  const zText = () => { const en = document.documentElement.lang.startsWith('en'), o = zc.classList.contains('open'); zh1.textContent = o ? (en ? 'Close' : '收起') : (en ? 'Controls' : '操作'); zh1.setAttribute('aria-expanded', o); zt.innerHTML = (en ? ['Swipe left or right to turn it', 'Pinch with two fingers to zoom', 'Tap a moon or the station to fly there'] : ['左右滑，轉動星球', '兩指開合，放大縮小', '點月球或太空站，飛過去看']).map((x) => '<span>' + x + '</span>').join(''); };
+  const zOpen = (v) => { clearTimeout(zT); if (v !== zc.classList.contains('open')) { zc.classList.toggle('open', v); zText(); } if (v) zT = setTimeout(() => zOpen(false), 9000); };
+  zText(); new MutationObserver(zText).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  renderer.domElement.addEventListener('pointerdown', () => zOpen(false));
   box.appendChild(zc);
   const zoomBy = (k) => { if (!sel) return; zfT = Math.max(minZ(sel), Math.min(1, zfT * k)); };
-  zc.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); const z = b.dataset.z; if (z === 'in') zoomBy(0.55); else if (z === 'out') zoomBy(1 / 0.55); else zfT = 1; });
+  zc.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); if (b === zh1) { zOpen(!zc.classList.contains('open')); return; } if (zc.classList.contains('open')) zOpen(true); const z = b.dataset.z; if (z === 'in') zoomBy(0.55); else if (z === 'out') zoomBy(1 / 0.55); else zfT = 1; });
   zc.addEventListener('pointerdown', (e) => e.stopPropagation());
   renderer.domElement.addEventListener('dblclick', (e) => { if (!sel) return; e.preventDefault(); zfT = zfT > 0.6 ? Math.max(minZ(sel), 0.3) : (zfT > minZ(sel) * 1.3 ? minZ(sel) : 1); });
   renderer.domElement.addEventListener('wheel', (e) => { if (!sel) return; if (!e.ctrlKey && zfT >= 0.999 && e.deltaY > 0) return; if (!e.ctrlKey && zfT >= 0.999 && Math.abs(e.deltaY) < 40) return; e.preventDefault(); zoomBy(Math.exp(e.deltaY * (e.ctrlKey ? 0.012 : 0.0016))); }, { passive: false });
