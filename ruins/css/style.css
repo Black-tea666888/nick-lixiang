@@ -3200,3 +3200,9 @@ body.mapOff #mapTab { border-radius: 9px; min-height: 32px; border: 2px solid va
 #coach::after { content: ''; position: absolute; width: 14px; height: 14px; background: var(--haz); border: 3px solid #16181a; border-left: 0; border-bottom: 0; } #coach[data-s=l]::after { right: -10px; top: calc(var(--ay) - 9px); transform: rotate(45deg); } #coach[data-s=r]::after { left: -10px; top: calc(var(--ay) - 9px); transform: rotate(225deg); } #coach[data-s=t]::after { bottom: -10px; left: calc(var(--ax) - 9px); transform: rotate(135deg); } #coach[data-s=b]::after { top: -10px; left: calc(var(--ax) - 9px); transform: rotate(-45deg); }
 #coachO { position: fixed; border: 3px solid var(--haz); pointer-events: none; animation: coachO 1s ease-in-out infinite; } @keyframes coachO { 50% { box-shadow: 0 0 0 7px rgba(245,196,0,.35); } }
 @media (prefers-reduced-motion: reduce) { #coach, #coachO { animation: none; } }
+
+/* 怪物要出手：黃弧指出方向；閃過時的字 */
+#hurtDir.warn::before { background: radial-gradient(closest-side, transparent 74%, #16181a 75%, #16181a 77%, #ffd21e 78%, #ffd21e 95%, #16181a 96%, #16181a 99%, transparent 100%); animation: warnArc .22s ease-in-out infinite alternate; } @keyframes warnArc { to { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { #hurtDir.warn::before { animation: none; } }
+#floats span.dodge { left: 50%; right: auto; top: 58px; margin-left: -76px; width: 152px; padding: 5px 0; box-sizing: border-box; border-radius: 9px; background: rgba(18,20,22,.86); color: #ffd21e; font-size: 21px; text-shadow: none; }
+#floats span.dodged { top: -46px; color: #8bf06a; font-size: 25px; }

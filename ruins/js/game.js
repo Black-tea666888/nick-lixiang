@@ -897,15 +897,52 @@ function popTick() {
     q.el.style.transform = 'translate3d(' + ((v.x + 1) / 2 * W0 + q.dx * a).toFixed(1) + 'px,' + Math.max(70, (1 - v.y) / 2 * H0 - 58 * (1 - (1 - a) * (1 - a))).toFixed(1) + 'px,0) translate(-50%,-50%) scale(' + s.toFixed(2) + ')';
   }
 }
-let hurtX = 0, hurtZ = 0, hurtTm = 0;
+/* ---------- 怪物出手預告：舉手、頭上驚嘆號、地上紅色範圍慢慢填滿 ---------- */
+const TELE = []; let teleGeo = null, teleTex = null;
+function teleOf(m) {
+  let q = TELE.filter(function (t) { return t.m === m; })[0] || TELE.filter(function (t) { return !t.m; })[0];
+  if (!q) {
+    if (TELE.length >= 6) return null;
+    if (!teleGeo) {
+      const sp = new THREE.Shape(); sp.moveTo(-0.5, 0); sp.lineTo(-0.5, -0.72); sp.quadraticCurveTo(-0.5, -1, 0, -1); sp.quadraticCurveTo(0.5, -1, 0.5, -0.72); sp.lineTo(0.5, 0); sp.closePath(); teleGeo = new THREE.ShapeGeometry(sp, 10); teleGeo.rotateX(-Math.PI / 2);   // 往 +z 伸出去的長條，前端是圓的
+      const c = document.createElement('canvas'); c.width = 64; c.height = 96; const g = c.getContext('2d'); g.lineJoin = 'round'; g.lineWidth = 14; g.strokeStyle = '#16181a'; g.fillStyle = '#ff3b1e'; g.beginPath(); g.moveTo(20, 12); g.lineTo(44, 12); g.lineTo(38, 58); g.lineTo(26, 58); g.closePath(); g.stroke(); g.fill(); g.beginPath(); g.arc(32, 78, 9, 0, 7); g.stroke(); g.fill(); teleTex = new THREE.CanvasTexture(c);
+    }
+    const mk = function (o) { const x = new THREE.Mesh(teleGeo, new THREE.MeshBasicMaterial({ color: 0xff2a12, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); x.renderOrder = 3; return x; };
+    q = { m: null, g: new THREE.Group(), a: mk(0.26), b: mk(0.55), s: new THREE.Sprite(new THREE.SpriteMaterial({ map: teleTex, transparent: true, depthTest: false, fog: false, toneMapped: false })) }; q.b.position.y = 0.012; q.s.renderOrder = 8; q.g.add(q.a, q.b); scene.add(q.g, q.s); TELE.push(q);
+  }
+  q.m = m; return q;
+}
+function windStart(e) {
+  const m = view.monsters[e.mi]; if (!m) return; m.wT = 0; m.wD = e.d || 0.6; m.wOn = true; m.lgT = 0; m.wSeen = 0;
+  const d = Math.hypot(m.x - me.x, m.z - me.z); if (d < 12) Sfx.tone(150, m.wD, 'sawtooth', 0.13 * (1 - d / 14), 460);
+  if (e.id !== myId) return; buzz([25]); const dx = m.x - me.x, dz = m.z - me.z; hurtM = m; hurtTm = m.wD + 0.15; $('hurtDir').classList.add('warn');   // 黃弧指出從哪邊撲過來；靠很近時地上的紅色範圍會在畫面外，靠這個看
+ 
+  const n = +(qGet('rr_dodge') || 0); if (n < 3) { qSet('rr_dodge', String(n + 1)); floatText('往旁邊閃！', false, 'dodge'); }
+}
+function windEnd(e, hit) {
+  const m = view.monsters[e.mi]; if (!m) return; m.wOn = false; m.lgT = 0.3; const d = Math.hypot(m.x - me.x, m.z - me.z); if (d < 12) Sfx.noise(0.14, 0.2 * (1 - d / 14));
+  if (RR.Pfx) { const fx = Math.sin(m.trot), fz = Math.cos(m.trot); RR.Pfx.burst(m.tx + fx * 0.6, 0.15, m.tz + fz * 0.6, 8, 1.8, 0.9, [0xb8b0a2, 0x8c857a], 0.34, 0.6, { mix: 1, grow: 1.6, a: 0.55, drag: 2 }); }
+  if (!hit && e.id === myId && me.alive) { floatText('閃過！', false, 'dodged'); Sfx.tone(660, 0.12, 'triangle', 0.13, 990); }
+}
+function teleTick(dt) {
+  for (let i = 0; i < view.monsters.length; i++) {
+    const m = view.monsters[i]; if (!m.wOn) continue; m.wT += dt; const q = m.group.visible && m.wT < m.wD + 0.35 ? teleOf(m) : null;
+    if (!q) { m.wOn = false; continue; }
+    const k = Math.min(1, m.wT / m.wD), L = W.strikeLunge(view.day | 0) + W.STRIKE.reach, w = W.STRIKE.side * 2; q.g.position.set(m.x, 0.05, m.z); q.g.rotation.y = m.rot; q.a.scale.set(w, 1, L); q.b.scale.set(w * (0.55 + 0.45 * k), 1, L * k + 0.01); q.b.material.opacity = 0.5 + (k > 0.75 ? 0.35 * Math.abs(Math.sin(m.wT * 40)) : 0);
+    const s = (m.wT < 0.1 ? 0.5 + m.wT * 9 : 1.4 - Math.min(0.4, (m.wT - 0.1) * 4)) * 0.42 * Math.min(1, Math.max(0.3, Math.hypot(camera.position.x - m.x, camera.position.z - m.z) / 3.2)); q.s.scale.set(s * 0.67, s, 1); const cd = Math.hypot(camera.position.x - m.x, camera.position.z - m.z); q.s.position.set(m.x, Math.min((m.fly ? 1.5 : 0) + (m.top || 1.9) * (m.sc || 1) + 0.45, camera.position.y + cd * 0.42), m.z);
+  }
+  TELE.forEach(function (q) { const on = !!(q.m && q.m.wOn); q.g.visible = q.s.visible = on; if (!on) q.m = null; });
+}
+let hurtX = 0, hurtZ = 0, hurtTm = 0, hurtM = null;
 /** 被打：準星外圍一道紅弧指向攻擊者 */
 function hurtFrom(by) {
   let x = null, z = null; const p = by && view.players.get(by);
   if (p) { x = p.x; z = p.z; } else if (!by) { let bd = 81; view.monsters.forEach(function (m) { if (!m.group.visible) return; const d = Math.pow(m.x - me.x, 2) + Math.pow(m.z - me.z, 2); if (d < bd) { bd = d; x = m.x; z = m.z; } }); }
-  if (x === null) return; hurtX = x; hurtZ = z; hurtTm = 1.3;
+  if (x === null) return; hurtM = null; hurtX = x; hurtZ = z; hurtTm = 1.3; $('hurtDir').classList.remove('warn');
 }
 function hurtTick(dt) {
   const el = $('hurtDir'); if (hurtTm <= 0) return; hurtTm -= dt; if (hurtTm <= 0 || !me.alive) { hurtTm = 0; el.style.opacity = 0; return; }
+  if (hurtM) { hurtX = hurtM.x; hurtZ = hurtM.z; }
   const dx = hurtX - me.x, dz = hurtZ - me.z, sy = Math.sin(me.yaw), cy = Math.cos(me.yaw), a = Math.atan2(cy * dx - sy * dz, -sy * dx - cy * dz);
   el.style.transform = 'rotate(' + a.toFixed(3) + 'rad)'; el.style.opacity = Math.min(1, hurtTm * 1.6).toFixed(2);
 }
@@ -4174,12 +4211,12 @@ function interpolate(dt, now) {
     drawMonBar(m);
     mv(m, dt); m.rot = lerpAngle(m.rot, m.trot, 1 - Math.exp(-dt * 9));
     m.group.position.set(m.x, m.fly ? 1.5 + Math.sin(now * 6 + i) * 0.12 : Math.sin(now * (m.chase ? 14 : 5) + i) * 0.05, m.z);
-    m.group.rotation.y = m.rot; m.group.rotation.x = m.hitT > 0 ? -m.hitT * 1.3 : 0;   // 中彈往後仰一下
+    m.group.rotation.y = m.rot; const wk = m.wOn ? Math.min(1, m.wT / m.wD) : 0; if (m.lgT > 0) m.lgT -= dt; const lg = m.lgT > 0 ? m.lgT / 0.3 : 0; m.group.rotation.x = (m.hitT > 0 ? -m.hitT * 1.3 : 0) - 0.34 * Math.sin(wk * 1.57) + 0.5 * lg;   // 中彈往後仰一下
     if (m.wings) { const fl = Math.sin(now * (m.chase ? 22 : 12) + i) * 0.5; m.wings.children[0].rotation.z = 0.25 + fl; m.wings.children[1].rotation.z = -0.25 - fl; }
     if (m.mound && m.mound.visible) m.mound.position.set(m.x, 0.03, m.z);
     { const sc = m.sc || 1; let hs = sc; if (m.hitT > 0) { m.hitT -= dt; hs = sc * (1 + Math.max(0, m.hitT) * 1.2); } m.group.scale.x = hs; m.group.scale.z = hs; }
     // 手腳：走路時前後擺，追人時擺得更快；會攻擊的手往前舉
-    for (let q = 0; q < m.limbs.length; q++) { const L = m.limbs[q], sw = Math.sin(now * (m.chase ? 12 : 4) + i + L.ph); L.g.rotation.x = L.up && m.chase ? -1.15 + sw * 0.25 : sw * L.amp * (m.chase ? 1.25 : 0.7); }
+    for (let q = 0; q < m.limbs.length; q++) { const L = m.limbs[q], sw = Math.sin(now * (m.chase ? 12 : 4) + i + L.ph); L.g.rotation.x = L.up && wk > 0 ? -1.15 - 1.55 * Math.sin(wk * 1.57) + Math.sin(now * 46) * 0.06 * wk : L.up && lg > 0 ? -0.35 - 0.5 * (1 - lg) : L.up && m.chase ? -1.15 + sw * 0.25 : sw * L.amp * (m.chase ? 1.25 : 0.7); }
   }
   for (let i = 0; i < view.items.length; i++) {
     const it = view.items[i];
@@ -4482,7 +4519,7 @@ function frame(nowMs) {
   }
   if (hurtFlash > 0) { hurtFlash = Math.max(0, hurtFlash - dt * 1.6); if (me.alive) $('flash').style.opacity = (hurtFlash * 0.5).toFixed(2); }
   if (playing) {
-    let L; popTick(); hurtTick(dt);
+    let L; popTick(); hurtTick(dt); teleTick(dt);
     renderTT();
     document.body.classList.toggle('downed', !me.alive);
     if (me.alive) { updateMe(dt); L = me; $('spec').classList.add('hide'); }
@@ -4892,7 +4929,7 @@ RR.Game = {
     for (let i = 0; i < view.monsters.length; i++) {
       const m = view.monsters[i], a = s.m[i];
       if (!a || s.ph === 'lobby') { m.group.visible = false; continue; }
-      if (m.fresh) RR.Smooth.jump(m, a[0], a[1]); RR.Smooth.aim(m, a[0], a[1], 0, performance.now()); m.trot = a[2]; m.chase = !!a[3]; m.hpV = a[4]; m.shV = a[5] || 0; m.maxV = a[6] || 100; m.shMaxV = a[7] || 40;
+      if (m.fresh) RR.Smooth.jump(m, a[0], a[1]); RR.Smooth.aim(m, a[0], a[1], 0, performance.now()); m.trot = a[2]; m.chase = !!a[3]; if (m.wOn && !a[10] && m.wT > 0.25) { if (++m.wSeen > 3) m.wOn = false; } else m.wSeen = 0; m.hpV = a[4]; m.shV = a[5] || 0; m.maxV = a[6] || 100; m.shMaxV = a[7] || 40;
       if (m.fresh) { m.x = m.tx; m.z = m.tz; m.rot = m.trot; m.fresh = false; }
       if (a[4] === 0 && m.group.visible && !m.fresh) monFall(m);
       m.group.visible = a[4] !== 0;   // 清剿行動：被擊倒的怪物先消失，重生後再出現
@@ -5090,7 +5127,10 @@ RR.Game = {
       else toast(nameOf(e.by) + ' 救起了 ' + nameOf(e.id));
     } else if (e.t === 'swing') {
       if (e.id !== myId) { const p = view.players.get(e.id); if (p) { p.swingT = 0.28; if (Math.hypot(p.x - lastL.x, p.z - lastL.z) < 14) Sfx.noise(0.1, 0.05); } }
+    } else if (e.t === 'wind') { windStart(e);
+    } else if (e.t === 'whiff') { windEnd(e, false);
     } else if (e.t === 'hit') {
+      if (e.mi >= 0 && !e.by) windEnd(e, true);
       if (e.id === myId) { hurtFlash = 1; shakeT = 0.3; buzz([40, 30, 60]); Sfx.tone(160, 0.25, 'square', 0.2, 70); hurtFrom(e.by); }
       else if (e.by === myId) Sfx.tone(240, 0.12, 'square', 0.12, 120);
     } else if (e.t === 'killed') {

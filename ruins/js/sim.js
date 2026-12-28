@@ -1263,10 +1263,11 @@ Sim.prototype._stepTD = function (dt) {
   if (this.time <= 0) this._end(true, 'hold');   // 時間到、回收車還在＝守住了（大地圖後段怪物走不到，不該算輸）
 };
 Sim.prototype._monster = function (m, mi, dt, alive) {
-  if (m.dead > 0) { m.dead -= dt; if (m.dead <= 0) this._respawn(m); return; }
-  if (m.cool > 0) { m.cool -= dt; return; }
+  if (m.dead > 0) { m.wind = 0; m.dead -= dt; if (m.dead <= 0) this._respawn(m); return; }
+  if (m.cool > 0) { m.wind = 0; m.cool -= dt; return; }   // 被定住、被打昏時，蓄力也會中斷
   // 無眼雕像（第 4 天起，每隔一隻）：只要有人在 15 公尺內看得到牠，就停在原地不動；沒人看就照常追人
   if (m.statue && alive.some(function (p) { return p.alive && Math.hypot(p.x - m.x, p.z - m.z) < 15 && los(m.x, m.z, p.x, p.z); })) return;
+  if (m.wind > 0) { this._strike(m, mi, dt, alive); return; }
   if (m.type === 2) { m.ut -= dt; if (m.ut <= 0) { m.under = !m.under; m.ut = m.under ? 4 : 3; } }   // 鑽地：地下 4 秒、地上 3 秒
   let best = null, bd = 1e9, bestSees = false;
   for (let i = 0; i < alive.length; i++) {
@@ -1324,25 +1325,36 @@ Sim.prototype._monster = function (m, mi, dt, alive) {
     } else { m.x += mx; m.z += mz; }
     m.rot = Math.atan2(ddx, ddz);
   }
+  // 靠近了不是一碰就扣血：先舉手蓄力，給人時間閃
   for (let i = 0; i < alive.length; i++) {
-    const p = alive[i];
-    if (p.alive && !m.under && !(p.shieldT > 0) && !p.air && !inBase(this, p) && Math.hypot(p.x - m.x, p.z - m.z) < 1.15) {   // 跳在空中時、在光圈裡抓不到
-      if (hasAcc(p, 6) && !p.esc) { p.esc = true; m.cool = 2.5; m.state = 'wander'; m.path = null; this.events.push({ t: 'escape', id: p.id }); break; }   // 急救針
-      if ((p.monCd || 0) > 0) continue;   // 剛被打過，短暫無敵，不會連續被扣
-      p.monCd = 1.5;
-      p.hp -= 50; p.hurtT = 0;   // 怪物一次扣 50：一般人兩下倒，血量加過的人撐得更久
-      if (p.hp > 0) {
-        this.events.push({ t: 'hit', id: p.id, by: null, hp: Math.round(p.hp) });
-        m.state = 'wander'; m.path = null; m.cool = 1.5;   // 怪物退開，讓玩家有時間跑
-        break;
-      }
-      p.hp = 0; p.alive = false; p.run = p.loud = false;
-      this.events.push({ t: 'caught', id: p.id, x: r2(m.x), z: r2(m.z) });
-      this._dropBag(p);
-      m.state = 'wander'; m.path = null; m.cool = 3;
-      break;
-    }
+    const p = alive[i], d = Math.hypot(p.x - m.x, p.z - m.z);
+    if (m.under || !this._canHurt(p) || !(d < 1.15 || (p === best && d < STRIKE.start && los(m.x, m.z, p.x, p.z)))) continue;
+    m.windMax = m.wind = Math.max(0.5, (m.type === 3 ? 0.88 : m.type === 4 ? 0.98 : 0.66) - 0.012 * (this.day || 1)); m.aim = p.id; m.rot = Math.atan2(p.x - m.x, p.z - m.z);
+    this.events.push({ t: 'wind', id: p.id, mi: mi, d: r2(m.wind) }); break;
   }
+};
+/* 怪物出手：start 多近開始蓄力、reach 撲到的位置多近算打到、side 左右多寬；往前撲的距離隨關卡變長（後期直直後退躲不掉，要往旁邊閃） */
+const STRIKE = { start: 2.3, reach: 1.15, side: 0.9 };
+function strikeLunge(day) { return Math.min(2.9, 1.5 + 0.13 * ((day || 1) - 1)); }
+Sim.prototype._canHurt = function (p) { return p.alive && !(p.shieldT > 0) && !p.air && !((p.monCd || 0) > 0) && !inBase(this, p); };   // 跳在空中、在光圈裡、剛被打過都不會被打
+/** 蓄力中：前三成時間還會轉向目標，之後方向鎖定；時間到就往前撲 */
+Sim.prototype._strike = function (m, mi, dt, alive) {
+  m.wind -= dt; const t = this.player(m.aim);
+  if (t && t.alive && m.wind > m.windMax * 0.7) { let da = Math.atan2(t.x - m.x, t.z - m.z) - m.rot; da = Math.atan2(Math.sin(da), Math.cos(da)); m.rot += Math.max(-4 * dt, Math.min(4 * dt, da)); }
+  if (m.wind > 0) return;
+  m.wind = 0; const sx = Math.sin(m.rot), sz = Math.cos(m.rot), x0 = m.x, z0 = m.z, lg = strikeLunge(this.day), N = 8; let hit = null;
+  for (let k = 0; k <= N && !hit; k++) {
+    if (k) { const nx = x0 + sx * lg * k / N, nz = z0 + sz * lg * k / N; if (m.type !== 1 && blocked(nx, nz, 0.4)) break; m.x = nx; m.z = nz; }
+    for (let i = 0; i < alive.length; i++) { const p = alive[i], dx = p.x - m.x, dz = p.z - m.z, d = Math.hypot(dx, dz); if (this._canHurt(p) && d < STRIKE.reach && (d < 0.45 || (dx * sx + dz * sz > -0.1 * d && Math.abs(dx * sz - dz * sx) < STRIKE.side)) && los(m.x, m.z, p.x, p.z)) { hit = p; break; } }
+  }
+  if (!hit) { m.cool = 0.75; m.repath = 0; this.events.push({ t: 'whiff', id: m.aim, mi: mi }); return; }   // 撲空：愣一下，是反擊的機會
+  const p = hit; m.state = 'wander'; m.path = null;
+  if (hasAcc(p, 6) && !p.esc) { p.esc = true; m.cool = 2.5; this.events.push({ t: 'escape', id: p.id }); return; }   // 急救針
+  p.monCd = 1.5; p.hp -= 50; p.hurtT = 0;   // 怪物一次扣 50：一般人兩下倒，血量加過的人撐得更久
+  if (p.hp > 0) { this.events.push({ t: 'hit', id: p.id, by: null, hp: Math.round(p.hp), mi: mi }); m.cool = 1.5; return; }   // 怪物退開，讓玩家有時間跑
+  p.hp = 0; p.alive = false; p.run = p.loud = false;
+  this.events.push({ t: 'caught', id: p.id, x: r2(m.x), z: r2(m.z) });
+  this._dropBag(p); m.cool = 3;
 };
 
 // 回收車的黃色光圈＝安全區：怪物打不到、會回血（廢墟生存戰沒有安全區）
@@ -1619,7 +1631,7 @@ Sim.prototype.snapshot = function () {
     ec: this.mode === 'escape' ? [this.escaped | 0, this.escNeed | 0] : this.mode === 'relic' ? [this.relicN | 0, this.relicNeed | 0] : null,   // 逃離出口／奪寶的進度
     bp: this.boardPos ? [r2(this.boardPos[0]), r2(this.boardPos[1])] : null,
     tt: this.tt ? [this.tt.cells.map(function (c) { return c || '.'; }).join(''), this.tt.turn, this.tt.x, this.tt.o, this.tt.over, this.tt.winner] : null,
-    m: this.monsters.map(function (m) { return [r2(m.x), r2(m.z), r2(m.rot), m.state === 'chase' ? 1 : 0, m.dead > 0 ? 0 : Math.max(1, Math.round(m.hp)), Math.round(m.sh || 0), m.maxHp || 100, m.shMax || MON_SH, m.type | 0, m.under ? 1 : 0]; }),
+    m: this.monsters.map(function (m) { return [r2(m.x), r2(m.z), r2(m.rot), m.state === 'chase' ? 1 : 0, m.dead > 0 ? 0 : Math.max(1, Math.round(m.hp)), Math.round(m.sh || 0), m.maxHp || 100, m.shMax || MON_SH, m.type | 0, m.under ? 1 : 0, m.wind > 0 ? r2(1 - m.wind / m.windMax) || 0.01 : 0]; }),
     race: this.race ? [Math.round(this.race.t * 10) / 10, this.race.laps, (function (self) { const rk = self._raceRanks(); return self.players.map(function (p) { return p.rc ? [p.id, p.rc.lap, p.rc.fin ? Math.round(p.rc.fin * 10) / 10 : 0, rk[p.id] || 0, rk._n] : [p.id, 0, 0, 0, rk._n]; }); })(this), this.race.ai.map(function (a) { return [a.id, r2(a.x), r2(a.z), r2(a.yaw), a.lap]; })] : undefined,
     it: it };
 };
@@ -1649,7 +1661,7 @@ function genGunSkin(k) {
 }
 const api = { GEN_N: GEN_N, genRare: genRare, genName: genName, genFxCol: genFxCol, genGunSkin: genGunSkin, RUIN_N: RUIN_N, ARENA_N: ARENA_N, arenaIdx: arenaIdx, arenaNext: arenaNext, RARITY: RARITY, BAG_TIERS: BAG_TIERS, bagTierOf: bagTierOf, BASE_STYLES: BASE_STYLES, MAPS: MAPS, CS: CS, WH: WH, BAG_MAX: BAG_MAX, DAY_TIME: DAY_TIME, MAX_PLAYERS: MAX_PLAYERS,
   KINDS: KINDS, CHARS: CHARS, WEAPONS: WEAPONS, GUNS: GUNS, BASE_R: BASE_R, HATS: HATS, COSTUMES: COSTUMES, PETS: PETS, WEATHERS: WEATHERS, ACCS: ACCS, ACC_NOTE: ACC_NOTE, GEMS: GEMS, GEM_NOTE: GEM_NOTE, isWall: isWall, breakWall: breakWall, restoreMap: restoreMap, restoreCell: restoreCell, WALL_REGEN: WALL_REGEN, cellOf: cellOf, center: center, blocked: blocked, los: los, bfs: bfs,
-  quotaFor: quotaFor, towerPlan: towerPlan, Sim: Sim, setMap: setMap };
+  quotaFor: quotaFor, towerPlan: towerPlan, STRIKE: STRIKE, strikeLunge: strikeLunge, Sim: Sim, setMap: setMap };
 
 /** 切換目前地圖（碰撞、視線、尋路都跟著換）。房主與每位玩家各自呼叫。 */
 /** 炸開一格牆（最外圈不能炸）。成功回傳 true。 */
