@@ -5,7 +5,7 @@ const RR = window.RR, W = RR.World, Net = RR.Net, Voice = RR.Voice, Sfx = RR.Sfx
 const $ = function (id) { return document.getElementById(id); };
 const CSSCOL = ['#ffb84a', '#6ecbff', '#c79bff', '#ff7eb6'];
 // 每次更新改這裡：版本號變了，主頁就會跳出一次更新提醒（記在 rr_upd_seen）
-const UPD = { v: 'v645', items: ['選地圖：地圖格超過一個畫面時可以捲動，「確定」按鈕固定在畫面內'] };
+const UPD = { v: 'v646', items: ['地圖點擊：點了地圖格不再整個放大，只做輕微彈跳'] };
 const SCREENS = ['scrWhack', 'scrMine', 'scrBj', 'scr2048', 'scrOrb', 'scrMj', 'scrLogin', 'scrMenu', 'scrPick', 'scrWheel', 'scrLobby', 'scrResult', 'scrMap', 'scrShop', 'scrClan', 'scrMarket', 'scrLevel', 'scrCard', 'scrHub', 'scrChess', 'scrPlat', 'scrMarble', 'scrXq', 'scrRummi', 'scrGomoku', 'scrC4', 'scrFlight', 'scrPachi', 'scrKangle'];
 // 角色資料：技能名、技能說明、屬性
 const CINFO = [
@@ -3984,7 +3984,7 @@ function renderMapGrid() {
     b.addEventListener('click', function () {
       lsSet('rr_map', String(i)); Game.showMap(i);
       g.querySelectorAll('.mapCard').forEach(function (q) { q.classList.toggle('on', q === b); });
-      b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+      b.classList.remove('mapHit'); void b.offsetWidth; b.classList.add('mapHit');
     });
     g.appendChild(b);
   });
