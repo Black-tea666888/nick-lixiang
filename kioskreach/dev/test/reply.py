@@ -1,5 +1,6 @@
 import os;os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));os.environ['TZ']='Asia/Taipei'
 import json,subprocess,time
+import sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import plain
 from playwright.sync_api import sync_playwright
 s=subprocess.Popen(['python3','-m','http.server','8151','-d','..'],stdout=-3,stderr=-3);time.sleep(1)
 def ok(n,v,x=''):print('OK' if v else 'FAIL',n,x)

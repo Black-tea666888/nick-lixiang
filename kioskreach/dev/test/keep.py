@@ -1,6 +1,7 @@
 import os;os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));os.environ['TZ']='Asia/Taipei'
 # Answers typed before choosing a place must survive choosing it on the map.
 import subprocess,time
+import sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import plain
 from playwright.sync_api import sync_playwright
 s=subprocess.Popen(['python3','-m','http.server','8133','-d','..'],stdout=-3,stderr=-3);time.sleep(1)
 OV={"elements":[{"type":"node","id":11,"lat":24.1502,"lon":120.6851,"tags":{"name":"甲漢堡","amenity":"fast_food"}},{"type":"node","id":12,"lat":24.1496,"lon":120.6846,"tags":{"name":"乙咖啡","amenity":"cafe"}}]}

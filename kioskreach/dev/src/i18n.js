@@ -219,6 +219,20 @@ pk_say|到店裡，直接給店員看這句|In the store, show staff this|店内
 pk_far|最近一家可能適合的在 {d} 外|The nearest store that may work is {d} away|使えるかもしれない一番近い店は {d} 先です|맞을 수 있는 가장 가까운 매장은 {d} 거리에 있습니다|La más cercana que puede servir está a {d}
 pk_farm|離地圖中間最近、可能適合的店在 {d} 外|The store nearest to the middle of the map that may work is {d} away|地図の中心から一番近い、使えるかもしれない店は {d} 先です|지도 가운데에서 가장 가까운, 맞을 수 있는 매장은 {d} 거리에 있습니다|La más cercana al centro del mapa que puede servir está a {d}
 pk_go|帶我去看|Show me|地図で見る|지도에서 보기|Verla en el mapa
+x_open|展開|Open|開く|펼치기|Abrir
+x_close|收起|Hide|閉じる|접기|Ocultar
+x_edit|更改|Change|変更|변경|Cambiar
+map_b|放大地圖|Bigger map|地図を大きく|지도 크게|Ampliar mapa
+map_s|縮小地圖|Smaller map|地図を小さく|지도 작게|Reducir mapa
+more_n|再看 {n} 家|Show {n} more|あと {n} 店を見る|{n}곳 더 보기|Ver {n} más
+nav_p|選單|Menu|メニュー|메뉴|Menú
+nav_tip|選單先收起來了。往上滑，或點「選單」就會出現。|The menu is tucked away. Scroll up or tap "Menu" to bring it back.|メニューを隠しました。上にスクロールするか「メニュー」を押すと出ます。|메뉴를 숨겼습니다. 위로 스크롤하거나 "메뉴"를 누르면 나타납니다.|El menú se ha ocultado. Desplázate hacia arriba o toca "Menú".
+navfix|底部選單固定顯示|Always show the bottom menu|下のメニューを常に表示|하단 메뉴 항상 표시|Mostrar siempre el menú inferior
+ord_x|餐點先打好，到店直接給店員看|Write your order now, show it to staff later|注文を先に書いて、店員に見せます|주문을 미리 적어 직원에게 보여주세요|Escribe tu pedido y muéstralo al personal
+own_t|自己打一句|Write your own sentence|自分で文を書く|직접 문장 쓰기|Escribe tu propia frase
+own_x|上面沒有你要的話，就自己寫|If none of the sentences above fits|上の文に合うものがないとき|위에 맞는 문장이 없을 때|Si ninguna frase de arriba te sirve
+data_x|分享、備份或匯入你的回報|Share, back up or import your reports|報告の共有、保存、読み込み|제보 공유, 백업, 가져오기|Comparte, guarda o importa tus informes
+about_x|資料從哪裡來、會送出什麼|Where data comes from and what is sent|データの出どころと送信内容|자료 출처와 전송 내용|De dónde salen los datos y qué se envía
 skip|跳到內容|Skip to content|本文へ|본문으로|Ir al contenido
 kept|位置選好了，答案還在。|Location set. Your answers are kept.|位置を選びました。回答は残っています。|위치를 정했습니다. 답변은 그대로 있습니다.|Ubicación elegida. Tus respuestas siguen aquí.
 fresh|這是另一家店，已換成新的回報。|Different store, so this is a new report.|別の店なので、新しい報告にしました。|다른 매장이라 새 제보로 바꿨습니다.|Es otra tienda: informe nuevo.

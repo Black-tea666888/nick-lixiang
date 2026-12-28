@@ -53,9 +53,12 @@ function paintPick(ps){var w=$("pick"),me=hereNow(),c=me||middle(),b=map.getBoun
   if(fa){w.appendChild(el("p",t(me?"pk_far":"pk_farm",{d:far(fa.d)}),"pkw"));w.appendChild(btn(t("pk_go"),function(){map.setView([fa.s.lat,fa.s.lng],16)},"pri"))}
   w.appendChild(el("p",t("pk_say"),"sm"));pref.needs.map(function(n){return NC[n]}).filter(function(k,i,l){return l.indexOf(k)===i}).forEach(function(k){w.appendChild(sayBtn(k))});w.hidden=false;return}
  var pt=!!(p&&s),f=s&&factOf(s),yes=p?CHECKS.filter(function(k){return p.c[k]==="yes"&&(k==="staff"||pref.needs.some(function(n){return NEEDS[n].indexOf(k)>=0}))}):[],why=(s?[t("d_"+doorOf(s))]:[t("f_"+p.fit)]).concat(yes.map(function(k){return t(k)}),f?f.f.filter(function(k){return yes.indexOf(k)<0&&pref.needs.some(function(n){return WANT[n]===k})}).map(function(k){return t("b_"+k)}):[]);
- w.className="";w.appendChild(el("p",t(s?"pk_maybe":"pk")+(me?" · "+far(dist(c[0],c[1],x.lat,x.lng)):""),"pkl"));w.appendChild(el("h2",x.name));w.appendChild(el("p",why.join(" · "),"pkw"));w.appendChild(el("p",(p?"✓ ":"")+t(pt?"pk_part":p?"pk_yes":"pk_no"),"sm"));
- var a=el("div",null,"acts"),n=navLink(x),go=btn(t(p||f?"see":"report"),function(){if(p)detail(p.pid);else openShop(s)});go.dataset.p=x.pid;n.classList.add("pri");a.append(n,go);w.appendChild(a);w.hidden=false;
- if(picks.length>1){var nx=btn(t("pk_next")+" "+(at+1)+" / "+picks.length,function(){pickAt=picks[(at+1)%picks.length].pid;paintPick(ps);$("pknext").focus({preventScroll:true})},"wide");nx.id="pknext";w.appendChild(nx)}
+ var dm=me?" · "+far(dist(c[0],c[1],x.lat,x.lng)):"",big=document.body.classList.contains("mapbig");
+ function fold(on){pref.pickf=on;savePref();if(document.body.classList.contains("mapbig"))bigMap(false);else paintPick(ps);var z=$("pick").querySelector(".tog");if(z)z.focus({preventScroll:true})}
+ if(pref.pickf||big){w.className="mini";var mb=btn(null,function(){fold(false)},"tog"),mt=el("span",null,"mt");mt.append(el("b",x.name),el("small",t(s?"pk_maybe":"pk")+dm));mb.append(mt,el("span",t("x_open")));mb.setAttribute("aria-expanded","false");w.appendChild(mb);w.hidden=false;return trail(x)}
+ w.className="";w.appendChild(el("p",t(s?"pk_maybe":"pk")+dm,"pkl"));w.appendChild(el("h2",x.name));w.appendChild(el("p",why.join(" · "),"pkw"));w.appendChild(el("p",(p?"✓ ":"")+t(pt?"pk_part":p?"pk_yes":"pk_no"),"sm"));
+ var a=el("div",null,"acts"),n=navLink(x),go=btn(t(p||f?"see":"report"),function(){if(p)detail(p.pid);else openShop(s)});go.dataset.p=x.pid;n.classList.add("pri");a.append(n,go);w.appendChild(a);w.hidden=false;var a2=el("div",null,"pk2"),fb=btn(t("x_close"),function(){fold(true)},"tog up");fb.setAttribute("aria-expanded","true");fb.setAttribute("aria-label",t("x_close")+" "+t("pk"));w.appendChild(a2);
+ if(picks.length>1){var nx=btn(t("pk_next")+" "+(at+1)+" / "+picks.length,function(){pickAt=picks[(at+1)%picks.length].pid;paintPick(ps);$("pknext").focus({preventScroll:true})});nx.id="pknext";a2.appendChild(nx)}a2.appendChild(fb);
  // The small kiosk only acts out what is known about this store.
  var acts=["low","voice","big"].filter(function(k){return pref.needs.some(function(n){return WANT[n]===k})&&(p&&p.c[k]==="yes"||f&&f.f.indexOf(k)>=0)}),key=x.pid+acts[0];
  if(pickK.key!==key){pickK={key:key,k:acts.length?kiosk3d():null};w.classList.remove("in");void w.offsetWidth;w.classList.add("in");if(pickK.k)setTimeout(pickK.k.demo,450,acts[0])}else w.classList.add("in");
@@ -119,7 +122,7 @@ function drawRows(){var have={};all().forEach(function(r){have[r.pid]=1});var me
  var near0=shopList.filter(function(s){return!have[s.pid]&&map.getBounds().contains([s.lat,s.lng])}),l=near0.filter(shopShown);l.forEach(function(s){s.m=dist(c[0],c[1],s.lat,s.lng)});
  function r(s){return DR[doorOf(s)]}
  l.sort(function(a,b){return promised(b,pref.needs)-promised(a,pref.needs)||(wheel?r(a)-r(b):0)||a.m-b.m});$("osmw").hidden=!near0.length;var u=$("osm");u.textContent="";if(near0.length&&!l.length)u.appendChild(el("li",t("noneok"),"none"));
- l.slice(0,30).forEach(function(s){var li=el("li"),x=btn(null,function(){openShop(s)},"place"),m=el("span",null,"pt"),d=doorOf(s),f=factOf(s);x.dataset.p=s.pid;m.appendChild(el("strong",s.name));
+ var cut=l.length>7&&!rowsOpen?5:30,ot=$("osmt"),rest=Math.min(l.length,30)-5;ot.hidden=l.length<=7;tog(ot,rowsOpen,rowsOpen?t("x_close"):t("more_n",{n:rest}));l.slice(0,cut).forEach(function(s){var li=el("li"),x=btn(null,function(){openShop(s)},"place"),m=el("span",null,"pt"),d=doorOf(s),f=factOf(s);x.dataset.p=s.pid;m.appendChild(el("strong",s.name));
   m.appendChild(el("span",(me?far(s.m)+" · ":"")+t("d_"+d),"sm"));if(f)m.appendChild(el("span",f.f.map(function(k){return t("b_"+k)}).join(" · "),"bf"));x.appendChild(m);x.appendChild(el("span",t(f?"see":"report"),"go"));li.appendChild(x);u.appendChild(li)})}
 // Keep looked-up stores for 7 days so opening the map again shows them at once.
 function keepShops(){try{localStorage.setItem(SK,JSON.stringify({t:Date.now(),l:shopList.slice(-400)}))}catch(e){}}
@@ -332,7 +335,7 @@ function openDlg(d){if(d.open)return;d.showModal();history.pushState({v:view,dlg
 document.querySelectorAll("dialog").forEach(function(d){d.addEventListener("close",function(){if(history.state&&history.state.dlg===d.id)history.back()});
  d.addEventListener("click",function(e){if(e.target!==d)return;var r=d.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)d.close()})});
 addEventListener("popstate",function(e){var s=e.state;if(!s)return;document.querySelectorAll("dialog[open]").forEach(function(d){if(d.id!==s.dlg&&!(s.dlg&&d.id==="dlg"))d.close()});if(s.v&&s.v!==view)show(s.v,true)});
-function show(v,back){var a=document.activeElement,from=a&&a.closest("main>section");if(v!==view){if(view)scrolls[view]=scrollY;if(!back)history[view===null||(history.state&&history.state.dlg)?"replaceState":"pushState"]({v:v},"");view=v}
+function show(v,back){if(v!=="map"&&document.body.classList.contains("mapbig")){document.body.classList.remove("mapbig");paintFold()}var a=document.activeElement,from=a&&a.closest("main>section");if(v!==view){if(view)scrolls[view]=scrollY;if(!back)history[view===null||(history.state&&history.state.dlg)?"replaceState":"pushState"]({v:v},"");view=v}
  document.querySelectorAll("main>section").forEach(function(s){s.hidden=s.id!=="v_"+v});document.querySelectorAll("nav button").forEach(function(b){if(b.dataset.v===v)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});window.scrollTo(0,v==="report"?0:scrolls[v]||0);if(v==="map"&&map)map.invalidateSize();
  // The pressed button is now hidden: continue at the heading of the new page, not at the top.
  if(from&&from.hidden){var h=Array.from(document.querySelectorAll("#v_"+v+" h2")).find(function(x){return x.offsetParent});if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}}
@@ -344,12 +347,31 @@ var CIC={c1:"M6 3h9v18H6zM9 7h3M9 10.500h3M17.500 9l4 4M21.500 9l-4 4",c2:"M12 2
 var hero=null;function heroPlay(){if(!hero){hero=kiosk3d();$("hk").appendChild(hero.el);var at=0;hero.el.addEventListener("pointerdown",function(e){at=e.clientX});hero.el.addEventListener("click",function(e){if(Math.abs(e.clientX-at)<6)hero.story()})}hero.story()}
 var finding=false;
 function startSeen(){pref.seen=true;savePref();$("start").hidden=true;if(map)map.invalidateSize()}
-$("st1").onclick=function(){startSeen();finding=true;window.scrollTo(0,0);$("needs").classList.add("call");$("needs").querySelector("button").focus({preventScroll:true});say(t("st_first"))};
+$("st1").onclick=function(){startSeen();needOpen=true;paintFold();finding=true;window.scrollTo(0,0);$("needs").classList.add("call");$("needs").querySelector("button").focus({preventScroll:true});say(t("st_first"))};
 $("st2").onclick=function(){startSeen();show("card")};$("st3").onclick=function(){startSeen();resetForm();show("report")};
 $("again").onclick=function(){pref.seen=false;savePref();$("start").hidden=false;show("map");heroPlay();window.scrollTo(0,0)};
-function paintNeeds(){var b=$("needs");b.textContent="";Object.keys(NEEDS).forEach(function(n){var x=btn(t(n),function(){var i=pref.needs.indexOf(n);if(i<0)pref.needs.push(n);else pref.needs.splice(i,1);savePref();x.setAttribute("aria-pressed",i<0);b.classList.remove("call");renderList();pins();if(finding&&i<0){finding=false;say.k++;try{$("toast").hidePopover()}catch(e){}$("toast").style.display="";if(!here)$("me").click()}});x.setAttribute("aria-pressed",pref.needs.indexOf(n)>=0);x.insertBefore(icon(NIC[n]),x.firstChild);b.appendChild(x)})}
+function paintNeeds(){var b=$("needs");b.textContent="";Object.keys(NEEDS).forEach(function(n){var x=btn(t(n),function(){var i=pref.needs.indexOf(n);if(i<0)pref.needs.push(n);else pref.needs.splice(i,1);savePref();x.setAttribute("aria-pressed",i<0);b.classList.remove("call");paintFold();renderList();pins();if(finding&&i<0){finding=false;say.k++;try{$("toast").hidePopover()}catch(e){}$("toast").style.display="";if(!here)$("me").click()}});x.setAttribute("aria-pressed",pref.needs.indexOf(n)>=0);x.insertBefore(icon(NIC[n]),x.firstChild);b.appendChild(x)})}
+/* Folding: whatever is put away leaves a labelled handle, so nothing disappears without a sign. */
+var needOpen=!pref.needs.length||!pref.seen,rowsOpen=false;
+function tog(b,open,txt){b.textContent=txt;b.classList.toggle("up",open);b.setAttribute("aria-expanded",open)}
+function paintFold(){$("needt").hidden=!pref.needs.length;if(!pref.needs.length)needOpen=true;$("needs").hidden=!needOpen;tog($("needt"),needOpen,needOpen?t("x_close"):pref.needs.map(function(n){return t(n)}).join(/zh|ja/.test(pref.lang)?"、":", ")+" · "+t("x_edit"));$("needt").setAttribute("aria-label",t("need")+" "+$("needt").textContent);
+ var g=document.body.classList.contains("mapbig");tog($("mapt"),g,t(g?"map_s":"map_b"));$("navp").textContent=t("nav_p");$("navp").classList.remove("up");$("navfix").checked=!!pref.navfix}
+$("needt").onclick=function(){needOpen=!needOpen;paintFold()};
+function navH(){document.documentElement.style.setProperty("--navh",document.querySelector("nav").offsetHeight+"px")}addEventListener("resize",navH);
+function bigMap(on){navH();document.body.classList.toggle("mapbig",on);paintFold();navShow();window.scrollTo(0,0);map.invalidateSize();renderList();pins()}
+$("mapt").onclick=function(){bigMap(!document.body.classList.contains("mapbig"))};
+addEventListener("keydown",function(e){if(e.key==="Escape"&&document.body.classList.contains("mapbig")&&!document.querySelector("dialog[open]"))bigMap(false)});
+$("osmt").onclick=function(){rowsOpen=!rowsOpen;renderShops();if(!rowsOpen)$("osmw").scrollIntoView({block:"start"})};
+/* The bottom menu steps aside while reading down. It stays for large text, screen reader and slow-pace users, and when set to always show. */
+var navY=0;function navShow(){document.body.classList.remove("navoff");navY=scrollY}
+function navStays(){return view==="report"||pref.navfix||+pref.size>0||pref.needs.indexOf("blind")>=0||pref.needs.indexOf("senior")>=0||innerWidth>=960}
+addEventListener("scroll",function(){var y=scrollY,end=y+innerHeight>=document.documentElement.scrollHeight-40;if(y<80||end||navStays())return navShow();if(y<navY-6)return navShow();
+ if(y>navY+60&&!document.querySelector("nav :focus-visible")){document.body.classList.add("navoff");navY=y;if(!pref.navt){pref.navt=true;savePref();say(t("nav_tip"))}}else if(document.body.classList.contains("navoff"))navY=y},{passive:true});
+$("navp").onclick=navShow;document.querySelector("nav").addEventListener("focusin",navShow);
+$("navfix").onchange=function(){pref.navfix=this.checked;savePref();navShow()};
+document.querySelectorAll(".fold").forEach(function(d){d.addEventListener("toggle",function(){navShow()})});
 function paint(){$("start").hidden=!!pref.seen;if(!pref.seen&&!hero)heroPlay();layQ();document.documentElement.lang=BCP[pref.lang];document.querySelectorAll("[data-t]").forEach(function(e){e.textContent=t(e.dataset.t)});document.querySelectorAll("[data-a]").forEach(function(e){e.setAttribute("aria-label",t(e.dataset.a))});
- $("q").placeholder=t("search");$("lang").value=pref.lang;$("size").value=pref.size;$("theme").value=pref.theme;if($("theme").selectedIndex<0)$("theme").value=pref.theme="auto";$("hc").checked=pref.hc;$("only").checked=pref.only;Object.keys(pinned).forEach(function(k){pinned[k].remove()});pinned={};pins();$("hmsg").textContent="";showPos();paintNeeds();paintCards();paintMore();renderList()}
+ $("q").placeholder=t("search");$("lang").value=pref.lang;$("size").value=pref.size;$("theme").value=pref.theme;if($("theme").selectedIndex<0)$("theme").value=pref.theme="auto";$("hc").checked=pref.hc;$("only").checked=pref.only;Object.keys(pinned).forEach(function(k){pinned[k].remove()});pinned={};pins();$("hmsg").textContent="";showPos();paintNeeds();paintFold();paintCards();paintMore();renderList()}
 $("only").onchange=function(){pref.only=this.checked;savePref();renderList();pins()};
 function openShare(e){var at=e&&/^#at=(-?[\d.]+),(-?[\d.]+)$/.exec(location.hash);if(at&&Math.abs(+at[1])<=90&&Math.abs(+at[2])<=180){show("map");map.setView([+at[1],+at[2]],17);return}
  var h=/^#s=([\w-]{20,40000})$/.exec(location.hash);if(!h)return;history.replaceState(history.state,"",location.pathname+location.search);
