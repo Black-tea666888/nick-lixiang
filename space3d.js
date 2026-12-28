@@ -492,7 +492,7 @@ float sHeight(vec3 p,float w){return ${rock[1].toFixed(2)}*sfbm(p*22.,w*22.)*.01
     }
     laneOffset(dt);
     renderer.render(scene, camera); if (extras.iss) issLabels();
-    if (!shown) { shown = true; requestAnimationFrame(() => { cv.style.opacity = 1; ld.classList.add('off'); setTimeout(() => ld.remove(), 700); }); }
+    if (!shown) { shown = true; requestAnimationFrame(() => { cv.style.opacity = 1; ld.classList.add('off'); { const w = window.__spWant; if (w && w !== 'earth') window.__space3d.focus(w); } { const st = document.getElementById('glStill'); if (st) { st.classList.add('off'); setTimeout(() => st.remove(), 1200); } } setTimeout(() => ld.remove(), 700); }); }
     requestAnimationFrame(loop);
   }
 }

@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-28
+- Space no longer starts as a black box with a spinner: the Earth and its facts are there at once, and the 3D one takes over in the same place, without the text jumping.
+
 ## 2026-12-27
 - Smoother: the bowling lane is now set up in small pieces, so scrolling past it no longer stops the page (longest frame on a slow phone: 983 ms to 83 ms).
 
