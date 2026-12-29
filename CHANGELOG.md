@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-29
+- Project stories open on a big moving picture of the real thing, with its button right under it instead of at the end.
+
 ## 2026-12-28
 - Smart parking: new pictures of the 3D driver page and the manager's to-do list, and a short "What it can do" part in its story. Ask Lixiang knows the new features too.
 - More room to see: the top menu and the phone's bottom bar slide away while you scroll down. A small "Menu" tab stays and says how to bring them back.
