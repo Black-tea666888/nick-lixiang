@@ -730,6 +730,7 @@ body.reading:not(.navopen):not(.askopen) .mtab{translate:-50% 0;visibility:visib
 .zctl.open~.ztip{display:block;position:absolute;z-index:4;left:14px;right:14px;bottom:8px;margin:0;padding:12px 18px;border-radius:18px;background:rgba(28,33,46,.94);color:#fff;font-size:14px;line-height:1.75}.ztip span{display:block}}
 @media(min-width:861px){.ask-fab{transition:padding .3s,gap .3s}.ask-fab [data-i18n="ask_fab"]{max-width:12em;overflow:hidden;white-space:nowrap;transition:max-width .35s,opacity .25s}body.reading:not(.askopen) .ask-fab:not(:hover):not(:focus-visible){padding-inline:14px;gap:0}body.reading:not(.askopen) .ask-fab:not(:hover):not(:focus-visible) [data-i18n="ask_fab"]{max-width:0;opacity:0}body.reading .totop:not(:focus-visible){opacity:0;pointer-events:none}}
 .bowl .film-t{transition:opacity .35s}.bowl.ok:not(.ready) .film-t{opacity:0}
+@media(prefers-reduced-motion:no-preference){.wk dialog.case[open]{animation:wkin .36s cubic-bezier(.2,.8,.2,1)}@keyframes wkin{from{opacity:0;transform:translateY(26px) scale(.97)}}}
 /* a story opens on a big moving picture, with its button under it */
 .cvid{position:relative;margin:18px 0 0;aspect-ratio:16/9;border-radius:20px;overflow:hidden;background:#0b0d12}.case .cvid img,.cvid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;margin:0;border:0;border-radius:0}.cvid video{opacity:0;transition:opacity .35s}.cvid video.on{opacity:1}
 .case .cvid+.btn.go{margin:18px 0 6px}.shots:has(>.shot:nth-child(3)):not(:has(>.shot:nth-child(4))){grid-template-columns:repeat(3,1fr)}
@@ -1230,7 +1231,9 @@ let saved=null;try{saved=localStorage.getItem("lang")}catch(e){}
 if(saved==="en"||(!saved&&!/^zh/i.test(navigator.language||"")))set("en");
 document.getElementById("yr").textContent=new Date().getFullYear();
 /* only one picture-morph at a time: starting a second one mid-way can crash the browser tab */
-const morph={on:false,can:()=>!morph.on&&!document.hidden&&!!document.startViewTransition&&!matchMedia("(prefers-reduced-motion: reduce)").matches,go(f){morph.on=true;const v=document.startViewTransition(f),end=()=>{morph.on=false};v.finished.then(end,end);v.ready.catch(()=>{});return v}};
+/* view transitions can take the whole tab down in Safari's engine (all iPhone browsers use it), so it gets plain CSS motion */
+const wkOnly=/AppleWebKit\//.test(navigator.userAgent)&&!/Chrome\//.test(navigator.userAgent);if(wkOnly)document.documentElement.classList.add("wk");
+const morph={on:false,can:()=>!wkOnly&&!morph.on&&!document.hidden&&!!document.startViewTransition&&!matchMedia("(prefers-reduced-motion: reduce)").matches,go(f){morph.on=true;const v=document.startViewTransition(f),end=()=>{morph.on=false};v.finished.then(end,end);v.ready.catch(()=>{});return v}};
 const tb=document.getElementById("theme"),meta=document.querySelector('meta[name="theme-color"]');
 const applyTheme=t=>{if(t==="light")document.documentElement.dataset.theme="light";else delete document.documentElement.dataset.theme;meta.content=t==="light"?"#f8f9fc":"#0b0d12"};
 applyTheme(document.documentElement.dataset.theme||"dark");
