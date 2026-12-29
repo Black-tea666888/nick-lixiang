@@ -33,4 +33,5 @@ with sync_playwright() as p:
     for l,w in (('es-ES',320),('en-US',360),('ja-JP',320),('en-US',1280)):
         g=new(l,w);a=g.evaluate(fit);g.click('#needt');g.click('#pick .tog');a=a and g.evaluate(fit);g.click('#mapt');g.wait_for_timeout(200);a=a and g.evaluate(fit) and g.evaluate("document.querySelector('#map').clientHeight>400") and (w>900 or g.evaluate("document.querySelector('.leaflet-control-attribution').getBoundingClientRect().bottom<=document.querySelector('nav').getBoundingClientRect().top+1"));g.screenshot(path='/tmp/f_%s%d.png'%(l,w));g.click('#mapt');g.click('nav [data-v=more]');ok('fits %s %d'%(l,w),a and g.evaluate(fit))
     ok('no errors',not er,er)
+    for c in b.contexts:c.unroute_all(behavior='ignoreErrors') # a request still open at exit is not a failure
 s.kill()

@@ -2,6 +2,8 @@ var CHECKS=["low","space","pay","voice","keys","big","time","staff"];
 var NEEDS={wheel:["low","space","pay"],blind:["voice","keys"],lowv:["big"],senior:["time"]};
 var REACH=122,PID=/^([nw]\d{1,15}|m-?\d{1,7}_-?\d{1,8})$/,RID=/^[A-Za-z0-9]{4,128}_[nwm][\d_-]{1,18}$/;
 function manualPid(la,lo){return"m"+Math.round(la*1e4)+"_"+Math.round(lo*1e4)}
+// Two stores typed by hand at one spot (a food court) must not share an id, or the second replaces the first.
+function freePid(places,la,lo){var p,k=0;do{p="m"+Math.round(la*1e4)+"_"+(Math.round(lo*1e4)+k++)}while(places.some(function(x){return x.pid===p}));return p}
 function cellOf(la,lo){return Math.floor(la*5)+"_"+Math.floor(lo*5)}
 function cellsIn(s,w,n,e){var r=[],a,b;for(a=Math.floor(s*5);a<=Math.floor(n*5);a++)for(b=Math.floor(w*5);b<=Math.floor(e*5);b++){r.push(a+"_"+b);if(r.length>30)return null}return r}
 function dist(a,b,c,d){var R=6371000,k=Math.PI/180,x=(d-b)*k*Math.cos((a+c)/2*k),y=(c-a)*k;return R*Math.sqrt(x*x+y*y)}

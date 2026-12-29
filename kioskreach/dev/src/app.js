@@ -241,7 +241,7 @@ $("form").onsubmit=async function(e){e.preventDefault();if($("save").disabled)re
  if(CHECKS.every(function(k){return c[k]==="unk"}))return say(t("one"));
  $("save").disabled=true;
  try{var photo;try{photo=await shrink($("photo").files[0])}catch(x){return say(t("bad"))}
- var pid=draft.pid,dup=!pid&&samePlace(group(all()),name,draft.lat,draft.lng);if(dup)pid=dup.pid;pid=pid||manualPid(draft.lat,draft.lng);
+ var pid=draft.pid,dup=!pid&&samePlace(group(all()),name,draft.lat,draft.lng);if(dup)pid=dup.pid;pid=pid||freePid(all(),draft.lat,draft.lng);
  var id=pref.did+"_"+pid,old=mine.find(function(r){return r.id===id});
  var r=clean({id:id,pid:pid,name:name,lat:draft.lat,lng:draft.lng,c:c,h:+$("h").value||null,ts:Date.now(),photo:photo||(old&&old.photo)});
  if(!r)return say(t("full"));
