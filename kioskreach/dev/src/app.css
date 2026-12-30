@@ -22,8 +22,8 @@ main{max-width:76rem;margin:auto}#v_report,#v_card,#v_more{max-width:40rem;margi
 .mapw{position:relative}#map{height:46vh;min-height:260px;z-index:0;background:var(--soft);font:inherit}.mb{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;padding:.6rem 1rem 0}
 .side{padding:0 1rem 1rem}#list,#osm{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}#list li,#osm li{border-bottom:1px solid var(--line)}
 .place{border:0;border-radius:0;width:100%;justify-content:flex-start;text-align:left;gap:.9rem;padding:.8rem 0}.pt{display:grid;min-width:0;overflow-wrap:anywhere}.st{font-weight:700}
-.badge,.pin{display:grid;place-items:center;font-weight:800;color:var(--bg);width:2.4rem;height:2.4rem;flex:none;font-size:1.2rem}.ok{--k:var(--ok)}.staff,.part{--k:var(--staff)}.bad{--k:var(--bad)}.unk{--k:var(--unk)}
-.badge,.pin{background:var(--k)}.badge.ok,.pin.ok{border-radius:50%}.badge.bad,.pin.bad{border-radius:.2rem}.badge.staff,.pin.staff{border-radius:50% 50% 50% 0}.badge.unk,.pin.unk{border-radius:.7rem}.pin{border:2px solid var(--bg);box-shadow:0 0 0 1px var(--ink)}
+.badge,.pin{display:grid;place-items:center;font-weight:800;color:var(--bg);width:2.4rem;height:2.4rem;flex:none;font-size:1.2rem}.ok{--k:var(--ok)}.staff,.part,.door{--k:var(--staff)}.bad{--k:var(--bad)}.unk{--k:var(--unk)}
+.badge,.pin{background:var(--k)}.badge.ok,.pin.ok{border-radius:50%}.badge.bad,.pin.bad{border-radius:.2rem}.badge.staff,.pin.staff,.badge.door,.pin.door{border-radius:50% 50% 50% 0}.badge.unk,.pin.unk{border-radius:.7rem}.pin{border:2px solid var(--bg);box-shadow:0 0 0 1px var(--ink)}
 .st,.verdict{color:var(--k)}.sm{font-size:.94rem;font-weight:400;color:var(--mut);margin:.3rem 0}.warn{color:var(--staff);font-weight:600}
 .shop:after{content:"";position:absolute;inset:6px;border-radius:50%;background:#fff;border:4px solid #17191C}.pick{border-radius:50%;border:6px solid #17191C;background:#FFC72C}
 .empty{padding:1.2rem 0}.empty p{margin:0 0 .8rem;max-width:34rem}.row,.acts{display:flex;flex-wrap:wrap;gap:.5rem;margin:.8rem 0}.row>*,.acts>*{flex:1 1 9rem}

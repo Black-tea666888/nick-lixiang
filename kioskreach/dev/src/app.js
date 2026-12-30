@@ -18,7 +18,9 @@ var toastT;function say(m,act,fn){var b=$("toast"),od=Array.from(document.queryS
 function day(ts){return new Date(ts).toLocaleDateString(BCP[pref.lang],{year:"numeric",month:"short",day:"numeric"})}
 function all(){var own={};mine.forEach(function(r){if(r.id.indexOf(pref.did+"_")===0)own[r.pid]=1});
  var c=Object.keys(cloud.data).map(function(k){return cloud.data[k]}).filter(function(r){return!(r.id===cloud.uid+"_"+r.pid&&own[r.pid])});return mine.concat(c)}
-var ICON={ok:"✓",part:"~",staff:"!",bad:"✕",unk:"?"},RANK={ok:0,part:1,staff:1,unk:2,bad:3};
+var ICON={ok:"✓",part:"~",staff:"!",door:"!",bad:"✕",unk:"?"},RANK={ok:0,part:1,staff:1,unk:2,door:3,bad:4};
+// A kiosk that works is no use to someone who cannot get in: for wheelchair users, public data about the entrance counts too.
+function fitOf(p){var f=fit(p,pref.needs),s=shopData[p.pid];return f!=="bad"&&s&&s.door==="no"&&pref.needs.indexOf("wheel")>=0?"door":f}
 
 /* map */
 var here=null,map=null,layer,shops,shopData={},pickM=null,draft={lat:null,lng:null,pid:null};
@@ -75,7 +77,7 @@ function rowOf(pid,box){return Array.from(document.querySelectorAll((box||"#v_ma
 function keepRow(fn){var a=document.activeElement,k=a&&a.dataset&&a.dataset.p,box=k&&"#"+a.closest("[id]").id;fn();if(!k||a.isConnected)return;var x=rowOf(k,box)||rowOf(k);if(x)x.focus({preventScroll:true})}
 function renderList(){keepRow(drawList)}
 function drawList(){var b=map.getBounds(),ps=group(all()).filter(function(p){return b.contains([p.lat,p.lng])});
- var me=hereNow();ps.forEach(function(p){p.fit=fit(p,pref.needs)});var allps=ps;var total=ps.length;
+ var me=hereNow();ps.forEach(function(p){p.fit=fitOf(p)});var allps=ps;var total=ps.length;
  if(me)ps.forEach(function(p){p.m=dist(me[0],me[1],p.lat,p.lng)});
  $("onlyw").hidden=!pref.needs.length;if(pref.only&&pref.needs.length)ps=ps.filter(function(p){return p.fit==="ok"||p.fit==="staff"});
  ps.sort(function(a,z){return isFav(z.pid)-isFav(a.pid)||RANK[a.fit]-RANK[z.fit]||(me?a.m-z.m:z.ts-a.ts)});
@@ -147,7 +149,7 @@ function brandBox(f){var x=el("section",null,"brand"),u=el("ul"),k3=kiosk3d(),bs
  setTimeout(function(){if(k3.cur()==="all"&&!k3.moved()&&x.isConnected)bs[0].click()},700);if(f.tip)x.appendChild(el("p",t(f.tip)));
  var p=el("p",t(f.scope)+" ","sm"),a=el("a",t("srcl")+(f.d?" ("+f.d+")":""));a.href=f.u;a.target="_blank";a.rel="noopener";p.appendChild(a);x.appendChild(p);return x}
 function navLink(p){var g=el("a",t("nav"),"btn");g.href="https://www.google.com/maps/dir/?api=1&destination="+p.lat+","+p.lng;g.target="_blank";g.rel="noopener";return g}
-function drawShops(list){var seen={};list.forEach(function(s){seen[s.pid]=1;shopData[s.pid]=s});shopList=shopList.filter(function(s){return!seen[s.pid]}).concat(list).slice(-1500);clearTimeout(keepShops.t);keepShops.t=setTimeout(keepShops,800);renderShops();pins()}
+function drawShops(list){var seen={};list.forEach(function(s){seen[s.pid]=1;shopData[s.pid]=s});shopList=shopList.filter(function(s){return!seen[s.pid]}).concat(list).slice(-1500);clearTimeout(keepShops.t);keepShops.t=setTimeout(keepShops,800);renderShops();pins();freshVerdict()}
 // Only the pins in and just around the view exist, and only the ones that changed are touched. Crowded ones share a number.
 var pinned={};
 function pins(){var z=map.getZoom(),b=map.getBounds().pad(.25),have={},want={},groups=[];all().forEach(function(r){have[r.pid]=1});
@@ -251,8 +253,11 @@ $("form").onsubmit=async function(e){e.preventDefault();if($("save").disabled)re
  finally{$("save").disabled=false}};
 
 /* place detail */
-function detail(pid){var p=group(all()).find(function(x){return x.pid===pid});if(!p)return;sheet=pid;var d=$("dlg"),b=$("dbody"),f=fit(p,pref.needs);b.textContent="";
- var h=el("h2",p.name);h.tabIndex=-1;b.appendChild(h);var s=el("p",null,"verdict "+f);s.append(el("b",ICON[f]),el("span",t("f_"+f)));s.firstChild.setAttribute("aria-hidden","true");b.appendChild(s);
+function paintVerdict(p){var v=$("vb"),f=fitOf(p),s=el("p",null,"verdict "+f);if(v.dataset.f===f)return;v.dataset.f=f;v.textContent="";s.append(el("b",ICON[f]),el("span",t("f_"+f)));s.firstChild.setAttribute("aria-hidden","true");v.appendChild(s);if(f==="door")v.appendChild(el("p",t("door_w"),"warn"))}
+// The store list can arrive after the sheet was opened, for example from a shared link.
+function freshVerdict(){if(!$("dlg").open||!$("vb"))return;var p=group(all()).find(function(x){return x.pid===sheet});if(p)paintVerdict(p)}
+function detail(pid){var p=group(all()).find(function(x){return x.pid===pid});if(!p)return;sheet=pid;var d=$("dlg"),b=$("dbody");b.textContent="";
+ var h=el("h2",p.name);h.tabIndex=-1;b.appendChild(h);var vb=el("div");vb.id="vb";b.appendChild(vb);paintVerdict(p);
  b.appendChild(el("p",t("reports",{n:p.n})+" · "+t("last",{d:day(p.ts)}),"sm"));if(Date.now()-p.ts>31536e6)b.appendChild(el("p",t("old"),"warn"));
  var u=el("ul",null,"facts");var un=CHECKS.filter(function(k){return p.c[k]==="unk"});CHECKS.forEach(function(k){if(p.c[k]==="unk")return;var l=el("li",null,p.c[k]);l.append(el("span",t(k)),el("b",p.v[k][0]&&p.v[k][1]?t("yes")+" "+p.v[k][0]+" · "+t("no")+" "+p.v[k][1]:t(p.c[k])));u.appendChild(l)});
  var sd=shopData[pid];if(!factOf(sd)){var k3=kiosk3d();k3.paint(p.c);b.insertBefore(k3.el,b.children[2]);k3.el.classList.add("small")}
@@ -270,7 +275,7 @@ function detail(pid){var p=group(all()).find(function(x){return x.pid===pid});if
  a.appendChild(navLink(p));
  a.appendChild(btn(t(isFav(pid)?"unfav":"fav"),function(){var i=pref.favs.indexOf(pid);if(i<0)pref.favs.push(pid);else pref.favs.splice(i,1);savePref();this.textContent=t(i<0?"unfav":"fav");renderList()}));
  a.appendChild(btn(t("share"),function(){var base=location.href.split(/[?#]/)[0],url=location.protocol==="file:"?"":p.reports.every(function(r){return r.pub||cloud.data[r.id]})?base+"#at="+p.lat.toFixed(5)+","+p.lng.toFixed(5):base+"#s="+packShare(p.reports);
-  give([p.name+" "+t("f_"+f)].concat(CHECKS.filter(function(k){return p.c[k]!=="unk"}).map(function(k){return t(k)+" "+t(p.c[k])})).join("\n")+(url?"\n"+url:""))}));
+  give([p.name+" "+t("f_"+fitOf(p))].concat(CHECKS.filter(function(k){return p.c[k]!=="unk"}).map(function(k){return t(k)+" "+t(p.c[k])})).join("\n")+(url?"\n"+url:""))}));
  var miss=CHECKS.filter(function(k){return p.c[k]==="no"});
  var mo=el("details",null,"more"),mb=el("div",null,"acts");mo.append(el("summary",t("act")),mb);
  if(miss.length)mb.appendChild(btn(t("letter"),function(){var x=$("ltxt");x.value=[t("l1",{s:p.name})].concat(miss.map(function(k){return"- "+t("lack")+t(k)}),t("l2")).join("\n");openDlg($("ldlg"))}));

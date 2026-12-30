@@ -26,6 +26,8 @@ f_ok|適合|Works|使える|사용 가능|Apto
 f_staff|要找店員|Ask staff|店員に依頼|직원 도움|Con personal
 f_bad|不適合|Doesn't work|使えない|사용 불가|No apto
 f_part|部分可用|Partly works|一部使える|일부 사용 가능|Apto en parte
+f_door|門口輪椅可能進不去|Entrance may not be wheelchair accessible|入口は車いす不可かもしれません|입구 휠체어 불가일 수 있음|La entrada puede no ser accesible
+door_w|這是 OpenStreetMap 的公開資料。出發前先問店家。|This comes from OpenStreetMap public data. Ask the store before you go.|OpenStreetMap の公開データです。行く前にお店に確認してください。|OpenStreetMap 공개 자료입니다. 가기 전에 매장에 문의하세요.|Son datos públicos de OpenStreetMap. Pregunta a la tienda antes de ir.
 f_unk|資料不足|Not enough info|情報不足|정보 부족|Sin datos
 search|找地點或店名|Find a place or store|場所や店名を検索|장소 또는 매장 검색|Buscar lugar o tienda
 go|搜尋|Search|検索|검색|Buscar
