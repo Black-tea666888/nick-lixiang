@@ -1552,6 +1552,8 @@ if(matchMedia("(max-width:760px)").matches)document.querySelectorAll("#journey .
 (()=>{const bar=document.getElementById("mbar"),A=[...bar.querySelectorAll("a")];const shut=()=>{if(nav.classList.contains("open"))burger.click()};A.forEach(a=>a.addEventListener("click",shut));
   document.getElementById("mAsk").addEventListener("click",()=>{shut();document.getElementById("askFab").click()});
   if("IntersectionObserver" in window){const o=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)A.forEach(a=>{const on=a.dataset.s.split(" ").includes(e.target.id||"contact");a.classList.toggle("on",on);on?a.setAttribute("aria-current","true"):a.removeAttribute("aria-current")})}),{rootMargin:"-45% 0px -50% 0px"});document.querySelectorAll("#top,main>section[id],footer.end").forEach(x=>o.observe(x))}})();
+/* New Year: only from 31 December to 3 January (?ny=eve, last or day shows it any time) */
+(()=>{const d=new Date,m=d.getMonth(),n=d.getDate(),t=(new URLSearchParams(location.search).get("ny")||"");if(!t&&!(m===11&&n===31||m===0&&n<=3))return;import("./newyear.js").then(x=>x.start(document.getElementById("top"),document.querySelector(".hero .btns"),t)).catch(()=>{})})();
 /* the postcard next to the form */
 (()=>{const P=document.getElementById("pc"),M=document.getElementById("pcM"),N=document.getElementById("pcN"),D=document.getElementById("pcD");if(!P)return;const calm=matchMedia("(prefers-reduced-motion:reduce)").matches,f=form.elements;let t=0,first=true;
   const T=()=>cur==="en"?["What you write shows up here.","From "]:["你寫的字會出現在這裡。","來自 "];

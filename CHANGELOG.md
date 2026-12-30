@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-30
+- New Year: on 31 December the first screen counts down, a tap launches fireworks above the Earth, and at midnight they start by themselves. It leaves on 4 January and loads nothing on other days.
+
 ## 2026-12-29
 - Project stories open on a big moving picture of the real thing, with its button right under it instead of at the end.
 - Safer on iPhone: opening a story could crash the page in Safari's engine, because of the browser's own page transition. It now uses a simple CSS motion there.
