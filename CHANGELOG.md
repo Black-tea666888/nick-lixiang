@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-31
+- The journey on a phone works like the one on a computer: one big moving picture stays on top and follows the project you are reading. Tap it to open that story.
+
 ## 2026-12-30
 - New Year: on 31 December the first screen counts down, a tap launches fireworks above the Earth, and at midnight they start by themselves. It leaves on 4 January and loads nothing on other days.
 
