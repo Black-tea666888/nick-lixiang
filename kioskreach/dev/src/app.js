@@ -207,7 +207,7 @@ function snap(){var c={};CHECKS.forEach(function(k){c[k]=answer(k)});return{d:dr
 function saveDraft(){touched=true;try{sessionStorage.setItem(DK,JSON.stringify(snap()))}catch(e){}}
 function loadDraft(){var s;try{s=JSON.parse(sessionStorage.getItem(DK))}catch(e){}if(s&&s.d&&s.c)fillForm(s)}
 function fillForm(s){touched=true;
- if(typeof s.d.lat==="number"&&typeof s.d.lng==="number")setDraft({lat:s.d.lat,lng:s.d.lng,pid:PID.test(s.d.pid)?s.d.pid:null});
+ if(typeof s.d.lat==="number"&&typeof s.d.lng==="number"){setDraft({lat:s.d.lat,lng:s.d.lng,pid:PID.test(s.d.pid)?s.d.pid:null});draft.seen=s.d.seen===true}
  $("name").value=String(s.n||"").slice(0,80);$("h").value=+s.h||"";if(+s.h){$("hr").value=+s.h;rk.height(+s.h)}CHECKS.forEach(function(k){if(["yes","no","unk"].indexOf(s.c[k])>=0)radio(k,s.c[k])});show("report")}
 $("form").addEventListener("input",saveDraft);$("form").addEventListener("change",saveDraft);$("photo").addEventListener("click",saveDraft);
 function resetForm(){touched=false;try{sessionStorage.removeItem(DK)}catch(e){}$("form").reset();$("opt").open=false;resetK();$("hmsg").textContent="";$("near").hidden=true;draft={lat:null,lng:null,pid:null};if(pickM){pickM.remove();pickM=null}showPos()}
@@ -217,7 +217,7 @@ function sameDraft(s){if(!touched)return false;if(draft.pid)return draft.pid===s
  var a=norm($("name").value),b=norm(s.name||"");return!a||!b||a.indexOf(b)>=0||b.indexOf(a)>=0}
 function startReport(s){var keep=sameDraft(s),was=touched&&!keep?snap():null,pic=$("photo").files;
  if(!keep)resetForm();setDraft(s);var old=s.pid&&mine.find(function(r){return r.id===pref.did+"_"+s.pid});
- if(old){CHECKS.forEach(function(k){if(answer(k)==="unk")radio(k,old.c[k])});if(old.h&&!$("h").value){$("h").value=old.h;$("hr").value=old.h;rk.height(old.h)}}
+ if(old){CHECKS.forEach(function(k){if(answer(k)==="unk")radio(k,old.c[k])});if(old.h&&!$("h").value){$("h").value=old.h;$("hr").value=old.h;rk.height(old.h)}draft.seen=true}
  show("report");if(!$("name").value)$("name").focus();
  if(keep){saveDraft();say(t("kept"))}
  else if(was)say(t("fresh"),t("undo"),function(){resetForm();fillForm(was);$("photo").files=pic;saveDraft()})}
@@ -229,7 +229,8 @@ $("nearme").onclick=function(){busy(this,async function(){var c=await where(),l=
  l.sort(function(a,b){return dist(c.latitude,c.longitude,a.lat,a.lng)-dist(c.latitude,c.longitude,b.lat,b.lng)});
  var s=$("nearsel");s.textContent="";s.appendChild(el("option",t("pickstore"))).value="";l.slice(0,40).forEach(function(x){s.appendChild(el("option",x.name+" · "+Math.round(dist(c.latitude,c.longitude,x.lat,x.lng))+" m")).value=x.pid});
  $("near").hidden=false;s.focus()})};
-$("nearsel").onchange=function(){var s=shopData[this.value];if(s)setDraft(s)};
+function mineAt(pid){return mine.find(function(r){return r.id===pref.did+"_"+pid})}
+$("nearsel").onchange=function(){var s=shopData[this.value];if(!s)return;setDraft(s);if(mineAt(s.pid))say(t("had"))};
 $("usemap").onclick=function(){var c=map.getCenter().wrap();setDraft({lat:c.lat,lng:c.lng})};
 $("name").oninput=function(){if(draft.pid&&shopData[draft.pid]&&norm(this.value)!==norm(shopData[draft.pid].name))draft.pid=null};
 $("h").onchange=function(){var h=+this.value;if(!h||h<30||h>250){$("hmsg").textContent="";return}radio("low",h<=REACH?"yes":"no");$("hr").value=h;rk.height(h);$("hmsg").textContent=t(h<=REACH?"hok":"hbad",{h:h})};
@@ -244,8 +245,10 @@ $("form").onsubmit=async function(e){e.preventDefault();if($("save").disabled)re
  $("save").disabled=true;
  try{var photo;try{photo=await shrink($("photo").files[0])}catch(x){return say(t("bad"))}
  var pid=draft.pid,dup=!pid&&samePlace(group(all()),name,draft.lat,draft.lng);if(dup)pid=dup.pid;pid=pid||freePid(all(),draft.lat,draft.lng);
- var id=pref.did+"_"+pid,old=mine.find(function(r){return r.id===id});
- var r=clean({id:id,pid:pid,name:name,lat:draft.lat,lng:draft.lng,c:c,h:+$("h").value||null,ts:Date.now(),photo:photo||(old&&old.photo)});
+ var id=pref.did+"_"+pid,old=mineAt(pid),h=+$("h").value||null;
+ // My earlier answers were not on screen (store picked from the list, or its name typed again): what I left open stays as it was.
+ if(old&&!draft.seen){CHECKS.forEach(function(k){if(c[k]==="unk")c[k]=old.c[k]});if(!h&&c.low===old.c.low)h=old.h}
+ var r=clean({id:id,pid:pid,name:name,lat:draft.lat,lng:draft.lng,c:c,h:h,ts:Date.now(),photo:photo||(old&&old.photo)});
  if(!r)return say(t("full"));
  if(cloud.on)try{await cloudPut(r);r.pub=true}catch(x){say(t("cloudfail"))}
  if(!store(merge(mine,[r])))return;

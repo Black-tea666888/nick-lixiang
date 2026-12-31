@@ -239,6 +239,7 @@ skip|跳到內容|Skip to content|本文へ|본문으로|Ir al contenido
 typename|位置選好了，請打店名。|Location set. Type the store name.|位置を選びました。店名を入力してください。|위치를 정했습니다. 매장 이름을 입력하세요.|Ubicación elegida. Escribe el nombre de la tienda.
 kept|位置選好了，答案還在。|Location set. Your answers are kept.|位置を選びました。回答は残っています。|위치를 정했습니다. 답변은 그대로 있습니다.|Ubicación elegida. Tus respuestas siguen aquí.
 fresh|這是另一家店，已換成新的回報。|Different store, so this is a new report.|別の店なので、新しい報告にしました。|다른 매장이라 새 제보로 바꿨습니다.|Es otra tienda: informe nuevo.
+had|你回報過這家店，沒回答的會保留原本答案。|You reported this store before. Answers you leave open stay as they were.|この店は報告済みです。答えない項目は前のまま残ります。|이미 제보한 매장입니다. 답하지 않은 항목은 그대로 남습니다.|Ya informaste de esta tienda. Lo que no respondas se queda como estaba.
 `;
 var LANGS=["zh","en","ja","ko","es"],LNAME={zh:"繁體中文",en:"English",ja:"日本語",ko:"한국어",es:"Español"},BCP={zh:"zh-TW",en:"en-US",ja:"ja-JP",ko:"ko-KR",es:"es-ES"};
 var T={};LANGS.forEach(function(l){T[l]={}});
