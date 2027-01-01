@@ -33,7 +33,9 @@ function initMap(){var v=read("kioskreach-view"),h=/^#at=(-?[\d.]+),(-?[\d.]+)$/
  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
  shops=L.layerGroup().addTo(map);layer=L.layerGroup().addTo(map);
  map.on("moveend",function(){var m=map.getCenter().wrap();try{localStorage.setItem("kioskreach-view",JSON.stringify([m.lat,m.lng,map.getZoom()]))}catch(e){}clearTimeout(map.kt);map.kt=setTimeout(function(){renderList();pins();pull();tileShops()},60)});
- map.on("click",function(e){var p=e.latlng.wrap();startReport({lat:p.lat,lng:p.lng})})}
+ map.on("click",function(e){var m=touched?null:pinBy(e.containerPoint),p=e.latlng.wrap();if(m)return m.fire("click");startReport({lat:p.lat,lng:p.lng})})}
+// Pins are small. A tap that lands just beside one means that pin, not a new unnamed place. While a report is under way the tap is taken exactly.
+function pinBy(q){var hit=null,best=32;[layer,shops].forEach(function(g){g.eachLayer(function(m){var d=q.distanceTo(map.latLngToContainerPoint(m.getLatLng()))-(m.options.icon.options.className==="clus"?6:0);if(d<=best){best=d;hit=m}})});return hit}
 async function pull(){if(!cloud.on)return;var b=map.getBounds(),c=cellsIn(b.getSouth(),b.getWest(),b.getNorth(),b.getEast());if(!c)return say(t("zoom"));
  try{if(await cloudLoad(c))renderList()}catch(e){say(t("neterr"))}}
 function isFav(p){return pref.favs.indexOf(p)>=0?1:0}

@@ -20,6 +20,7 @@ Keep existing localStorage keys (`kioskreach-v1`, `kioskreach-pref`, `kioskreach
 Nick asked on 2026-12-23 that the map must not stay empty until people report. So one store lookup when the map opens (`autoShops`, cached 7 days) is intended: keep it. All other lookups need a tap.
 
 ## Upgrade log
+- 2027-01-02: a tap or click that lands just beside a pin opens that store instead of an empty report for an unnamed place; while a report is under way the map still takes the exact spot (`test/nearmiss.py`).
 - 2027-01-01: reporting a store again from the nearby list, or by typing its name, no longer wipes the answers you gave before; it says so when you pick the store (`test/again.py`).
 - 2026-12-31: for wheelchair users, a store whose entrance is marked "not accessible" in OpenStreetMap is no longer suggested or shown as "Works" just because its kiosk was reported as reachable; it says why and asks to check with the store (`test/entrance.py`).
 - 2026-12-30: stores typed by hand at the same spot (food courts, the same map centre) are kept as separate reports; before, the second one replaced the first (`test/foodcourt.py`).
