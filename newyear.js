@@ -7,7 +7,7 @@ export function start(head, btns, mode) {
 .ny small{font-size:14px;font-weight:500;color:rgba(255,255,255,.72)}.ny:active{scale:.95}.ny:focus-visible{outline:3px solid #5eead4;outline-offset:-2px}
 .ny.big{font-size:44px;font-weight:800;color:#5eead4}.ny.big small{display:none}
 .nyc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
-@media(min-width:761px) and (max-height:800px){.ny{background:rgba(6,10,18,.62)}}@media(max-height:500px){.ny{display:none}}@media print{.ny,.nyc{display:none}}`;
+@media(max-width:760px),(max-height:800px){.ny:not(.big){background:rgba(6,10,18,.62)}}@media(max-height:500px){.ny{display:none}}@media print{.ny,.nyc{display:none}}`;
   document.head.append(css);
   const en = () => document.documentElement.lang.startsWith('en'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const b = document.createElement('button'); b.type = 'button'; b.className = 'ny'; btns.append(b);
@@ -29,9 +29,17 @@ export function start(head, btns, mode) {
   // fireworks: one canvas, light added on light, asleep when there is nothing to draw
   const cv = document.createElement('canvas'); cv.className = 'nyc'; cv.setAttribute('aria-hidden', 'true'); if (!calm) head.append(cv);
   const g = cv.getContext('2d'); let W = 0, H = 0, D = 1, raf = 0, last = 0, seen = true, next = 0; let fade = 0, side = Math.random(); const R = [], P = [];
-  const size = () => { D = Math.min(devicePixelRatio || 1, innerWidth < 760 ? 1.5 : 1.25); W = head.clientWidth; H = Math.min(head.clientHeight, innerHeight); cv.style.height = H + 'px'; cv.width = W * D; cv.height = H * D; };
+  // words stay easy to read: the light is faint behind them, full above and below
+  let T = 0, B = 0, turn = false, left = false;
+  const quiet = () => {
+    const h = head.querySelector('h1'), p = btns.previousElementSibling || h, o = head.getBoundingClientRect().top; if (!h) return;
+    T = h.getBoundingClientRect().top - o; B = p.getBoundingClientRect().bottom - o; if (B <= T) return;
+    const m = W < 760 ? `linear-gradient(#000 ${T - 46}px,rgba(0,0,0,.3) ${T + 6}px,rgba(0,0,0,.2) ${B}px,#000 ${B + 70}px)` : `radial-gradient(ellipse ${Math.min(W * .36, 520)}px ${(B - T) * .8}px at 50% ${(T + B) / 2}px,rgba(0,0,0,.2) 55%,#000 100%)`;
+    cv.style.maskImage = m; cv.style.webkitMaskImage = m;
+  };
+  const size = () => { D = Math.min(devicePixelRatio || 1, innerWidth < 760 ? 1.5 : 1.25); W = head.clientWidth; H = Math.min(head.clientHeight, innerHeight); cv.style.height = H + 'px'; cv.width = W * D; cv.height = H * D; quiet(); };
   const cols = [[45, 226, 196], [255, 190, 84], [104, 170, 255], [255, 104, 134], [190, 140, 255]];
-  const rocket = (x) => { const top = H * (.12 + Math.random() * .24), y = H * .66; R.push({ x: x ?? W * (.12 + Math.random() * .76), y, vx: (Math.random() - .5) * 30, vy: -Math.sqrt(2 * 260 * (y - top)), c: cols[Math.random() * cols.length | 0] }); };
+  const rocket = (x) => { const low = W < 760 && B && (turn = !turn), top = low ? Math.min(B + 120, H * .6) + Math.random() * 40 : W < 760 ? H * (.1 + Math.random() * .07) : H * (.12 + Math.random() * .24), y = H * (low ? .86 : .66); R.push({ x: W < 760 ? x ?? W * (.12 + Math.random() * .76) : W * ((left = !left) ? .07 + Math.random() * .17 : .76 + Math.random() * .17), y, vx: (Math.random() - .5) * 30, vy: -Math.sqrt(2 * 260 * (y - top)), c: cols[Math.random() * cols.length | 0] }); };
   const burst = (r) => { const n = W < 760 ? 120 : 210, v = Math.min(W, 860) * (W < 760 ? .5 : .4) * (.8 + Math.random() * .45), ring = Math.random() < .3, two = cols[Math.random() * cols.length | 0]; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, z = Math.random() * 2 - 1, q = ring ? 1 : Math.sqrt(1 - z * z), s = v * (.86 + Math.random() * .2); P.push({ x: r.x, y: r.y, vx: Math.cos(a) * q * s, vy: Math.sin(a) * q * s * (ring ? .45 : 1), t: 0, l: 1.5 + Math.random() * 1.1, c: i % 5 ? r.c : i % 10 ? two : [255, 255, 255] }); } P.push({ x: r.x, y: r.y, f: v * .8, t: 0, l: .45, c: r.c }); };
   const volley = (n) => { for (let i = 0; i < n; i++) setTimeout(() => { if (P.length < 1500) { rocket(W * ((side = (side + .38) % 1) * .8 + .1)); wake(); } }, i * 240); };
   function frame(n) {
@@ -52,5 +60,6 @@ export function start(head, btns, mode) {
   if ('IntersectionObserver' in window) new IntersectionObserver((e) => { seen = e[e.length - 1].isIntersecting; wake(); }).observe(head);
   document.addEventListener('visibilitychange', () => { text(); wake(); });
   new MutationObserver(text).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  new MutationObserver(() => requestAnimationFrame(quiet)).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   text(); setInterval(() => { if (!document.hidden) text(); }, 250);
 }

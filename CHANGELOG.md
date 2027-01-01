@@ -1,5 +1,8 @@
 # Changelog
 
+## 2027-01-01
+- New Year fireworks no longer cross the words on the first screen: they open above and below the text on a phone and on both sides of it on a computer, and turn faint behind any words.
+
 ## 2026-12-31
 - The journey on a phone works like the one on a computer: one big moving picture stays on top and follows the project you are reading. Tap it to open that story.
 
