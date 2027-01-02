@@ -2,6 +2,8 @@
 
 ## 2027-01-02
 - KioskReach is now an everyday map for everyone that fills itself in; its card, story and the site assistant describe the new version.
+- Space, AI, travel and economics are now four moving 3D objects instead of plain text: a ringed planet, a chat, a plane around the Earth and a market that goes up and down. Tap one and it takes you there: the space section, the AI assistant, or the story of the city website or the investing tool.
+- Fixed: space station numbers touched the screen edge on very narrow phones; New Year fireworks crossed the title on a phone held sideways; small links in the footer are easier to tap.
 - The space and bowling scenes stop preparing when you scroll far away and go on when you come back, so going back to the top right after scrolling down no longer stutters (on a slow phone: 20 short freezes before, 1 now).
 - The first Android app in the journey is a small turning 3D phone instead of a flat icon. Tap it to spin it.
 
