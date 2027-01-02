@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2027-01-02
+- KioskReach is now an everyday map for everyone that fills itself in; its card, story and the site assistant describe the new version.
 - The space and bowling scenes stop preparing when you scroll far away and go on when you come back, so going back to the top right after scrolling down no longer stutters (on a slow phone: 20 short freezes before, 1 now).
 - The first Android app in the journey is a small turning 3D phone instead of a flat icon. Tap it to spin it.
 

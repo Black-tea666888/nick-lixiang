@@ -42,6 +42,7 @@ with sync_playwright() as p:
     def axe(n):
         g.clock.resume();v=g.evaluate("axe.run().then(r=>r.violations.map(v=>[v.id,v.nodes[0].html.slice(0,140)]))");ok('axe '+n,not v,v)
     axe('home');g.screenshot(path='/tmp/l1.png')
+    g.evaluate("window.B=[...document.querySelectorAll('#cats button,#ll button,#lf button')]");w(g,61000);ok('updates keep the same buttons',g.evaluate('B.every(b=>b.isConnected)'))
     cat(g,'wc');x=txt(g,'#lpick');ok('closed one is not recommended','廁所' in x and '免費' in x and '有尿布台' in x and '車站' not in x and '走路約 2 分' in x,x);ok('closed one still listed with next opening','明天 06:00' in txt(g,'#ll'),txt(g,'#ll'));g.screenshot(path='/tmp/l2.png');axe('category')
     cat(g,'atm');ok('weekend: bank closed until Monday','週一 09:00' in txt(g,'#ll'),txt(g,'#ll'));ok('nothing open: no recommendation',not g.is_visible('#lpick'))
     cat(g,'conv');ok('24 hours','24 小時' in txt(g,'#lpick'));g.click('#lpick .acts button');w(g,100);ok('call link',g.get_attribute('#dbody a[href^="tel:"]','href')=='tel:+886422223333');g.screenshot(path='/tmp/l3.png');axe('details');g.keyboard.press('Escape');w(g,300)
