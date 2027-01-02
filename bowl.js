@@ -6,9 +6,12 @@ const SPOTS = []; for (let r = 0; r < 4; r++) for (let i = 0; i <= r; i++) SPOTS
 
 // Setting up is cut into small pieces, and waits while the visitor is scrolling, so the page never stops.
 let lastScroll = 0; addEventListener('scroll', () => { lastScroll = performance.now(); }, { passive: true });
-const breathe = () => new Promise(r => { const t0 = performance.now(), w = () => (performance.now() - lastScroll < 90 && performance.now() - t0 < 700 ? setTimeout(w, 40) : r()); setTimeout(w, 0); });
+// Far from this part of the page nothing is prepared, so what the visitor is looking at stays smooth; it goes on when they come back.
+let away = false; const watchAway = (el) => { if ('IntersectionObserver' in window) new IntersectionObserver((e) => { away = !e[e.length - 1].isIntersecting; }, { rootMargin: '2200px 0px' }).observe(el); };
+const breathe = () => new Promise(r => { const t0 = performance.now(), w = () => (away ? setTimeout(w, 120) : performance.now() - lastScroll < 90 && performance.now() - t0 < 700 ? setTimeout(w, 40) : r()); setTimeout(w, 0); });
 
 export async function mount(host, on) {
+  watchAway(host);
   const cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true');
   const gl = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
   gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.05;

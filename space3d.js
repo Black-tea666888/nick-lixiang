@@ -9,7 +9,7 @@ const SEG = LOW ? 32 : 64;
 // Heavy work stays out of the way of scrolling: surfaces are computed in a worker, and pictures go to the GPU one per quiet moment.
 let lastScroll = performance.now(); addEventListener('scroll', () => { lastScroll = performance.now(); }, { passive: true });
 const calmQ = []; let calmOn = false;
-const calmStep = () => { if (!calmQ.length) { calmOn = false; return; } if (performance.now() - lastScroll > 140) calmQ.shift()(); setTimeout(() => requestAnimationFrame(calmStep), 16); };
+const calmStep = () => { if (!calmQ.length) { calmOn = false; return; } if (!away && performance.now() - lastScroll > 140) calmQ.shift()(); setTimeout(() => requestAnimationFrame(calmStep), 16); };
 const calm = (f) => { calmQ.push(f); if (!calmOn) { calmOn = true; requestAnimationFrame(calmStep); } };
 const jobs = new Map(); let jobN = 0, worker = null;
 const bakeHere = (j) => { // no worker on this browser: same work in thin slices between frames
@@ -40,8 +40,11 @@ function fallback2d() {
 }
 
 // Building the scene is split into short pieces, so a finger on the page always goes first.
-const breathe = () => new Promise((r) => { const t0 = performance.now(), w = () => (performance.now() - lastScroll < 90 && performance.now() - t0 < 350 ? setTimeout(w, 30) : r()); setTimeout(w, 0); });
+// Far from this part of the page nothing is prepared, so what the visitor is looking at stays smooth; it goes on when they come back.
+let away = false; const watchAway = (el) => { if ('IntersectionObserver' in window) new IntersectionObserver((e) => { away = !e[e.length - 1].isIntersecting; }, { rootMargin: '2200px 0px' }).observe(el); };
+const breathe = () => new Promise((r) => { const t0 = performance.now(), w = () => (away ? setTimeout(w, 120) : performance.now() - lastScroll < 90 && performance.now() - t0 < 350 ? setTimeout(w, 30) : r()); setTimeout(w, 0); });
 async function init() {
+  watchAway(box);
   box.classList.add('gl');
   let pr = Math.min(devicePixelRatio, LOW ? 1 : 1.5); renderer.setPixelRatio(pr);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
