@@ -1081,7 +1081,7 @@ own_x|上面沒有你要的話，就自己寫|If none of the sentences above fit
 data_x|分享、備份或匯入你的回報|Share, back up or import your reports|報告の共有、保存、読み込み|제보 공유, 백업, 가져오기|Comparte, guarda o importa tus informes
 about_x|資料從哪裡來、會送出什麼|Where data comes from and what is sent|データの出どころと送信内容|자료 출처와 전송 내용|De dónde salen los datos y qué se envía
 k_wc|廁所|Toilets|トイレ|화장실|Baños
-k_conv|便利商店|Convenience|コンビニ|편의점|Tienda
+k_conv|便利商店|Mini mart|コンビニ|편의점|Tienda
 k_food|吃的|Food|食事|음식|Comer
 k_cafe|咖啡飲料|Coffee, tea|カフェ|카페|Café
 k_atm|提款機|ATM, bank|ATM・銀行|ATM·은행|Cajero
@@ -1850,7 +1850,7 @@ function drawLife(){paintWx();paintCats();paintFilters();var l=lifeList(),k=life
 $("llt").onclick=function(){life.more=!life.more;lifeDraw();if(!life.more)$("lh").scrollIntoView({block:"start"})};
 function lifePins(l,best){if(!lifeL)lifeL=L.layerGroup().addTo(map);var want={};if(map.getZoom()>=(life.cat?9:13))l.slice(0,life.cat?90:45).forEach(function(x){want[x.pid+(x.s?x.s.o?"o":"x":"")+(x.live?x.live.f:"")]=x});
  Object.keys(lpins).forEach(function(k){if(!want[k]){lpins[k].remove();delete lpins[k]}});
- Object.keys(want).forEach(function(k){if(lpins[k])return;var x=want[k],c=CAT[x.cs[0]],h=el("span");if(x.live)h.textContent=x.live.f;else h.appendChild(icon(c?c.i:PIN));var ic=L.divIcon({className:"lp"+(x.s&&!x.s.o?" shut":"")+(x.live?" num"+(x.live.f?"":" shut"):""),iconSize:[30,30],html:h.innerHTML});lpins[k]=L.marker([x.lat,x.lng],{icon:ic,title:nm(x),alt:nm(x)}).on("click",function(){lifeOpen(x)}).addTo(lifeL)})}
+ Object.keys(want).forEach(function(k){if(lpins[k])return;var x=want[k],c=CAT[x.cs[0]],h=el("span");if(x.live)h.textContent=x.live.f;else h.appendChild(icon(c?c.i:PIN));var ic=L.divIcon({className:"lp"+(x.s&&!x.s.o?" shut":"")+(x.live?" num"+(x.live.f?"":" shut"):""),iconSize:[30,30],html:h.innerHTML});lpins[k]=L.marker([x.lat,x.lng],{icon:ic,title:nm(x),alt:nm(x)}).on("click",function(){lifeOpen(x)}).addTo(lifeL);if(x.live&&lpins[k].getElement())lpins[k].getElement().setAttribute("aria-label",nm(x)+" "+subOf(x)[0])})}
 function clearLife(){Object.keys(lpins).forEach(function(k){lpins[k].remove()});lpins={};clearTimeout(lifeT)}
 /* details: only what is known, never an empty row */
 function weekText(h){var w=hoursWeek(h),n=t("wd").split(",");if(!w||w==="always")return null;var out=[];w.forEach(function(v,i){var s=v.slice().sort(function(a,b){return a[0]-b[0]}).map(function(x){return x[0]===0&&x[1]===1440?t("op_all"):hm(x[0])+"–"+(x[1]===1440?"24:00":hm(x[1]))}).join("、")||t("rest"),p=out[out.length-1];if(p&&p.s===s)p.b=i;else out.push({a:i,b:i,s:s})});return out.map(function(o){return[o.a===0&&o.b===6?t("daily"):n[o.a]+(o.b>o.a?"–"+n[o.b]:""),o.s]})}

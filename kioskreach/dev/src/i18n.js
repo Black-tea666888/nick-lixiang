@@ -236,7 +236,7 @@ own_x|上面沒有你要的話，就自己寫|If none of the sentences above fit
 data_x|分享、備份或匯入你的回報|Share, back up or import your reports|報告の共有、保存、読み込み|제보 공유, 백업, 가져오기|Comparte, guarda o importa tus informes
 about_x|資料從哪裡來、會送出什麼|Where data comes from and what is sent|データの出どころと送信内容|자료 출처와 전송 내용|De dónde salen los datos y qué se envía
 k_wc|廁所|Toilets|トイレ|화장실|Baños
-k_conv|便利商店|Convenience|コンビニ|편의점|Tienda
+k_conv|便利商店|Mini mart|コンビニ|편의점|Tienda
 k_food|吃的|Food|食事|음식|Comer
 k_cafe|咖啡飲料|Coffee, tea|カフェ|카페|Café
 k_atm|提款機|ATM, bank|ATM・銀行|ATM·은행|Cajero
