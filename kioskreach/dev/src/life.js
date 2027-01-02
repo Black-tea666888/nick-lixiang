@@ -20,8 +20,7 @@ function inBox(ix,la,lo){return!!ix&&ix.boxes.some(function(b){return la>=b[0]&&
 async function fromTiles(ix,la,lo,r){var dy=r/111000,dx=dy/Math.cos(la*Math.PI/180),ks=[],a,o;for(a=Math.floor((la-dy)*20);a<=Math.floor((la+dy)*20);a++)for(o=Math.floor((lo-dx)*20);o<=Math.floor((lo+dx)*20);o++)if(ix.set[a+"_"+o])ks.push(a+"_"+o);
  var got=await Promise.all(ks.map(async function(k){if(!ptiles[k])ptiles[k]=(await getJSON("places/"+k+".json")).map(function(x){return{pid:String(x[0]),cs:String(x[1]).split(" ").filter(function(c){return CAT[c]}),name:String(x[2]||""),lat:+x[3],lng:+x[4],g:x[5]||{}}}).filter(function(x){return x.cs.length&&isFinite(x.lat)&&isFinite(x.lng)});return ptiles[k]}));
  return[].concat.apply([],got)}
-async function fromOsm(la,lo,r,cat,lim){var q="[out:json][timeout:25];("+(cat?[CAT[cat]]:CATS).map(function(c){return c.m.map(function(m){return'nwr(around:'+r+","+la.toFixed(4)+","+lo.toFixed(4)+')["'+m[0]+'"~"^('+m[1]+')$"];'}).join("")}).join("")+");out tags center qt "+lim+";",o=function(){return{method:"POST",body:new URLSearchParams({data:q})}},j;
- try{j=await getJSON("https://overpass-api.de/api/interpreter",o())}catch(e){j=await getJSON("https://overpass.private.coffee/api/interpreter",o())}
+async function fromOsm(la,lo,r,cat,lim){var q="[out:json][timeout:25];("+(cat?[CAT[cat]]:CATS).map(function(c){return c.m.map(function(m){return'nwr(around:'+r+","+la.toFixed(4)+","+lo.toFixed(4)+')["'+m[0]+'"~"^('+m[1]+')$"];'}).join("")}).join("")+");out tags center qt "+lim+";",j=await osmAsk(q);
  if(/timed out|out of memory/.test(j.remark||""))throw Error("busy");
  return(j.elements||[]).map(function(e){var c=e.center||e,g=e.tags||{},ks=catsOf(g);if(typeof c.lat!=="number"||!ks.length)return null;return{pid:e.type[0]+e.id,cs:ks,name:g.name||g.brand?nameOf(g.name?g:Object.assign({},g,{name:g.brand})):"",lat:c.lat,lng:c.lon,g:pickTags(g)}}).filter(Boolean)}
 function addAll(l){var have={};life.l.forEach(function(x){have[x.pid]=1});l.forEach(function(x){if(!have[x.pid]){have[x.pid]=1;life.l.push(x)}})}
@@ -71,8 +70,9 @@ function lifeList(raw){var c=origin(),k=life.cat,l=k==="fav"?pref.spots.slice():
  l.forEach(function(x){x.m=dist(c[0],c[1],x.lat,x.lng);x.s=stateOf(x)});if(!k)l=l.filter(function(x){return x.m<=1500&&x.cs[0]!=="park"&&!(x.s&&!x.s.o)});
  if(!raw){if(life.open)l=l.filter(function(x){return x.s&&x.s.o});if(life.free)l=l.filter(function(x){return x.g.fee==="no"});if(life.wheel)l=l.filter(function(x){return/^(yes|designated|limited)$/.test(x.g.wc)});if(life.ready)l=l.filter(function(x){return x.live&&x.live.f>0})}
  return l.sort(function(a,b){return a.m-b.m})}
-function subOf(x){var p=[];if(x.live)p.push(t("bk",{f:x.live.f,e:x.live.e==null?"–":x.live.e}));if(x.g.fee==="no")p.push(t("free"));else if(x.g.fee==="yes")p.push(t("paid"));if(/^(yes|designated)$/.test(x.g.wc))p.push(t("wc_ok"));if(x.cs[0]==="wc"&&x.g.bb==="yes")p.push(t("bb"));if(x.g.lv&&/^-?\d+$/.test(x.g.lv)&&x.g.lv!=="0")p.push(floor(x.g.lv));if(x.cs[0]==="food"&&x.g.cu)p.push(cui(x.g.cu));return p}
-function floor(l){l=+l;return/^ja|^zh|^ko/.test(pref.lang)?(l<0?"B"+-l:l+1+"F"):t("lv")+" "+l}
+function subOf(x){var p=[];if(x.live)p.push(t("bk",{f:x.live.f,e:x.live.e==null?"–":x.live.e}));if(x.g.fee==="no")p.push(t("free"));else if(x.g.fee==="yes")p.push(t("paid"));if(/^(yes|designated)$/.test(x.g.wc))p.push(t("wc_ok"));if(x.cs[0]==="wc"&&x.g.bb==="yes")p.push(t("bb"));if(/^-\d$/.test(x.g.lv||""))p.push(floor(x.g.lv));if(x.cs[0]==="food"&&x.g.cu)p.push(cui(x.g.cu));return p}
+// Mappers count floors from 0 or from 1, so only basements are certain.
+function floor(l){return"B"+-l}
 var CUI={chinese:"中式",taiwanese:"台菜",japanese:"日式",korean:"韓式",american:"美式",italian:"義式",thai:"泰式",vietnamese:"越南",indian:"印度",noodle:"麵食",noodles:"麵食",hot_pot:"火鍋",hotpot:"火鍋",pizza:"披薩",burger:"漢堡",chicken:"雞肉",breakfast:"早餐",sushi:"壽司",ramen:"拉麵",barbecue:"燒烤",bbq:"燒烤",vegetarian:"素食",dumpling:"水餃",seafood:"海鮮",steak_house:"牛排",sandwich:"三明治",dessert:"甜點",bubble_tea:"手搖飲",coffee_shop:"咖啡",rice:"飯食",buffet:"吃到飽",beef_noodle:"牛肉麵",brunch:"早午餐",curry:"咖哩",italian_pizza:"披薩"};
 function cui(s){return s.split(";").slice(0,2).map(function(c){c=c.trim();return pref.lang==="zh"&&CUI[c]||c.replace(/_/g," ")}).join(" · ")}
 function walk(m){return t("walk",{n:Math.max(1,Math.round(m*1.3/75))})}
@@ -122,7 +122,7 @@ function lifeOpen(x){sheet=x.pid;var d=$("dlg"),b=$("dbody"),g=x.g;b.textContent
  if(x.x){var px=el("p",x.x+" ","lwiki");if(x.u)px.appendChild(link(x.u,t("wiki")));b.appendChild(px)}
  var u=el("ul",null,"facts");function row(k,v){if(v==null||v==="")return;var li=el("li"),y=el("b");if(typeof v==="string")y.textContent=v;else y.appendChild(v);li.append(el("span",t(k)),y);u.appendChild(li)}
  var wk=weekText(g.h);if(wk)wk.forEach(function(r){var li=el("li");li.append(el("span",r[0]),el("b",r[1]));u.appendChild(li)});else if(g.h&&!/^24\/7$/.test(g.h))row("hours",g.h);
- row("fee",g.fee==="no"?t("free"):g.fee==="yes"?t("paid"):g.fee);row("addr",g.ad);row("level",g.lv?g.lv.split(";").map(function(z){return/^-?\d+$/.test(z.trim())?floor(z):z}).join("、"):null);if(x.cs[0]==="aed")row("where",g.loc);row("cuis",g.cu?cui(g.cu):null);
+ row("fee",g.fee==="no"?t("free"):g.fee==="yes"?t("paid"):g.fee);row("addr",g.ad);row("level",g.lv?g.lv.split(";").map(function(z){z=z.trim();return/^-\d$/.test(z)?floor(z):z}).join("、"):null);if(x.cs[0]==="aed")row("where",g.loc);row("cuis",g.cu?cui(g.cu):null);
  row("wcr",{yes:t("yes"),designated:t("yes"),limited:t("partly"),no:t("no")}[g.wc]);row("bbr",{yes:t("yes"),no:t("no")}[g.bb]);row("netr",{wlan:"Wi-Fi",yes:t("yes"),no:t("no")}[g.net]);row("capr",/^\d+$/.test(g.cap||"")?g.cap:null);row("opr",g.op!==x.name?g.op:null);
  if(/^https?:\/\//i.test(g.web||"")){try{row("web",link(g.web,new URL(g.web).hostname.replace(/^www\./,"")))}catch(e){}}if(u.children.length)b.appendChild(u);
  if(x.spot)b.appendChild(el("p",t("spot_at",{d:new Date(x.spot).toLocaleString(BCP[pref.lang],{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})}),"sm"));else if(/^[nwr]\d/.test(x.pid))b.appendChild(el("p",t(g.h||g.tel?"l_note":"l_note2"),"sm"));

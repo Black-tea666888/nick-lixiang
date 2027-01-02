@@ -37,7 +37,7 @@ with sync_playwright() as p:
         g.click('#cats [data-k=%s]'%k);w(g,300)
     g=new();w(g,1500);w(g);req0=list(req)
     ok('fills itself',g.locator('#ll li').count()==10,g.locator('#ll li').count());ok('weather says something useful','13:00' in txt(g,'#wx') and '體感 24°' in txt(g,'#wx') and '普通' in txt(g,'#wx'),txt(g,'#wx'));ok('no public lookup where the list is shipped',not any('overpass' in u for u in req),req[:5])
-    ok('tiles name the nearest','30 m' in txt(g,'#cats [data-k=wc]'),txt(g,'#cats [data-k=wc]'));ok('8 kinds and my places',g.locator('#cats button').count()==8)
+    ok('tiles name the nearest','30 m' in txt(g,'#cats [data-k=wc]'),txt(g,'#cats [data-k=wc]'));ok('heading',txt(g,'#lh')=='附近有什麼',txt(g,'#lh'));ok('8 kinds and my places',g.locator('#cats button').count()==8)
     g.add_script_tag(path='node_modules/axe-core/axe.min.js')
     def axe(n):
         g.clock.resume();v=g.evaluate("axe.run().then(r=>r.violations.map(v=>[v.id,v.nodes[0].html.slice(0,140)]))");ok('axe '+n,not v,v)

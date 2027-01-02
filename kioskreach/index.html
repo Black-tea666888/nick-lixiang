@@ -1105,8 +1105,7 @@ k_kiosk|點餐機|Order kiosks|注文端末|키오스크|Quioscos
 k_kiosk2|誰都能用|For everyone|誰でも使える|누구나|Para todos
 n_|{n} 個|{n}|{n}件|{n}개|{n}
 nearby|附近|Nearby|近く|주변|Cerca
-around|附近有什麼|What's nearby|附近|Nearby|近く|주변|Cerca
-around|近くにあるもの|주변에 있는 곳|Qué hay cerca
+around|附近有什麼|What's around|近くにあるもの|주변에 있는 곳|Qué hay cerca
 morek|再看 {n} 種|{n} more kinds|あと{n}種類|{n}종류 더|{n} tipos más
 more_p|再看 {n} 個|Show {n} more|あと{n}件を見る|{n}개 더 보기|Ver {n} más
 near_1|最近的{k}|Nearest: {k}|一番近い {k}|가장 가까운 {k}|Más cerca: {k}
@@ -1188,8 +1187,7 @@ a3|敏感的人要注意|poor for some|敏感な人は注意|민감군 주의|ma
 a4|不好|poor|悪い|나쁨|malo
 tokiosk|點餐機地圖|Kiosk map|注文端末の地図|키오스크 지도|Mapa de quioscos
 tokiosk_x|哪家的點餐機好按、輪椅能不能進，也可以回報|Which kiosks are easy to use, entrances, and reporting|使いやすい端末、入口、報告|쓰기 쉬운 키오스크, 출입구, 제보|Qué quioscos son fáciles de usar, accesos e informes
-tolife|回到附近|Back to What's nearby|附近|Nearby|近く|주변|Cerca
-around|近くの情報に戻る|주변으로 돌아가기|Volver a lo cercano
+tolife|回到附近|Back to What's around|近くの情報に戻る|주변으로 돌아가기|Volver a lo cercano
 ab4|「附近」的資料自動來自 OpenStreetMap（地點）、CityBikes（共享單車）、Open-Meteo（天氣和空氣）、維基百科（景點）。查詢時會送出大約的位置，不含你的身分。|"What's around" comes automatically from OpenStreetMap (places), CityBikes (bikes), Open-Meteo (weather, air) and Wikipedia (sights). An approximate location is sent with each lookup, not who you are.|「近く」の情報は OpenStreetMap（場所）、CityBikes（自転車）、Open-Meteo（天気・空気）、ウィキペディア（名所）から自動で取得します。検索時におおよその位置を送りますが、個人情報は送りません。|"주변" 정보는 OpenStreetMap(장소), CityBikes(자전거), Open-Meteo(날씨·공기), 위키백과(명소)에서 자동으로 가져옵니다. 조회할 때 대략적인 위치를 보내며 신원은 보내지 않습니다.|"Qué hay cerca" viene automáticamente de OpenStreetMap (sitios), CityBikes (bicis), Open-Meteo (tiempo, aire) y Wikipedia (lugares). Se envía una ubicación aproximada, no quién eres.
 skip|跳到內容|Skip to content|本文へ|본문으로|Ir al contenido
 typename|位置選好了，請打店名。|Location set. Type the store name.|位置を選びました。店名を入力してください。|위치를 정했습니다. 매장 이름을 입력하세요.|Ubicación elegida. Escribe el nombre de la tienda.
@@ -1271,14 +1269,14 @@ function promised(s,needs){var f=factOf(s);return!!f&&needs.some(function(n){ret
 var DAYS=["Mo","Tu","We","Th","Fr","Sa","Su"];
 function hoursWeek(s){s=String(s||"").trim();if(!s)return null;if(/^24\/7$/.test(s))return"always";
  if(/\|\||"|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|week|easter|sunrise|sunset|dawn|dusk|SH)\b|\[|\+|\d{4}/i.test(s))return null;
- var wk=[[],[],[],[],[],[],[]],ok=false;
+ var wk=[[],[],[],[],[],[],[]],ok=false,plain=false;/* "10:00-13:00; 16:00-19:00" without days means both */
  var rules=s.replace(/(\d|off|closed)\s*,\s*(?=(?:Mo|Tu|We|Th|Fr|Sa|Su|PH)\b)/g,"$1;&").split(";");
  for(var i=0;i<rules.length;i++){var r=rules[i].trim(),add=r[0]==="&";if(add)r=r.slice(1).trim();if(!r)continue;
   var m=/^((?:(?:Mo|Tu|We|Th|Fr|Sa|Su|PH)(?:\s*-\s*(?:Mo|Tu|We|Th|Fr|Sa|Su))?\s*,?\s*)*):?\s*(off|closed|24\/7|(?:\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}\s*,?\s*)+)$/.exec(r);if(!m)return null;
-  var ds=[],sel=m[1].replace(/\s+/g,""),only=false;
-  if(!sel)ds=[0,1,2,3,4,5,6];else{sel.split(",").forEach(function(p){if(!p)return;if(p==="PH"){only=true;return}var q=p.split("-"),a=DAYS.indexOf(q[0]),b=q[1]?DAYS.indexOf(q[1]):a;for(var d=a,n=0;n<7;n++){ds.push(d);if(d===b)break;d=(d+1)%7}});if(!ds.length){if(only)continue;return null}}
+  var ds=[],odd=false,sel=m[1].replace(/\s+/g,""),only=false;
+  if(!sel)ds=[0,1,2,3,4,5,6];else{sel.split(",").forEach(function(p){if(!p)return;if(p==="PH"){only=true;return}var q=p.split("-"),a=DAYS.indexOf(q[0]),b=q[1]?DAYS.indexOf(q[1]):a;if(a<0||b<0){odd=true;return}for(var d=a,n=0;n<7;n++){ds.push(d);if(d===b)break;d=(d+1)%7}});if(odd)return null;if(!ds.length){if(only)continue;return null}}
   var iv=[];if(m[2]==="24/7")iv=[[0,1440]];else if(!/^(off|closed)$/.test(m[2])){var bad=false;m[2].split(",").forEach(function(x){x=x.trim();if(!x)return;var h=/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/.exec(x);if(!h||+h[2]>59||+h[4]>59){bad=true;return}var a=+h[1]*60+ +h[2],b=+h[3]*60+ +h[4];if(a>1440||b>2880){bad=true;return}if(b<=a)b+=1440;iv.push([a,b])});if(bad)return null}
-  ds.forEach(function(d){wk[d]=add?wk[d].concat(iv):iv.slice()});ok=true}
+  if(!sel&&plain)add=true;plain=!sel;ds.forEach(function(d){wk[d]=add?wk[d].concat(iv):iv.slice()});ok=true}
  return ok?wk:null}
 function hm(x){x=((x%1440)+1440)%1440;return("0"+Math.floor(x/60)).slice(-2)+":"+("0"+x%60).slice(-2)}
 // wm: minutes since Monday 00:00 at the place. Returns null (unknown), {o:true,u:"22:00"|null} or {o:false,n:"08:00",d:days ahead}.
@@ -1453,9 +1451,11 @@ function goTo(x){noRes();life.hold=Date.now();map.setView([x.la,x.lo],lifeOn()?1
 $("q").oninput=noRes;
 // Same rule as fetch_stores.py: keep the branch, or every store of a chain looks the same.
 function nameOf(g){var l=pref.lang==="zh"?"zh-Hant":pref.lang,n=String(g["name:"+l]||g.name).slice(0,60),b=String(g["branch:"+l]||g.branch||"");return(b&&n.indexOf(b)<0?n+" "+b:n).slice(0,80)}
+// Shared free services. One that answers "busy" is left alone for a while, longer each time, instead of being asked again at once.
+var OSMH=["https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter"],rested={};
+async function osmAsk(q){var last=Error("busy");for(var i=0;i<OSMH.length;i++){var h=OSMH[i],r=rested[h]||{n:0,t:0};if(Date.now()<r.t)continue;try{var j=await getJSON(h,{method:"POST",body:new URLSearchParams({data:q})});delete rested[h];return j}catch(e){last=e;if(/^(403|429|5\d\d)$/.test(e.message))rested[h]={n:r.n+1,t:Date.now()+Math.min(18e5,3e4*Math.pow(2,r.n))}}}throw last}
 async function nearby(area){var q='[out:json][timeout:20];nwr["amenity"~"^(fast_food|restaurant|cafe|food_court|cinema)$"]["name"]'+area+";out center 150;";
- var j=near[q];if(!j){var o=function(){return{method:"POST",body:new URLSearchParams({data:q})}};
-  try{j=await getJSON("https://overpass-api.de/api/interpreter",o())}catch(e){j=await getJSON("https://overpass.private.coffee/api/interpreter",o())}near[q]=j}
+ var j=near[q];if(!j)j=near[q]=await osmAsk(q);
  return(j.elements||[]).map(function(e){var c=e.center||e,g=e.tags||{};if(typeof c.lat!=="number"||e.type==="relation")return null;
   return{pid:(e.type==="way"?"w":"n")+e.id,name:nameOf(g),lat:c.lat,lng:c.lon,door:g.wheelchair,b:BRANDS[g["brand:wikidata"]]}}).filter(Boolean)}
 var popped={},shopList=[],SK="kioskreach-shops",DR={yes:0,limited:1,unk:2,no:3};
@@ -1759,8 +1759,7 @@ function inBox(ix,la,lo){return!!ix&&ix.boxes.some(function(b){return la>=b[0]&&
 async function fromTiles(ix,la,lo,r){var dy=r/111000,dx=dy/Math.cos(la*Math.PI/180),ks=[],a,o;for(a=Math.floor((la-dy)*20);a<=Math.floor((la+dy)*20);a++)for(o=Math.floor((lo-dx)*20);o<=Math.floor((lo+dx)*20);o++)if(ix.set[a+"_"+o])ks.push(a+"_"+o);
  var got=await Promise.all(ks.map(async function(k){if(!ptiles[k])ptiles[k]=(await getJSON("places/"+k+".json")).map(function(x){return{pid:String(x[0]),cs:String(x[1]).split(" ").filter(function(c){return CAT[c]}),name:String(x[2]||""),lat:+x[3],lng:+x[4],g:x[5]||{}}}).filter(function(x){return x.cs.length&&isFinite(x.lat)&&isFinite(x.lng)});return ptiles[k]}));
  return[].concat.apply([],got)}
-async function fromOsm(la,lo,r,cat,lim){var q="[out:json][timeout:25];("+(cat?[CAT[cat]]:CATS).map(function(c){return c.m.map(function(m){return'nwr(around:'+r+","+la.toFixed(4)+","+lo.toFixed(4)+')["'+m[0]+'"~"^('+m[1]+')$"];'}).join("")}).join("")+");out tags center qt "+lim+";",o=function(){return{method:"POST",body:new URLSearchParams({data:q})}},j;
- try{j=await getJSON("https://overpass-api.de/api/interpreter",o())}catch(e){j=await getJSON("https://overpass.private.coffee/api/interpreter",o())}
+async function fromOsm(la,lo,r,cat,lim){var q="[out:json][timeout:25];("+(cat?[CAT[cat]]:CATS).map(function(c){return c.m.map(function(m){return'nwr(around:'+r+","+la.toFixed(4)+","+lo.toFixed(4)+')["'+m[0]+'"~"^('+m[1]+')$"];'}).join("")}).join("")+");out tags center qt "+lim+";",j=await osmAsk(q);
  if(/timed out|out of memory/.test(j.remark||""))throw Error("busy");
  return(j.elements||[]).map(function(e){var c=e.center||e,g=e.tags||{},ks=catsOf(g);if(typeof c.lat!=="number"||!ks.length)return null;return{pid:e.type[0]+e.id,cs:ks,name:g.name||g.brand?nameOf(g.name?g:Object.assign({},g,{name:g.brand})):"",lat:c.lat,lng:c.lon,g:pickTags(g)}}).filter(Boolean)}
 function addAll(l){var have={};life.l.forEach(function(x){have[x.pid]=1});l.forEach(function(x){if(!have[x.pid]){have[x.pid]=1;life.l.push(x)}})}
@@ -1810,8 +1809,9 @@ function lifeList(raw){var c=origin(),k=life.cat,l=k==="fav"?pref.spots.slice():
  l.forEach(function(x){x.m=dist(c[0],c[1],x.lat,x.lng);x.s=stateOf(x)});if(!k)l=l.filter(function(x){return x.m<=1500&&x.cs[0]!=="park"&&!(x.s&&!x.s.o)});
  if(!raw){if(life.open)l=l.filter(function(x){return x.s&&x.s.o});if(life.free)l=l.filter(function(x){return x.g.fee==="no"});if(life.wheel)l=l.filter(function(x){return/^(yes|designated|limited)$/.test(x.g.wc)});if(life.ready)l=l.filter(function(x){return x.live&&x.live.f>0})}
  return l.sort(function(a,b){return a.m-b.m})}
-function subOf(x){var p=[];if(x.live)p.push(t("bk",{f:x.live.f,e:x.live.e==null?"–":x.live.e}));if(x.g.fee==="no")p.push(t("free"));else if(x.g.fee==="yes")p.push(t("paid"));if(/^(yes|designated)$/.test(x.g.wc))p.push(t("wc_ok"));if(x.cs[0]==="wc"&&x.g.bb==="yes")p.push(t("bb"));if(x.g.lv&&/^-?\d+$/.test(x.g.lv)&&x.g.lv!=="0")p.push(floor(x.g.lv));if(x.cs[0]==="food"&&x.g.cu)p.push(cui(x.g.cu));return p}
-function floor(l){l=+l;return/^ja|^zh|^ko/.test(pref.lang)?(l<0?"B"+-l:l+1+"F"):t("lv")+" "+l}
+function subOf(x){var p=[];if(x.live)p.push(t("bk",{f:x.live.f,e:x.live.e==null?"–":x.live.e}));if(x.g.fee==="no")p.push(t("free"));else if(x.g.fee==="yes")p.push(t("paid"));if(/^(yes|designated)$/.test(x.g.wc))p.push(t("wc_ok"));if(x.cs[0]==="wc"&&x.g.bb==="yes")p.push(t("bb"));if(/^-\d$/.test(x.g.lv||""))p.push(floor(x.g.lv));if(x.cs[0]==="food"&&x.g.cu)p.push(cui(x.g.cu));return p}
+// Mappers count floors from 0 or from 1, so only basements are certain.
+function floor(l){return"B"+-l}
 var CUI={chinese:"中式",taiwanese:"台菜",japanese:"日式",korean:"韓式",american:"美式",italian:"義式",thai:"泰式",vietnamese:"越南",indian:"印度",noodle:"麵食",noodles:"麵食",hot_pot:"火鍋",hotpot:"火鍋",pizza:"披薩",burger:"漢堡",chicken:"雞肉",breakfast:"早餐",sushi:"壽司",ramen:"拉麵",barbecue:"燒烤",bbq:"燒烤",vegetarian:"素食",dumpling:"水餃",seafood:"海鮮",steak_house:"牛排",sandwich:"三明治",dessert:"甜點",bubble_tea:"手搖飲",coffee_shop:"咖啡",rice:"飯食",buffet:"吃到飽",beef_noodle:"牛肉麵",brunch:"早午餐",curry:"咖哩",italian_pizza:"披薩"};
 function cui(s){return s.split(";").slice(0,2).map(function(c){c=c.trim();return pref.lang==="zh"&&CUI[c]||c.replace(/_/g," ")}).join(" · ")}
 function walk(m){return t("walk",{n:Math.max(1,Math.round(m*1.3/75))})}
@@ -1861,7 +1861,7 @@ function lifeOpen(x){sheet=x.pid;var d=$("dlg"),b=$("dbody"),g=x.g;b.textContent
  if(x.x){var px=el("p",x.x+" ","lwiki");if(x.u)px.appendChild(link(x.u,t("wiki")));b.appendChild(px)}
  var u=el("ul",null,"facts");function row(k,v){if(v==null||v==="")return;var li=el("li"),y=el("b");if(typeof v==="string")y.textContent=v;else y.appendChild(v);li.append(el("span",t(k)),y);u.appendChild(li)}
  var wk=weekText(g.h);if(wk)wk.forEach(function(r){var li=el("li");li.append(el("span",r[0]),el("b",r[1]));u.appendChild(li)});else if(g.h&&!/^24\/7$/.test(g.h))row("hours",g.h);
- row("fee",g.fee==="no"?t("free"):g.fee==="yes"?t("paid"):g.fee);row("addr",g.ad);row("level",g.lv?g.lv.split(";").map(function(z){return/^-?\d+$/.test(z.trim())?floor(z):z}).join("、"):null);if(x.cs[0]==="aed")row("where",g.loc);row("cuis",g.cu?cui(g.cu):null);
+ row("fee",g.fee==="no"?t("free"):g.fee==="yes"?t("paid"):g.fee);row("addr",g.ad);row("level",g.lv?g.lv.split(";").map(function(z){z=z.trim();return/^-\d$/.test(z)?floor(z):z}).join("、"):null);if(x.cs[0]==="aed")row("where",g.loc);row("cuis",g.cu?cui(g.cu):null);
  row("wcr",{yes:t("yes"),designated:t("yes"),limited:t("partly"),no:t("no")}[g.wc]);row("bbr",{yes:t("yes"),no:t("no")}[g.bb]);row("netr",{wlan:"Wi-Fi",yes:t("yes"),no:t("no")}[g.net]);row("capr",/^\d+$/.test(g.cap||"")?g.cap:null);row("opr",g.op!==x.name?g.op:null);
  if(/^https?:\/\//i.test(g.web||"")){try{row("web",link(g.web,new URL(g.web).hostname.replace(/^www\./,"")))}catch(e){}}if(u.children.length)b.appendChild(u);
  if(x.spot)b.appendChild(el("p",t("spot_at",{d:new Date(x.spot).toLocaleString(BCP[pref.lang],{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})}),"sm"));else if(/^[nwr]\d/.test(x.pid))b.appendChild(el("p",t(g.h||g.tel?"l_note":"l_note2"),"sm"));

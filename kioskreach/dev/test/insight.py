@@ -10,7 +10,7 @@ with sync_playwright() as p:
     b=p.chromium.launch()
     for lang,size,theme in(('zh',0,'light'),('es',0,'dark'),('en',1,'light'),('zh',2,'dark')):
         c=b.new_context(viewport={'width':390,'height':844},has_touch=True,reduced_motion='reduce' if size==1 else 'no-preference');g=c.new_page();er=[];g.on('pageerror',lambda e:er.append(str(e)));n=f'{lang} size {size} {theme}'
-        g.add_init_script("localStorage.setItem('kioskreach-pref',%s)"%json.dumps(json.dumps(dict(lang=lang,size=size,theme=theme))))
+        g.add_init_script("localStorage.setItem('kioskreach-pref',%s)"%json.dumps(json.dumps(dict(mode='kiosk',lang=lang,size=size,theme=theme))))
         g.goto('file://'+os.path.abspath('../index.html'));g.click('nav [data-v=report]');g.wait_for_timeout(400);R('opens at the top '+n,g.evaluate('scrollY')==0)
         for k in('space','voice','low'):
             g.evaluate('scrollTo(0,document.querySelector("#kstage").getBoundingClientRect().bottom+scrollY-innerHeight+80)');g.wait_for_timeout(100)

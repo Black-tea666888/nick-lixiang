@@ -40,3 +40,9 @@ for f in['core.js','brands.js','hours.js','kiosk3d.js','cloud.js','app.js','life
                 else:cur+=ch
 dup=[n for n,c in names.items() if c>1]
 if dup:raise SystemExit('Declared twice: '+', '.join(dup))
+# Every text row: a key used once and five languages.
+seen=set()
+for r in re.search(r'ROWS=`\n(.*?)\n`',R('src/i18n.js'),re.S)[1].split('\n'):
+    c=r.split('|')
+    if len(c)!=6 or not all(c) or c[0] in seen:raise SystemExit('Bad text row: '+r[:80])
+    seen.add(c[0])

@@ -113,9 +113,11 @@ function goTo(x){noRes();life.hold=Date.now();map.setView([x.la,x.lo],lifeOn()?1
 $("q").oninput=noRes;
 // Same rule as fetch_stores.py: keep the branch, or every store of a chain looks the same.
 function nameOf(g){var l=pref.lang==="zh"?"zh-Hant":pref.lang,n=String(g["name:"+l]||g.name).slice(0,60),b=String(g["branch:"+l]||g.branch||"");return(b&&n.indexOf(b)<0?n+" "+b:n).slice(0,80)}
+// Shared free services. One that answers "busy" is left alone for a while, longer each time, instead of being asked again at once.
+var OSMH=["https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter"],rested={};
+async function osmAsk(q){var last=Error("busy");for(var i=0;i<OSMH.length;i++){var h=OSMH[i],r=rested[h]||{n:0,t:0};if(Date.now()<r.t)continue;try{var j=await getJSON(h,{method:"POST",body:new URLSearchParams({data:q})});delete rested[h];return j}catch(e){last=e;if(/^(403|429|5\d\d)$/.test(e.message))rested[h]={n:r.n+1,t:Date.now()+Math.min(18e5,3e4*Math.pow(2,r.n))}}}throw last}
 async function nearby(area){var q='[out:json][timeout:20];nwr["amenity"~"^(fast_food|restaurant|cafe|food_court|cinema)$"]["name"]'+area+";out center 150;";
- var j=near[q];if(!j){var o=function(){return{method:"POST",body:new URLSearchParams({data:q})}};
-  try{j=await getJSON("https://overpass-api.de/api/interpreter",o())}catch(e){j=await getJSON("https://overpass.private.coffee/api/interpreter",o())}near[q]=j}
+ var j=near[q];if(!j)j=near[q]=await osmAsk(q);
  return(j.elements||[]).map(function(e){var c=e.center||e,g=e.tags||{};if(typeof c.lat!=="number"||e.type==="relation")return null;
   return{pid:(e.type==="way"?"w":"n")+e.id,name:nameOf(g),lat:c.lat,lng:c.lon,door:g.wheelchair,b:BRANDS[g["brand:wikidata"]]}}).filter(Boolean)}
 var popped={},shopList=[],SK="kioskreach-shops",DR={yes:0,limited:1,unk:2,no:3};

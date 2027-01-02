@@ -260,8 +260,7 @@ k_kiosk|點餐機|Order kiosks|注文端末|키오스크|Quioscos
 k_kiosk2|誰都能用|For everyone|誰でも使える|누구나|Para todos
 n_|{n} 個|{n}|{n}件|{n}개|{n}
 nearby|附近|Nearby|近く|주변|Cerca
-around|附近有什麼|What's nearby|附近|Nearby|近く|주변|Cerca
-around|近くにあるもの|주변에 있는 곳|Qué hay cerca
+around|附近有什麼|What's around|近くにあるもの|주변에 있는 곳|Qué hay cerca
 morek|再看 {n} 種|{n} more kinds|あと{n}種類|{n}종류 더|{n} tipos más
 more_p|再看 {n} 個|Show {n} more|あと{n}件を見る|{n}개 더 보기|Ver {n} más
 near_1|最近的{k}|Nearest: {k}|一番近い {k}|가장 가까운 {k}|Más cerca: {k}
@@ -343,8 +342,7 @@ a3|敏感的人要注意|poor for some|敏感な人は注意|민감군 주의|ma
 a4|不好|poor|悪い|나쁨|malo
 tokiosk|點餐機地圖|Kiosk map|注文端末の地図|키오스크 지도|Mapa de quioscos
 tokiosk_x|哪家的點餐機好按、輪椅能不能進，也可以回報|Which kiosks are easy to use, entrances, and reporting|使いやすい端末、入口、報告|쓰기 쉬운 키오스크, 출입구, 제보|Qué quioscos son fáciles de usar, accesos e informes
-tolife|回到附近|Back to What's nearby|附近|Nearby|近く|주변|Cerca
-around|近くの情報に戻る|주변으로 돌아가기|Volver a lo cercano
+tolife|回到附近|Back to What's around|近くの情報に戻る|주변으로 돌아가기|Volver a lo cercano
 ab4|「附近」的資料自動來自 OpenStreetMap（地點）、CityBikes（共享單車）、Open-Meteo（天氣和空氣）、維基百科（景點）。查詢時會送出大約的位置，不含你的身分。|"What's around" comes automatically from OpenStreetMap (places), CityBikes (bikes), Open-Meteo (weather, air) and Wikipedia (sights). An approximate location is sent with each lookup, not who you are.|「近く」の情報は OpenStreetMap（場所）、CityBikes（自転車）、Open-Meteo（天気・空気）、ウィキペディア（名所）から自動で取得します。検索時におおよその位置を送りますが、個人情報は送りません。|"주변" 정보는 OpenStreetMap(장소), CityBikes(자전거), Open-Meteo(날씨·공기), 위키백과(명소)에서 자동으로 가져옵니다. 조회할 때 대략적인 위치를 보내며 신원은 보내지 않습니다.|"Qué hay cerca" viene automáticamente de OpenStreetMap (sitios), CityBikes (bicis), Open-Meteo (tiempo, aire) y Wikipedia (lugares). Se envía una ubicación aproximada, no quién eres.
 skip|跳到內容|Skip to content|本文へ|본문으로|Ir al contenido
 typename|位置選好了，請打店名。|Location set. Type the store name.|位置を選びました。店名を入力してください。|위치를 정했습니다. 매장 이름을 입력하세요.|Ubicación elegida. Escribe el nombre de la tienda.
