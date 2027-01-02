@@ -2,6 +2,7 @@ import os;os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));
 import subprocess,time,sys;sys.path.insert(0,'.')
 from fetch_stores import rows
 from playwright.sync_api import sync_playwright
+import os,sys;sys.path.insert(0,'test');import kioskmode
 s=subprocess.Popen(['python3','-m','http.server','8133','-d','..'],stdout=-3,stderr=-3);time.sleep(1)
 R=lambda n,v:print('OK ' if v else 'FAIL',n)
 raw=[{"type":"node","id":1,"lat":24.1501,"lon":120.685,"tags":{"name":"麥當勞","branch":"一中店","wheelchair":"yes"}},{"type":"way","id":2,"center":{"lat":24.1505,"lon":120.685},"tags":{"brand":"McDonald's"}},{"type":"relation","id":3,"center":{"lat":1,"lon":1},"tags":{"name":"x"}},{"type":"node","id":4,"lat":24.15,"lon":120.6,"tags":{}}]

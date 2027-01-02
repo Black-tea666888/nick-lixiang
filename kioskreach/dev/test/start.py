@@ -1,6 +1,7 @@
 import os;os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));os.environ['TZ']='Asia/Taipei'
 import subprocess,time
 from playwright.sync_api import sync_playwright
+import os,sys;sys.path.insert(0,'test');import kioskmode
 s=subprocess.Popen(['python3','-m','http.server','8147','-d','..'],stdout=-3,stderr=-3);time.sleep(1)
 N=lambda i,la,n,**t:{"type":"node","id":i,"lat":la,"lon":120.685,"tags":dict(name=n,**t)}
 M={"brand:wikidata":"Q38076"}
@@ -27,7 +28,7 @@ with sync_playwright() as p:
     g.wait_for_timeout(600);v=axe();ok('axe pick',not v,v);g.screenshot(path='/tmp/s1.png')
     g.click('#pick .acts button');ok('unknown brand: report button opens the form',g.is_visible('#v_report') and g.input_value('#name')=='中店');g.click('nav [data-v=map]');g.wait_for_timeout(300)
     g.click('#needs button >> nth=0');ok('gone without needs',not g.is_visible('#pick'))
-    g.click('#needs button >> nth=1');g.wait_for_timeout(200);ok('nothing promised for blind use','求助卡' in g.inner_text('#pick'),g.inner_text('#pick'));g.click('#pick .say');ok('the right sentence opens',g.is_visible('#cdlg') and '看不清楚' in g.inner_text('#big'));g.click('#cdlg [data-close]')
+    g.click('#needs button >> nth=1');g.wait_for_timeout(200);ok('nothing promised for blind use','溝通卡' in g.inner_text('#pick'),g.inner_text('#pick'));g.click('#pick .say');ok('the right sentence opens',g.is_visible('#cdlg') and '看不清楚' in g.inner_text('#big'));g.click('#cdlg [data-close]')
     g.wait_for_timeout(400) # closing a dialog goes back in the history first
     g.reload();g.wait_for_timeout(400);ok('start not repeated',not g.is_visible('#start'))
     g.click('nav [data-v=more]');g.click('#again');ok('start again',g.is_visible('#start'));g.click('#st2');ok('help tile',g.is_visible('#v_card'))

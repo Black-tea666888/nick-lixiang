@@ -2,6 +2,7 @@ import os;os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));
 import subprocess,time
 import sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import plain
 from playwright.sync_api import sync_playwright
+import os,sys;sys.path.insert(0,'test');import kioskmode
 s=subprocess.Popen(['python3','-m','http.server','8129','-d','..'],stdout=-3,stderr=-3);time.sleep(1)
 with sync_playwright() as p:
     b=p.chromium.launch();c=b.new_context(viewport={'width':390,'height':844},locale='zh-TW',has_touch=True);c.route('**/*',lambda r:r.continue_() if 'localhost' in r.request.url else r.abort())

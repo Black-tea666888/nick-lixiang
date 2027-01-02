@@ -2,6 +2,7 @@
 import os;os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));os.environ['TZ']='Asia/Taipei'
 import subprocess,time,json
 from playwright.sync_api import sync_playwright
+import os,sys;sys.path.insert(0,'test');import kioskmode
 s=subprocess.Popen(['python3','-m','http.server','8174','-d','..'],stdout=-3,stderr=-3);time.sleep(1)
 def ok(n,v,x=''):print('OK' if v else 'FAIL',n,x)
 now=int(time.time()*1000);K=['low','space','pay','voice','keys','big','time','staff'];D='dtester0001'

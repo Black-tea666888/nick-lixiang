@@ -1,9 +1,9 @@
 // key | zh | en | ja | ko | es
 var ROWS=`
-tag|點餐機無障礙地圖|Accessibility map of ordering kiosks|注文端末バリアフリーマップ|키오스크 접근성 지도|Mapa de accesibilidad de quioscos
+tag|附近有什麼，一點就知道|Everything useful around you|近くのものがすぐわかる|주변에 뭐가 있는지 한눈에|Lo útil que tienes cerca
 map|地圖|Map|地図|지도|Mapa
 report|回報|Report|報告|제보|Informar
-card|求助卡|Help card|お願いカード|도움 카드|Tarjeta
+card|溝通卡|Talk card|会話カード|소통 카드|Tarjeta
 more|更多|More|その他|더보기|Más
 need|我需要|I need|必要なこと|필요한 것|Necesito
 wheel|輪椅可用|Wheelchair access|車いす対応|휠체어 이용|Silla de ruedas
@@ -106,7 +106,7 @@ imp|匯入 JSON|Import JSON|JSON読み込み|JSON 가져오기|Importar JSON
 imped|已匯入 {n} 筆。|{n} imported.|{n}件を読み込みました。|{n}건을 가져왔습니다.|{n} importados.
 impbad|檔案格式不對。|Not a valid file.|ファイル形式が違います。|잘못된 파일입니다.|Archivo no válido.
 about|關於|About|このサイトについて|소개|Acerca de
-ab1|資料由使用者回報，可能過時，出發前請再確認。|Reports come from users and may be out of date. Confirm before you go.|利用者の報告です。古い場合があるため事前にご確認ください。|이용자 제보라 오래되었을 수 있습니다. 방문 전 확인하세요.|Los informes son de usuarios y pueden estar desactualizados. Confirma antes de ir.
+ab1|點餐機的回報來自使用者，可能過時，出發前請再確認。|Reports come from users and may be out of date. Confirm before you go.|利用者の報告です。古い場合があるため事前にご確認ください。|이용자 제보라 오래되었을 수 있습니다. 방문 전 확인하세요.|Los informes son de usuarios y pueden estar desactualizados. Confirma antes de ir.
 ab2|找店和搜尋時，地圖範圍或關鍵字會送到公共查詢服務（Overpass、Nominatim、Photon）。打開地圖時會查一次目前範圍。|Finding stores and searching send the map area or your words to public services (Overpass, Nominatim, Photon). The area shown is looked up once when the map opens.|店の表示や検索では、地図範囲や語句が公共サービス（Overpass、Nominatim、Photon）に送られます。地図を開くと表示範囲を1回調べます。|매장 찾기와 검색 시 지도 범위나 검색어가 공용 서비스(Overpass, Nominatim, Photon)로 전송됩니다. 지도를 열면 표시 범위를 한 번 조회합니다.|Al buscar tiendas o lugares, la zona del mapa o tus palabras se envían a servicios públicos (Overpass, Nominatim, Photon). Al abrir el mapa se consulta una vez la zona visible.
 ab3|122 公分採用美國 ADA 無障礙標準的無阻礙伸手高度上限（48 英吋），各國規定可能不同。|122 cm is the unobstructed high-reach limit in the US ADA Standards (48 in). Local rules may differ.|122 cmは米国ADA基準の上限（48インチ）です。国により異なります。|122 cm는 미국 ADA 기준의 최대 높이(48인치)입니다. 국가마다 다를 수 있습니다.|122 cm es el límite de alcance de las normas ADA de EE. UU. (48 pulgadas). Puede variar según el país.
 door|店面輪椅通行（OpenStreetMap）|Store entrance, wheelchair (OpenStreetMap)|店の車いす対応（OpenStreetMap）|매장 휠체어 출입 (OpenStreetMap)|Entrada en silla de ruedas (OpenStreetMap)
@@ -162,7 +162,7 @@ theme|外觀|Appearance|外観|화면 모드|Apariencia
 th_auto|跟著手機|Match device|端末に合わせる|기기 설정|Según el dispositivo
 th_light|淺色|Light|ライト|밝게|Claro
 th_dark|深色|Dark|ダーク|어둡게|Oscuro
-offline|目前沒有網路。求助卡和你的回報還是能用。|You're offline. The help card and your reports still work.|オフラインです。お願いカードと自分の報告は使えます。|오프라인입니다. 도움 카드와 내 제보는 쓸 수 있습니다.|Sin conexión. La tarjeta y tus informes siguen funcionando.
+offline|目前沒有網路。溝通卡和你的回報還是能用。|You're offline. The help card and your reports still work.|オフラインです。会話カードと自分の報告は使えます。|오프라인입니다. 소통 카드와 내 제보는 쓸 수 있습니다.|Sin conexión. La tarjeta y tus informes siguen funcionando.
 pick|選一個地點|Choose a place|場所を選ぶ|장소 선택|Elige un lugar
 same|我在現場看過，都一樣|I checked in person, all still true|現地で確認、すべて同じ|현장에서 확인했고 모두 같아요|Lo comprobé allí y sigue igual
 thanks|已更新確認日期，謝謝。|Date updated. Thank you.|確認日を更新しました。ありがとうございます。|확인 날짜를 갱신했습니다. 감사합니다.|Fecha actualizada. Gracias.
@@ -207,10 +207,10 @@ pk|推薦這家|Our suggestion|おすすめ|추천 매장|Sugerencia
 pk_maybe|可能適合|May work|使えるかも|맞을 수 있음|Puede servir
 pk_yes|有人在現場確認過|Someone checked it in person|現地で確認済み|현장에서 확인됨|Alguien lo comprobó en persona
 pk_no|公開資料，還沒有人在現場確認|From public data, not checked in person yet|公開データ、現地では未確認|공개 자료, 현장 확인 전|Datos públicos, sin comprobar en persona
-pk_none|這個範圍還找不到適合的店。可以移動地圖，或到店裡用求助卡請店員幫忙。|No match in this area yet. Move the map, or use the help card to ask staff.|この範囲にはまだ合う店がありません。地図を動かすか、お願いカードで店員に頼んでください。|이 지역에는 아직 맞는 매장이 없습니다. 지도를 옮기거나 도움 카드로 직원에게 부탁하세요.|Aún no hay ninguna apta en esta zona. Mueve el mapa o usa la tarjeta para pedir ayuda.
+pk_none|這個範圍還找不到適合的店。可以移動地圖，或到店裡用溝通卡請店員幫忙。|No match in this area yet. Move the map, or use the help card to ask staff.|この範囲にはまだ合う店がありません。地図を動かすか、会話カードで店員に頼んでください。|이 지역에는 아직 맞는 매장이 없습니다. 지도를 옮기거나 소통 카드로 직원에게 부탁하세요.|Aún no hay ninguna apta en esta zona. Mueve el mapa o usa la tarjeta para pedir ayuda.
 pk_part|有人確認過一部分，其他來自公開資料|Partly checked in person, the rest is public data|一部は現地で確認済み、残りは公開データ|일부는 현장에서 확인됨, 나머지는 공개 자료|Comprobado en parte, el resto son datos públicos
 pk_next|換一家|Show another|別の店を見る|다른 매장 보기|Ver otra
-pk_use|打開求助卡|Open the help card|お願いカードを開く|도움 카드 열기|Abrir la tarjeta
+pk_use|打開溝通卡|Open the help card|会話カードを開く|소통 카드 열기|Abrir la tarjeta
 rp_h|店員請按一個回覆|Staff: tap a reply|店員の方：返事を押してください|직원분: 답을 눌러 주세요|Personal: toque una respuesta
 rp1|好，我來幫你。|OK, I'll help you.|はい、お手伝いします。|네, 도와드리겠습니다.|Sí, le ayudo.
 rp2|請稍等一下。|One moment, please.|少々お待ちください。|잠시만 기다려 주세요.|Un momento, por favor.
@@ -235,6 +235,117 @@ own_t|自己打一句|Write your own sentence|自分で文を書く|직접 문�
 own_x|上面沒有你要的話，就自己寫|If none of the sentences above fits|上の文に合うものがないとき|위에 맞는 문장이 없을 때|Si ninguna frase de arriba te sirve
 data_x|分享、備份或匯入你的回報|Share, back up or import your reports|報告の共有、保存、読み込み|제보 공유, 백업, 가져오기|Comparte, guarda o importa tus informes
 about_x|資料從哪裡來、會送出什麼|Where data comes from and what is sent|データの出どころと送信内容|자료 출처와 전송 내용|De dónde salen los datos y qué se envía
+k_wc|廁所|Toilets|トイレ|화장실|Baños
+k_conv|便利商店|Convenience|コンビニ|편의점|Tienda
+k_food|吃的|Food|食事|음식|Comer
+k_cafe|咖啡飲料|Coffee, tea|カフェ|카페|Café
+k_atm|提款機|ATM, bank|ATM・銀行|ATM·은행|Cajero
+k_park|停車|Parking|駐車場|주차|Aparcar
+k_bike|共享單車|Shared bikes|シェア自転車|공유 자전거|Bicis
+k_pharm|藥局|Pharmacy|薬局|약국|Farmacia
+k_water|飲水機|Drinking water|給水|식수|Agua potable
+k_charge|汽車充電|EV charging|EV充電|전기차 충전|Carga eléctrica
+k_fuel|加油站|Fuel|給油|주유소|Gasolina
+k_super|超市市場|Groceries|スーパー|마트·시장|Súper, mercado
+k_hosp|醫院診所|Doctor|病院|병원|Médico
+k_wash|自助洗衣|Laundry|洗濯|세탁|Lavandería
+k_post|郵局寄件|Post|郵便|우체국|Correos
+k_green|公園|Parks|公園|공원|Parques
+k_lib|圖書館|Library|図書館|도서관|Biblioteca
+k_aed|AED 急救|AED|AED|AED|Desfibrilador
+k_see|景點故事|Sights|名所|명소|Qué ver
+k_fav|我的地點|My places|保存した場所|내 장소|Mis sitios
+k_spot|記住的位置|Remembered spot|記録した場所|기억한 위치|Sitio guardado
+k_kiosk|點餐機|Order kiosks|注文端末|키오스크|Quioscos
+k_kiosk2|誰都能用|For everyone|誰でも使える|누구나|Para todos
+n_|{n} 個|{n}|{n}件|{n}개|{n}
+nearby|附近|Nearby|近く|주변|Cerca
+around|附近有什麼|What's nearby|附近|Nearby|近く|주변|Cerca
+around|近くにあるもの|주변에 있는 곳|Qué hay cerca
+morek|再看 {n} 種|{n} more kinds|あと{n}種類|{n}종류 더|{n} tipos más
+more_p|再看 {n} 個|Show {n} more|あと{n}件を見る|{n}개 더 보기|Ver {n} más
+near_1|最近的{k}|Nearest: {k}|一番近い {k}|가장 가까운 {k}|Más cerca: {k}
+near_f|離你最近|Nearest to you|一番近い場所|가장 가까운 곳|El más cercano
+other|另一個選擇|Another option|ほかの候補|다른 선택|Otra opción
+pk_next2|換一個|Show another|ほかを見る|다른 곳 보기|Ver otra
+detail|詳細|Details|くわしく|자세히|Detalles
+walk|走路約 {n} 分|about {n} min walk|徒歩約{n}分|도보 약 {n}분|unos {n} min a pie
+op_till|營業中，到 {h}|Open until {h}|営業中 {h}まで|영업 중, {h}까지|Abierto hasta las {h}
+op_soon|快打烊了，到 {h}|Closing soon, {h}|まもなく閉店 {h}|곧 마감, {h}|Cierra pronto, {h}
+op_all|24 小時|Open 24 hours|24時間|24시간|Abierto 24 horas
+cl_today|休息中，{h} 開|Closed, opens {h}|営業時間外 {h}から|영업 종료, {h} 시작|Cerrado, abre a las {h}
+cl_tom|休息中，明天 {h} 開|Closed, opens tomorrow {h}|営業時間外 明日{h}から|영업 종료, 내일 {h} 시작|Cerrado, abre mañana {h}
+cl_day|休息中，{d} {h} 開|Closed, opens {d} {h}|営業時間外 {d}{h}から|영업 종료, {d} {h} 시작|Cerrado, abre {d} {h}
+cl_now|休息中|Closed|営業時間外|영업 종료|Cerrado
+wd|週一,週二,週三,週四,週五,週六,週日|Mon,Tue,Wed,Thu,Fri,Sat,Sun|月曜,火曜,水曜,木曜,金曜,土曜,日曜|월,화,수,목,금,토,일|lun,mar,mié,jue,vie,sáb,dom
+daily|每天|Every day|毎日|매일|Cada día
+rest|休息|Closed|休み|휴무|Cerrado
+free|免費|Free|無料|무료|Gratis
+paid|要收費|Paid|有料|유료|De pago
+wc_ok|輪椅可用|Wheelchair access|車いす対応|휠체어 가능|Apto silla de ruedas
+bb|有尿布台|Baby changing|おむつ台|기저귀 교환대|Cambiador
+lv|樓層|Level|階|층|Planta
+bk|可借 {f} · 可還 {e}|{f} bikes · {e} docks|自転車{f} · 返却{e}|대여 {f} · 반납 {e}|{f} bicis · {e} huecos
+bk_f|可借|Bikes|借りられる|대여 가능|Bicis
+bk_e|可還空位|Free docks|返却できる|반납 가능|Huecos libres
+upd|{n} 分鐘前更新|Updated {n} min ago|{n}分前に更新|{n}분 전 업데이트|Actualizado hace {n} min
+f_open|現在有開|Open now|営業中|영업 중|Abierto ahora
+f_bike|有車可借|Has bikes|自転車あり|대여 가능|Con bicis
+here_s|搜尋這一帶|Search this area|この辺りを探す|이 지역 검색|Buscar en esta zona
+l_busy|正在自動找附近的資料…|Looking around for you…|周辺を自動で探しています…|주변을 자동으로 찾는 중…|Buscando a tu alrededor…
+l_err|公開資料現在連不上。|Public data can't be reached right now.|公開データに今つながりません。|지금 공개 자료에 연결할 수 없습니다.|Ahora no se puede acceder a los datos públicos.
+l_none|附近 6 公里內的公開資料沒有這種地方。|Public data has none within 6 km.|6km以内の公開データにはありません。|공개 자료에 6km 이내에는 없습니다.|Los datos públicos no muestran ninguno a menos de 6 km.
+l_filter|照這些條件找不到，有些地方沒有標示時間或費用。|Nothing matches. Some places don't list hours or fees.|条件に合う場所がありません。時間や料金の情報がない場所もあります。|조건에 맞는 곳이 없습니다. 시간이나 요금 정보가 없는 곳도 있습니다.|Nada coincide. Algunos sitios no indican horario o precio.
+l_nofav|還沒有收藏。點開任何地方按「收藏」，或按「記住現在位置」。|Nothing saved yet. Open any place and save it, or remember where you are now.|まだ保存がありません。場所を開いて保存するか、今の場所を記録してください。|저장한 곳이 없습니다. 장소를 열어 저장하거나 지금 위치를 기억하세요.|Aún no hay nada guardado. Abre un sitio y guárdalo, o recuerda dónde estás.
+l_zoom|把地圖放大到一個街區，就會自動列出附近的地方。|Zoom in to a neighbourhood and places will appear.|地図を街の大きさまで拡大すると自動で表示します。|동네 크기로 확대하면 자동으로 표시됩니다.|Acerca el mapa a un barrio y aparecerán los sitios.
+retry|再試一次|Try again|もう一度|다시 시도|Reintentar
+clearf|清除條件|Clear filters|条件を消す|조건 지우기|Quitar filtros
+src_w|每週自動更新，最近 {d}|Updated weekly, last {d}|毎週自動更新、最終 {d}|매주 자동 업데이트, 최근 {d}|Se actualiza cada semana, última vez {d}
+src_s|沒連上網路，顯示 {d} 存的資料|Offline, showing data saved {d}|オフライン、{d} の保存データ|오프라인, {d} 저장 자료|Sin conexión, datos guardados el {d}
+call|打電話|Call|電話する|전화|Llamar
+hours|營業時間|Hours|営業時間|영업시간|Horario
+fee|費用|Fee|料金|요금|Precio
+addr|地址|Address|住所|주소|Dirección
+level|樓層|Level|階|층|Planta
+where|放在哪裡|Where it is|設置場所|설치 위치|Dónde está
+cuis|種類|Kind|種類|종류|Tipo
+wcr|輪椅通行|Wheelchair access|車いす|휠체어|Silla de ruedas
+bbr|尿布台|Baby changing|おむつ台|기저귀 교환대|Cambiador
+netr|網路|Internet|ネット|인터넷|Internet
+capr|容量|Capacity|収容数|수용|Capacidad
+opr|經營單位|Run by|運営|운영|Gestiona
+web|網站|Website|サイト|웹사이트|Web
+partly|部分可以|Partly|一部可|일부 가능|En parte
+wiki|看維基百科|Read on Wikipedia|ウィキペディアで読む|위키백과에서 보기|Leer en Wikipedia
+l_note|來自公開資料，可能和現場不同。重要的事先打電話問。|From public data and may differ on site. Call ahead if it matters.|公開データのため現地と違うことがあります。大事な用事は先に電話を。|공개 자료라 현장과 다를 수 있습니다. 중요하면 먼저 전화하세요.|Datos públicos, puede variar. Llama antes si es importante.
+l_note2|來自公開資料，沒有標示營業時間，可能和現場不同。|From public data without opening hours. It may differ on site.|公開データです。営業時間の記載がなく、現地と違うことがあります。|공개 자료이며 영업시간 정보가 없습니다. 현장과 다를 수 있습니다.|Datos públicos sin horario. Puede variar.
+spot|記住現在位置|Remember this spot|今の場所を記録|지금 위치 기억|Recordar este sitio
+spot_x|停車、集合點，等一下直接帶你回來|For your parked car or a meeting point|駐車場所や待ち合わせに|주차한 곳이나 약속 장소|Para el coche o un punto de encuentro
+spot_n|{d} 的位置|Spot at {d}|{d} の場所|{d} 위치|Sitio a las {d}
+spot_at|{d} 記住的|Remembered {d}|{d} に記録|{d}에 기억함|Guardado {d}
+spot_ok|記住了，在「我的地點」。|Remembered under "My places".|「保存した場所」に記録しました。|"내 장소"에 저장했습니다.|Guardado en "Mis sitios".
+spot_del|已移除這個位置。|Spot removed.|この場所を削除しました。|위치를 삭제했습니다.|Sitio eliminado.
+wx_rain|現在有雨，記得帶傘|It's raining, take an umbrella|今は雨、傘を忘れずに|지금 비가 와요, 우산 챙기세요|Está lloviendo, lleva paraguas
+wx_soon|可能快下雨了，帶傘比較保險|Rain is likely soon, take an umbrella|もうすぐ雨かも、傘があると安心|곧 비가 올 수 있어요, 우산 챙기세요|Puede llover pronto, lleva paraguas
+wx_at|{h} 左右可能下雨|Rain likely around {h}|{h}ごろ雨の可能性|{h}쯤 비가 올 수 있음|Puede llover hacia las {h}
+wx_air|空氣不好，在外面久待戴口罩|Poor air, consider a mask outside|空気が悪いです、外ではマスクを|공기가 나빠요, 밖에서는 마스크를|Mala calidad del aire, mejor con mascarilla
+wx_hot|很熱，記得喝水|Very hot, drink water|とても暑い、水分を|매우 더워요, 물을 드세요|Mucho calor, bebe agua
+wx_uv|太陽很強，記得防曬|Strong sun, use sunscreen|日差しが強い、日焼け対策を|햇볕이 강해요, 자외선 차단|Sol fuerte, usa protección
+wx_cold|有點冷，多穿一件|Chilly, bring a layer|肌寒い、上着を|쌀쌀해요, 겉옷 챙기세요|Hace fresco, lleva abrigo
+wx_dry|12 小時內不太會下雨|Rain unlikely for 12 hours|12時間は雨の心配なし|12시간 동안 비 소식 없음|Sin lluvia en 12 horas
+wx_feel|體感 {n}°|feels like {n}°|体感 {n}°|체감 {n}°|sensación {n}°
+wx_12|12 小時|12 hours|12時間|12시간|12 horas
+rainp|下雨機率|Chance of rain|降水確率|강수 확률|Prob. de lluvia
+air|空氣|Air|空気|공기|Aire
+a1|好|good|良い|좋음|bueno
+a2|普通|fair|普通|보통|aceptable
+a3|敏感的人要注意|poor for some|敏感な人は注意|민감군 주의|malo para algunos
+a4|不好|poor|悪い|나쁨|malo
+tokiosk|點餐機地圖|Kiosk map|注文端末の地図|키오스크 지도|Mapa de quioscos
+tokiosk_x|哪家的點餐機好按、輪椅能不能進，也可以回報|Which kiosks are easy to use, entrances, and reporting|使いやすい端末、入口、報告|쓰기 쉬운 키오스크, 출입구, 제보|Qué quioscos son fáciles de usar, accesos e informes
+tolife|回到附近|Back to What's nearby|附近|Nearby|近く|주변|Cerca
+around|近くの情報に戻る|주변으로 돌아가기|Volver a lo cercano
+ab4|「附近」的資料自動來自 OpenStreetMap（地點）、CityBikes（共享單車）、Open-Meteo（天氣和空氣）、維基百科（景點）。查詢時會送出大約的位置，不含你的身分。|"What's around" comes automatically from OpenStreetMap (places), CityBikes (bikes), Open-Meteo (weather, air) and Wikipedia (sights). An approximate location is sent with each lookup, not who you are.|「近く」の情報は OpenStreetMap（場所）、CityBikes（自転車）、Open-Meteo（天気・空気）、ウィキペディア（名所）から自動で取得します。検索時におおよその位置を送りますが、個人情報は送りません。|"주변" 정보는 OpenStreetMap(장소), CityBikes(자전거), Open-Meteo(날씨·공기), 위키백과(명소)에서 자동으로 가져옵니다. 조회할 때 대략적인 위치를 보내며 신원은 보내지 않습니다.|"Qué hay cerca" viene automáticamente de OpenStreetMap (sitios), CityBikes (bicis), Open-Meteo (tiempo, aire) y Wikipedia (lugares). Se envía una ubicación aproximada, no quién eres.
 skip|跳到內容|Skip to content|本文へ|본문으로|Ir al contenido
 typename|位置選好了，請打店名。|Location set. Type the store name.|位置を選びました。店名を入力してください。|위치를 정했습니다. 매장 이름을 입력하세요.|Ubicación elegida. Escribe el nombre de la tienda.
 kept|位置選好了，答案還在。|Location set. Your answers are kept.|位置を選びました。回答は残っています。|위치를 정했습니다. 답변은 그대로 있습니다.|Ubicación elegida. Tus respuestas siguen aquí.

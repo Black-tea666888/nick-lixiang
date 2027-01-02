@@ -32,8 +32,8 @@ function initMap(){var v=read("kioskreach-view"),h=/^#at=(-?[\d.]+),(-?[\d.]+)$/
  map=L.map("map",{worldCopyJump:true}).setView(c,z);map.attributionControl.setPrefix("");
  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
  shops=L.layerGroup().addTo(map);layer=L.layerGroup().addTo(map);
- map.on("moveend",function(){var m=map.getCenter().wrap();try{localStorage.setItem("kioskreach-view",JSON.stringify([m.lat,m.lng,map.getZoom()]))}catch(e){}clearTimeout(map.kt);map.kt=setTimeout(function(){renderList();pins();pull();tileShops()},60)});
- map.on("click",function(e){var m=touched?null:pinBy(e.containerPoint),p=e.latlng.wrap();if(m)return m.fire("click");startReport({lat:p.lat,lng:p.lng})})}
+ map.on("moveend",function(){var m=map.getCenter().wrap();try{localStorage.setItem("kioskreach-view",JSON.stringify([m.lat,m.lng,map.getZoom()]))}catch(e){}clearTimeout(map.kt);map.kt=setTimeout(function(){if(lifeOn()){if(Date.now()-(life.hold||0)<1500)lifeDraw();else lifeLoad();return}renderList();pins();pull();tileShops()},60)});
+ map.on("click",function(e){if(lifeOn()){var q=null,bd=34;if(lifeL)lifeL.eachLayer(function(m){var d=e.containerPoint.distanceTo(map.latLngToContainerPoint(m.getLatLng()));if(d<bd){bd=d;q=m}});if(q)q.fire("click");return}var m=touched?null:pinBy(e.containerPoint),p=e.latlng.wrap();if(m)return m.fire("click");startReport({lat:p.lat,lng:p.lng})})}
 // Pins are small. A tap that lands just beside one means that pin, not a new unnamed place. While a report is under way the tap is taken exactly.
 function pinBy(q){var hit=null,best=32;[layer,shops].forEach(function(g){g.eachLayer(function(m){var d=q.distanceTo(map.latLngToContainerPoint(m.getLatLng()))-(m.options.icon.options.className==="clus"?6:0);if(d<=best){best=d;hit=m}})});return hit}
 async function pull(){if(!cloud.on)return;var b=map.getBounds(),c=cellsIn(b.getSouth(),b.getWest(),b.getNorth(),b.getEast());if(!c)return say(t("zoom"));
@@ -77,7 +77,7 @@ function trail(x){var k=x?[x.pid,here,map.getZoom()<13].join():"";if(k===trailK)
 // Lists are drawn again often. Keep keyboard and screen reader users on the same store instead of at the top of the page.
 function rowOf(pid,box){return Array.from(document.querySelectorAll((box||"#v_map li")+" [data-p]")).find(function(x){return x.dataset.p===pid})}
 function keepRow(fn){var a=document.activeElement,k=a&&a.dataset&&a.dataset.p,box=k&&"#"+a.closest("[id]").id;fn();if(!k||a.isConnected)return;var x=rowOf(k,box)||rowOf(k);if(x)x.focus({preventScroll:true})}
-function renderList(){keepRow(drawList)}
+function renderList(){if(lifeOn())return lifeDraw();keepRow(drawList)}
 function drawList(){var b=map.getBounds(),ps=group(all()).filter(function(p){return b.contains([p.lat,p.lng])});
  var me=hereNow();ps.forEach(function(p){p.fit=fitOf(p)});var allps=ps;var total=ps.length;
  if(me)ps.forEach(function(p){p.m=dist(me[0],me[1],p.lat,p.lng)});
@@ -96,7 +96,7 @@ var dot=null;
 function setHere(c){here=[c.latitude,c.longitude];if(dot)dot.remove();dot=L.marker(here,{icon:L.divIcon({className:"here",iconSize:[22,22]}),interactive:false,keyboard:false,alt:t("youare")}).addTo(map)}
 // Only when permission was already given: never prompt on load.
 function quietLocate(){if(!navigator.permissions||!navigator.geolocation)return;navigator.permissions.query({name:"geolocation"}).then(function(p){if(p.state!=="granted")return;var moved=false;map.once("dragstart zoomstart",function(){moved=true});
- where().then(function(c){setHere(c);if(!moved&&view==="map"&&!document.querySelector("dialog[open]"))map.setView(here,16);renderList();if(!moved)autoShops()}).catch(function(){})}).catch(function(){})}
+ where().then(function(c){setHere(c);if(!moved&&view==="map"&&!document.querySelector("dialog[open]"))map.setView(here,16);renderList();if(!moved){if(lifeOn())lifeLoad(true);else autoShops()}}).catch(function(){})}).catch(function(){})}
 
 /* OpenStreetMap lookups */
 async function getJSON(u,o){var a=new AbortController(),k=setTimeout(function(){a.abort()},15000);try{var r=await fetch(u,Object.assign({signal:a.signal},o||{}));if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(k)}}
@@ -109,7 +109,7 @@ async function find(q){var b=map.getBounds(),out;
   out=(p.features||[]).map(function(f){var o=f.properties||{};return{n:o.name||o.street||q,d:[o.street,o.district,o.city,o.country].filter(Boolean).join(", "),la:+f.geometry.coordinates[1],lo:+f.geometry.coordinates[0]}})}
  return out.filter(function(x,i){return isFinite(x.la)&&isFinite(x.lo)&&out.findIndex(function(y){return y.n===x.n&&dist(x.la,x.lo,y.la,y.lo)<100})===i})}
 function noRes(){$("res").hidden=true;$("res").textContent=""}
-function goTo(x){noRes();map.setView([x.la,x.lo],17,{animate:false});autoShops()}
+function goTo(x){noRes();life.hold=Date.now();map.setView([x.la,x.lo],lifeOn()?16:17,{animate:false});if(lifeOn())lifeLoad(true);else autoShops()}
 $("q").oninput=noRes;
 // Same rule as fetch_stores.py: keep the branch, or every store of a chain looks the same.
 function nameOf(g){var l=pref.lang==="zh"?"zh-Hant":pref.lang,n=String(g["name:"+l]||g.name).slice(0,60),b=String(g["branch:"+l]||g.branch||"");return(b&&n.indexOf(b)<0?n+" "+b:n).slice(0,80)}
@@ -133,14 +133,14 @@ function keepShops(){try{localStorage.setItem(SK,JSON.stringify({t:Date.now(),l:
 function savedShops(){var x=read(SK);if(!x||!Array.isArray(x.l)||!(Date.now()-x.t<7*864e5))return[];return x.l.filter(function(s){return s&&PID.test(s.pid)&&typeof s.name==="string"&&typeof s.lat==="number"&&typeof s.lng==="number"})}
 // Store list shipped with the site (dev/fetch_stores.py). Missing files just mean fewer stores.
 var tiles={},tileIndex=null;
-async function tileShops(){if(map.getZoom()<11)return;try{
+async function tileShops(){if(lifeOn()||map.getZoom()<11)return;try{
  if(!tileIndex)tileIndex=getJSON("data/index.json").then(function(x){return Array.isArray(x.tiles)?x.tiles:[]}).catch(function(){tileIndex=null;return[]});
  var ix=await tileIndex,b=map.getBounds(),ks=[],a,o;for(a=Math.floor(b.getSouth()/5);a<=Math.floor(b.getNorth()/5);a++)for(o=Math.floor(b.getWest()/5);o<=Math.floor(b.getEast()/5);o++)if(ix.indexOf(a+"_"+o)>=0)ks.push(a+"_"+o);
  await Promise.all(ks.slice(0,4).map(async function(k){if(!tiles[k])tiles[k]=(await getJSON("data/"+k+".json")).map(function(r){return{pid:r[0],name:String(r[1]),lat:+r[2],lng:+r[3],door:{y:"yes",l:"limited",n:"no"}[r[4]],b:r[5],t:1}}).filter(function(s){return PID.test(s.pid)&&isFinite(s.lat)&&isFinite(s.lng)})}));
  b=map.getBounds();var c=map.getCenter(),have={};shopList.forEach(function(s){have[s.pid]=1});
  var l=[];ks.forEach(function(k){(tiles[k]||[]).forEach(function(s){if(!have[s.pid]&&b.contains([s.lat,s.lng]))l.push(s)})});
  if(l.length){l.sort(function(x,y){return dist(c.lat,c.lng,x.lat,x.lng)-dist(c.lat,c.lng,y.lat,y.lng)});drawShops(l.slice(0,500));renderList()}else if($("pick").hidden||$("pick").className==="none")renderList()}catch(e){}}
-async function autoShops(){if(map.getZoom()<14||navigator.onLine===false)return;var b=map.getBounds();if(shopList.filter(function(s){return!s.t&&b.contains([s.lat,s.lng])}).length>4)return;
+async function autoShops(){if(lifeOn()||map.getZoom()<14||navigator.onLine===false)return;var b=map.getBounds();if(shopList.filter(function(s){return!s.t&&b.contains([s.lat,s.lng])}).length>4)return;
  try{var l=await nearby("("+[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(function(x){return x.toFixed(4)}).join()+")");if(l.length){drawShops(l);renderList()}}catch(e){}}
 // A store nobody has reported yet: show what is known, then offer to report.
 function openShop(s){var f=factOf(s);if(!f)return startReport(s);sheet=s.pid;var d=$("dlg"),b=$("dbody");b.textContent="";var h=el("h2",s.name);h.tabIndex=-1;b.appendChild(h);b.appendChild(el("p",t("noyet"),"sm"));b.appendChild(brandBox(f));
@@ -154,7 +154,7 @@ function navLink(p){var g=el("a",t("nav"),"btn");g.href="https://www.google.com/
 function drawShops(list){var seen={};list.forEach(function(s){seen[s.pid]=1;shopData[s.pid]=s});shopList=shopList.filter(function(s){return!seen[s.pid]}).concat(list).slice(-1500);clearTimeout(keepShops.t);keepShops.t=setTimeout(keepShops,800);renderShops();pins();freshVerdict()}
 // Only the pins in and just around the view exist, and only the ones that changed are touched. Crowded ones share a number.
 var pinned={};
-function pins(){var z=map.getZoom(),b=map.getBounds().pad(.25),have={},want={},groups=[];all().forEach(function(r){have[r.pid]=1});
+function pins(){if(lifeOn())return;var z=map.getZoom(),b=map.getBounds().pad(.25),have={},want={},groups=[];all().forEach(function(r){have[r.pid]=1});
  shopList.forEach(function(s){if(have[s.pid]||!shopShown(s)||!b.contains([s.lat,s.lng]))return;if(z>=16){want["s"+s.pid]=[s];return}var p=map.project([s.lat,s.lng],z),near=groups.find(function(q){return Math.abs(q.x-p.x)<50&&Math.abs(q.y-p.y)<50});if(near)near.l.push(s);else groups.push({x:p.x,y:p.y,l:[s]})});
  groups.forEach(function(q){var c=q.l;if(c.length<3)c.forEach(function(s){want["s"+s.pid]=[s]});else{want["c"+z+"_"+c[0].pid+"_"+c.length]=c;c.at=map.unproject([q.x,q.y],z)}});
  Object.keys(pinned).forEach(function(k){if(!want[k]){pinned[k].remove();delete pinned[k]}});
@@ -164,15 +164,15 @@ function pins(){var z=map.getZoom(),b=map.getBounds().pad(.25),have={},want={},g
   pinned[k]=L.marker(c.at,{icon:L.divIcon({className:"clus",html:String(c.length),iconSize:[40,40]}),title:n,alt:n}).on("click",function(){map.setView(bb.getCenter(),Math.min(17,Math.max(z+2,map.getBoundsZoom(bb.pad(.2)))))}).addTo(shops)})}
 async function busy(b,fn){if(b.disabled)return;var o=b.textContent,had=document.activeElement===b;b.disabled=true;document.body.classList.add("busy");b.textContent=t("loading");try{await fn()}catch(e){say(e&&e.geo?t("geo"):t("neterr"))}b.disabled=false;document.body.classList.remove("busy");b.textContent=t(b.dataset.t)||o;/* a disabled button drops the focus */if(had&&document.activeElement===document.body)b.focus({preventScroll:true})}
 function where(){return new Promise(function(ok,no){if(!navigator.geolocation)return no({geo:1});navigator.geolocation.getCurrentPosition(function(p){ok(p.coords)},function(){no({geo:1})},{enableHighAccuracy:true,timeout:15000})})}
-$("load").onclick=function(){if(map.getZoom()<12)return say(t("zoom"));if(map.getZoom()<15)map.setView(map.getCenter(),15,{animate:false});busy(this,async function(){var b=map.getBounds(),l=await nearby("("+[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(function(x){return x.toFixed(5)}).join()+")");drawShops(l);say(l.length?t("found",{n:l.length}):t("nofound"))})};
+$("load").onclick=function(){if(lifeOn()){if(map.getZoom()<14)map.setView(map.getCenter(),14,{animate:false});return busy(this,function(){return lifeLoad(true)}).then(lifeDraw)}if(map.getZoom()<12)return say(t("zoom"));if(map.getZoom()<15)map.setView(map.getCenter(),15,{animate:false});busy(this,async function(){var b=map.getBounds(),l=await nearby("("+[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(function(x){return x.toFixed(5)}).join()+")");drawShops(l);say(l.length?t("found",{n:l.length}):t("nofound"))})};
 // Stores around a point. The public lookup is often busy, so the store list shipped with the site is read too: when that has stores here, wait 6 seconds at most and do not fail.
 async function around(la,lo,m,dg){function known(){return shopList.filter(function(s){return dist(la,lo,s.lat,s.lng)<=m})}
  var live=nearby("(around:"+m+","+la.toFixed(dg)+","+lo.toFixed(dg)+")").then(function(l){drawShops(l);return l});live.catch(function(){});
  await Promise.race([tileShops(),live.catch(function(){return new Promise(function(){})})]);
  var add=[],have={};shopList.forEach(function(s){have[s.pid]=1});Object.keys(tiles).forEach(function(k){tiles[k].forEach(function(s){if(!have[s.pid]&&dist(la,lo,s.lat,s.lng)<=m)add.push(s)})});if(add.length)drawShops(add);
  try{await(known().length?Promise.race([live,new Promise(function(k){setTimeout(k,6000)})]):live)}catch(e){if(!known().length)throw e}return known()}
-$("me").onclick=function(){busy(this,async function(){var c=await where();setHere(c);map.setView(here,17);renderList();var l=await around(here[0],here[1],300,4);say(l.length?t("found",{n:l.length}):t("nofound"))})};
-$("sf").onsubmit=function(e){e.preventDefault();var q=$("q").value.trim();if(!q)return;busy($("go"),async function(){
+$("me").onclick=function(){busy(this,async function(){var c=await where();setHere(c);life.hold=Date.now();map.setView(here,lifeOn()?16:17);if(lifeOn()){await lifeLoad(true);return lifeDraw()}renderList();var l=await around(here[0],here[1],300,4);say(l.length?t("found",{n:l.length}):t("nofound"))})};
+$("sf").onsubmit=function(e){e.preventDefault();var q=$("q").value.trim();if(!q)return;if(lifeOn()){var ck=catFor(q);if(ck){noRes();$("q").value="";life.cat=null;lifeCat(ck);$("lh").scrollIntoView({block:"nearest"});return}}busy($("go"),async function(){
  noRes();var r=await find(q);if(!r.length)return say(t("nofound"));if(r.length===1)return goTo(r[0]);
  var u=$("res");r.forEach(function(x){var li=el("li"),b=btn(null,function(){goTo(x);$("q").value=x.n;$("go").focus({preventScroll:true})},"place"),m=el("span",null,"pt");m.append(el("strong",x.n),el("span",(here?far(dist(here[0],here[1],x.la,x.lo))+" · ":"")+x.d,"sm"));b.appendChild(m);li.appendChild(b);u.appendChild(li)});u.hidden=false;u.querySelector("button").focus({preventScroll:true})})};
 
@@ -388,15 +388,16 @@ addEventListener("scroll",function(){var y=scrollY,end=y+innerHeight>=document.d
 $("navp").onclick=navShow;document.querySelector("nav").addEventListener("focusin",navShow);
 $("navfix").onchange=function(){pref.navfix=this.checked;savePref();navShow()};
 document.querySelectorAll(".fold").forEach(function(d){d.addEventListener("toggle",function(){navShow()})});
-function paint(){$("start").hidden=!!pref.seen;if(!pref.seen&&!hero)heroPlay();layQ();document.documentElement.lang=BCP[pref.lang];document.querySelectorAll("[data-t]").forEach(function(e){e.textContent=t(e.dataset.t)});document.querySelectorAll("[data-a]").forEach(function(e){e.setAttribute("aria-label",t(e.dataset.a))});
+function paint(){document.body.classList.toggle("life",lifeOn());navName();$("start").hidden=!!pref.seen||lifeOn();if(!$("start").hidden&&!hero)heroPlay();layQ();document.documentElement.lang=BCP[pref.lang];document.querySelectorAll("[data-t]").forEach(function(e){e.textContent=t(e.dataset.t)});document.querySelectorAll("[data-a]").forEach(function(e){e.setAttribute("aria-label",t(e.dataset.a))});
  $("q").placeholder=t("search");$("lang").value=pref.lang;$("size").value=pref.size;$("theme").value=pref.theme;if($("theme").selectedIndex<0)$("theme").value=pref.theme="auto";$("hc").checked=pref.hc;$("only").checked=pref.only;Object.keys(pinned).forEach(function(k){pinned[k].remove()});pinned={};pins();$("hmsg").textContent="";showPos();paintNeeds();paintFold();paintCards();paintMore();renderList()}
 $("only").onchange=function(){pref.only=this.checked;savePref();renderList();pins()};
 function openShare(e){var at=e&&/^#at=(-?[\d.]+),(-?[\d.]+)$/.exec(location.hash);if(at&&Math.abs(+at[1])<=90&&Math.abs(+at[2])<=180){show("map");map.setView([+at[1],+at[2]],17);return}
  var h=/^#s=([\w-]{20,40000})$/.exec(location.hash);if(!h)return;history.replaceState(history.state,"",location.pathname+location.search);
  var rs=unpackShare(h[1]);if(!rs.length)return say(t("badlink"));
  // Never let a link overwrite this person's own reports.
- var add=rs.filter(function(r){return r.id.indexOf(pref.did+"_")!==0});if(add.length&&store(merge(mine,add)))say(t("got"));
+ var add=rs.filter(function(r){return r.id.indexOf(pref.did+"_")!==0});if(add.length&&store(merge(mine,add)))say(t("got"));if(lifeOn())setMode("kiosk");
  show("map");map.setView([rs[0].lat,rs[0].lng],17);renderList();detail(rs[0].pid)}
-look();initMap();paint();show("map");loadDraft();var ss=savedShops();if(ss.length){drawShops(ss);renderList()}if(!location.hash)quietLocate();openShare();tileShops();setTimeout(autoShops,1500);addEventListener("hashchange",openShare);
+/*LIFE*/
+look();initMap();paint();show("map");loadDraft();var ss=savedShops();if(ss.length){drawShops(ss);renderList()}if(!location.hash)quietLocate();openShare();lifeLoad();tileShops();setTimeout(autoShops,1500);addEventListener("hashchange",openShare);
 if(window.KIOSKREACH_FIREBASE)cloudStart(window.KIOSKREACH_FIREBASE).then(function(){paintMore();pull()}).catch(function(){say(t("cloudfail"))});
 if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});

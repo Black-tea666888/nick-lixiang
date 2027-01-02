@@ -8,6 +8,8 @@
 
 - `src/i18n.js` text in zh, en, ja, ko, es. Every row has 6 columns.
 - `src/core.js` data rules: validation, merging, fit, share links.
+- `src/life.js` the home "What's around": everyday places (`src/cats.json`), opening hours (`src/hours.js`), weather and air (Open-Meteo), live bikes (CityBikes), sights (Wikipedia). All automatic. Keep the credits; the free Open-Meteo and CityBikes services are for non-commercial use with attribution.
+- `fetch_places.py` weekly list of everyday places in Taiwan in `../places`, same workflow. Elsewhere the page asks Overpass once when it opens, then only after a tap.
 - `src/brands.js` published brand facts with sources. Add one only with an official or named news source, its date and its real scope.
 - `fetch_stores.py` weekly store list in `../data`, run by the workflow `kioskreach-data.yml`. Data © OpenStreetMap contributors, ODbL 1.0.
 - `src/kiosk3d.js` the CSS 3D kiosk used in the report form and store sheets. Decorative for screen readers; every part also has a real button. Show no numbers a brand did not publish.
@@ -19,7 +21,10 @@ Keep existing localStorage keys (`kioskreach-v1`, `kioskreach-pref`, `kioskreach
 
 Nick asked on 2026-12-23 that the map must not stay empty until people report. So one store lookup when the map opens (`autoShops`, cached 7 days) is intended: keep it. All other lookups need a tap.
 
+Nick asked on 2027-01-02 that the platform is for everyone, not only for kiosks or disabled people, and fills itself with information instead of waiting for reports. So `pref.mode` opens "What's around" by default and the kiosk map is one kind in it (More, or the last tile). Old tests open the kiosk map through `test/kioskmode.py`.
+
 ## Upgrade log
+- 2027-01-02: new home "What's around": 19 kinds of everyday places with distance, open or closed now, fees, phone and details; the nearest usable one first; looks further by itself; rain, heat and air hints; live shared bikes; sights with a short story; saved places and "remember this spot"; kiosk map moved to More (`test/life.py`).
 - 2027-01-02: a tap or click that lands just beside a pin opens that store instead of an empty report for an unnamed place; while a report is under way the map still takes the exact spot (`test/nearmiss.py`).
 - 2027-01-01: reporting a store again from the nearby list, or by typing its name, no longer wipes the answers you gave before; it says so when you pick the store (`test/again.py`).
 - 2026-12-31: for wheelchair users, a store whose entrance is marked "not accessible" in OpenStreetMap is no longer suggested or shown as "Works" just because its kiosk was reported as reachable; it says why and asks to check with the store (`test/entrance.py`).

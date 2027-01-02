@@ -1,6 +1,7 @@
 import os;os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));os.environ['TZ']='Asia/Taipei'
 import json,subprocess,time
 from playwright.sync_api import sync_playwright
+import os,sys;sys.path.insert(0,'test');import kioskmode
 s=subprocess.Popen(['python3','-m','http.server','8152','-d','..'],stdout=-3,stderr=-3);time.sleep(1)
 def ok(n,v,x=''):print('OK' if v else 'FAIL',n,x)
 sh=[dict(pid='n1',name='S1',lat=24.1512,lng=120.6853,door='yes',b='m')]+[dict(pid='n%d'%i,name='T%d'%i,lat=24.149+i*1e-4,lng=120.686,door='yes') for i in range(3,16)]

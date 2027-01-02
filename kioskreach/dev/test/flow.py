@@ -2,6 +2,7 @@ import os;os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));
 import json,subprocess,time,base64
 import sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import plain
 from playwright.sync_api import sync_playwright
+import os,sys;sys.path.insert(0,'test');import kioskmode
 srv=subprocess.Popen(['python3','-m','http.server','8123','-d','..'],stdout=-3,stderr=-3);time.sleep(1)
 PX=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==')
 OV={"elements":[{"type":"node","id":11,"lat":24.1502,"lon":120.6851,"tags":{"name":"測試漢堡店","amenity":"fast_food","wheelchair":"yes"}},{"type":"way","id":22,"center":{"lat":24.1504,"lon":120.6849},"tags":{"name":"<b>x</b>","amenity":"cafe"}}]}

@@ -2,6 +2,7 @@ import os;os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));
 # Planning a trip: the person is in Taichung and looks at Osaka. Distances and "nearest" must follow the place on the map.
 import subprocess,time
 from playwright.sync_api import sync_playwright
+import os,sys;sys.path.insert(0,'test');import kioskmode
 s=subprocess.Popen(['python3','-m','http.server','8163','-d','..'],stdout=-3,stderr=-3);time.sleep(1)
 def ok(n,v,x=''):print('OK' if v else 'FAIL',n,x)
 A={'access-control-allow-origin':'*'}

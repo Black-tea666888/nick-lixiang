@@ -1,6 +1,7 @@
 import os,io,json;os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));os.environ['TZ']='Asia/Taipei'
 import sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import plain
 from playwright.sync_api import sync_playwright
+import os,sys;sys.path.insert(0,'test');import kioskmode
 from PIL import Image
 R=lambda n,v:print('OK ' if v else 'FAIL',n)
 # The question and its answers must be on screen, clear of the bottom bar.

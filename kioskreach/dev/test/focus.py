@@ -2,6 +2,7 @@ import os;os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));
 # Keyboard and screen reader users must not be thrown back to the top of the page.
 import subprocess,time
 from playwright.sync_api import sync_playwright
+import os,sys;sys.path.insert(0,'test');import kioskmode
 s=subprocess.Popen(['python3','-m','http.server','8148','-d','..'],stdout=-3,stderr=-3);time.sleep(1)
 N=lambda i,la,n,**t:{"type":"node","id":i,"lat":la,"lon":120.685,"tags":dict(name=n,**t)}
 def ok(n,v,x=''):print('OK' if v else 'FAIL',n,x)

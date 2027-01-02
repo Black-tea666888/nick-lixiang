@@ -1,6 +1,7 @@
 import os;os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));os.environ['TZ']='Asia/Taipei'
 import subprocess,time
 from playwright.sync_api import sync_playwright
+import os,sys;sys.path.insert(0,'test');import kioskmode
 s=subprocess.Popen(['python3','-m','http.server','8131','-d','..'],stdout=-3,stderr=-3);time.sleep(1)
 R=lambda n,v:print('OK ' if v else 'FAIL',n)
 SEED="""()=>{const o=(d,c,days)=>({id:d+'_n77',pid:'n77',name:'S',lat:24.15,lng:120.685,ts:Date.now()-days*864e5,c});

@@ -1,0 +1,21 @@
+[
+{"k":"wc","m":[["amenity","toilets"]],"i":"M8 4.500a1.200 1.200 0 1 0 0 .01M6 8h4v6H9v6H7v-6H6zM16 4.500a1.200 1.200 0 1 0 0 .01M16 8l-2.500 7h1.500v5h2v-5h1.500zM12 4v16","q":"廁所|洗手間|化妝室|toilet|restroom|bathroom|トイレ|お手洗い|화장실|baño|aseo|servicio"},
+{"k":"conv","m":[["shop","convenience"]],"i":"M4 9l1.500-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6M8 9v2M12 9v2M16 9v2","q":"便利商店|超商|便利店|convenience|コンビニ|편의점|conveniencia"},
+{"k":"food","m":[["amenity","restaurant|fast_food|food_court"]],"i":"M7 3v8M4.500 3v5a2.500 2.500 0 0 0 5 0V3M7 11v10M17 3c-2.500 1-3.500 4-3.500 7.500h3.500zM17 3v18","q":"餐廳|吃飯|吃的|美食|小吃|food|restaurant|eat|レストラン|食べ|ご飯|음식|식당|맛집|restaurante|comer|comida"},
+{"k":"cafe","m":[["amenity","cafe"],["shop","coffee|tea|beverages|bubble_tea"]],"i":"M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10.500h1.500a2.500 2.500 0 0 1 0 5H17M8 3v3M12.500 3v3","q":"咖啡|飲料|手搖|cafe|coffee|drink|カフェ|コーヒー|飲み物|카페|커피|음료|café|bebida"},
+{"k":"atm","m":[["amenity","atm|bank"]],"i":"M3 6h18v12H3zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM6 9v.01M18 15v.01","q":"提款|領錢|銀行|atm|bank|cash|銀行|現金|은행|현금|banco|cajero"},
+{"k":"park","m":[["amenity","parking|motorcycle_parking"]],"x":["access","private|no|permit"],"i":"M5 3h14v18H5zM10 17V7h3a3 3 0 0 1 0 6h-3","q":"停車|parking|駐車|주차|aparcamiento|parking|estacionamiento"},
+{"k":"bike","m":[["amenity","bicycle_rental"]],"i":"M6 12.500a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM18 12.500a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM6 16.500l4-7h6l2 7M10 9.500l3 7M8.500 9.500h3M15 6h2.500","q":"單車|腳踏車|自行車|ubike|youbike|bike|bicycle|自転車|자전거|따릉이|bici"},
+{"k":"pharm","m":[["amenity","pharmacy"],["shop","chemist"]],"i":"M4 5h16v14H4zM12 8v8M8 12h8","q":"藥局|藥房|買藥|藥妝|pharmacy|drugstore|薬局|ドラッグ|약국|farmacia"},
+{"k":"water","m":[["amenity","drinking_water"]],"i":"M12 3s6 6.500 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11zM9 14.500a3 3 0 0 0 3 3","q":"飲水|喝水|裝水|drinking|water|給水|水飲|식수|정수기|agua|fuente"},
+{"k":"charge","m":[["amenity","charging_station"]],"i":"M13 3L6 13h5l-1 8 8-11h-5.500z","q":"充電|charging|ev|充電|충전|carga|cargador"},
+{"k":"fuel","m":[["amenity","fuel"]],"i":"M5 21V4h9v17M3.500 21h12M8 7h3v4H8zM14 11h2v6a1.500 1.500 0 0 0 3 0V9l-3-3","q":"加油|gas|fuel|petrol|ガソリン|주유|gasolinera"},
+{"k":"super","m":[["shop","supermarket|department_store|mall|variety_store|greengrocer"],["amenity","marketplace"]],"i":"M3 4h3l2.500 11H18l2.500-8H7M10 19.500v.01M17 19.500v.01","q":"超市|市場|百貨|賣場|買菜|supermarket|grocery|market|mall|スーパー|市場|마트|시장|supermercado|mercado"},
+{"k":"hosp","m":[["amenity","hospital|clinic|doctors|dentist"]],"i":"M4 21V7l8-4 8 4v14zM12 8v6M9 11h6M10 21v-4h4v4","q":"醫院|診所|看醫生|牙醫|急診|hospital|clinic|doctor|dentist|病院|歯医者|병원|의원|치과|médico|clínica"},
+{"k":"wash","m":[["shop","laundry|dry_cleaning"]],"i":"M5 3h14v18H5zM12 9a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9zM8 6v.01M11 6v.01","q":"洗衣|laundry|laundromat|ランドリー|洗濯|빨래|세탁|lavandería"},
+{"k":"post","m":[["amenity","post_office|parcel_locker"]],"i":"M3 6h18v12H3zM3 7l9 7 9-7","q":"郵局|寄信|寄件|置物櫃|post|parcel|mail|郵便|우체국|택배|correos"},
+{"k":"green","m":[["leisure","park|playground|garden"]],"x":["access","private|no"],"i":"M12 21v-7M12 14c-4 0-6.500-2-6.500-5.500S8.500 3 12 3s6.500 2 6.500 5.500S16 14 12 14zM8 21h8","q":"公園|遊戲場|散步|park|playground|garden|公園|공원|놀이터|parque"},
+{"k":"lib","m":[["amenity","library"]],"i":"M12 6c-2-1.500-5-2-8-1.500V18c3-.500 6 0 8 1.500 2-1.500 5-2 8-1.500V4.500c-3-.500-6 0-8 1.500zM12 6v13.500","q":"圖書館|讀書|library|図書館|도서관|biblioteca"},
+{"k":"aed","m":[["emergency","defibrillator"]],"i":"M12 20S4 15 4 9a4 4 0 0 1 8-1.500A4 4 0 0 1 20 9c0 6-8 11-8 11zM12.500 8l-2 4h3l-2 4","q":"aed|電擊|急救|defibrillator|除細動|제세동기|desfibrilador"},
+{"k":"see","m":[["tourism","attraction|museum|viewpoint|gallery|zoo|aquarium|theme_park"]],"i":"M4 8h4l1.500-3h5L16 8h4v11H4zM12 10a3.300 3.300 0 1 0 0 6.600 3.300 3.300 0 0 0 0-6.600z","q":"景點|好玩|博物館|觀光|sight|attraction|museum|観光|名所|博物館|관광|명소|박물관|turismo|museo"}
+]

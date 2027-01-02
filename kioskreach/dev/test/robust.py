@@ -2,6 +2,7 @@ import os;os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));
 import time,threading,http.server,functools
 import sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import plain
 from playwright.sync_api import sync_playwright
+import os,sys;sys.path.insert(0,'test');import kioskmode
 R=lambda n,v:print('OK ' if v else 'FAIL',n)
 SLOW=[0]
 class H(http.server.SimpleHTTPRequestHandler):

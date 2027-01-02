@@ -2,6 +2,7 @@ import os;os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));
 # The public store lookup is down or slow: a report near you must still work.
 import subprocess,time
 from playwright.sync_api import sync_playwright
+import os,sys;sys.path.insert(0,'test');import kioskmode
 s=subprocess.Popen(['python3','-m','http.server','8153','-d','..'],stdout=-3,stderr=-3);time.sleep(1)
 def ok(n,v,x=''):print('OK' if v else 'FAIL',n,x)
 LIST=[["n1","甲店",24.1499,120.685,"y","m"],["n2","乙店",24.1510,120.685,"","m"],["n3","遠店",24.1700,120.685,"","m"]]

@@ -1,6 +1,7 @@
 import os;os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));os.environ['TZ']='Asia/Taipei'
 import json,subprocess,time
 from playwright.sync_api import sync_playwright
+import os,sys;sys.path.insert(0,'test');import kioskmode
 R=lambda n,v:print('OK ' if v else 'FAIL',n)
 # a server, not file://: Chromium can drop file:// storage on reload
 srv=subprocess.Popen(['python3','-m','http.server','8148','-d','..'],stdout=-3,stderr=-3);time.sleep(1)

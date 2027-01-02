@@ -1,12 +1,12 @@
 name: KioskReach store list
-# Approved by Nick on 2026-12-23. Writes only kioskreach/data.
+# Approved by Nick on 2026-12-23. Writes only kioskreach/data and kioskreach/places (everyday places, asked for on 2027-01-02).
 on:
   workflow_dispatch:
   schedule:
     - cron: '37 19 * * 0'
   push:
     branches: [main]
-    paths: ['kioskreach/dev/fetch_stores.py', '.github/workflows/kioskreach-data.yml']
+    paths: ['kioskreach/dev/fetch_stores.py', 'kioskreach/dev/fetch_places.py', 'kioskreach/dev/src/cats.json', '.github/workflows/kioskreach-data.yml']
 permissions:
   contents: write
 concurrency:
@@ -15,16 +15,25 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
+      - run: python3 kioskreach/dev/fetch_places.py
+        id: places
+        continue-on-error: true
       - run: python3 kioskreach/dev/fetch_stores.py
+        id: stores
+        continue-on-error: true
       - name: Save when changed
         run: |
-          git add kioskreach/data
+          git add -A kioskreach/data
+          if [ -d kioskreach/places ]; then git add -A kioskreach/places; fi
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "KioskReach: weekly store list"
+          git commit -m "KioskReach: weekly places and stores"
           for i in 1 2 3; do git pull --rebase origin main && git push && exit 0; sleep 5; done
           exit 1
+      - name: Report a failed lookup
+        if: steps.places.outcome == 'failure' || steps.stores.outcome == 'failure'
+        run: exit 1
